@@ -287,6 +287,29 @@ fn edit_fixes_halfwidth_kana_only_on_the_changed_line() {
     assert_eq!(read(&path), "最初はﾊﾝｶｸです。\n\n次もハンカクです。\n");
 }
 
+#[test]
+fn edit_keeps_multiline_heading_spaces_and_fixes_only_targeted_brackets() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.write(
+        "t.md",
+        "語 Rust （外）\n語 Rust （内）\n--------------\n\n本文 Rust （外）\n",
+    );
+    let output = sandbox.hook("claude", &edit_changing_lines(&path, &[2]));
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(stdout(&output), "");
+    assert_eq!(
+        read(&path),
+        "語 Rust （外）\n語 Rust (内)\n--------------\n\n本文 Rust （外）\n"
+    );
+    assert_eq!(
+        stderr(&output).lines().skip(1).collect::<Vec<_>>(),
+        [format!(
+            "{}:2:2: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
+            path.display()
+        )]
+    );
+}
+
 /// 1行目が短い文、3行目が101文字の文のファイル。`third_line_prefix` は3行目の先頭に足す
 fn write_long_sentence_file(sandbox: &Sandbox, third_line_prefix: &str) -> std::path::PathBuf {
     sandbox.write(

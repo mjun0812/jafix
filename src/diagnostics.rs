@@ -31,7 +31,7 @@ pub fn check(
     let builtin = config.builtin();
     let ignored = Ignored::new(src, &document, config.filters());
     let replacements = rules::user_replacements(src, &document, builtin, targets, &ignored);
-    let fixes = rules::fix_findings(src, &document, builtin, &ignored);
+    let fixes = rules::fix_findings(src, &document, builtin, targets, &ignored);
     let reports = if report_excluded {
         Vec::new()
     } else {
@@ -49,7 +49,12 @@ pub fn check(
         .into_iter()
         .filter(|replacement| replacement.unfixable(src).is_none())
         .map(|replacement| replacement.finding)
-        .chain(rules::fixable(&fixes))
+        .chain(
+            fixes
+                .into_iter()
+                .filter(|fix| !fix.heading)
+                .map(|fix| fix.finding),
+        )
         .map(|f| (f.position, f.message, f.rule.name(), true))
         .chain(
             reports

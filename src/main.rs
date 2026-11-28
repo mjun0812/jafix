@@ -13,6 +13,7 @@ mod sentence;
 mod text_file;
 mod usage;
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
@@ -420,14 +421,17 @@ fn run_check(args: &CheckArgs) -> ExitCode {
         OutputFormat::Text => {
             // 指摘は1件ずつ、1回の書き込みで書く。並行して同じパイプへ書くほかのプロセスの出力が、行の途中に挟まらない
             let mut written = stdout_writer();
+            let mut line = String::new();
             for FileDiagnostic {
                 path,
                 diagnostic: d,
             } in &output.findings
             {
                 let Ok(stdout) = &mut written else { break };
-                let line = location_line(path, (d.line, d.column), &d.message, d.rule_id);
-                if let Err(error) = stdout.write_all(format!("{line}\n").as_bytes()) {
+                line.clear();
+                write_location_line(&mut line, path, (d.line, d.column), &d.message, d.rule_id);
+                line.push('\n');
+                if let Err(error) = stdout.write_all(line.as_bytes()) {
                     written = Err(error);
                 }
             }
@@ -571,8 +575,14 @@ fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), 
 }
 
 /// `check` とhookが箇所と指摘を出す `<path>:<line>:<column>: [<rule-id>] <message>` の行
-fn location_line(path: &str, (line, column): (usize, usize), message: &str, rule: &str) -> String {
-    format!("{path}:{line}:{column}: [{rule}] {message}")
+fn write_location_line(
+    out: &mut String,
+    path: &str,
+    (line, column): (usize, usize),
+    message: &str,
+    rule: &str,
+) {
+    let _ = write!(out, "{path}:{line}:{column}: [{rule}] {message}");
 }
 
 /// 読み書きや設定の失敗があればexit 2
@@ -823,12 +833,15 @@ fn run_hook(agent: Agent) -> ExitCode {
             if !target.lines.contains(line) {
                 continue;
             }
-            reports.push(location_line(
+            let mut message = String::new();
+            write_location_line(
+                &mut message,
                 &target.path.to_string_lossy(),
                 (line, column),
                 &report.message,
                 report.rule,
-            ));
+            );
+            reports.push(message);
         }
     }
     if reports.is_empty() {
@@ -891,20 +904,21 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
         .filter(|replacement| replacement.unfixable(src).is_none())
         .map(|replacement| replacement.finding)
         .collect();
-    let mut fixed = apply::apply(src, &replacements, lines);
+    let mut fixed = apply::apply(src, &replacements, lines).into_owned();
     // 利用者の置き換えと組み込みの修正ルールは改行を足し引きしないので、対象行は直した後の内容でも同じ行番号である
-    let mut document = if fixed == src {
-        document
+    let (mut document, mut ignored) = if fixed == src {
+        (document, ignored)
     } else {
-        prose::parse(&fixed)
+        let document = prose::parse(&fixed);
+        let ignored = Ignored::new(&fixed, &document, filters);
+        (document, ignored)
     };
     // ある修正ルールの結果に別の修正ルールが当たることがある (全角英字を半角にした後の `日本語 Rust` の空白)。
     // 組み込みの修正ルールは文字を消すか字種を一方向に変え、太字の修正は直した組を太字にして同じ組に二度は当たらず、
     // 逆向きの組は設定の不正になるので、繰り返しは止まる
     loop {
-        let ignored = Ignored::new(&fixed, &document, filters);
-        let fixes = rules::fix_findings(&fixed, &document, builtin, &ignored);
-        let next = apply::apply(&fixed, &rules::fixable(&fixes), lines);
+        let fixes = rules::fix_findings(&fixed, &document, builtin, lines, &ignored);
+        let next = apply::apply(&fixed, rules::fixable(&fixes), lines);
         if next == fixed {
             return Fixed {
                 content: fixed,
@@ -913,7 +927,9 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
                 ignored,
             };
         }
+        let next = next.into_owned();
         document = prose::parse(&next);
+        ignored = Ignored::new(&next, &document, filters);
         fixed = next;
     }
 }

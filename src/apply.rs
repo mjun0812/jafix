@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
@@ -54,9 +55,13 @@ impl<'a> LineIndex<'a> {
 }
 
 /// 始まりの位置が対象行にある箇所だけを置き換えた内容を返す
-pub fn apply(src: &str, findings: &[Finding], targets: &TargetLines) -> String {
+pub fn apply<'a, 'f>(
+    src: &'a str,
+    findings: impl IntoIterator<Item = &'f Finding>,
+    targets: &TargetLines,
+) -> Cow<'a, str> {
     let index = matches!(targets, TargetLines::Lines(_)).then(|| LineIndex::new(src));
-    let mut out = String::with_capacity(src.len());
+    let mut out = None;
     let mut copied = 0;
     for finding in findings {
         if index
@@ -65,10 +70,14 @@ pub fn apply(src: &str, findings: &[Finding], targets: &TargetLines) -> String {
         {
             continue;
         }
+        let out = out.get_or_insert_with(|| String::with_capacity(src.len()));
         out.push_str(&src[copied..finding.range.start]);
         out.push_str(&finding.replacement);
         copied = finding.range.end;
     }
+    let Some(mut out) = out else {
+        return Cow::Borrowed(src);
+    };
     out.push_str(&src[copied..]);
-    out
+    Cow::Owned(out)
 }

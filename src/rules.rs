@@ -532,7 +532,11 @@ fn user_replacements_in(
         !ignored.covers(&replacement.finding.range, replacement.finding.rule.name())
             && !already_replaced(src, &replacement.finding)
     });
-    drop_overlaps(&mut replacements, |replacement| &replacement.finding.range);
+    drop_overlaps(
+        &mut replacements,
+        |replacement| &replacement.finding.range,
+        |_| (),
+    );
     replacements
 }
 
@@ -553,11 +557,15 @@ fn already_replaced(src: &str, finding: &Finding) -> bool {
 }
 
 /// 箇所を開始の位置の順に、同じ位置なら長いものを先に並べ、残した最後の箇所の終わりより前に始まる箇所を捨てる。
-/// 並べ替えは安定なので、範囲が同じ箇所は `items` で前にあるものが残る
-fn drop_overlaps<T>(items: &mut Vec<T>, range: impl Fn(&T) -> &Range<usize>) {
+/// 範囲が同じなら `priority` が小さい箇所を先にし、それも同じなら安定な並べ替えで `items` の順を保つ
+fn drop_overlaps<T, P: Ord>(
+    items: &mut Vec<T>,
+    range: impl Fn(&T) -> &Range<usize>,
+    priority: impl Fn(&T) -> P,
+) {
     items.sort_by_key(|item| {
         let range = range(item);
-        (range.start, std::cmp::Reverse(range.end))
+        (range.start, std::cmp::Reverse(range.end), priority(item))
     });
     let mut end = 0;
     items.retain(|item| {
@@ -605,7 +613,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
         comments: Vec::new(),
         links: Vec::new(),
     };
-    let mut rules: Vec<RuleId> = fix_rule_findings(text, &document, builtin)
+    let mut rules: Vec<RuleId> = fix_rule_findings(text, &document, builtin, &TargetLines::All)
         .into_iter()
         .filter(|fix| {
             // 字種だけの修正は前後の参照によらず必要になる。空白の修正は、参照が改行や字下げかで変わる
@@ -625,6 +633,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
         })
         .map(|fix| fix.finding.rule)
         .collect();
+    rules.sort_unstable();
     rules.dedup();
     rules
 }
@@ -867,12 +876,11 @@ static JAPANESE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー]$").unwrap());
 
 /// `fix_findings` のうち、見出しの中で直さない箇所を除いた、直す箇所を返す
-pub fn fixable(fixes: &[FixRuleFinding]) -> Vec<Finding> {
+pub fn fixable(fixes: &[FixRuleFinding]) -> impl Iterator<Item = &Finding> {
     fixes
         .iter()
         .filter(|fix| !fix.heading)
-        .map(|fix| fix.finding.clone())
-        .collect()
+        .map(|fix| &fix.finding)
 }
 
 /// 有効な修正ルールに当たる箇所を、見出しの中のものも含めて、重なりを解いて位置の順に返す。範囲が同じ箇所は、
@@ -881,21 +889,39 @@ pub fn fix_findings(
     src: &str,
     document: &Document,
     builtin: &Builtin,
+    targets: &TargetLines,
     ignored: &Ignored,
 ) -> Vec<FixRuleFinding> {
-    let mut findings = fix_rule_findings(src, document, builtin);
+    let mut findings = fix_rule_findings(src, document, builtin, targets);
     findings.retain(|fix| !ignored.covers(&fix.finding.range, fix.finding.rule.name()));
-    drop_overlaps(&mut findings, |fix| &fix.finding.range);
+    drop_overlaps(
+        &mut findings,
+        |fix| &fix.finding.range,
+        |fix| fix.finding.rule,
+    );
     findings
 }
 
-/// 有効な組み込みの修正ルールの箇所を、見出しの中のものも含めて、重なりを解かずに `RuleId` の順に安定に並べて返す。
+/// 有効な組み込みの修正ルールの箇所を、見出しの中のものも含めて、重なりを解かずに返す。
 /// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`fullwidth-paren` 以外の見出しの中の
 /// 箇所は直さずに `report` で指摘にする。全角括弧は、置き換えてもアンカーが変わらないので、見出しの中でも直す
-fn fix_rule_findings(src: &str, document: &Document, builtin: &Builtin) -> Vec<FixRuleFinding> {
+fn fix_rule_findings(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    targets: &TargetLines,
+) -> Vec<FixRuleFinding> {
     let mut findings = Vec::new();
+    let index = matches!(targets, TargetLines::Lines(_)).then(|| LineIndex::new(src));
     for prose in &document.texts {
         let Prose { range, context } = prose;
+        // ここで当てる修正は本文の範囲内で閉じ、改行をまたがないので、対象行の外の修正とは重ならない
+        if index
+            .as_ref()
+            .is_some_and(|index| !targets.overlaps(index.line(range.start)..=index.line(range.end)))
+        {
+            continue;
+        }
         let heading = context.heading;
         if builtin.fullwidth_paren {
             for (i, paren) in src[range.clone()].match_indices(['（', '）']) {
@@ -933,7 +959,6 @@ fn fix_rule_findings(src: &str, document: &Document, builtin: &Builtin) -> Vec<F
     findings.extend(spacing::find(src, document, builtin));
     findings.extend(jtf_style::find(src, &document.texts, builtin));
     findings.extend(yomiyasu::find(src, document, builtin));
-    findings.sort_by_key(|fix| fix.finding.rule);
     findings
 }
 
@@ -998,8 +1023,11 @@ mod tests {
             src,
             &body(range),
             &Builtin::default(),
+            &TargetLines::All,
             &Ignored::default(),
         ))
+        .cloned()
+        .collect()
     }
 
     fn find_all(src: &str) -> Vec<(&str, String, RuleId)> {
