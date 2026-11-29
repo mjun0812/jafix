@@ -94,7 +94,7 @@ impl Dictionary {
         for (index, rule) in self.rules.iter().enumerate() {
             rule.push_replacements(text, index, &mut replacements);
         }
-        drop_overlaps(&mut replacements, |replacement| &replacement.range);
+        drop_overlaps(&mut replacements, |replacement| &replacement.range, |_| ());
         replacements
     }
 }
@@ -572,7 +572,7 @@ impl Rule {
             let (from, to) = (field("from")?, field("to")?);
             let mut replacements = Vec::new();
             self.push_replacements(from, 0, &mut replacements);
-            drop_overlaps(&mut replacements, |replacement| &replacement.range);
+            drop_overlaps(&mut replacements, |replacement| &replacement.range, |_| ());
             let mut result = String::new();
             let mut copied = 0;
             for Replacement { range, text, .. } in &replacements {

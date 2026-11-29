@@ -30,6 +30,13 @@ pub fn replacements(
     texts: &[&Prose],
     rule: &TextlintRulePattern,
 ) -> Vec<UserReplacement> {
+    if !rule
+        .patterns
+        .iter()
+        .any(|pattern| pattern.replace.is_some())
+    {
+        return Vec::new();
+    }
     let mut replacements = Vec::new();
     for (prose, pattern, m) in matches(src, texts, rule, true) {
         let Some(replace) = &pattern.replace else {
