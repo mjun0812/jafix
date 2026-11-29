@@ -1,11 +1,11 @@
 # textlintとの速度の比較 {#benchmark}
 
-同じ働きのルールで計測すると、textlintにかかった時間はjafixの5〜48倍でした。jafixの最大常駐メモリはtextlintの半分以下でした。
-2026-11-25に `scripts/bench-vs-textlint.sh` を使い、3KBから343KBまでの4ファイルで `check`、`fix`、hookを比べました。
+textlintにかかった時間はjafixの約5〜48倍でした。最大常駐メモリの平均は、すべての条件でjafixがtextlintの半分以下でした。
+2026-11-28に `scripts/bench-vs-textlint.sh` を使い、3KBから343KBまでの4ファイルで `check`、`fix`、hookを比べました。
 
 ## 比べ方 {#method}
 
-jafixとtextlintで、同じ働きの5ルールを有効にしました。
+jafixとtextlintで、次の5項目を調べる設定にしました。
 
 | 働き                               | jafix                        | textlint                                                |
 | ---------------------------------- | ---------------------------- | ------------------------------------------------------- |
@@ -31,7 +31,7 @@ textlintでは同じファイル全体に `--fix` と指摘を出すコマンド
 | ファイル         | 大きさ | 内容                            |
 | ---------------- | ------ | ------------------------------- |
 | `blocks-10.md`   | 3KB    | 約350バイトの塊を10回並べたもの |
-| `README.md`      | 5KB    | jafixのREADME                   |
+| `README.md`      | 6KB    | 計測したコミットのREADME        |
 | `blocks-100.md`  | 34KB   | 同じ塊を100回並べたもの         |
 | `blocks-1000.md` | 343KB  | 同じ塊を1000回並べたもの        |
 
@@ -49,59 +49,51 @@ hyperfineで3回予備実行し、その後の20回の平均を求めました�
 | 日本語と英数字の間の空白                  |   120 |       90 |
 | 日本語と括弧の間の空白と、2つの指摘ルール |    70 |       70 |
 
-textlintの `ja-space-between-half-and-full-width` は、長音符の後(`サーバー API`)と漢字の後(`系 38`)の空白を削除しません。
-この空白も処理するため、jafixでは修正箇所が30件多くなります。
+各断片でjafixだけが指摘したのは、見出しの `Rust` の前後と、段落の `サーバー API` の長音符の後にある空白です。
+3箇所ずつ10回現れるため、jafixの指摘が30件多くなりました。
 
 ## 結果 {#results}
 
 | 項目      | 値                             |
 | --------- | ------------------------------ |
 | マシン    | Apple M5 (macOS、arm64)        |
-| jafix     | 0.0.3 (608e127)のrelease build |
+| jafix     | 0.0.5 (e750afd)のrelease build |
 | textlint  | v16.1.2 (Node.js v26.13.1)     |
 | hyperfine | 2.0.0                          |
 
 各行には実行時間と最大常駐メモリの平均を示します。
-倍率はtextlintの時間をjafixの時間で割った値です。
+倍率は丸める前の平均実行時間を使い、textlintの時間をjafixの時間で割って求めました。
 
 | 場面  | ファイル               |          jafix |         textlint | 倍率 |
 | ----- | ---------------------- | -------------: | ---------------: | ---: |
-| check | blocks-10.md (3KB)     |    3.9ms / 8MB |    96.4ms / 91MB | 25倍 |
-| check | README.md (5KB)        |    3.9ms / 8MB |    81.6ms / 83MB | 21倍 |
-| check | blocks-100.md (34KB)   |    10ms / 15MB |  122.1ms / 125MB | 12倍 |
-| check | blocks-1000.md (343KB) |    98ms / 86MB | 1099.2ms / 179MB | 11倍 |
-| fix   | blocks-10.md (3KB)     |    3.8ms / 8MB |    98.6ms / 92MB | 26倍 |
-| fix   | README.md (5KB)        |    3.5ms / 8MB |    81.3ms / 86MB | 23倍 |
-| fix   | blocks-100.md (34KB)   |   9.2ms / 16MB |  126.9ms / 120MB | 14倍 |
-| fix   | blocks-1000.md (343KB) | 122.9ms / 93MB |  584.7ms / 223MB |  5倍 |
-| hook  | blocks-10.md (3KB)     |    3.8ms / 8MB |   185.1ms / 92MB | 48倍 |
-| hook  | README.md (5KB)        |    3.6ms / 8MB |   167.6ms / 86MB | 46倍 |
-| hook  | blocks-100.md (34KB)   |    10ms / 16MB |  222.7ms / 120MB | 22倍 |
-| hook  | blocks-1000.md (343KB) | 135.7ms / 93MB |  738.4ms / 223MB |  5倍 |
+| check | blocks-10.md (3KB)     |    4.2ms / 8MB |   111.1ms / 91MB | 27倍 |
+| check | README.md (6KB)        |    4.6ms / 8MB |    93.9ms / 83MB | 20倍 |
+| check | blocks-100.md (34KB)   |   9.4ms / 16MB |  126.9ms / 124MB | 14倍 |
+| check | blocks-1000.md (343KB) |  99.3ms / 84MB | 1435.9ms / 178MB | 14倍 |
+| fix   | blocks-10.md (3KB)     |    4.5ms / 8MB |   127.1ms / 92MB | 28倍 |
+| fix   | README.md (6KB)        |    4.2ms / 8MB |    98.4ms / 86MB | 24倍 |
+| fix   | blocks-100.md (34KB)   |   9.4ms / 16MB |  152.6ms / 119MB | 16倍 |
+| fix   | blocks-1000.md (343KB) |   137ms / 94MB |  693.4ms / 223MB |  5倍 |
+| hook  | blocks-10.md (3KB)     |    4.8ms / 8MB |   232.6ms / 92MB | 48倍 |
+| hook  | README.md (6KB)        |    3.9ms / 8MB |   181.7ms / 86MB | 46倍 |
+| hook  | blocks-100.md (34KB)   |   9.7ms / 17MB |  233.1ms / 120MB | 24倍 |
+| hook  | blocks-1000.md (343KB) | 173.5ms / 94MB |  844.8ms / 223MB |  5倍 |
 
 ## 倍率の傾向 {#interpretation}
 
-倍率が最も大きかったのは3KBのファイルです。
-このファイルの `check` はtextlintで約96ms、jafixで約4msでした。
-数KBから数十KBのファイルでは、Node.jsの起動やルールの読み込みにかかる時間の影響が大きいと考えられます。
-
-3KBのファイルでは、hookで最も差が開きました。
+倍率が最も大きかったのは、3KBのファイルを編集したときのhookです。textlintにかかった時間はjafixの48倍でした。
 この比較ではtextlintを修正と指摘で2回起動し、そのたびにファイル全体を解析します。
-jafixは1つのプロセスで、編集した行を修正してから指摘を集めます。
+jafixのhookは1回の起動でファイル全体を解析し、編集した行を修正して、その行に残った指摘を返します。
 
-hookの倍率は3KBで48倍、343KBで5倍でした。
-jafixのhookもファイル全体を解析するため、ファイルが大きいほど解析時間の影響が増すと考えられます。
-`check` の倍率は34KBと343KBで11〜12倍でした。`fix` の倍率は34KBで14倍、343KBで5倍でした。
+343KBのファイルでは、textlintにかかった時間は `check` で14倍、`fix` とhookで約5倍でした。
+343KBのhookの平均時間には計測回ごとに幅があり、jafixは132〜300ms、textlintは739〜1,002msでした。
 
-jafixの最大常駐メモリは3KBのファイルで8MB、343KBのファイルで最大93MBでした。
-textlintはどのファイルでも80MB以上でした。
-
-表の値は予備実行後の計測結果です。
-ディスクキャッシュの状態によっては、初回の実行にさらに時間がかかります。
+jafixの最大常駐メモリの平均は、3KBのファイルで8MB、343KBのファイルで84〜94MBでした。
+textlintはすべての条件で83MB以上でした。
 
 ## 測り直す {#reproduce}
 
-同じ条件で測るには `scripts/bench-vs-textlint.sh` を実行します。結果の表は標準出力に表示されます。
+計測に使ったコミットで `scripts/bench-vs-textlint.sh` を実行すると、1回分の結果が標準出力に表示されます。
 ディレクトリを引数に渡すと、hyperfineの結果をその場所にJSON形式で保存します。
 
 ```sh
