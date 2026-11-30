@@ -126,6 +126,22 @@ In the global file, use an absolute path or start the pattern with `~/` or `**/`
 On Windows, an absolute pattern can be written as `C:/work/docs/**`.
 In the project file, relative patterns resolve from the directory of `.jafix.toml`.
 
+## Patterns {#patterns}
+
+Options such as `sentence-length.skipPatterns` accept literal strings or JavaScript regular expressions in `/source/flags` form. See the [pattern syntax and accepted flags](../configuration.md#patterns) in Japanese.
+
+## Exclude ranges within files {#filters}
+
+The `[filters]` table excludes ranges of prose from fixes and findings. Both filters are off by default. `comments` uses HTML comments to mark a range, and `allowlist` uses matched patterns.
+
+```toml
+[filters]
+comments = true
+allowlist = { allow = ["/TODO: remove after migration/"] }
+```
+
+See the [filter options and range boundaries](../configuration.md#filters) in Japanese.
+
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
@@ -136,7 +152,13 @@ $ jafix check example.md
 jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのIDでもpresetの名前でもない
 ```
 
+## Configuration example {#example}
+
+The [configuration example](../configuration.md#example) combines rule options and file exclusions with custom patterns.
+
 ## More detail {#more}
 
 - [Rules](./rules.md): rule IDs and behavior
-- [Reference](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#設定ファイル) (Japanese): option defaults, `[filters]`, and glob resolution
+- [Rule options and default values](./rule-options.md)
+- [Custom replacements](./replacements.md)
+- [Glob resolution](../configuration.md#exclude) (Japanese)

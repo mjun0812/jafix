@@ -7,6 +7,7 @@ The [Japanese documentation](../quick-start.md) is the source of truth.
 ### Install with Homebrew {#homebrew}
 
 Use Homebrew to install the prebuilt binary on macOS (Apple Silicon) or Linux (x86_64 or ARM64).
+Homebrew verifies the SHA-256 checksum of the downloaded archive.
 
 ```sh
 brew install mjun0812/jafix/jafix
@@ -22,7 +23,7 @@ On macOS (Apple Silicon) or Linux (x86_64 or ARM64), install jafix with this com
 curl -fsSL https://github.com/mjun0812/jafix/releases/latest/download/install.sh | sh
 ```
 
-The installer verifies the archive's SHA-256 checksum and installs `jafix` in `~/.local/bin`. Add this directory to your `PATH` if needed.
+The installer verifies the archive against `checksums.txt` and installs `jafix` in `~/.local/bin`. Set `JAFIX_INSTALL_DIR` to choose another directory. Add the installation directory to `PATH` if needed.
 
 ### Download a prebuilt binary {#download}
 
@@ -48,7 +49,7 @@ mise use -g github:mjun0812/jafix
 ### Build from source {#source}
 
 Clone the repository and run the following.
-The first build downloads the morphological dictionary.
+The first build needs a network connection to download the IPADIC dictionary from `lindera.dev`. The built binary includes the dictionary.
 
 ```sh
 git clone https://github.com/mjun0812/jafix.git
@@ -93,7 +94,7 @@ example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
 | 1         | One or more lines were printed                            |
 | 2         | The target selection, file read, configuration, or output failed |
 
-Use `jafix check --output-format json example.md` to get machine-readable results, including the number of files checked, findings, and execution errors. [JSON format](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#json出力)
+Use `jafix check --output-format json example.md` to get machine-readable results, including the number of files checked, findings, and execution errors. [JSON format](./cli.md#json)
 
 ## Apply automatic fixes {#fix}
 
@@ -163,7 +164,7 @@ echo "本文（補足）です。" | jafix fix -
 
 These examples assume a shell that pipes text as UTF-8, such as bash or zsh. PowerShell may convert text that passes through a pipe or a redirection, depending on its version and settings. In PowerShell, pass a file name instead of using standard input, as in `jafix fix notes.md`.
 
-`check -` reports findings with the path `<stdin>`. `fix -` prints the corrected text to standard output and does not write any file. jafix uses the global settings and the project settings found from the current directory. To pass a file named `-`, write `./-`. [Details](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#標準入力)
+`check -` reports findings with the path `<stdin>`. `fix -` prints the corrected text to standard output and does not write any file. jafix uses the global settings and the project settings found from the current directory. To pass a file named `-`, write `./-`. [Details](./cli.md#stdin)
 
 ## Proofread drafts with MCP {#mcp}
 
@@ -209,7 +210,7 @@ jafix check --help
 jafix rules docs/guide.md
 ```
 
-Agents and scripts can run `jafix --usage` to get the commands, arguments, exit codes, and examples as JSON, and `jafix check --schema` or `jafix rules --schema` to get the JSON Schema of the `--output-format json` output. The [reference](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#コマンド体系の出力) (Japanese) describes the output.
+`jafix --usage` returns the commands, arguments, exit codes, and examples as JSON. Run `jafix check --schema` or `jafix rules --schema` to get the JSON Schema for `--output-format json`. See the [CLI reference](./cli.md#usage) for the output format.
 
 ## Next steps {#next}
 

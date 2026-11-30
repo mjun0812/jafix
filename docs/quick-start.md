@@ -5,6 +5,7 @@
 ### Homebrewでインストール {#homebrew}
 
 macOS (Apple Silicon)とLinux (x86_64、ARM64)では、Homebrewで配布バイナリをインストールできます。
+Homebrewは取得した配布ファイルのSHA-256を検証します。
 
 ```sh
 brew install mjun0812/jafix/jafix
@@ -20,7 +21,7 @@ macOS (Apple Silicon)とLinux (x86_64、ARM64)では、インストーラーを�
 curl -fsSL https://github.com/mjun0812/jafix/releases/latest/download/install.sh | sh
 ```
 
-インストーラーは配布ファイルのSHA-256を検証し、`jafix` を `~/.local/bin` に置きます。このディレクトリが `PATH` に含まれていなければ追加してください。
+インストーラーは `checksums.txt` のSHA-256で配布ファイルを検証し、`jafix` を `~/.local/bin` に置きます。配置先は `JAFIX_INSTALL_DIR` で指定できます。配置先が `PATH` に含まれていなければ追加してください。
 
 ### 配布バイナリを直接ダウンロード {#download}
 
@@ -46,7 +47,7 @@ mise use -g github:mjun0812/jafix
 ### ソースからビルド {#source}
 
 リポジトリを取得して次を実行します。
-初回のビルドには形態素解析の辞書のダウンロードが必要です。
+初回のビルドでは `lindera.dev` から形態素解析用のIPADIC辞書を取得するため、ネットワーク接続が必要です。辞書はバイナリに含まれます。
 
 ```sh
 git clone https://github.com/mjun0812/jafix.git
@@ -91,7 +92,7 @@ example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
 | 1          | 修正できる箇所または指摘が見つかった   |
 | 2          | 対象の指定、ファイルの読み込み、設定、結果の出力のいずれかに問題がある |
 
-機械で結果を処理するには `jafix check --output-format json example.md` を使います。JSONにはチェックしたファイル数、指摘、処理中に発生したエラーが入ります。[JSONの形式](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#json出力)
+機械で結果を処理するには `jafix check --output-format json example.md` を使います。JSONにはチェックしたファイル数、指摘、処理中に発生したエラーが入ります。[JSONの形式](./cli.md#json)
 
 ## 自動修正する {#fix}
 
@@ -159,7 +160,7 @@ echo "本文（補足）です。" | jafix fix -
 
 この例は、パイプへ文字をUTF-8で渡すシェル(bash、zshなど)を前提にしています。PowerShellは、版や設定によってパイプやリダイレクトを通る文字を変換するので、標準入力を使わず、`jafix fix notes.md` のようにファイル名を渡します。
 
-`check -` は、指摘のパスを `<stdin>` として表示します。`fix -` はファイルを書き換えず、修正後の本文を標準出力に書きます。設定には、共通設定と、カレントディレクトリから探したプロジェクト設定を使います。`-` という名前のファイルは `./-` と書きます。[詳細](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#標準入力)
+`check -` は、指摘のパスを `<stdin>` として表示します。`fix -` はファイルを書き換えず、修正後の本文を標準出力に書きます。設定には、共通設定と、カレントディレクトリから探したプロジェクト設定を使います。`-` という名前のファイルは `./-` と書きます。[詳細](./cli.md#stdin)
 
 ## 下書きをMCPで校正する {#mcp}
 
@@ -205,7 +206,7 @@ jafix check --help
 jafix rules docs/guide.md
 ```
 
-agentやスクリプトから使う場合は、`jafix --usage` でコマンド・引数・終了コード・実行例の一覧を、`jafix check --schema` と `jafix rules --schema` で `--output-format json` の出力のJSON Schemaを取得できます。出力の形は[リファレンス](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#コマンド体系の出力)にあります。
+agentやスクリプトから使う場合は、`jafix --usage` でコマンド・引数・終了コード・実行例の一覧を、`jafix check --schema` と `jafix rules --schema` で `--output-format json` の出力のJSON Schemaを取得できます。出力の形は[リファレンス](./cli.md#usage)にあります。
 
 ## 次に読むページ {#next}
 

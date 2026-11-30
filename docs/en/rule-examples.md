@@ -508,8 +508,8 @@ Spaces between English words stay.
 ### `ja-space-around-link` {#ja-space-around-link}
 
 <p>
-<img class="rule-example-light" src="./rule-examples/ja-space-around-link.svg" alt="Example of ja-space-around-link" width="720" height="260" loading="lazy">
-<img class="rule-example-dark" src="./rule-examples/ja-space-around-link.dark.svg" alt="Example of ja-space-around-link" width="720" height="260" loading="lazy">
+<img class="rule-example-light" src="./rule-examples/ja-space-around-link.svg" alt="Example of ja-space-around-link" width="720" height="224" loading="lazy">
+<img class="rule-example-dark" src="./rule-examples/ja-space-around-link.dark.svg" alt="Example of ja-space-around-link" width="720" height="224" loading="lazy">
 </p>
 
 ### `ja-space-around-strong` {#ja-space-around-strong}

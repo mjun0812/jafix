@@ -5,10 +5,12 @@ It applies automatic fixes to lines the edit added or changed, then reports any 
 Hooks process UTF-8 files.
 
 The hooks read the [same configuration files](./configuration.md) as `jafix check`.
+`jafix hook claude` and `jafix hook codex` read the PostToolUse JSON from standard input and write findings to standard error.
 
 ## Claude Code {#claude-code}
 
 Add this to `~/.claude/settings.json` or to `.claude/settings.json` in the project.
+jafix uses the `+` lines in the diff returned by `Edit` or `Write`. Every line in a newly created file is eligible for fixes.
 
 ```json
 {
@@ -27,6 +29,7 @@ Add this to `~/.claude/settings.json` or to `.claude/settings.json` in the proje
 
 Add this to `~/.codex/hooks.json`.
 Set the matcher to `apply_patch` only.
+jafix locates the `+` lines of the patch in the edited file. It processes inputs with `tool_name` set to `apply_patch`, so patches passed through `Bash` are outside the hook's scope.
 
 ```json
 {
@@ -60,6 +63,7 @@ The first line tells the agent that the edit has been applied, and that it shoul
 | 2         | Findings on the edited lines                                                |
 
 Exit code 1 does not stop the agent.
+If Claude Code supplies no diff, or a Codex patch chunk has no unique position in the edited file, jafix skips that file and proceeds with the other files. When findings and errors occur together, jafix reports the errors after the findings.
 
 ## Use with other formatters {#formatters}
 
@@ -72,5 +76,3 @@ input=$(cat)
 printf '%s' "$input" | jafix hook claude
 # call other formatters after this
 ```
-
-Details of hook behavior are in the [reference](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#hookへの登録) (Japanese).
