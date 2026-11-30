@@ -1,5 +1,7 @@
 # Configuration
 
+Use the [configuration builder](./config-builder.md) to select rules, then copy or download the TOML.
+
 Without a configuration file, jafix runs the [10 default rules](#defaults).
 Write TOML to change the rules.
 
