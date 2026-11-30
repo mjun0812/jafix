@@ -1,9 +1,6 @@
 use std::ops::Range;
 use std::sync::OnceLock;
 
-use markdown::mdast::{Node, ReferenceKind};
-use markdown::{Constructs, ParseOptions};
-
 use crate::sentence::Sentence;
 
 /// Markdownから取り出した、ルールを当てる単位
@@ -43,10 +40,9 @@ pub struct HtmlComment {
 /// リンクの宛先
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LinkDestination {
-    /// 宛先の文字列。インラインのリンク・自動リンク・定義と、`http://`・`https://` で始まらない裸のURL
-    /// (メールアドレス) では、markdown-rsの `url` (エスケープと文字参照を解いた文字列) である。`http://`・`https://`
-    /// の裸のURLでは、本文の範囲と同じく対にならない最初の `）` の手前で切った元のソースで、`www.` で始まれば
-    /// 先頭に `http://` を足す
+    /// 宛先の文字列。インラインのリンク・自動リンク・定義では、エスケープと文字参照を解いた値である。
+    /// 裸のURLでは、本文の範囲と同じく対にならない最初の `）` の手前で切った元のソースで、`www.` で始まれば
+    /// 先頭に `http://` を足す。メールアドレスでは先頭に `mailto:` を足す
     pub url: String,
     /// 宛先の元のソース上のバイト範囲。インラインのリンクでは `](` の後 (`<` で囲めばその内側)、自動リンクでは
     /// `<` と `>` の内側、裸のURLでは切った元のソース、定義では `]:` の後の宛先の文字列である
@@ -189,107 +185,102 @@ pub enum InlineKind {
     FootnoteReference,
 }
 
-/// Markdownを解析し、本文の範囲・段落・見出し・リスト項目・インラインのnodeを取り出す
-pub fn parse(src: &str) -> Document {
-    let options = ParseOptions {
-        constructs: Constructs {
-            frontmatter: true,
-            ..Constructs::gfm()
-        },
-        ..ParseOptions::gfm()
-    };
-    let root = markdown::to_mdast(src, &options).expect("MDXを有効にしない解析は失敗しない");
-    let mut texts = Vec::new();
-    collect(&root, src, Context::default(), &mut texts);
-    let mut blocks = Blocks::default();
-    collect_paragraphs(&root, src, Ancestors::default(), None, &mut blocks);
-    let mut inline_nodes = Vec::new();
-    collect_inline_nodes(&root, src, false, &mut inline_nodes);
-    let mut links = Vec::new();
-    collect_links(&root, src, false, &mut links);
-    let mut comments = Vec::new();
-    collect_comments(&root, src, &mut comments);
-    Document {
-        texts,
-        paragraphs: blocks.paragraphs,
-        headings: blocks.headings,
-        table_cells: blocks.table_cells,
-        list_items: blocks.list_items,
-        inline_nodes,
-        comments,
-        links,
-    }
-}
+mod blocks;
+pub(crate) mod character_reference;
+mod inline;
 
-/// `node` の中のHTMLのnodeから、コメントを出現順に集める。textlintと同じく、nodeの元のソースの中の `<!--` から
-/// 次の `-->` までをコメントとし、`-->` で閉じない `<!--` は数えない
-fn collect_comments(node: &Node, src: &str, comments: &mut Vec<HtmlComment>) {
-    if let Node::Html(_) = node {
-        let range = node_range(node);
-        let html = &src[range.clone()];
-        let mut from = 0;
-        while let Some(open) = html[from..].find("<!--") {
-            let start = from + open;
-            let content_start = start + "<!--".len();
-            let Some(close) = html[content_start..].find("-->") else {
-                break;
-            };
-            comments.push(HtmlComment {
-                start: range.start + start,
-                content: range.start + content_start..range.start + content_start + close,
-            });
-            from = content_start + close + "-->".len();
+/// Markdownを解析し、校正で使う範囲と文脈を集める
+pub fn parse(src: &str) -> Document {
+    let blocks = blocks::parse(src);
+    let mut document = Document {
+        texts: Vec::new(),
+        paragraphs: Vec::new(),
+        headings: Vec::new(),
+        table_cells: Vec::new(),
+        list_items: blocks.list_items,
+        inline_nodes: Vec::new(),
+        comments: Vec::new(),
+        links: Vec::new(),
+    };
+
+    for block in blocks.blocks {
+        use blocks::Kind;
+
+        match block.kind {
+            Kind::Html => {
+                collect_html_comments(src, block.range, &mut document.comments);
+                continue;
+            }
+            Kind::Definition { destination } => {
+                let start = definition_label_end(src, block.range.start) + "]:".len();
+                document.links.push(LinkDestination {
+                    url: inline::decode_text(&src[destination]),
+                    range: destination_after(src, start),
+                    blockquote: block.blockquote,
+                });
+                continue;
+            }
+            _ => {}
+        }
+
+        let heading = matches!(block.kind, Kind::Heading);
+        let paragraph = matches!(block.kind, Kind::Paragraph);
+        let table = matches!(block.kind, Kind::TableCell);
+        let context = Context {
+            heading,
+            blockquote: block.blockquote,
+            plain: paragraph && !block.blockquote,
+            paragraph,
+            list_item: block.list_item.is_some(),
+            table,
+            ..Context::default()
+        };
+        let children = inline::parse(
+            src,
+            &block.content,
+            context,
+            &blocks.references,
+            &blocks.footnotes,
+            &mut document,
+        );
+        if table {
+            document.table_cells.push(block.range);
+            continue;
+        }
+
+        let block = Paragraph {
+            range: block.range,
+            blockquote: block.blockquote,
+            footnote: block.footnote,
+            list_item_index: block.list_item,
+            next_block: block.next_block,
+            children,
+            list_sentences: OnceLock::new(),
+        };
+        if heading {
+            document.headings.push(block);
+        } else {
+            document.paragraphs.push(block);
         }
     }
-    for child in node.children().into_iter().flatten() {
-        collect_comments(child, src, comments);
-    }
+    document
 }
 
-/// `node` の中のリンクの宛先を出現順に集める。`blockquote` は、`node` が引用の中にあるか
-fn collect_links(node: &Node, src: &str, blockquote: bool, links: &mut Vec<LinkDestination>) {
-    let range = node_range(node);
-    let destination = match node {
-        Node::Link(link) => match src.as_bytes()[range.start] {
-            b'[' => Some((
-                link.url.clone(),
-                destination_after(
-                    src,
-                    alt_end(&src[..range.end], range.start + 1) + "](".len(),
-                ),
-            )),
-            b'<' => Some((link.url.clone(), range.start + 1..range.end - 1)),
-            _ => {
-                // markdown-rsは裸のURLを空白まで取り込むので、本文の範囲と同じく対にならない `）` の手前で終える
-                let end = after_unmatched_closing_paren(&src[range.clone()], range.start)
-                    .map_or(range.end, |after| after.start);
-                let source = &src[range.start..end];
-                let url = if !link.url.starts_with("http://") && !link.url.starts_with("https://") {
-                    link.url.clone()
-                } else if source.starts_with("www.") {
-                    format!("http://{source}")
-                } else {
-                    source.to_owned()
-                };
-                Some((url, range.start..end))
-            }
-        },
-        Node::Definition(definition) => Some((
-            definition.url.clone(),
-            destination_after(src, definition_label_end(src, range.start) + "]:".len()),
-        )),
-        _ => None,
-    };
-    if let Some((url, range)) = destination {
-        links.push(LinkDestination {
-            url,
-            range,
-            blockquote,
+/// HTML内の `<!--` から次の `-->` までをコメントとして集める
+fn collect_html_comments(src: &str, range: Range<usize>, comments: &mut Vec<HtmlComment>) {
+    let mut from = range.start;
+    while let Some(open) = src[from..range.end].find("<!--") {
+        let start = from + open;
+        let content_start = start + "<!--".len();
+        let Some(close) = src[content_start..range.end].find("-->") else {
+            break;
+        };
+        let content_end = content_start + close;
+        comments.push(HtmlComment {
+            start,
+            content: content_start..content_end,
         });
-    }
-    let blockquote = blockquote || matches!(node, Node::Blockquote(_));
-    for child in node.children().into_iter().flatten() {
-        collect_links(child, src, blockquote, links);
+        from = content_end + "-->".len();
     }
 }
 
@@ -335,40 +326,8 @@ fn destination_after(src: &str, start: usize) -> Range<usize> {
     start..i.min(bytes.len())
 }
 
-/// `node` の中のインラインコード・リンク・太字・強調・画像を `nodes` に集める。`heading` は、`node` が見出しの中にあるか
-fn collect_inline_nodes(node: &Node, src: &str, heading: bool, nodes: &mut Vec<InlineNode>) {
-    let kind = match node {
-        Node::InlineCode(_) => Some(InlineNodeKind::Code),
-        // 裸のURLもLinkになるが、`[` か `<` で始まらない
-        Node::Link(_) if matches!(src.as_bytes()[node_range(node).start], b'[' | b'<') => {
-            Some(InlineNodeKind::Link)
-        }
-        Node::Strong(_) => Some(InlineNodeKind::Strong),
-        Node::Emphasis(_) => Some(InlineNodeKind::Emphasis),
-        Node::Image(_) => {
-            let image = node_range(node);
-            let alt_start = image.start + "![".len();
-            Some(InlineNodeKind::Image {
-                alt: alt_pieces(src, alt_start..alt_end(&src[..image.end], alt_start)),
-            })
-        }
-        _ => None,
-    };
-    if let Some(kind) = kind {
-        nodes.push(InlineNode {
-            kind,
-            range: node_range(node),
-            heading,
-        });
-    }
-    let heading = heading || matches!(node, Node::Heading(_));
-    for child in node.children().into_iter().flatten() {
-        collect_inline_nodes(child, src, heading, nodes);
-    }
-}
-
 /// `start` から始まる画像のaltの終わり (対応する `]` の位置) を返す。`image` は、元のソースの先頭から画像の
-/// 終わりまでである。mdastの画像はaltの位置を持たないので、元のソースの括弧を数える。CommonMarkと同じく、
+/// 終わりまでである。元のソースの括弧を数える。CommonMarkと同じく、
 /// altの中の対になった `[` `]`、エスケープした `\]`、コードスパンの中の `[` `]` では終わらない
 fn alt_end(image: &str, start: usize) -> usize {
     let bytes = image.as_bytes();
@@ -475,193 +434,6 @@ fn code_span_end(bytes: &[u8], from: usize, run: usize) -> Option<usize> {
         i += len;
     }
     None
-}
-
-fn node_range(node: &Node) -> Range<usize> {
-    let position = node.position().expect("to_mdastのnodeは位置を持つ");
-    position.start.offset..position.end.offset
-}
-
-// `context` は `node` が置かれた文脈である。
-// コード・HTML・front matterのnodeは子を持たず、値をText nodeにしないので、たどるだけで除かれる
-fn collect(node: &Node, src: &str, context: Context, ranges: &mut Vec<Prose>) {
-    match node {
-        Node::Text(_) => ranges.push(Prose {
-            range: node_range(node),
-            context,
-        }),
-        // 省略形とcollapsed形の文字列は、定義のラベルを兼ねるので直さない
-        Node::LinkReference(reference) if reference.reference_kind != ReferenceKind::Full => {}
-        // `<https://...>` の自動リンクと裸のURLもLinkになり、子のTextがURLそのものになる
-        Node::Link(_) if src[node_range(node)].starts_with('<') => {}
-        // 裸のURLは空白までを取り込み、`）` や日本語の文字も含む。対応の取れない `）` から後ろはURLではない
-        Node::Link(_) if !src[node_range(node)].starts_with('[') => {
-            let link = node_range(node);
-            // URLの後ろの本文は、Linkの外でLinkと並ぶ文字列として扱う
-            ranges.extend(
-                after_unmatched_closing_paren(&src[link.clone()], link.start)
-                    .map(|range| Prose { range, context }),
-            );
-        }
-        _ => {
-            let blockquote = context.blockquote || matches!(node, Node::Blockquote(_));
-            let children_context = Context {
-                heading: context.heading || matches!(node, Node::Heading(_)),
-                blockquote,
-                emphasis: context.emphasis || matches!(node, Node::Emphasis(_)),
-                link: context.link || matches!(node, Node::Link(_)),
-                plain: matches!(node, Node::Paragraph(_)) && !blockquote,
-                paragraph: context.paragraph || matches!(node, Node::Paragraph(_)),
-                list_item: context.list_item || matches!(node, Node::ListItem(_)),
-                table: context.table || matches!(node, Node::Table(_)),
-                strong: context.strong || matches!(node, Node::Strong(_)),
-                delete: context.delete || matches!(node, Node::Delete(_)),
-                link_reference: context.link_reference || matches!(node, Node::LinkReference(_)),
-            };
-            for child in node.children().into_iter().flatten() {
-                collect(child, src, children_context, ranges);
-            }
-        }
-    }
-}
-
-#[derive(Default)]
-struct Blocks {
-    paragraphs: Vec<Paragraph>,
-    headings: Vec<Paragraph>,
-    table_cells: Vec<Range<usize>>,
-    list_items: Vec<ListItem>,
-    /// これまでに見たリストの数
-    lists: usize,
-}
-
-/// `node` の祖先にある、段落の性質を決めるブロック
-#[derive(Clone, Copy, Default)]
-struct Ancestors {
-    blockquote: bool,
-    /// 最も内側のリスト項目の `Blocks::list_items` での番号
-    list_item: Option<usize>,
-    /// 最も内側のリストの、文書の中での出現順の番号。リストの外では使わない
-    list: usize,
-    footnote: bool,
-}
-
-/// `node` の中の段落・見出し・リスト項目を集める。`next_block` は、`node` が文書の直下の段落のときの、次の兄弟の種類である
-fn collect_paragraphs(
-    node: &Node,
-    src: &str,
-    ancestors: Ancestors,
-    next_block: Option<BlockKind>,
-    blocks: &mut Blocks,
-) {
-    let target = match node {
-        Node::Paragraph(_) => &mut blocks.paragraphs,
-        Node::Heading(_) => &mut blocks.headings,
-        Node::TableCell(_) => {
-            blocks.table_cells.push(node_range(node));
-            return;
-        }
-        _ => {
-            let mut children_ancestors = Ancestors {
-                blockquote: ancestors.blockquote || matches!(node, Node::Blockquote(_)),
-                footnote: ancestors.footnote || matches!(node, Node::FootnoteDefinition(_)),
-                ..ancestors
-            };
-            let children = node.children().map(Vec::as_slice).unwrap_or_default();
-            if matches!(node, Node::List(_)) {
-                children_ancestors.list = blocks.lists;
-                blocks.lists += 1;
-            }
-            if let Node::ListItem(item) = node {
-                children_ancestors.list_item = Some(blocks.list_items.len());
-                // markdown-rsは、空行が続く項目の範囲に、続く改行 (引用の中では次の行の `>` まで) を含めるので、
-                // textlintと同じく最後の子のブロックの終わりで項目を終える
-                let range = node_range(node);
-                let end = children
-                    .last()
-                    .map_or(range.end, |last| node_range(last).end);
-                blocks.list_items.push(ListItem {
-                    range: range.start..end,
-                    list: ancestors.list,
-                    checked: item.checked,
-                });
-            }
-            for (i, child) in children.iter().enumerate() {
-                let next_block = match (node, child) {
-                    (Node::Root(_), Node::Paragraph(_)) => children.get(i + 1).and_then(block_kind),
-                    _ => None,
-                };
-                collect_paragraphs(child, src, children_ancestors, next_block, blocks);
-            }
-            return;
-        }
-    };
-    target.push(Paragraph {
-        range: node_range(node),
-        blockquote: ancestors.blockquote,
-        footnote: ancestors.footnote,
-        list_item_index: ancestors.list_item,
-        next_block,
-        list_sentences: OnceLock::new(),
-        children: node
-            .children()
-            .into_iter()
-            .flatten()
-            .filter_map(|child| inline(child, src, true))
-            .collect(),
-    });
-}
-
-fn block_kind(node: &Node) -> Option<BlockKind> {
-    match node {
-        Node::Code(_) => Some(BlockKind::CodeBlock),
-        Node::List(_) => Some(BlockKind::List),
-        Node::Blockquote(_) => Some(BlockKind::Blockquote),
-        Node::Table(_) => Some(BlockKind::Table),
-        _ => None,
-    }
-}
-
-/// 段落の中のnodeを `Inline` にする。`direct` は、`node` が段落の直下にあるか。
-/// textlintと同じく、段落の直下の文字列は元のソースのまま、リンクや強調の中の文字列はnodeの値で数える
-fn inline(node: &Node, src: &str, direct: bool) -> Option<Inline> {
-    let range = node_range(node);
-    let leaf = |kind, text: &str| Inline {
-        kind,
-        range: range.clone(),
-        text: text.to_owned(),
-        children: Vec::new(),
-    };
-    let kind = match node {
-        Node::Text(_) if direct => return Some(leaf(InlineKind::Text, &src[range.clone()])),
-        Node::Text(text) => return Some(leaf(InlineKind::Text, &text.value)),
-        Node::InlineCode(code) => return Some(leaf(InlineKind::Code, &code.value)),
-        Node::Image(image) => return Some(leaf(InlineKind::Image, &image.alt)),
-        Node::ImageReference(image) => return Some(leaf(InlineKind::Image, &image.alt)),
-        Node::Html(_) => return Some(leaf(InlineKind::Html, "")),
-        Node::Break(_) => return Some(leaf(InlineKind::Break, "")),
-        Node::FootnoteReference(_) => return Some(leaf(InlineKind::FootnoteReference, "")),
-        Node::Link(link) => InlineKind::Link {
-            url: link.url.clone(),
-        },
-        Node::LinkReference(_) => InlineKind::LinkReference,
-        Node::Emphasis(_) => InlineKind::Emphasis,
-        Node::Strong(_) => InlineKind::Strong,
-        Node::Delete(_) => InlineKind::Delete,
-        _ => return None,
-    };
-    let children: Vec<Inline> = node
-        .children()
-        .into_iter()
-        .flatten()
-        .filter_map(|child| inline(child, src, false))
-        .collect();
-    Some(Inline {
-        kind,
-        text: children.iter().map(|child| child.text.as_str()).collect(),
-        range,
-        children,
-    })
 }
 
 /// `text` のうち、`（` と対にならない最初の `）` から終わりまでの範囲を返す。`start` は `text` のソース上の開始位置
