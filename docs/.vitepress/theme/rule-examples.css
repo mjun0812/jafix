@@ -1,0 +1,4 @@
+html.dark .rule-example-light,
+html:not(.dark) .rule-example-dark {
+  display: none;
+}
