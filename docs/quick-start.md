@@ -50,7 +50,7 @@ cargo install --path .
 
 ```console
 $ jafix --version
-jafix 0.0.5
+jafix 0.0.6
 ```
 
 ## 文章をチェックする {#check}
