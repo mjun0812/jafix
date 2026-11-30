@@ -4,6 +4,16 @@ The [Japanese documentation](../quick-start.md) is the source of truth.
 
 ## Install {#install}
 
+### Install with Homebrew {#homebrew}
+
+Use Homebrew to install the prebuilt binary on macOS (Apple Silicon) or Linux (x86_64 or ARM64).
+
+```sh
+brew install mjun0812/jafix/jafix
+```
+
+To upgrade to a new version, run `brew update` followed by `brew upgrade mjun0812/jafix/jafix`.
+
 ### Install with curl {#curl}
 
 On macOS (Apple Silicon) or Linux (x86_64 or ARM64), install jafix with this command.

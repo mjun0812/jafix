@@ -723,6 +723,16 @@ patterns = [
 
 ## 導入
 
+### Homebrewでインストール
+
+macOS (Apple Silicon)とLinux (x86_64、ARM64)に対応しています。Homebrewは環境に合う配布ファイルを取得し、SHA-256を検証します。
+
+```sh
+brew install mjun0812/jafix/jafix
+```
+
+新しいバージョンに更新するには、`brew update` を実行してから `brew upgrade mjun0812/jafix/jafix` を実行します。
+
 ### curlでインストール
 
 macOS (Apple Silicon)とLinux (x86_64、ARM64)では、公開リリースのインストーラーを使えます。
@@ -1464,6 +1474,8 @@ git push origin v0.0.2
 
 テストと梱包が通ると、Actionsが `.tar.gz`、Windows向けのZIP、`install.sh`、`checksums.txt` をGitHub Releasesに登録します。
 `v0.2.0-rc.1` のようなタグはプレリリースになります。
+
+安定版の公開後は、[Homebrew tap](https://github.com/mjun0812/homebrew-jafix)の `Formula/jafix.rb` に新しいバージョンと `checksums.txt` にある3環境分のSHA-256を反映します。tapのGitHub Actionsで、3環境のインストールと動作を確かめます。
 
 ## ライセンス
 
