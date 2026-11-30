@@ -13,7 +13,6 @@ encoding_rs = "0.8.44"
 foldhash = { version = "0.2.0", default-features = false }
 globset = "0.4.21"
 lindera = { version = "7.0.0", default-features = false, features = ["embed-ipadic"] }
-markdown = "1"
 regex = "1.13.1"
 regress = "0.12.0"
 rmcp = { version = "3.11.0", default-features = false, features = ["macros", "server", "transport-io"] }

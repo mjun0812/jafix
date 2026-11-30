@@ -46,6 +46,135 @@ fn file_check_and_fix_keep_complete_markdown_boundaries() {
 }
 
 #[test]
+fn utf8_bom_keeps_the_first_heading_protected() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(MARKDOWN_CONFIG);
+    let path = sandbox.write("note.md", "\u{feff}# MAGIC heading\n\nBody MAGIC.\n");
+
+    let check = sandbox.run(&["check", "--output-format", "json", "note.md"]);
+    assert_eq!(check.status.code(), Some(1), "{check:?}");
+    let report = json_report(&check);
+    assert_eq!(
+        report["findings"],
+        json!([
+            diagnostic(
+                Some("note.md"),
+                1,
+                4,
+                "「MAGIC」: boundary marker。見出しのアンカーが変わるので、見出しへのリンクも直す",
+                false
+            ),
+            diagnostic(Some("note.md"), 3, 6, "「MAGIC」: boundary marker", true),
+        ])
+    );
+
+    let fix = sandbox.run(&["fix", "note.md"]);
+    assert_eq!(fix.status.code(), Some(0), "{fix:?}");
+    assert_eq!(
+        std::fs::read(path).unwrap(),
+        "\u{feff}# MAGIC heading\n\nBody magic.\n".as_bytes()
+    );
+}
+
+#[test]
+fn unclosed_fences_leave_prose_after_their_container_editable() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(MARKDOWN_CONFIG);
+
+    for (fence, following_prefix) in [
+        ("> ```\n> MAGIC\n", ""),
+        ("- ```\n  MAGIC\n", ""),
+        ("> - ```\n>   MAGIC\n", "> "),
+        ("[^n]: ```\n    MAGIC\n", ""),
+    ] {
+        let input = format!("{fence}{following_prefix}outside MAGIC.\n");
+        let expected = format!("{fence}{following_prefix}outside magic.\n");
+        let path = sandbox.write("note.md", &input);
+
+        let fixed = sandbox.run(&["fix", "note.md"]);
+        assert_eq!(fixed.status.code(), Some(0), "{input:?}: {fixed:?}");
+        assert_eq!(
+            std::fs::read(path).unwrap(),
+            expected.as_bytes(),
+            "{input:?}"
+        );
+    }
+}
+
+#[test]
+fn bare_urls_leave_the_whole_link_protected() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(MARKDOWN_CONFIG);
+
+    for source in [
+        "https://user@example.com/MAGIC\n",
+        "See [www.example.com/MAGIC].\n",
+    ] {
+        let path = sandbox.write("note.md", source);
+        let check = sandbox.run(&["check", "note.md"]);
+        assert_eq!(check.status.code(), Some(0), "{source:?}: {check:?}");
+        assert!(check.stdout.is_empty(), "{source:?}: {check:?}");
+
+        let fix = sandbox.run(&["fix", "note.md"]);
+        assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
+        assert_eq!(std::fs::read(path).unwrap(), source.as_bytes());
+    }
+}
+
+#[test]
+fn quote_and_list_continuations_keep_their_prose_boundaries() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(MARKDOWN_CONFIG);
+
+    for (source, expected) in [
+        (
+            "> - MAGIC\n    ```\n    MAGIC\n",
+            "> - magic\n    ```\n    magic\n",
+        ),
+        ("本文\n>     MAGIC\n", "本文\n>     magic\n"),
+        (">     MAGIC\n", ">     MAGIC\n"),
+        ("text\n> -     MAGIC\n", "text\n> -     magic\n"),
+        ("text\n\n> -     MAGIC\n", "text\n\n> -     MAGIC\n"),
+        ("> -     MAGIC\n", "> -     MAGIC\n"),
+    ] {
+        let path = sandbox.write("note.md", source);
+        let fix = sandbox.run(&["fix", "note.md"]);
+        assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
+        assert_eq!(
+            std::fs::read(path).unwrap(),
+            expected.as_bytes(),
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
+fn quote_indent_keeps_the_tab_at_the_start_of_prose() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        r#"[[builtin."@textlint-rule/pattern".patterns]]
+message = "quoted tab"
+pattern = "\tMAGIC"
+replace = "magic"
+"#,
+    );
+
+    for (source, expected) in [
+        (">\tMAGIC\n", ">magic\n"),
+        ("本文\n>\t\tMAGIC\n", "本文\n>\tmagic\n"),
+    ] {
+        let path = sandbox.write("note.md", source);
+        let fix = sandbox.run(&["fix", "note.md"]);
+        assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
+        assert_eq!(
+            std::fs::read(path).unwrap(),
+            expected.as_bytes(),
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
 fn stdin_check_and_fix_keep_complete_markdown_boundaries() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(MARKDOWN_CONFIG);
