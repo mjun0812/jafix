@@ -2,9 +2,10 @@
 // docs/rule-examples/examples.json の例文をjafixに渡し、ルールごとの画像 (SVG) と「ルールの例」のページを、日本語版と英語版で作る。
 // 画像の文字、色、文面は、実際の `jafix check` と `jafix fix` の結果から決める。手で描くと、ルールの挙動や文面が変わったときに、
 // 画像だけが古くなる。
+// 設定ファイルを作るページに表示するpresetのデータも、`jafix rules` から作る。
 //
 // 使い方 (先に `cargo build --locked` でバイナリを作る。バイナリは環境変数 JAFIX で変えられる):
-//   node scripts/rule-examples.mjs                    画像とページを書き出す
+//   node scripts/rule-examples.mjs                    画像、ページ、presetのデータを書き出す
 //   node scripts/rule-examples.mjs --check            書き出さず、今あるファイルと同じ内容になるかを確かめる
 //   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の画像をそこに書く
 import { execFileSync } from 'node:child_process'
@@ -123,6 +124,7 @@ try {
     }
   } else {
     checkCoverage(rules)
+    files.set('docs/.vitepress/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       for (const example of examples) {
@@ -150,6 +152,19 @@ function modeOf(args) {
 function run(args, input = '') {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: home }
   return execFileSync(jafix, args, { input, encoding: 'utf8', cwd: home, env, maxBuffer: 1 << 26 })
+}
+
+function presetStates(rules) {
+  const presets = [...new Set(rules.flatMap((rule) => rule.presets))].sort()
+  return Object.fromEntries(presets.map((preset) => {
+    // preset外の既定ルールを無効にし、fullwidth-parenとJTFのような競合を避ける。
+    const disabled = rules.filter(({ enabled, presets }) => enabled && !presets.includes(preset))
+      .map(({ id }) => `${key(id)} = false\n`).join('')
+    writeFileSync(join(home, 'jafix/config.toml'), `[builtin]\n${key(preset)} = true\n${disabled}`)
+    const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
+    const members = configured.filter((rule) => rule.presets.includes(preset))
+    return [preset, Object.fromEntries(members.map(({ id, enabled }) => [id, enabled]))]
+  }))
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
@@ -405,7 +420,8 @@ function write() {
   for (const { images } of Object.values(LANGS)) mkdirSync(join(root, images), { recursive: true })
   for (const [path, content] of files) writeFileSync(join(root, path), content)
   for (const path of stale()) rmSync(join(root, path))
-  console.log(`${files.size - 2}個の画像と、2つのページを書き出した`)
+  const imageCount = [...files.keys()].filter((path) => path.endsWith('.svg')).length
+  console.log(`${imageCount}個の画像、2つのページ、presetのデータを書き出した`)
 }
 
 function compare() {

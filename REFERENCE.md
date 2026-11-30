@@ -1053,6 +1053,8 @@ print -r -- "$input" | jafix hook claude
 
 ## 設定ファイル
 
+[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)でpresetとルールを選び、TOMLをコピーまたはダウンロードできます。
+
 共通設定は `~/.config/jafix/config.toml` に書きます。
 環境変数 `XDG_CONFIG_HOME` に空でない値を設定している場合は、`$XDG_CONFIG_HOME/jafix/config.toml` を使います。
 

@@ -17,7 +17,7 @@ export default defineConfig({
       description: '日本語に特化した高速なtextlint',
       themeConfig: {
         nav: [
-          { text: 'ガイド', link: '/quick-start', activeMatch: '^/(quick-start|configuration|hooks)' },
+          { text: 'ガイド', link: '/quick-start', activeMatch: '^/(quick-start|configuration|config-builder|hooks)' },
           { text: 'ルール一覧', link: '/rules' },
           { text: 'ベンチマーク', link: '/benchmark-vs-textlint' },
         ],
@@ -27,6 +27,7 @@ export default defineConfig({
             items: [
               { text: 'クイックスタート', link: '/quick-start' },
               { text: '設定', link: '/configuration' },
+              { text: '設定ファイルを作る', link: '/config-builder' },
               { text: 'hookへの登録', link: '/hooks' },
             ],
           },
@@ -60,7 +61,7 @@ export default defineConfig({
           {
             text: 'Guide',
             link: '/en/quick-start',
-            activeMatch: '^/en/(quick-start|configuration|hooks)',
+            activeMatch: '^/en/(quick-start|configuration|config-builder|hooks)',
           },
           { text: 'Rules', link: '/en/rules' },
           { text: 'Benchmark', link: '/en/benchmark-vs-textlint' },
@@ -71,6 +72,7 @@ export default defineConfig({
             items: [
               { text: 'Quick start', link: '/en/quick-start' },
               { text: 'Configuration', link: '/en/configuration' },
+              { text: 'Build a configuration file', link: '/en/config-builder' },
               { text: 'Hooks', link: '/en/hooks' },
             ],
           },
