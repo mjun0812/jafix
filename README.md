@@ -116,6 +116,7 @@ skillは `jafix` コマンドを使うので、先にjafixを導入します。
 
 - [ドキュメントサイト](https://mjunya.com/jafix/) ([English](https://mjunya.com/jafix/en/))
 - [ルール一覧](docs/rules.md) ([English](docs/en/rules.md))
+- [ルールの例](https://mjunya.com/jafix/rule-examples) ([English](https://mjunya.com/jafix/en/rule-examples))
 - [設定と動作のリファレンス](REFERENCE.md)
 - [textlintとの速度の比較](docs/benchmark-vs-textlint.md)
 - [ドキュメントサイトの開発と公開](REFERENCE.md#ドキュメントサイト)

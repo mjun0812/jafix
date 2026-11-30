@@ -7,6 +7,13 @@ export default defineConfig({
   srcExclude: ['adr/**'],
   // 「ルールの例」は、ルールごとの画像を100枚以上並べる
   markdown: { image: { lazyLoading: true } },
+  vite: {
+    build: {
+      // 両テーマのルール例を個別のSVGとして配信し、表示時に読み込む。
+      assetsInlineLimit: (file) =>
+        file.endsWith('.svg') && file.replaceAll('\\', '/').includes('/rule-examples/') ? false : undefined,
+    },
+  },
   themeConfig: {
     socialLinks: [{ icon: 'github', link: repo }],
   },

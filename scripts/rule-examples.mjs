@@ -7,7 +7,7 @@
 // 使い方 (先に `cargo build --locked` でバイナリを作る。バイナリは環境変数 JAFIX で変えられる):
 //   node scripts/rule-examples.mjs                    画像、ページ、presetのデータを書き出す
 //   node scripts/rule-examples.mjs --check            書き出さず、今あるファイルと同じ内容になるかを確かめる
-//   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の画像をそこに書く
+//   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の両テーマの画像をそこに書く
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,13 +29,37 @@ const WIDE = FONT_SIZE
 const NARROW = FONT_SIZE * 0.6
 const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
 const SANS = '"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
-const KINDS = {
-  fix: { fill: '#ddf4ff', color: '#0969da' },
-  report: { fill: '#fff8c5', color: '#9a6700' },
-}
-const TONES = {
-  removed: { fill: '#ffcecb', text: 'r', stroke: '#cf222e' },
-  added: { fill: '#aceebb', text: 'g', stroke: '#116329' },
+const THEMES = {
+  light: {
+    background: '#ffffff',
+    header: '#f6f8fa',
+    border: '#d1d9e0',
+    text: '#1f2328',
+    muted: '#59636e',
+    guide: '#8c959f',
+    space: '#afb8c1',
+    badges: {
+      fix: { fill: '#ddf4ff', color: '#0969da' },
+      report: { fill: '#fff8c5', color: '#9a6700' },
+    },
+    removed: { fill: '#ffcecb', text: 'r', stroke: '#cf222e' },
+    added: { fill: '#aceebb', text: 'g', stroke: '#116329' },
+  },
+  dark: {
+    background: '#0d1117',
+    header: '#161b22',
+    border: '#30363d',
+    text: '#e6edf3',
+    muted: '#a1a9b3',
+    guide: '#9198a1',
+    space: '#768390',
+    badges: {
+      fix: { fill: '#12305a', color: '#a5d6ff' },
+      report: { fill: '#3b2e09', color: '#f2cc60' },
+    },
+    removed: { fill: '#4a1920', text: 'r', stroke: '#ffaba8' },
+    added: { fill: '#123521', text: 'g', stroke: '#7ee787' },
+  },
 }
 // 表示されない文字。画像ではコードポイントを書いた枠にする
 const INVISIBLE = /^[\u0000-\u0008\u000b-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁤﻿]/
@@ -74,6 +98,7 @@ const INTRO = {
     '# ルールの例',
     '',
     'このページは、ルールが文章をどう変えるかを、ルールごとの画像で示します。画像は、例文を実際の `jafix` に渡した結果から作っています。ルールの種類と初期状態は[ルール一覧](./rules.md)で確認できます。',
+    '画像の配色は、サイトで選んだ外観に合わせて切り替わります。',
     '',
     '## 画像の見方 {#legend}',
     '',
@@ -90,6 +115,7 @@ const INTRO = {
     '# Rule examples',
     '',
     "This page shows how each rule changes text, with one image per rule. Every image is generated from the output of the real `jafix` binary for the example text. See [Rules](./rules.md) for each rule's kind and default state.",
+    'The images follow the appearance selected on this site.',
     '',
     '## How to read the images {#legend}',
     '',
@@ -120,19 +146,28 @@ try {
   if (mode === 'validate') {
     for (const example of examples) {
       console.log(`${example.rule}: ${LANGS.ja.kinds[example.kind]} ${example.findings.length}か所`)
-      if (preview) writeFileSync(join(resolve(preview), `${slug(example.rule)}.svg`), render(example, 'ja', example.findings[0].message))
+      if (preview) {
+        for (const { name, svg } of renderImages(example, 'ja', example.findings[0].message)) {
+          writeFileSync(join(resolve(preview), name), svg)
+        }
+      }
     }
   } else {
     checkCoverage(rules)
     files.set('docs/.vitepress/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
+      const heights = new Map()
       for (const example of examples) {
         // 英語版の下の段には、ルール一覧の説明を書く。jafixの文面は日本語しか無い
         const footer = lang === 'ja' ? example.findings[0].message : descriptions.get(example.rule)
-        files.set(`${LANGS[lang].images}/${slug(example.rule)}.svg`, render(example, lang, footer))
+        const images = renderImages(example, lang, footer)
+        heights.set(example.rule, images[0].height)
+        for (const { name, svg } of images) {
+          files.set(`${LANGS[lang].images}/${name}`, svg)
+        }
       }
-      files.set(LANGS[lang].page, page(lang))
+      files.set(LANGS[lang].page, page(lang, heights))
     }
   }
 } finally {
@@ -244,17 +279,28 @@ function descriptionsIn(lang) {
   return descriptions
 }
 
-function render({ rule, text, kind, findings, fixed, marked }, lang, footer) {
+function renderImages(example, lang, footer) {
+  return Object.entries(THEMES).map(([theme, palette]) => ({
+    name: imageName(example.rule, theme),
+    ...render(example, lang, footer, palette),
+  }))
+}
+
+function imageName(rule, theme) {
+  return `${slug(rule)}${theme === 'light' ? '' : `.${theme}`}.svg`
+}
+
+function render({ rule, text, kind, findings, fixed, marked }, lang, footer, palette) {
   const { kinds, rows: labels, count, title } = LANGS[lang]
   let rows
   if (kind === 'fix') {
     const [removed, added] = diff(graphemes(text), graphemes(fixed))
     rows = [
-      { label: labels.before, text, lines: layout(text, removed), tone: TONES.removed },
-      { label: labels.after, text: fixed, lines: layout(fixed, added), tone: TONES.added },
+      { label: labels.before, text, lines: layout(text, removed), tone: palette.removed },
+      { label: labels.after, text: fixed, lines: layout(fixed, added), tone: palette.added },
     ]
   } else {
-    rows = [{ label: labels.example, text, lines: layout(text, marked), tone: TONES.removed }]
+    rows = [{ label: labels.example, text, lines: layout(text, marked), tone: palette.removed }]
   }
   const top = 46
   const body = []
@@ -262,7 +308,7 @@ function render({ rule, text, kind, findings, fixed, marked }, lang, footer) {
   for (const row of rows) {
     body.push(`<text class="l" x="${MARGIN}" y="${y + 23}">${row.label}</text>`)
     for (const line of row.lines) {
-      body.push(...renderLine(line, y + 24, row.tone))
+      body.push(...renderLine(line, y + 24, row.tone, palette))
       y += LINE_HEIGHT
     }
     y += 12
@@ -271,17 +317,17 @@ function render({ rule, text, kind, findings, fixed, marked }, lang, footer) {
   const counted = count(findings.length)
   const message = wrap(footer, 13, WIDTH - MARGIN * 2 - widthOf(counted, 13, SANS_NARROW) - 24)
   const height = footerTop + 24 + message.length * 20
-  const badge = KINDS[kind]
+  const badge = palette.badges[kind]
   const badgeLeft = MARGIN + widthOf(rule, 15) + 12
   const badgeWidth = widthOf(kinds[kind], 12, SANS_NARROW) + 20
-  return `${[
+  const svg = `${[
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="title desc">`,
     `<title id="title">${escape(title(rule))}</title>`,
     `<desc id="desc">${escape(rows.map((row) => `${row.label}: ${plain(row.text)}`).join(' / '))}</desc>`,
-    `<style>text{fill:#1f2328}.w{font:${FONT_SIZE}px ${SANS};text-anchor:middle}.n{font:${FONT_SIZE}px ${MONO};text-anchor:middle}.c{font:11px ${MONO};text-anchor:middle}.l{font:13px ${SANS};fill:#59636e}.r{fill:#cf222e}.g{fill:#116329}.q{fill:#8c959f}</style>`,
-    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${height - 1}" rx="8" fill="#ffffff" stroke="#d1d9e0"/>`,
-    `<path d="M1 ${top}V9a8 8 0 0 1 8-8h${WIDTH - 18}a8 8 0 0 1 8 8v${top - 9}z" fill="#f6f8fa"/>`,
-    `<path d="M1 ${top}.5h${WIDTH - 2}M1 ${footerTop}.5h${WIDTH - 2}" stroke="#d1d9e0"/>`,
+    `<style>text{fill:${palette.text}}.w{font:${FONT_SIZE}px ${SANS};text-anchor:middle}.n{font:${FONT_SIZE}px ${MONO};text-anchor:middle}.c{font:11px ${MONO};text-anchor:middle}.l{font:13px ${SANS};fill:${palette.muted}}.r{fill:${palette.removed.stroke}}.g{fill:${palette.added.stroke}}.q{fill:${palette.guide}}</style>`,
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${height - 1}" rx="8" fill="${palette.background}" stroke="${palette.border}"/>`,
+    `<path d="M1 ${top}V9a8 8 0 0 1 8-8h${WIDTH - 18}a8 8 0 0 1 8 8v${top - 9}z" fill="${palette.header}"/>`,
+    `<path d="M1 ${top}.5h${WIDTH - 2}M1 ${footerTop}.5h${WIDTH - 2}" stroke="${palette.border}"/>`,
     `<text x="${MARGIN}" y="29" style='font:600 15px ${MONO}'>${escape(rule)}</text>`,
     `<rect x="${round(badgeLeft)}" y="13" width="${round(badgeWidth)}" height="22" rx="11" fill="${badge.fill}"/>`,
     `<text x="${round(badgeLeft + badgeWidth / 2)}" y="28.5" style='font:600 12px ${SANS};text-anchor:middle;fill:${badge.color}'>${kinds[kind]}</text>`,
@@ -290,6 +336,7 @@ function render({ rule, text, kind, findings, fixed, marked }, lang, footer) {
     `<text class="l" x="${WIDTH - MARGIN}" y="${footerTop + 26}" style="text-anchor:end">${counted}</text>`,
     '</svg>',
   ].join('\n')}\n`
+  return { height, svg }
 }
 
 // 文字を行に並べる。元の改行で行を分け、幅に収まらない行は折り返す
@@ -336,7 +383,7 @@ function cellOf(grapheme) {
   return { type: 'char', width: (narrow ? NARROW : WIDE) + (code < 0xff9e ? voiced * NARROW : 0), font: code < 0x80 ? 'n' : 'w' }
 }
 
-function renderLine(cells, baseline, tone) {
+function renderLine(cells, baseline, tone, palette) {
   return cells.flatMap(({ type, grapheme, label, width, font, hit, x }) => {
     const parts = hit
       ? [`<rect x="${round(x)}" y="${baseline - 21}" width="${round(width)}" height="29" rx="3" fill="${tone.fill}"/>`]
@@ -344,12 +391,12 @@ function renderLine(cells, baseline, tone) {
     const center = round(x + width / 2)
     if (type === 'space') {
       // 空白は見えないので、底の開いた箱の形で示す
-      const stroke = hit ? tone.stroke : '#afb8c1'
+      const stroke = hit ? tone.stroke : palette.space
       parts.push(`<path d="M${round(x + 2.5)} ${baseline - 3}v5h${round(width - 5)}v-5" fill="none" stroke="${stroke}" stroke-width="1.5"/>`)
     } else if (type === 'newline') {
       parts.push(`<text class="w ${hit ? tone.text : 'q'}" x="${center}" y="${baseline}" style="font-size:16px">↵</text>`)
     } else if (type === 'code') {
-      const stroke = hit ? tone.stroke : '#8c959f'
+      const stroke = hit ? tone.stroke : palette.guide
       parts.push(
         `<rect x="${round(x + 2)}" y="${baseline - 15}" width="${round(width - 4)}" height="18" rx="3" fill="none" stroke="${stroke}"/>`,
         `<text class="c ${hit ? tone.text : 'q'}" x="${center}" y="${baseline - 2}">${label}</text>`,
@@ -386,7 +433,7 @@ function diff(before, after) {
   return [removed, added]
 }
 
-function page(lang) {
+function page(lang, heights) {
   const ja = lang === 'ja'
   const parts = [
     '---',
@@ -404,7 +451,12 @@ function page(lang) {
       parts.push('', `### \`${rule}\` {#${slug(rule)}}`, '')
       const text = ja ? note : noteEn
       if (text) parts.push(text, '')
-      parts.push(`![${LANGS[lang].title(rule)}](./rule-examples/${slug(rule)}.svg)`)
+      const alt = escape(LANGS[lang].title(rule)).replaceAll('"', '&quot;')
+      parts.push('<p>')
+      for (const theme of Object.keys(THEMES)) {
+        parts.push(`<img class="rule-example-${theme}" src="./rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy">`)
+      }
+      parts.push('</p>')
       if (value) parts.push('', ja ? 'この例の設定は、次のとおりです。' : 'This example uses the following configuration.', '', '```toml', '[builtin]', `${key(rule)} = ${value}`, '```')
     }
   }
