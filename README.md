@@ -58,6 +58,7 @@ jafix rules
 ## 設定ファイル
 
 [設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)でルールを選び、TOMLをコピーまたはダウンロードできます。
+ルールの一覧は、有効・無効で絞り込めます。
 
 共通設定は `~/.config/jafix/config.toml` に書きます。
 環境変数 `XDG_CONFIG_HOME` を設定している場合の共通設定は `$XDG_CONFIG_HOME/jafix/config.toml` です。

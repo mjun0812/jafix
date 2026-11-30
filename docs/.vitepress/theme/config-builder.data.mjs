@@ -1,5 +1,14 @@
 import { createContentLoader } from 'vitepress'
 
+const actionsByKind = {
+  修正: ['fix'],
+  指摘: ['report'],
+  修正と指摘: ['fix', 'report'],
+  Fix: ['fix'],
+  Report: ['report'],
+  'Fix and report': ['fix', 'report'],
+}
+
 export default createContentLoader(['rules.md', 'en/rules.md'], {
   includeSrc: true,
   transform(pages) {
@@ -21,6 +30,7 @@ function readGroups(markdown) {
       id: rule[1],
       anchor: rule[2],
       kind,
+      actions: actionsByKind[kind] ?? [],
       enabled: initial !== '-',
       description: description.replaceAll('`', '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'),
     })
