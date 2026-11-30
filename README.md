@@ -5,7 +5,13 @@ jafixはtextlintの日本語向けルールをRustで実装した高速なLinter
 
 ## 導入
 
-macOS (Apple Silicon)とLinux (x86_64、ARM64)では、`curl` でインストールできます。
+macOS (Apple Silicon)とLinux (x86_64、ARM64)では、Homebrewでインストールできます。
+
+```sh
+brew install mjun0812/jafix/jafix
+```
+
+同じ環境でインストーラーを使う場合は、次を実行します。
 
 ```sh
 curl -fsSL https://github.com/mjun0812/jafix/releases/latest/download/install.sh | sh

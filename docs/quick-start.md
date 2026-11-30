@@ -2,6 +2,16 @@
 
 ## インストール {#install}
 
+### Homebrewでインストール {#homebrew}
+
+macOS (Apple Silicon)とLinux (x86_64、ARM64)では、Homebrewで配布バイナリをインストールできます。
+
+```sh
+brew install mjun0812/jafix/jafix
+```
+
+新しいバージョンに更新するには、`brew update` のあとに `brew upgrade mjun0812/jafix/jafix` を実行します。
+
 ### curlでインストール {#curl}
 
 macOS (Apple Silicon)とLinux (x86_64、ARM64)では、インストーラーを使えます。
