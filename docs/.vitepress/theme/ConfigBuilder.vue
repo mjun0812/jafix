@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { VPBadge } from 'vitepress/theme'
 import { data as catalog } from './config-builder.data.mjs'
 import presetStates from './config-presets.json'
 import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob, inputLines, toToml } from './config-toml.mjs'
@@ -18,12 +19,16 @@ const labels = {
     ruleHint: '個別の指定はpresetより優先されます。指定しないルールは既定値や他の設定を引き継ぎます。',
     search: 'ルールの検索',
     searchPlaceholder: '括弧、sentence-length など',
+    visibilityLabel: 'ルールの表示',
+    visibility: { enabled: '有効のみ', disabled: '無効のみ' },
     noResults: '一致するルールがありません。',
     enable: '有効にする',
     disable: '無効にする',
     reset: '個別指定を解除',
     defaultEnabled: '既定で有効',
     defaultDisabled: '既定で無効',
+    fix: '修正',
+    report: '指摘',
     presetEnabled: 'presetで有効',
     presetDisabled: 'presetで無効',
     needsOptions: '有効にするには、辞書やパターンを設定ファイルに書いてください。',
@@ -59,12 +64,16 @@ const labels = {
     ruleHint: 'Individual settings override presets. Rules you leave unspecified inherit their values from defaults or other settings.',
     search: 'Search rules',
     searchPlaceholder: 'e.g. parentheses, sentence-length',
+    visibilityLabel: 'Show rules',
+    visibility: { enabled: 'Enabled only', disabled: 'Disabled only' },
     noResults: 'No rules match your search.',
     enable: 'Enable',
     disable: 'Disable',
     reset: 'Clear override',
     defaultEnabled: 'On by default',
     defaultDisabled: 'Off by default',
+    fix: 'Fix',
+    report: 'Report',
     presetEnabled: 'On in this preset',
     presetDisabled: 'Off in this preset',
     needsOptions: 'To enable this rule, add its dictionary or patterns to the configuration file.',
@@ -113,15 +122,29 @@ const reportExclude = ref('')
 const comments = ref(undefined)
 const allowlist = ref('')
 const search = ref('')
+const ruleVisibility = ref('all')
 const copyStatus = ref('')
 
 const query = computed(() => search.value.trim().toLowerCase())
-const filteredGroups = computed(() => catalog[locale.value]
-  .map((group) => ({
-    ...group,
-    rules: group.rules.filter((rule) => `${group.title} ${rule.id} ${rule.description}`.toLowerCase().includes(query.value)),
-  }))
-  .filter((group) => group.rules.length > 0))
+const selectedPresetStates = computed(() => Object.assign({}, ...Object.entries(presetStates)
+  .filter(([id]) => presets.value.includes(id))
+  .map(([, states]) => states)))
+const filteredGroups = computed(() => {
+  const requestedState = ruleVisibility.value === 'all' ? undefined : ruleVisibility.value === 'enabled'
+  return catalog[locale.value]
+    .map((group) => ({
+      ...group,
+      rules: group.rules.filter((rule) =>
+        (requestedState === undefined || isRuleEnabled(rule) === requestedState) &&
+        `${group.title} ${rule.id} ${rule.description}`.toLowerCase().includes(query.value)),
+    }))
+    .filter((group) => group.rules.length > 0)
+})
+
+function isRuleEnabled(rule) {
+  return rules[rule.id] ?? selectedPresetStates.value[rule.id] ?? rule.enabled
+}
+
 const rulePanels = computed(() => {
   const groups = filteredGroups.value
   const matches = groups.flatMap((group) => group.rules)
@@ -154,9 +177,6 @@ const invalidSentenceMax = computed(() => showSentenceMax.value && sentenceMax.v
 const conflict = computed(() => hasParenConflict(presets.value, rules))
 const invalidGlobalPath = computed(() => !project.value && hasRelativeGlob([...globs.value, ...reportGlobs.value]))
 const canExport = computed(() => !conflict.value && !invalidSentenceMax.value && !invalidGlobalPath.value)
-const selectedPresetStates = computed(() => Object.assign({}, ...Object.entries(presetStates)
-  .filter(([id]) => presets.value.includes(id))
-  .map(([, states]) => states)))
 const toml = computed(() => toToml({
   presets: presets.value,
   rules,
@@ -170,7 +190,7 @@ watch([toml, canExport], () => { copyStatus.value = '' })
 
 function ruleChecked(rule) {
   if (rulesWithRequiredOptions.has(rule.id)) return rules[rule.id] === false
-  return rules[rule.id] ?? selectedPresetStates.value[rule.id] ?? rule.enabled
+  return isRuleEnabled(rule)
 }
 
 function setRuleChecked(id, checked) {
@@ -243,10 +263,21 @@ function download() {
           {{ text.search }}
           <input v-model="search" type="search" :placeholder="text.searchPlaceholder" />
         </label>
+        <fieldset class="config-visibility">
+          <legend>{{ text.visibilityLabel }}</legend>
+          <div class="config-visibility-options">
+            <button v-for="(label, value) in text.visibility" :key="value" class="config-visibility-switch"
+              type="button" role="switch" :aria-checked="ruleVisibility === value"
+              @click="ruleVisibility = ruleVisibility === value ? 'all' : value">
+              <span class="config-switch-track" aria-hidden="true"></span>
+              <span>{{ label }}</span>
+            </button>
+          </div>
+        </fieldset>
         <p v-if="filteredGroups.length === 0" role="status">{{ text.noResults }}</p>
         <div class="config-rule-panels">
           <div v-for="panel in rulePanels" :key="panel.preset ?? 'other'"
-            v-show="panel.preset || panel.groups.length > 0" class="config-rule-panel">
+            v-show="panel.groups.length > 0 || (panel.preset && ruleVisibility === 'all')" class="config-rule-panel">
             <label v-if="panel.preset" class="config-preset">
               <input v-model="presets" type="checkbox" :value="panel.preset" />
               <span>{{ panel.title }}<code>{{ panel.preset }}</code></span>
@@ -266,7 +297,12 @@ function download() {
                 <div v-for="rule in group.rules" :key="rule.id" class="config-rule">
                   <div>
                     <a :href="`${examplesPath}#${rule.anchor}`">{{ rule.id }}</a>
-                    <p class="config-rule-meta">{{ rule.kind }} · {{ ruleStateLabel(panel.preset, rule) }}</p>
+                    <p class="config-rule-meta">
+                      <VPBadge v-for="action in rule.actions" :key="action"
+                        :type="action === 'fix' ? 'tip' : 'warning'" :text="text[action]" />
+                      <span v-if="rule.actions.length === 0">{{ rule.kind }}</span>
+                      <span>{{ ruleStateLabel(panel.preset, rule) }}</span>
+                    </p>
                     <p>{{ rule.description }}</p>
                     <p v-if="rulesWithRequiredOptions.has(rule.id)">{{ text.needsOptions }}</p>
                   </div>
@@ -427,6 +463,70 @@ function download() {
   margin-top: 14px;
 }
 
+.config-visibility {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.config-section .config-visibility legend {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.config-visibility-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.config-visibility-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.config-switch-track {
+  display: flex;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-default-soft);
+}
+
+.config-switch-track::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--vp-c-text-2);
+}
+
+.config-visibility-switch[aria-checked='true'] .config-switch-track {
+  border-color: var(--vp-button-brand-bg);
+  background: var(--vp-button-brand-bg);
+}
+
+.config-visibility-switch[aria-checked='true'] .config-switch-track::before {
+  transform: translateX(16px);
+  background: var(--vp-button-brand-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .config-switch-track::before {
+    transition: transform 0.15s ease;
+  }
+}
+
 .config-rule-panel + .config-rule-panel {
   margin-top: 12px;
   padding-top: 12px;
@@ -469,6 +569,20 @@ function download() {
   color: var(--vp-c-text-2);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.config-rule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.config-rule-meta :deep(.VPBadge) {
+  margin: 0;
+  padding: 0 6px;
+  line-height: 18px;
+  transform: none;
 }
 
 .config-field {

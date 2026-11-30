@@ -9,6 +9,7 @@ import ConfigBuilder from './.vitepress/theme/ConfigBuilder.vue'
 # 設定ファイルを作る
 
 presetやルールを選ぶと、その場でTOMLに反映されます。TOMLをコピーして設定ファイルに貼り付けるか、ダウンロードしたファイルを選んだ保存先に置いてください。
+「ルールの表示」のスイッチで、有効なルールか無効なルールに一覧を絞り込めます。
 
 <ConfigBuilder />
 
