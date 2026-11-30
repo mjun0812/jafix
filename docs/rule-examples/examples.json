@@ -386,7 +386,7 @@
         },
         {
           "rule": "ja-space-around-link",
-          "text": "詳細は [リファレンス](REFERENCE.md) を見てください。"
+          "text": "詳細は [ガイド](guide.md) を見てください。"
         },
         {
           "rule": "ja-space-around-strong",

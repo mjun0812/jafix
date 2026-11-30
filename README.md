@@ -25,7 +25,7 @@ curl -fsSL https://github.com/mjun0812/jafix/releases/latest/download/install.sh
 mise use -g github:mjun0812/jafix
 ```
 
-配布ファイルの選び方とソースからのビルド手順は[導入の詳細](REFERENCE.md#導入)にあります。
+配布ファイルの選び方とソースからのビルド手順は[導入の詳細](https://mjunya.com/jafix/quick-start.html#install)にあります。
 
 ## 使い方
 
@@ -39,17 +39,17 @@ jafix fix example.txt
 `check` はファイルを書き換えず、ルールに当たった箇所を表示します。`fix` は修正ルールを適用してファイルに保存します。
 どちらもMarkdownの構文に従って本文を判定し、コードブロックなどを対象から外します。
 
-入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](REFERENCE.md#使い方)
+入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/cli.html#encoding)
 Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。
 
-パイプで渡したテキストを校正するには、ファイルの代わりに `-` を指定します。`check` は指摘のパスを `<stdin>` として表示し、`fix` はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](REFERENCE.md#標準入力)
+パイプで渡したテキストを校正するには、ファイルの代わりに `-` を指定します。`check` は指摘のパスを `<stdin>` として表示し、`fix` はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/cli.html#stdin)
 
 ```sh
 echo "本文（補足）です。" | jafix check -
 echo "本文（補足）です。" | jafix fix -
 ```
 
-この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](REFERENCE.md#標準入力)
+この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](https://mjunya.com/jafix/cli.html#stdin)
 
 組み込みのルールが今の設定で有効かどうかは、`jafix rules` で確かめられます。
 
@@ -59,7 +59,7 @@ jafix rules
 
 1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前(どのpresetにも属さなければ `-`)のタブ区切りで出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
 
-各コマンドの実行例と終了コードは `jafix <コマンド> --help` で表示できます。agentやスクリプトから使う場合は、`jafix --usage` でコマンド体系を、`jafix check --schema` でJSON出力の形をJSONで取得できます。[詳細](REFERENCE.md#ルールの一覧)
+各コマンドの実行例と終了コードは `jafix <コマンド> --help` で表示できます。agentやスクリプトから使う場合は、`jafix --usage` でコマンド体系を、`jafix check --schema` でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/cli.html#rules)
 
 ## 設定ファイル
 
@@ -83,7 +83,7 @@ common-misspellings = true
 ```
 
 設定ファイルがなくても10ルールが有効です。
-[初期設定のルール一覧](REFERENCE.md#組み込みのルール)
+[初期設定のルール一覧](https://mjunya.com/jafix/configuration.html#defaults)
 
 ## hookへの登録
 
@@ -95,11 +95,11 @@ Claude CodeやCodexのPostToolUse hookに登録すると、jafixは `.md` ファ
 | Claude Code | `settings.json` | `Edit\|Write` | `jafix hook claude` |
 | Codex       | `hooks.json`    | `apply_patch` | `jafix hook codex`  |
 
-[登録用のJSONとhookの挙動](REFERENCE.md#hookへの登録)
+[登録用のJSONとhookの挙動](https://mjunya.com/jafix/hooks.html)
 
 ## MCP
 
-`jafix mcp` を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](docs/quick-start.md#下書きをmcpで校正する-mcp)
+`jafix mcp` を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](https://mjunya.com/jafix/quick-start.html#mcp)
 
 ## Agent Skill
 
@@ -122,12 +122,12 @@ skillは `jafix` コマンドを使うので、先にjafixを導入します。
 ## ドキュメントサイト
 
 - [ドキュメントサイト](https://mjunya.com/jafix/) ([English](https://mjunya.com/jafix/en/))
-- [ルール一覧](docs/rules.md) ([English](docs/en/rules.md))
+- [ルール一覧](https://mjunya.com/jafix/rules.html) ([English](https://mjunya.com/jafix/en/rules.html))
 - [ルールの例](https://mjunya.com/jafix/rule-examples) ([English](https://mjunya.com/jafix/en/rule-examples))
-- [設定と動作のリファレンス](REFERENCE.md)
-- [textlintとの速度の比較](docs/benchmark-vs-textlint.md)
-- [ドキュメントサイトの開発と公開](REFERENCE.md#ドキュメントサイト)
-- [リリースの手順](REFERENCE.md#リリース)
+- [設定](https://mjunya.com/jafix/configuration.html)と[CLIリファレンス](https://mjunya.com/jafix/cli.html)
+- [textlintとの速度の比較](https://mjunya.com/jafix/benchmark-vs-textlint.html)
+- [ドキュメントサイトの開発と公開](https://mjunya.com/jafix/maintenance.html#documentation)
+- [リリースの手順](https://mjunya.com/jafix/maintenance.html#release)
 
 ## ライセンス
 

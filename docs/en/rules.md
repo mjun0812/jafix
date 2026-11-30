@@ -8,7 +8,7 @@ Switch them by rule ID or preset name under `[builtin]` in the [configuration](.
 | Action  | **Fix** rules are applied by `jafix fix` and the hooks. **Report** rules only flag findings. `jafix check` lists both |
 | Default | **On** marks the 10 rules that run without configuration. **-** marks rules you add in the configuration              |
 
-Options and their defaults are in the [reference](https://github.com/mjun0812/jafix/blob/main/REFERENCE.md#組み込みのルール) (Japanese). [Rule examples](./rule-examples.md) shows how each rule changes text, with one image per rule. Each rule ID in the tables links to its example.
+See [Rule options](./rule-options.md) for options and defaults, and [Rule behavior](./rule-behavior.md) for details on how jafix applies rules. [Rule examples](./rule-examples.md) shows how each rule changes text, with one image per rule. Each rule ID in the tables links to its example.
 
 Run `jafix rules` to see which rules your configuration enables.
 

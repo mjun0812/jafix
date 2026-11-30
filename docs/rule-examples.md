@@ -508,8 +508,8 @@ URLの中の疑問符は指摘しません。
 ### `ja-space-around-link` {#ja-space-around-link}
 
 <p>
-<img class="rule-example-light" src="./rule-examples/ja-space-around-link.svg" alt="ja-space-around-link の例" width="720" height="240" loading="lazy">
-<img class="rule-example-dark" src="./rule-examples/ja-space-around-link.dark.svg" alt="ja-space-around-link の例" width="720" height="240" loading="lazy">
+<img class="rule-example-light" src="./rule-examples/ja-space-around-link.svg" alt="ja-space-around-link の例" width="720" height="204" loading="lazy">
+<img class="rule-example-dark" src="./rule-examples/ja-space-around-link.dark.svg" alt="ja-space-around-link の例" width="720" height="204" loading="lazy">
 </p>
 
 ### `ja-space-around-strong` {#ja-space-around-strong}
