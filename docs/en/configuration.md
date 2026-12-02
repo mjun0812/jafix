@@ -1,6 +1,9 @@
 # Configuration
 
-Use the [configuration builder](./config-builder.md) to select rules, then copy or download the TOML.
+Use the [configuration builder](./config-builder.md) to select a proofreading level, anti-AI-slop checks, and individual rules, then copy or download the TOML.
+The initial selection leaves both the level and anti-AI-slop checks unspecified.
+Switching levels or returning to Unspecified preserves individual settings and options.
+The rule list can be filtered by the effective state after defaults, the level, presets, and individual settings are applied.
 
 Without a configuration file, jafix runs the [10 default rules](#defaults).
 Write TOML to change the rules.
@@ -21,9 +24,12 @@ The search does not go above the directory that contains `.git`.
 
 jafix applies the defaults, then the global file, then the project file.
 A later setting overrides an earlier one for the same item.
+Within each file, jafix applies `level`, then presets under `[builtin]`, then individual rule IDs under `[builtin]`.
+A project level or preset therefore also overrides individual settings in the global file.
 
 | Item                           | Overridden per                                    |
 | ------------------------------ | ------------------------------------------------- |
+| `level` | The five rules controlled by the level. An omitted level keeps earlier settings |
 | `[builtin]` and `[filters]`    | Rule. Rules you do not mention keep their setting |
 | Options of a rule              | Table. Options you omit return to their defaults  |
 | `exclude` and `report-exclude` | List                                              |
@@ -60,6 +66,40 @@ sentence-length = { countBy = "codepoints" }
 
 **Fix** rules are applied by `jafix fix` and the hooks. **Report** rules only flag findings.
 
+## Proofreading levels {#levels}
+
+We recommend `standard` to check sentence length and writing style alongside the default checks.
+Write `level` at the top level of either configuration file.
+Choose `light` for notation and typos, or `strict` to also check repeated particles and redundant expressions.
+
+```toml
+level = "standard"
+
+[builtin]
+preset-anti-ai-slop = true
+sentence-length = { max = 120 }
+```
+
+A level changes the following five rules, using each rule's default options when enabling it.
+
+| Rule ID | light | standard | strict |
+| --- | --- | --- | --- |
+| `sentence-length` | Off | On | On |
+| `no-mix-dearu-desumasu` | Off | On | On |
+| `no-doubled-joshi` | Off | Off | On |
+| `no-doubled-conjunctive-particle-ga` | Off | Off | On |
+| `ja-no-redundant-expression` | Off | Off | On |
+
+With no other settings, `light` enables 10 rules.
+The totals for `standard` and `strict` are 12 and 15 respectively.
+Other rules retain their defaults or global settings, so changing the level keeps a globally disabled `fullwidth-paren` off.
+A project `light` overrides a global `strict` by disabling all five rules.
+Omitting `level` from a file leaves the level-controlled rules unchanged.
+
+Add `preset-anti-ai-slop` to any level to enable [eight checks for draft residue, stock phrases, and vocabulary](./rules.md#anti-ai-slop).
+Set it to `false` to disable all eight, and use individual rule IDs in the same `[builtin]` table to override it.
+Use a [filter](#filters) to skip phrases that fit the context.
+
 ## Turn individual rules on or off {#rules}
 
 Use a [rule ID](./rules.md) as a key under `[builtin]`.
@@ -92,6 +132,7 @@ Its value is `true` or `false`.
 
 | Preset                           | Rules it enables                                                                             |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `preset-anti-ai-slop` | 8 jafix checks for [draft residue, stock phrases, and vocabulary](./rules.md#anti-ai-slop) |
 | `preset-ja-technical-writing`    | 23 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
 | `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
 | `preset-ai-words-ja`             | `no-ai-words`                                                                                |
@@ -140,12 +181,23 @@ comments = true
 allowlist = { allow = ["/TODO: remove after migration/"] }
 ```
 
+Comment rule IDs can include a preset name, such as `anti-ai-slop/yomiyasu-chat-response`.
+This also matches when `yomiyasu-chat-response` was enabled individually.
+
+```markdown
+<!-- textlint-disable anti-ai-slop/yomiyasu-chat-response -->
+ご質問ありがとうございます。
+<!-- textlint-enable anti-ai-slop/yomiyasu-chat-response -->
+```
+
 See the [filter options and range boundaries](../configuration.md#filters) in Japanese.
 
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
 So does enabling two rules that require opposite styles, such as `fullwidth-paren` and `4.3.1.丸かっこ（）`.
+For `level`, only the strings `light`, `standard`, and `strict` are accepted.
+Other strings or non-string values produce the configuration file path and a reason.
 
 ```console
 $ jafix check example.md

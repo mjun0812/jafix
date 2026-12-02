@@ -75,9 +75,19 @@ AIが多用する語を調べるには `preset-ai-words-ja = true` を指定し�
 | [`no-ai-words`](./rule-examples.md#no-ai-words)                             | 指摘 | -        | AIが多用する語を、品詞と原形に基づいて指摘する                                 |
 | [`no-short-topic-comma`](./rule-examples.md#no-short-topic-comma)           | 指摘 | -        | 短い主題を示す「は」の直後の読点を指摘する                                     |
 
+### AI slop対策 {#anti-ai-slop}
+
+`preset-anti-ai-slop = true` は、次の8つの指摘ルールをまとめて有効にするjafix独自のpresetです。
+[校正の段階](./configuration.md#levels)と併用でき、`false` でまとめて無効にできます。
+同じ `[builtin]` にルールIDを書けば、その個別指定を優先します。
+
+- 下書きの残り：[`yomiyasu-instruction-residue`](./rule-examples.md#yomiyasu-instruction-residue)、[`yomiyasu-placeholder-residue`](./rule-examples.md#yomiyasu-placeholder-residue)、[`yomiyasu-chat-response`](./rule-examples.md#yomiyasu-chat-response)。
+- 定型の前置きや言い直し：[`yomiyasu-meta-filler`](./rule-examples.md#yomiyasu-meta-filler)、[`yomiyasu-summary-restatement`](./rule-examples.md#yomiyasu-summary-restatement)、[`yomiyasu-count-declaration`](./rule-examples.md#yomiyasu-count-declaration)。
+- AIが多用する語や言い回し：[`yomiyasu-ai-phrase`](./rule-examples.md#yomiyasu-ai-phrase)、[`yomiyasu-slop-vocabulary`](./rule-examples.md#yomiyasu-slop-vocabulary)。
+
 ### yomiyasu由来のルール {#yomiyasu}
 
-次のルールは個別に有効にします。22個とも初期状態では無効です。`yomiyasu-bold-not-rendered` は、直し方を確かめられた組を直し、直せない組を指摘します。ほかの21個は指摘ルールです。
+次のルールはIDを指定して有効にします。AI slop対策の8ルールはpresetでも有効にできます。22個とも初期状態では無効です。`yomiyasu-bold-not-rendered` は、直し方を確かめられた組を直し、直せない組を指摘します。ほかの21個は指摘ルールです。
 
 | ルールID                                                                          | 種類       | 初期状態 | 内容                                                                                       |
 | --------------------------------------------------------------------------------- | ---------- | -------- | ------------------------------------------------------------------------------------------ |

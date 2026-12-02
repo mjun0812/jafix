@@ -4,10 +4,16 @@ import { useData, withBase } from 'vitepress'
 import { VPBadge } from 'vitepress/theme'
 import { data as catalog } from './config-builder.data.mjs'
 import presetStates from './config-presets.json'
+import levelStates from './config-levels.json'
 import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob, inputLines, toToml } from './config-toml.mjs'
 
 const labels = {
   ja: {
+    level: '校正の段階',
+    levelHint: '文の長さと文体も確認するstandardがおすすめです。AI slop対策は、どの段階にも追加できます。',
+    levels: { '': '指定しない', light: 'light：表記と書き間違い', standard: 'standard：文の長さと文体（おすすめ）', strict: 'strict：助詞と冗長な表現も確認' },
+    antiAiSlop: 'AI slop対策を追加する',
+    antiAiSlopHint: '下書きの残り、チャット応答の定型句、AIが多用する語や言い回しを指摘します。',
     destination: '設定ファイルの種類',
     project: 'プロジェクト設定',
     global: '共通設定',
@@ -16,7 +22,7 @@ const labels = {
     ruleSettings: 'ルールの設定',
     rules: 'ルールを個別に指定',
     otherRules: 'presetに含まれないルール',
-    ruleHint: '個別の指定はpresetより優先されます。指定しないルールは既定値や他の設定を引き継ぎます。',
+    ruleHint: '個別の指定は段階とpresetより優先されます。指定しないルールは既定値や他の設定を引き継ぎます。',
     search: 'ルールの検索',
     searchPlaceholder: '括弧、sentence-length など',
     visibilityLabel: 'ルールの表示',
@@ -25,12 +31,10 @@ const labels = {
     enable: '有効にする',
     disable: '無効にする',
     reset: '個別指定を解除',
-    defaultEnabled: '既定で有効',
-    defaultDisabled: '既定で無効',
+    enabled: '有効',
+    disabled: '無効',
     fix: '修正',
     report: '指摘',
-    presetEnabled: 'presetで有効',
-    presetDisabled: 'presetで無効',
     needsOptions: '有効にするには、辞書やパターンを設定ファイルに書いてください。',
     sentenceMax: '文の長さの上限',
     exclusions: '除外とfilter',
@@ -53,6 +57,11 @@ const labels = {
     invalidGlobalPath: '共通設定の除外パターンは、絶対パス、~/、**/のいずれかで始めてください。',
   },
   en: {
+    level: 'Proofreading level',
+    levelHint: 'We recommend standard to check sentence length and writing style. Add anti-AI-slop checks to any level.',
+    levels: { '': 'Unspecified', light: 'light: notation and typos', standard: 'standard: sentence length and style (recommended)', strict: 'strict: also particles and redundant expressions' },
+    antiAiSlop: 'Add anti-AI-slop checks',
+    antiAiSlopHint: 'Report draft residue, stock chat responses, and words and phrases common in AI writing.',
     destination: 'Configuration file type',
     project: 'Project configuration',
     global: 'Global configuration',
@@ -61,7 +70,7 @@ const labels = {
     ruleSettings: 'Rule settings',
     rules: 'Configure individual rules',
     otherRules: 'Rules outside presets',
-    ruleHint: 'Individual settings override presets. Rules you leave unspecified inherit their values from defaults or other settings.',
+    ruleHint: 'Individual settings override the level and presets. Rules you leave unspecified inherit their values from defaults or other settings.',
     search: 'Search rules',
     searchPlaceholder: 'e.g. parentheses, sentence-length',
     visibilityLabel: 'Show rules',
@@ -70,12 +79,10 @@ const labels = {
     enable: 'Enable',
     disable: 'Disable',
     reset: 'Clear override',
-    defaultEnabled: 'On by default',
-    defaultDisabled: 'Off by default',
+    enabled: 'Enabled',
+    disabled: 'Disabled',
     fix: 'Fix',
     report: 'Report',
-    presetEnabled: 'On in this preset',
-    presetDisabled: 'Off in this preset',
     needsOptions: 'To enable this rule, add its dictionary or patterns to the configuration file.',
     sentenceMax: 'Maximum sentence length',
     exclusions: 'Exclusions and filters',
@@ -99,7 +106,9 @@ const labels = {
   },
 }
 
+const antiAiSlop = 'preset-anti-ai-slop'
 const presetOptions = [
+  [antiAiSlop, 'AI slop対策', 'Anti-AI-slop checks'],
   ['preset-ja-technical-writing', '日本語の技術文書', 'Japanese technical writing'],
   ['@textlint-ja/preset-ai-writing', 'AIが多用する書き方', 'Patterns common in AI writing'],
   ['preset-ai-words-ja', 'AIが多用する語', 'Words common in AI writing'],
@@ -114,6 +123,7 @@ const text = computed(() => labels[locale.value])
 const examplesPath = computed(() => withBase(locale.value === 'en' ? '/en/rule-examples' : '/rule-examples'))
 
 const target = ref('project')
+const level = ref('')
 const presets = ref([])
 const rules = reactive({})
 const sentenceMax = ref('')
@@ -142,7 +152,7 @@ const filteredGroups = computed(() => {
 })
 
 function isRuleEnabled(rule) {
-  return rules[rule.id] ?? selectedPresetStates.value[rule.id] ?? rule.enabled
+  return rules[rule.id] ?? selectedPresetStates.value[rule.id] ?? levelStates[level.value]?.[rule.id] ?? rule.enabled
 }
 
 const rulePanels = computed(() => {
@@ -178,6 +188,7 @@ const conflict = computed(() => hasParenConflict(presets.value, rules))
 const invalidGlobalPath = computed(() => !project.value && hasRelativeGlob([...globs.value, ...reportGlobs.value]))
 const canExport = computed(() => !conflict.value && !invalidSentenceMax.value && !invalidGlobalPath.value)
 const toml = computed(() => toToml({
+  level: level.value,
   presets: presets.value,
   rules,
   sentenceMax: sentenceMax.value,
@@ -205,11 +216,6 @@ function setRuleChecked(id, checked) {
 function resetRule(id) {
   delete rules[id]
   if (id === 'sentence-length') sentenceMax.value = ''
-}
-
-function ruleStateLabel(preset, rule) {
-  if (preset) return presetStates[preset][rule.id] ? text.value.presetEnabled : text.value.presetDisabled
-  return rule.enabled ? text.value.defaultEnabled : text.value.defaultDisabled
 }
 
 function chooseParens(useFullwidth) {
@@ -243,6 +249,21 @@ function download() {
 <template>
   <div class="config-builder">
     <div class="config-controls">
+      <fieldset class="config-section">
+        <legend>{{ text.level }}</legend>
+        <p>{{ text.levelHint }}</p>
+        <div class="config-levels">
+          <label v-for="(label, value) in text.levels" :key="value" class="config-check">
+            <input v-model="level" name="config-level" type="radio" :value="value" />
+            <span>{{ label }}</span>
+          </label>
+        </div>
+        <label class="config-check config-anti-ai-slop">
+          <input v-model="presets" type="checkbox" :value="antiAiSlop" />
+          <span>{{ text.antiAiSlop }}</span>
+        </label>
+        <p>{{ text.antiAiSlopHint }}</p>
+      </fieldset>
       <fieldset class="config-section">
         <legend>{{ text.destination }}</legend>
         <div class="config-destinations">
@@ -278,7 +299,8 @@ function download() {
         <div class="config-rule-panels">
           <div v-for="panel in rulePanels" :key="panel.preset ?? 'other'"
             v-show="panel.groups.length > 0 || (panel.preset && ruleVisibility === 'all')" class="config-rule-panel">
-            <label v-if="panel.preset" class="config-preset">
+            <h3 v-if="panel.preset === antiAiSlop" class="config-preset-title">{{ panel.title }}</h3>
+            <label v-else-if="panel.preset" class="config-preset">
               <input v-model="presets" type="checkbox" :value="panel.preset" />
               <span>{{ panel.title }}<code>{{ panel.preset }}</code></span>
             </label>
@@ -301,7 +323,7 @@ function download() {
                       <VPBadge v-for="action in rule.actions" :key="action"
                         :type="action === 'fix' ? 'tip' : 'warning'" :text="text[action]" />
                       <span v-if="rule.actions.length === 0">{{ rule.kind }}</span>
-                      <span>{{ ruleStateLabel(panel.preset, rule) }}</span>
+                      <span>{{ isRuleEnabled(rule) ? text.enabled : text.disabled }}</span>
                     </p>
                     <p>{{ rule.description }}</p>
                     <p v-if="rulesWithRequiredOptions.has(rule.id)">{{ text.needsOptions }}</p>
@@ -407,6 +429,23 @@ function download() {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+.config-levels {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.config-anti-ai-slop {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.config-preset-title {
+  margin: 0;
+  font-size: 16px;
 }
 
 .config-section, .config-output {

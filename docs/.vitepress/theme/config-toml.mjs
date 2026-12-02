@@ -15,8 +15,9 @@ export function hasRelativeGlob(lines) {
   return lines.some((line) => !/^(?:\/|~\/|\*\*\/|[A-Za-z]:\/)/.test(line.replaceAll('\\', '/')))
 }
 
-export function toToml({ presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
+export function toToml({ level, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
   const globs = [
+    level && `level = ${string(level)}`,
     exclude.length && `exclude = ${array(exclude)}`,
     reportExclude.length && `report-exclude = ${array(reportExclude)}`,
   ].filter(Boolean)

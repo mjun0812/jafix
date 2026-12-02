@@ -2,10 +2,10 @@
 // docs/rule-examples/examples.json の例文をjafixに渡し、ルールごとの画像 (SVG) と「ルールの例」のページを、日本語版と英語版で作る。
 // 画像の文字、色、文面は、実際の `jafix check` と `jafix fix` の結果から決める。手で描くと、ルールの挙動や文面が変わったときに、
 // 画像だけが古くなる。
-// 設定ファイルを作るページに表示するpresetのデータも、`jafix rules` から作る。
+// 設定ファイルを作るページに表示する段階とpresetのデータも、`jafix rules` から作る。
 //
 // 使い方 (先に `cargo build --locked` でバイナリを作る。バイナリは環境変数 JAFIX で変えられる):
-//   node scripts/rule-examples.mjs                    画像、ページ、presetのデータを書き出す
+//   node scripts/rule-examples.mjs                    画像、ページ、段階とpresetのデータを書き出す
 //   node scripts/rule-examples.mjs --check            書き出さず、今あるファイルと同じ内容になるかを確かめる
 //   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の両テーマの画像をそこに書く
 import { execFileSync } from 'node:child_process'
@@ -155,6 +155,7 @@ try {
   } else {
     checkCoverage(rules)
     files.set('docs/.vitepress/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
+    files.set('docs/.vitepress/theme/config-levels.json', `${JSON.stringify(levelStates(rules), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -200,6 +201,18 @@ function presetStates(rules) {
     const members = configured.filter((rule) => rule.presets.includes(preset))
     return [preset, Object.fromEntries(members.map(({ id, enabled }) => [id, enabled]))]
   }))
+}
+
+function levelStates(rules) {
+  const configured = Object.fromEntries(['light', 'standard', 'strict'].map((level) => {
+    writeFileSync(join(home, 'jafix/config.toml'), `level = "${level}"\n`)
+    return [level, JSON.parse(run(['rules', '--output-format', 'json'])).rules]
+  }))
+  const changed = new Set(rules.filter((rule) => Object.values(configured)
+    .some((states) => states.find(({ id }) => id === rule.id).enabled !== rule.enabled))
+    .map(({ id }) => id))
+  return Object.fromEntries(Object.entries(configured).map(([level, states]) =>
+    [level, Object.fromEntries(states.filter(({ id }) => changed.has(id)).map(({ id, enabled }) => [id, enabled]))]))
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
@@ -473,7 +486,7 @@ function write() {
   for (const [path, content] of files) writeFileSync(join(root, path), content)
   for (const path of stale()) rmSync(join(root, path))
   const imageCount = [...files.keys()].filter((path) => path.endsWith('.svg')).length
-  console.log(`${imageCount}個の画像、2つのページ、presetのデータを書き出した`)
+  console.log(`${imageCount}個の画像、2つのページ、段階とpresetのデータを書き出した`)
 }
 
 function compare() {

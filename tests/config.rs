@@ -8,6 +8,240 @@ use common::{
 };
 use serde_json::json;
 
+const DEFAULT_RULES: [&str; 10] = [
+    "fullwidth-paren",
+    "space-between-ja-and-alnum",
+    "space-between-ja-and-paren",
+    "no-nfd",
+    "no-invalid-control-character",
+    "no-zero-width-spaces",
+    "no-unmatched-pair",
+    "ja-no-successive-word",
+    "no-kangxi-radicals",
+    "date-weekday-mismatch",
+];
+const LEVEL_RULES: [&str; 5] = [
+    "sentence-length",
+    "no-mix-dearu-desumasu",
+    "no-doubled-joshi",
+    "no-doubled-conjunctive-particle-ga",
+    "ja-no-redundant-expression",
+];
+const ANTI_AI_SLOP_RULES: [&str; 8] = [
+    "yomiyasu-instruction-residue",
+    "yomiyasu-placeholder-residue",
+    "yomiyasu-chat-response",
+    "yomiyasu-meta-filler",
+    "yomiyasu-summary-restatement",
+    "yomiyasu-count-declaration",
+    "yomiyasu-ai-phrase",
+    "yomiyasu-slop-vocabulary",
+];
+
+#[test]
+fn levels_choose_the_expected_enabled_rules() {
+    for (level, added) in [
+        (None, 0),
+        (Some("light"), 0),
+        (Some("standard"), 2),
+        (Some("strict"), 5),
+    ] {
+        let sandbox = Sandbox::new();
+        if let Some(level) = level {
+            sandbox.write_xdg_config(&format!("level = {level:?}\n"));
+        }
+        let rules = configured_rules(&sandbox, &[]);
+        let enabled: std::collections::BTreeSet<_> = rules
+            .iter()
+            .filter(|rule| rule["enabled"] == true)
+            .map(|rule| rule["id"].as_str().unwrap())
+            .collect();
+        let expected: std::collections::BTreeSet<_> = DEFAULT_RULES
+            .into_iter()
+            .chain(LEVEL_RULES[..added].iter().copied())
+            .collect();
+        assert_eq!(enabled, expected, "{level:?}");
+    }
+}
+
+fn configured_rules(sandbox: &Sandbox, args: &[&str]) -> Vec<serde_json::Value> {
+    let output = sandbox.run(&[&["rules", "--output-format", "json"], args].concat());
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    value["rules"].as_array().unwrap().clone()
+}
+
+#[test]
+fn invalid_levels_report_the_config_path_and_reason() {
+    for value in [
+        "\"unknown\"",
+        "true",
+        "42",
+        "[]",
+        "{}",
+        "{ light = {} }",
+        "{ light = [] }",
+    ] {
+        for global in [true, false] {
+            let sandbox = Sandbox::new();
+            let config = format!("level = {value}\n");
+            let path = if global {
+                sandbox.write_xdg_config(&config)
+            } else {
+                sandbox.write(".jafix.toml", &config)
+            };
+            let output = sandbox.run(&["rules"]);
+            let error = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(2), "{value}: {error}");
+            assert!(error.contains(path.to_str().unwrap()), "{error}");
+            assert!(error.contains("level"), "{error}");
+            assert!(
+                error.contains("unknown variant")
+                    || error.contains("invalid type")
+                    || error.contains("expected a string"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_project_level_replaces_only_the_five_level_rules() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("level = \"strict\"\n[builtin]\nfullwidth-paren = false\n");
+    sandbox.write("project/.jafix.toml", "level = \"light\"\n");
+    let rules = configured_rules(&sandbox, &["project"]);
+    for rule in rules {
+        if LEVEL_RULES.contains(&rule["id"].as_str().unwrap()) || rule["id"] == "fullwidth-paren" {
+            assert_eq!(rule["enabled"], false, "{rule}");
+        }
+    }
+}
+
+#[test]
+fn presets_override_the_level_and_individual_rules_override_presets() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("level = \"light\"\n[builtin]\npreset-ja-technical-writing = true\nsentence-length = false\n");
+    let rules = configured_rules(&sandbox, &[]);
+    assert_eq!(
+        rules
+            .iter()
+            .find(|rule| rule["id"] == "no-mix-dearu-desumasu")
+            .unwrap()["enabled"],
+        true
+    );
+    assert_eq!(
+        rules
+            .iter()
+            .find(|rule| rule["id"] == "sentence-length")
+            .unwrap()["enabled"],
+        false
+    );
+}
+
+#[test]
+fn an_omitted_project_level_inherits_global_rules_and_level_options_reset_to_defaults() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("level = \"strict\"\n[builtin]\nsentence-length = { max = 3 }\n");
+    sandbox.write(
+        "project/.jafix.toml",
+        "[builtin]\nfullwidth-paren = false\n",
+    );
+    let rules = configured_rules(&sandbox, &["project"]);
+    for id in LEVEL_RULES {
+        assert_eq!(
+            rules.iter().find(|rule| rule["id"] == id).unwrap()["enabled"],
+            true
+        );
+    }
+    sandbox.write("project/.jafix.toml", "level = \"standard\"\n");
+    sandbox.write("project/t.md", "やや長い日本語の文です。\n");
+    let output = sandbox.run(&["check", "project/t.md"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
+#[test]
+fn anti_ai_slop_membership_and_overrides_apply_to_exactly_eight_rules() {
+    let sandbox = Sandbox::new();
+    let initial = configured_rules(&sandbox, &[]);
+    let members: std::collections::BTreeSet<_> = initial
+        .iter()
+        .filter(|rule| {
+            rule["presets"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("preset-anti-ai-slop"))
+        })
+        .map(|rule| rule["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(members, ANTI_AI_SLOP_RULES.into_iter().collect());
+    for value in ["true", "false"] {
+        sandbox.write_xdg_config(&format!("[builtin]\npreset-anti-ai-slop = {value}\n"));
+        let rules = configured_rules(&sandbox, &[]);
+        for rule in rules
+            .iter()
+            .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
+        {
+            assert_eq!(rule["enabled"], value == "true", "{rule}");
+        }
+    }
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-anti-ai-slop = true\nyomiyasu-chat-response = false\n",
+    );
+    let rules = configured_rules(&sandbox, &[]);
+    for rule in rules
+        .iter()
+        .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
+    {
+        assert_eq!(
+            rule["enabled"],
+            rule["id"] != "yomiyasu-chat-response",
+            "{rule}"
+        );
+    }
+    sandbox.write(
+        "project/.jafix.toml",
+        "[builtin]\npreset-anti-ai-slop = false\n",
+    );
+    let rules = configured_rules(&sandbox, &["project"]);
+    for rule in rules
+        .iter()
+        .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
+    {
+        assert_eq!(rule["enabled"], false, "{rule}");
+    }
+}
+
+#[test]
+fn standard_and_anti_ai_slop_report_both_long_sentences_and_chat_responses() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("level = \"standard\"\n[builtin]\npreset-anti-ai-slop = true\n");
+    sandbox.write(
+        "t.md",
+        &format!("ご質問ありがとうございます。\n\n{}。\n", "あ".repeat(101)),
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(findings_of(stdout(&output), "sentence-length").len(), 1);
+    assert_eq!(
+        findings_of(stdout(&output), "yomiyasu-chat-response").len(),
+        1
+    );
+}
+
+#[test]
+fn anti_ai_slop_comment_ids_filter_individually_enabled_rules() {
+    let sandbox = Sandbox::new();
+    sandbox
+        .write_xdg_config("[builtin]\nyomiyasu-chat-response = true\n[filters]\ncomments = true\n");
+    sandbox.write("t.md", "ご質問ありがとうございます。\n\n<!-- textlint-disable anti-ai-slop/yomiyasu-chat-response -->\n\nご質問ありがとうございます。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    let findings = findings_of(stdout(&output), "yomiyasu-chat-response");
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].starts_with("t.md:1:"), "{findings:?}");
+}
+
 #[test]
 fn the_new_default_rules_can_be_disabled() {
     let sandbox = Sandbox::new();
