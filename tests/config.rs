@@ -95,9 +95,15 @@ fn invalid_levels_report_the_config_path_and_reason() {
             let output = sandbox.run(&["rules"]);
             let error = String::from_utf8(output.stderr).unwrap();
             assert_eq!(output.status.code(), Some(2), "{value}: {error}");
-            let reported = error.replace('\\', "/");
-            let expected = path.to_str().unwrap().replace('\\', "/");
-            assert!(reported.contains(&expected), "{error}");
+            let (reported, _) = error
+                .strip_prefix("jafix: ")
+                .and_then(|error| error.split_once(": "))
+                .unwrap_or_else(|| panic!("missing config path: {error}"));
+            assert_eq!(
+                Path::new(reported).canonicalize().unwrap(),
+                path.canonicalize().unwrap(),
+                "{error}"
+            );
             assert!(error.contains("level"), "{error}");
             assert!(
                 error.contains("unknown variant")
