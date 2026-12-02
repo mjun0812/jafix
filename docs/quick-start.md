@@ -8,10 +8,10 @@ macOS (Apple Silicon)とLinux (x86_64、ARM64)では、Homebrewで配布バイ�
 Homebrewは取得した配布ファイルのSHA-256を検証します。
 
 ```sh
-brew install mjun0812/jafix/jafix
+brew install mjun0812/tap/jafix
 ```
 
-新しいバージョンに更新するには、`brew update` のあとに `brew upgrade mjun0812/jafix/jafix` を実行します。
+新しいバージョンに更新するには、`brew update` のあとに `brew upgrade mjun0812/tap/jafix` を実行します。
 
 ### curlでインストール {#curl}
 

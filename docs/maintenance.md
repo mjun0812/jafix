@@ -41,7 +41,7 @@ git push origin v0.0.2
 テストと梱包が通ると、Actionsが `.tar.gz`、Windows向けのZIP、`install.sh`、`checksums.txt` をGitHub Releasesに登録します。
 `v0.2.0-rc.1` のようなタグはプレリリースになります。
 
-安定版の公開後は、[Homebrew tap](https://github.com/mjun0812/homebrew-jafix)の `Formula/jafix.rb` に新しいバージョンと `checksums.txt` にある3環境分のSHA-256を反映します。tapのGitHub Actionsで、3環境のインストールと動作を確かめます。
+安定版の公開後は、[Homebrew tap](https://github.com/mjun0812/homebrew-tap)の `Formula/jafix.rb` で、3つのURLの版と3つのSHA-256を書き換えます。SHA-256は `checksums.txt` にある3環境分です。formulaに `version` の行はありません。tapのGitHub Actionsで、3環境のインストールと動作を確かめます。
 
 ## ライセンス {#licenses}
 
