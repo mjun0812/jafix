@@ -57,19 +57,34 @@ echo "本文（補足）です。" | jafix fix -
 jafix rules
 ```
 
-1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前(どのpresetにも属さなければ `-`)のタブ区切りで出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
+1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前の順にタブで区切って出力します。複数のpresetに属する場合は3つ目の欄をカンマで区切り、どのpresetにも属さなければ `-` を出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
 
 各コマンドの実行例と終了コードは `jafix <コマンド> --help` で表示できます。agentやスクリプトから使う場合は、`jafix --usage` でコマンド体系を、`jafix check --schema` でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/cli.html#rules)
 
 ## 設定ファイル
 
-[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)でルールを選び、TOMLをコピーまたはダウンロードできます。
+[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)で校正のレベル、AI slop対策、個別のルールを選び、TOMLをコピーまたはダウンロードできます。
 ルールの一覧は、有効・無効で絞り込めます。
 
 共通設定は `~/.config/jafix/config.toml` に書きます。
 環境変数 `XDG_CONFIG_HOME` を設定している場合の共通設定は `$XDG_CONFIG_HOME/jafix/config.toml` です。
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
+
+校正のレベルは、文の長さと文体も確認する `standard` がおすすめです。
+表記と書き間違いを中心に見る `light`、助詞の重複と冗長な表現も見る `strict` を選べます。
+AI slop対策は、下書きの残り、チャット応答の定型句、誇張表現、箇条書きの装飾などを指摘する10ルールです。
+どのレベルにも追加できます。
+
+```toml
+level = "standard"
+
+[builtin]
+preset-anti-ai-slop = true
+```
+
+各設定ファイルでは、`level`、`[builtin]` のpreset、ルールIDの順に適用します。
+共通設定を適用してからプロジェクト設定を適用するため、プロジェクト設定のレベルやpresetは共通設定の個別指定も上書きします。
 
 使うルールは `[builtin]` で選べます。
 ルールのIDに `true` を指定すると有効になり、`false` を指定すると無効になります。

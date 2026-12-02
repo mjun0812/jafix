@@ -2,10 +2,10 @@
 // docs/rule-examples/examples.json の例文をjafixに渡し、ルールごとの画像 (SVG) と「ルールの例」のページを、日本語版と英語版で作る。
 // 画像の文字、色、文面は、実際の `jafix check` と `jafix fix` の結果から決める。手で描くと、ルールの挙動や文面が変わったときに、
 // 画像だけが古くなる。
-// 設定ファイルを作るページに表示するpresetのデータも、`jafix rules` から作る。
+// 設定ファイルを作るページに表示する段階とpresetのデータも、`jafix rules` から作る。
 //
 // 使い方 (先に `cargo build --locked` でバイナリを作る。バイナリは環境変数 JAFIX で変えられる):
-//   node scripts/rule-examples.mjs                    画像、ページ、presetのデータを書き出す
+//   node scripts/rule-examples.mjs                    画像、ページ、段階とpresetのデータを書き出す
 //   node scripts/rule-examples.mjs --check            書き出さず、今あるファイルと同じ内容になるかを確かめる
 //   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の両テーマの画像をそこに書く
 import { execFileSync } from 'node:child_process'
@@ -97,19 +97,18 @@ const INTRO = {
   ja: [
     '# ルールの例',
     '',
-    'このページは、ルールが文章をどう変えるかを、ルールごとの画像で示します。画像は、例文を実際の `jafix` に渡した結果から作っています。ルールの種類と初期状態は[ルール一覧](./rules.md)で確認できます。',
-    '画像の配色は、サイトで選んだ外観に合わせて切り替わります。',
+    '画像には、例文を `jafix` に渡したときの修正や指摘をルールごとに示します。配色はサイトで選んだ外観に合わせて切り替わります。 [ルールの種類と初期状態](./rules.md)',
     '',
     '## 画像の見方 {#legend}',
     '',
-    '画像は、上から順に、ルールIDと種類、例文、指摘の文面を示します。例文には、そのルールだけを有効にした設定を使っています。オプションを変えた例には、その設定を添えています。',
+    '画像は上から順にルールIDと種類、例文、指摘の文面を示しています。校正に使った設定では、そのルールだけを有効にしています。オプションを変えた例では、使った設定を画像の下に載せています。',
     '',
     '- 種類が「修正」の画像は、修正前と修正後の2行です。赤い背景は修正で消える文字、緑の背景は修正で入る文字です',
-    '- 種類が「指摘」の画像は、例文だけです。赤い背景は、指摘の対象の語句です',
-    '- 底の開いた箱の形は、空白です。空白は見えないので、形に置き換えています',
-    '- `U+200B` のような枠は、表示されない文字です。枠の中は、その文字のコードポイントです',
+    '- 種類が「指摘」の画像には例文だけを載せ、指摘の対象の語句を赤い背景で示します',
+    '- 底の開いた箱の形は空白を表します',
+    '- `U+200B` のような枠は、表示されない文字のコードポイントを表します',
     '- `↵` は改行です',
-    '- 下の段は、`jafix check` が出す文面と、指摘の数です',
+    '- 下の段は `jafix check` が出す文面と指摘の数です',
   ],
   en: [
     '# Rule examples',
@@ -155,6 +154,7 @@ try {
   } else {
     checkCoverage(rules)
     files.set('docs/.vitepress/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
+    files.set('docs/.vitepress/theme/config-levels.json', `${JSON.stringify(levelStates(rules), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -200,6 +200,18 @@ function presetStates(rules) {
     const members = configured.filter((rule) => rule.presets.includes(preset))
     return [preset, Object.fromEntries(members.map(({ id, enabled }) => [id, enabled]))]
   }))
+}
+
+function levelStates(rules) {
+  const configured = Object.fromEntries(['light', 'standard', 'strict'].map((level) => {
+    writeFileSync(join(home, 'jafix/config.toml'), `level = "${level}"\n`)
+    return [level, JSON.parse(run(['rules', '--output-format', 'json'])).rules]
+  }))
+  const changed = new Set(rules.filter((rule) => Object.values(configured)
+    .some((states) => states.find(({ id }) => id === rule.id).enabled !== rule.enabled))
+    .map(({ id }) => id))
+  return Object.fromEntries(Object.entries(configured).map(([level, states]) =>
+    [level, Object.fromEntries(states.filter(({ id }) => changed.has(id)).map(({ id, enabled }) => [id, enabled]))]))
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
@@ -473,7 +485,7 @@ function write() {
   for (const [path, content] of files) writeFileSync(join(root, path), content)
   for (const path of stale()) rmSync(join(root, path))
   const imageCount = [...files.keys()].filter((path) => path.endsWith('.svg')).length
-  console.log(`${imageCount}個の画像、2つのページ、presetのデータを書き出した`)
+  console.log(`${imageCount}個の画像、2つのページ、段階とpresetのデータを書き出した`)
 }
 
 function compare() {

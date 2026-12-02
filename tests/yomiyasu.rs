@@ -3,6 +3,16 @@ mod common;
 use common::{Sandbox, read, stdout};
 
 const RULES: &str = "[builtin]\nyomiyasu-bold-not-rendered = true\nyomiyasu-instruction-residue = true\nyomiyasu-chat-response = true\n";
+const ANTI_AI_SLOP_RULES: [&str; 8] = [
+    "yomiyasu-instruction-residue",
+    "yomiyasu-placeholder-residue",
+    "yomiyasu-chat-response",
+    "yomiyasu-meta-filler",
+    "yomiyasu-summary-restatement",
+    "yomiyasu-count-declaration",
+    "yomiyasu-ai-phrase",
+    "yomiyasu-slop-vocabulary",
+];
 
 #[test]
 fn yomiyasu_rules_are_opt_in_and_only_the_bold_rule_rewrites() {
@@ -191,11 +201,21 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
             })
             .collect()
     };
-    assert_eq!(states(&sandbox), ["無効\t-"; 6]);
+    let expected = |state: &str| {
+        IDS.map(|id| {
+            let preset = if ANTI_AI_SLOP_RULES.contains(&id) {
+                "preset-anti-ai-slop"
+            } else {
+                "-"
+            };
+            format!("{state}\t{preset}")
+        })
+    };
+    assert_eq!(states(&sandbox), expected("無効"));
 
     let config: String = IDS.iter().map(|id| format!("{id} = true\n")).collect();
     sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
-    assert_eq!(states(&sandbox), ["有効\t-"; 6]);
+    assert_eq!(states(&sandbox), expected("有効"));
     sandbox.write("t.md", "重要なのは、継続です。担当は〇〇です。\n");
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
@@ -301,7 +321,12 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
     };
     for rule in rules(&sandbox) {
         assert_eq!(rule["enabled"], false, "{rule}");
-        assert_eq!(rule["presets"], serde_json::json!([]), "{rule}");
+        let presets = if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
+            serde_json::json!(["preset-anti-ai-slop"])
+        } else {
+            serde_json::json!([])
+        };
+        assert_eq!(rule["presets"], presets, "{rule}");
     }
 
     let config: String = PORTED.iter().map(|id| format!("{id} = true\n")).collect();

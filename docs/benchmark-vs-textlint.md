@@ -1,6 +1,6 @@
 # textlintとの速度の比較 {#benchmark}
 
-textlintにかかった時間はjafixの約20〜71倍でした。最大常駐メモリの平均は、すべての条件でjafixがtextlintの半分以下でした。
+textlintにかかった時間はjafixの約20〜71倍でした。jafixの最大常駐メモリの平均は、すべての条件でtextlintの半分以下でした。
 2026-11-30に `scripts/bench-vs-textlint.sh` を使い、3.44KiBから344KiBまでの4ファイルで `check`、`fix`、hookを比べました。
 
 ## 比べ方 {#method}
@@ -23,7 +23,7 @@ jafixとtextlintで、次の5項目を調べる設定にしました。
 | fix   | `jafix fix`         | `textlint --fix`                   |
 | hook  | `jafix hook claude` | `textlint --fix` の後に `textlint` |
 
-jafixのhookには、Claude CodeのEditで50行目から20行を書き換えた場合の入力を作りました。
+jafixのhookには、Claude CodeのEditで50行目から20行を書き換えた場合の入力を渡しました。
 textlintでは同じファイル全体に `--fix` と指摘を出すコマンドを順に実行し、2回の合計時間をhookの1回分としました。
 
 入力は次の4つのファイルです。
@@ -87,7 +87,7 @@ hyperfineで3回予備実行し、その後の20回の平均を求めました�
 hookの比較では、textlintを修正と指摘で2回起動し、そのたびにファイル全体を解析します。
 jafixのhookは1回の起動でファイル全体を解析し、編集した行を修正して、その行に残った指摘を返します。
 
-jafixの最大常駐メモリの平均は、3.44KiBのファイルで7〜8MiB、344KiBのファイルで13〜19MiBでした。
+jafixの最大常駐メモリの平均は3.44KiBのファイルで7〜8MiB、344KiBのファイルで13〜19MiBでした。
 textlintはすべての条件で77MiB以上でした。
 
 ## ファイルサイズ別のjafixの実行時間 {#jafix-by-file-size}

@@ -23,7 +23,10 @@ _Avoid_: report rule、lintルール、検出ルール。
 **filter**: 指摘を出さず、文書の中の外す範囲を求める仕組み。`[filters]` に `comments`(HTMLのコメントの無効化から有効化まで)と `allowlist`(許可したパターンに一致した範囲)を書いて有効にする。範囲の始まりと終わりがどちらも外す範囲の中か端にある指摘ルールの指摘と、組み込みの修正ルールと利用者の置き換えの箇所を、`jafix check` とhookの出力から除き、`jafix fix` とhookも直さない。
 _Avoid_: フィルタールール、除外(ファイルの単位の `exclude` と紛れるので)。
 
-**preset**: textlintで複数のルールを1つの名前で束ねたもの。jafixの `[builtin]` に `preset-ja-technical-writing`・`@textlint-ja/preset-ai-writing`・`preset-ai-words-ja`・`preset-ja-spacing`・`preset-jtf-style` の名前をキーとして書く。値を `true` か `false` にすると、そのpresetのルールをまとめて有効・無効にする。同じ表にそのpresetのルールをIDで指定した項目もあれば、その項目の値を使う。
+**校正のレベル**: トップレベルの `level` で選ぶ、`light`、`standard`、`strict` の3段階。文の長さ、文体の混在、助詞の重複、冗長な表現を見る5ルールを切り替える。各設定ファイルでは校正のレベル、preset、ルールIDの順に適用する。
+_Avoid_: 校正レベル、校正の段階。
+
+**preset**: 複数のルールを1つの名前で束ねたもの。textlint由来のpresetと、下書きの残りや定型句などを指摘する10ルールを束ねたjafix独自の `preset-anti-ai-slop` がある。jafixの `[builtin]` に `preset-ja-technical-writing`・`@textlint-ja/preset-ai-writing`・`preset-ai-words-ja`・`preset-ja-spacing`・`preset-jtf-style`・`preset-anti-ai-slop` の名前をキーとして書く。値を `true` か `false` にすると、そのpresetのルールをまとめて有効・無効にする。同じ表では `false` のpreset、`true` のpreset、ルールIDの順に適用する。
 _Avoid_: ルールセット、ルール集。
 
 **パターン**: 設定に書く、`/source/flags` の形の正規表現か、文字列そのもの。組み込みのルールのオプション・`prh`・`@textlint-rule/pattern`・`allowlist` のどこに書いても、JavaScriptの正規表現(`u` フラグ付き)として読む。Rustの `regex` crateだけが読む書き方は、設定の不正になる。

@@ -202,17 +202,39 @@ impl Default for Builtin {
 }
 
 impl Builtin {
+    pub fn apply_level(&mut self, level: Level, config_dir: &Path) -> Result<(), String> {
+        let defaults = Table::new();
+        for (id, enabled) in [
+            (RuleId::SentenceLength, level != Level::Light),
+            (RuleId::NoMixDearuDesumasu, level != Level::Light),
+            (RuleId::NoDoubledJoshi, level == Level::Strict),
+            (
+                RuleId::NoDoubledConjunctiveParticleGa,
+                level == Level::Strict,
+            ),
+            (RuleId::JaNoRedundantExpression, level == Level::Strict),
+        ] {
+            self.set(id, enabled.then_some(&defaults), config_dir)?;
+        }
+        Ok(())
+    }
+
     /// 設定の `[builtin]` の表を適用する。キーはルールのIDかpresetの名前である。ルールのIDの値は `false` (無効)・
     /// `true` (既定のオプションで有効)・オプションの表 (有効)、presetの名前の値は `true` か `false` である。
     /// `config_dir` は設定ファイルのあるディレクトリで、オプションの相対パスをここから解決する。
     /// 未知のキー、値の型の誤り、未知のオプション、値の誤りは、キーとオプションの名前を含む理由を返す
     pub fn apply_table(&mut self, table: &Table, config_dir: &Path) -> Result<(), String> {
-        // presetの名前のキーを先に当て、ルールのIDのキーで上書きする。TOMLの表は順を持たないので、書いた順によらない
-        for (key, value) in table {
-            if let Some(preset) = Preset::from_name(key) {
-                self.apply_preset(preset, value, config_dir)
-                    .map_err(|reason| format!("`{key}`: {reason}"))?;
-            }
+        // 共有するルールは、有効にするpresetがあればその設定を使う。ルールIDでの指定はその後に当てる
+        let presets = || {
+            table
+                .iter()
+                .filter_map(|(key, value)| Preset::from_name(key).map(|preset| (preset, value)))
+        };
+        let disabled = presets().filter(|(_, value)| value.as_bool() == Some(false));
+        let remaining = presets().filter(|(_, value)| value.as_bool() != Some(false));
+        for (preset, value) in disabled.chain(remaining) {
+            self.apply_preset(preset, value, config_dir)
+                .map_err(|reason| format!("`{}`: {reason}", preset.name()))?;
         }
         let defaults = Table::new();
         for (key, value) in table
@@ -734,9 +756,31 @@ fn half_and_full_width_demands_space(builtin: &Builtin) -> Option<String> {
     })
 }
 
-/// `[builtin]` に名前で書けるpreset。名前はtextlintの設定に書く名前と同じである
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Light,
+    Standard,
+    Strict,
+}
+
+impl<'de> Deserialize<'de> for Level {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match String::deserialize(deserializer)?.as_str() {
+            "light" => Ok(Self::Light),
+            "standard" => Ok(Self::Standard),
+            "strict" => Ok(Self::Strict),
+            value => Err(serde::de::Error::unknown_variant(
+                value,
+                &["light", "standard", "strict"],
+            )),
+        }
+    }
+}
+
+/// `[builtin]` に名前で書けるpreset。textlint由来のpresetは元の設定と同じ名前を使う
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
+    AntiAiSlop,
     JaTechnicalWriting,
     AiWriting,
     AiWordsJa,
@@ -745,7 +789,8 @@ pub enum Preset {
 }
 
 impl Preset {
-    pub const ALL: [Preset; 5] = [
+    pub const ALL: [Preset; 6] = [
+        Preset::AntiAiSlop,
         Preset::JaTechnicalWriting,
         Preset::AiWriting,
         Preset::AiWordsJa,
@@ -756,6 +801,7 @@ impl Preset {
     /// `[builtin]` のキーに使う名前
     pub fn name(self) -> &'static str {
         match self {
+            Preset::AntiAiSlop => "preset-anti-ai-slop",
             Preset::JaTechnicalWriting => "preset-ja-technical-writing",
             Preset::AiWriting => "@textlint-ja/preset-ai-writing",
             Preset::AiWordsJa => "preset-ai-words-ja",
@@ -771,6 +817,18 @@ impl Preset {
     /// presetが束ねるルールと、presetの既定で有効か。`preset-ja-technical-writing` は、jafix独自の修正ルール3つを含まない
     pub fn rules(self) -> &'static [(RuleId, bool)] {
         match self {
+            Preset::AntiAiSlop => &[
+                (RuleId::YomiyasuInstructionResidue, true),
+                (RuleId::YomiyasuPlaceholderResidue, true),
+                (RuleId::YomiyasuChatResponse, true),
+                (RuleId::YomiyasuMetaFiller, true),
+                (RuleId::YomiyasuSummaryRestatement, true),
+                (RuleId::YomiyasuCountDeclaration, true),
+                (RuleId::YomiyasuAiPhrase, true),
+                (RuleId::YomiyasuSlopVocabulary, true),
+                (RuleId::NoAiHypeExpressions, true),
+                (RuleId::NoAiListFormatting, true),
+            ],
             Preset::JaTechnicalWriting => &[
                 (RuleId::SentenceLength, true),
                 (RuleId::MaxComma, true),

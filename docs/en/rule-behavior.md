@@ -6,6 +6,12 @@ The [rule list](./rules.md) shows the type and default state of each built-in ru
 
 `jafix fix` and the hooks apply fixes to the eligible parts of Markdown prose. See the [fix order and eligible ranges](../rule-behavior.md#fixes).
 
+## Replacement order and conflicts {#application}
+
+`jafix fix` and the hooks apply custom replacements once, then repeat built-in fixes until the document stops changing. When replacements overlap, jafix chooses the earlier start, then the longer match. If both are the same, it prefers `prh`, then `@textlint-rule/pattern`, then `terminology`.
+
+Matches in headings and replacements that include a newline produce findings. A configured replacement can conflict with a built-in fix or dictionary. See the [full application rules](../rule-behavior.md#application) and the [rule options](./rule-options.md#custom-rules).
+
 ## Findings {#findings}
 
 The unit a rule inspects can be as small as a word or as large as the whole document. See the [rule groups and reporting scope](../rule-behavior.md#findings).

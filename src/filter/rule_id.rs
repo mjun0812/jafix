@@ -1,7 +1,7 @@
 //! コメントに書いたルールのIDを、jafixのルールに読み替える。textlintの `normalizeTextlintKeyPath` と同じく
 //! presetの部分とルールの部分に分け、`textlint-rule-`・`textlint-rule-preset-`・`preset-` の前置きを除いて比べる。
 //! presetの部分は、`Preset::ALL` の名前から同じく前置きを除いたもの (`ja-technical-writing`・`@textlint-ja/ai-writing`・
-//! `ai-words-ja`・`ja-spacing`・`jtf-style`) と比べる
+//! `ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`) と比べる
 
 use std::borrow::Cow;
 use std::sync::LazyLock;

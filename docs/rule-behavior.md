@@ -1,209 +1,298 @@
+---
+outline: [2, 4]
+---
+
 # ルールの判定とtextlintとの違い
 
 ## 修正ルール {#fixes}
 
-修正ルールの対象はMarkdownの本文です。`jafix fix` とhookは当てはまる箇所を書き換え、`jafix check` は位置を表示します。
+修正ルールはMarkdownの本文に当てます。`jafix fix` とhookは箇所を書き換え、`jafix check` は位置を表示します。
 
-`space-between-ja-and-alnum` と `space-between-ja-and-paren` の日本語の文字は、漢字・ひらがな・カタカナと長音符 `ー` です。句読点(`。` `、`)は日本語の文字に含めないので、`です。 Rust` の空白は残ります。空白は半角空白と全角空白で、続けて並んだものはまとめて削除します。textlintから移したルールの日本語の文字は、ルールごとにtextlintと同じ範囲です(「[空白と字種の13ルール](./rule-options-style.md#spacing)」「[JTFスタイルガイドの37ルール](./rule-options-style.md#jtf-style)」)。
+### 修正の対象になる本文 {#fix-prose}
 
-`no-nfd` は、結合文字の濁点・半濁点や単独の `゛` `゜` を前の文字と合成して、1文字にします。合成して1文字にならない組み合わせ(`あ` と濁点など)は、直さずに指摘します。`no-invalid-control-character` が削除するのは、タブ・改行・復帰を除く制御文字と、U+202AからU+202Eの方向制御文字です。`no-nfd` は引用・強調・リンクの中の文字列を見ません。`no-hankaku-kana` は、段落の直下の文字列だけを直します。表のセル・強調・太字・リンク・引用・見出しの中の半角カナは、直さず指摘もしません。
+本文には、段落、リスト、見出し、表のセル、強調、取り消し線、リンクの文字列、引用、脚注の本文と、インラインHTMLタグに挟まれた文字列を含めます。コードブロック、インラインコード、画像、URL、front matter、HTMLのタグとHTMLブロックは修正の対象外です。
 
-本文は、段落・リスト・見出し・表のセル・強調・取り消し線・リンクの文字列・引用・脚注の本文と、インラインのHTMLのタグに挟まれた文字列です。コードブロック、インラインコード、画像、URL、front matter、HTMLのタグとHTMLブロックは直しません。`space-between-ja-and-alnum`・`space-between-ja-and-paren` と、本文の範囲に当てる13ルールの修正は、インラインコード・強調・リンク・HTMLのタグとの境目の空白(`` `code` の `` や `**強調** の`)を残します。インラインコード・リンク・太字・強調との境目の空白を削除するのは、`ja-space-around-code`・`ja-space-around-link`・`ja-space-around-strong`・`ja-space-around-emphasis` を有効にしたときだけです。HTMLのタグとの境目の空白は、どのルールも削除しません。
+### 文字と空白の修正 {#fix-characters-spacing}
 
-参照形式のリンクのうち、定義を持つ省略形(`[設定 API]`)とcollapsed形(`[設定 API][]`)の文字列は、直さず指摘もしません。この文字列は定義のラベルを兼ねるので、書き換えると定義との対応が切れるためです。full形(`[設定 API][api]`)の文字列は、他の本文と同じく直します。
+日本語と英数字や括弧の間の空白を削除する `space-between-ja-and-alnum` と `space-between-ja-and-paren` は、漢字、ひらがな、カタカナ、長音符 `ー` を日本語の文字として扱います。句読点はこの範囲に入らないため、`です。 Rust` の空白は残ります。空白は半角と全角の両方が対象で、連続して並んでいればまとめて削除します。textlintから移したルールは、元のルールと同じ範囲の文字を日本語として扱います。 [空白と字種の設定](./rule-options.md#spacing) · [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
 
-見出しの本文では、アンカーが変わる修正ルール(空白を削除する2つ、`no-nfd`、`no-zero-width-spaces`、`no-invalid-control-character`、空白と字種の13ルールの修正、`yomiyasu-bold-not-rendered`)に当たる箇所を直さず、指摘にします(「[指摘ルール](#findings)」)。見出しの文字を変えると自動で付くアンカーが変わり、見出しへのリンクが切れるためです。たとえば `## API の設計` のアンカーは `api-の設計` で、空白を消すと `apiの設計` になります。全角括弧は置き換えてもアンカーが変わらないので、見出しでも直します。JTFスタイルガイドの37ルールの修正ルールは、段落の直下の文字列だけに当たるので、見出しの中の箇所はありません。
+文字を修正する主なルールと修正内容を次の表に示します。
 
-組み込みの修正ルールの箇所どうしが重なるときは、1件だけを残して直し、`jafix check` もその1件だけを出します。先に始まる箇所を残し、同じ位置で始まるなら長い箇所を、範囲も同じなら「[組み込みのルール](./rule-options.md)」の表で前にあるルールの箇所を残します。たとえば `preset-ja-spacing = true` では、`日本語 Rust と語 （補足） です` の `Rust` の前後の空白が `space-between-ja-and-alnum` の箇所、`（` の前と `）` の後の空白が `space-between-ja-and-paren` の箇所になり、`ja-space-between-half-and-full-width` と `ja-no-space-around-parentheses` の箇所は出ません。各ルールの判定はそれぞれのままなので、jafix独自のルールが当たらない空白には、移したルールの箇所が出ます。`space = ["punctuation"]` の `ja-space-between-half-and-full-width` が当たる `です。 Rust` の空白がその例です。見出しの中で指摘にする箇所も、重なりを解いてから指摘にします。JTFスタイルガイドの37ルールは表の最後にあるので、ほかの修正ルールと同じ範囲に当たれば、ほかのルールの箇所が残ります(「[JTFスタイルガイドの37ルール](./rule-options-style.md#jtf-style)」)。
+| ルール | 修正する内容 |
+| --- | --- |
+| `no-nfd` | 結合文字の濁点・半濁点や単独の `゛` `゜` を前の文字と合成します。 |
+| `no-invalid-control-character` | タブ・改行・復帰を除く制御文字と、U+202AからU+202Eの方向制御文字を削除します。 |
+| `no-hankaku-kana` | 段落の直下にある半角カナを全角にします。 |
 
-`jafix fix` とhookは、組み込みの修正ルールを、対象行の内容が変わらなくなるまで繰り返し当てます。ある修正ルールの結果に別の修正ルールが当たる箇所も、1回の実行で直ります。たとえば `no-mixed-zenkaku-and-hankaku-alphabet` が `日本語 Ｒｕｓｔ` を `日本語 Rust` にすると、その空白を `space-between-ja-and-alnum` が削除して、`日本語Rust` になります。設定を書かない場合も、この繰り返しで修正の結果の変わる組があります。`日本語 Rust` の空白の後にゼロ幅スペースがある箇所は、ゼロ幅スペースを削除する `no-zero-width-spaces` の後に、空白を削除する `space-between-ja-and-alnum` も当たるので、1回で `日本語Rust` になります。`か` と結合文字の濁点の後に空白と英字が続く箇所も、`no-nfd` が濁点を合成した後の空白まで1回で削除します。JTFスタイルガイドの37ルールの修正ルールも、この繰り返しに入ります。`"2.1.9.アルファベット" = true` の設定では、`2.1.9` が `日本語 ＡＢＣ です` の英字を半角にした後の空白まで、1回で削除されて `日本語ABCです` になります。`jafix check` が出すのは、元の内容に当たる箇所だけで、繰り返しの2回目以降に当たる箇所は出しません。
+`no-nfd` は、`あ` と濁点のように1文字に合成できない組み合わせを指摘します。引用・強調・リンクの中の文字列は対象外です。`no-hankaku-kana` は表のセル・強調・太字・リンク・引用・見出しの中の半角カナを対象から外します。
+
+日本語と英数字や括弧の間の空白を削除する2ルールは、インラインコード・強調・リンク・HTMLタグとの境目の空白(`` `code` の `` や `**強調** の`)を残します。空白と字種の13ルールのうち、本文の範囲ごとに当てる修正ルールも同じです。
+
+インラインコード・リンク・太字・強調との境目の空白を削除する場合は、対応する `ja-space-around-code`、`ja-space-around-link`、`ja-space-around-strong`、`ja-space-around-emphasis` を有効にします。HTMLタグとの境目の空白はいずれのルールでも残ります。
+
+### 参照リンクと見出しの扱い {#fix-links-headings}
+
+参照リンクは、形式によって修正の対象が変わります。
+
+| 形式 | 例 | リンクの文字列の扱い |
+| --- | --- | --- |
+| 省略形 | `[設定 API]` | 対応する定義がある場合は修正と指摘の対象外 |
+| collapsed形 | `[設定 API][]` | 対応する定義がある場合は修正と指摘の対象外 |
+| full形 | `[設定 API][api]` | 本文と同じく修正の対象 |
+
+省略形とcollapsed形では、表示する文字列が定義のラベルを兼ねます。jafixは定義との対応を保つために、その文字列を残します。
+
+見出しの本文でアンカーを変える修正は、指摘として出します。対象は、日本語と英数字や括弧の間の空白を削除する2ルール、`no-nfd`、`no-zero-width-spaces`、`no-invalid-control-character`、空白と字種の13ルールの修正、`yomiyasu-bold-not-rendered` です。
+
+たとえば `## API の設計` はアンカーが `api-の設計` です。空白を消すと `apiの設計` に変わり、元の見出しへのリンクが切れます。`fullwidth-paren` が全角括弧を半角にしてもアンカーは変わらないので、見出しでも修正します。JTFスタイルガイドの修正ルールは段落の直下に当てるため、見出しは対象外です。
+
+### 修正が重なった場合の優先順位 {#fix-overlaps}
+
+組み込みの修正ルールの箇所が重なったら、次の順で1件を選びます。`jafix check` も選んだ1件だけを出します。
+
+1. 先に始まる箇所を選びます。
+2. 始まりが同じなら、長い箇所を選びます。
+3. 範囲も同じなら、`jafix rules` の一覧で前にあるルールを選びます。
+
+たとえば `preset-ja-spacing = true` で `日本語 Rust と語 （補足） です` を確認すると、`Rust` の前後は `space-between-ja-and-alnum`、括弧の外側は `space-between-ja-and-paren` の箇所になります。同じ範囲に当たる `ja-space-between-half-and-full-width` と `ja-no-space-around-parentheses` の箇所はここで除きます。jafix独自のルールが当たらない `です。 Rust` の空白には、`space = ["punctuation"]` を指定した `ja-space-between-half-and-full-width` が当たります。
+
+見出し内の指摘にも同じ優先順位を使います。
+
+### 1回の実行で修正を繰り返す範囲 {#fix-repeat}
+
+`jafix fix` とhookは、対象行の内容が変わらなくなるまで組み込みの修正ルールを繰り返し当てます。あるルールが直した結果に別のルールが当たっても、1回の実行で両方の修正が入ります。
+
+| 入力 | 先に当たる修正 | 同じ実行で得られる結果 |
+| --- | --- | --- |
+| `日本語 Ｒｕｓｔ` | `no-mixed-zenkaku-and-hankaku-alphabet` が英字を半角にする | `日本語Rust` |
+| `日本語 Rust` の空白の直後にゼロ幅スペースがある | 既定の `no-zero-width-spaces` がゼロ幅スペースを削除する | `日本語Rust` |
+| `か` と結合文字の濁点の後に空白と英字が続く | 既定の `no-nfd` が濁点を合成する | 濁点を合成した後、空白も削除する |
+| `日本語 ＡＢＣ です` | 有効にした `2.1.9.アルファベット` が英字を半角にする | `日本語ABCです` |
+
+`jafix check` は元の内容に当たる箇所を出します。修正の結果を再解析して初めて見つかる箇所は、`jafix fix` やhookの繰り返しで扱います。
+
+## 利用者の置き換えの適用順と競合 {#application}
+
+利用者の置き換えは `prh` の辞書、`@textlint-rule/pattern` の `replace`、`terminology` の `terms` で指定します。 [辞書とパターンの設定](./rule-options.md#custom-rules) · [terminologyの設定](./rule-options.md#terminology)
+
+### 修正の順序と重なる箇所の選び方 {#replacement-order}
+
+`jafix fix` とhookは、置き換えで生じた全角括弧や空白も同じ実行で直します。
+
+```text
+利用者の置き換えを1回適用
+  ↓
+文書を解析し直す
+  ↓
+組み込みの修正ルールを適用
+  │
+  ├─ 変更あり → 解析に戻る
+  └─ 変更なし → 修正を終える
+```
+
+組み込みのルールどうしが重なる場合は、[組み込みの修正の優先順位](#fix-overlaps)を参照してください。
+
+複数の置き換えが重なった場合は、次の順で選びます。
+
+1. 先に始まる箇所を選びます。
+2. 始まりが同じなら、長い箇所を選びます。
+3. 範囲も同じなら、`prh`、`@textlint-rule/pattern`、`terminology` の順で優先します。
+
+同じルールの中では `patterns` の前にある要素を優先します。`terminology` は文字列の項目を優先し、配列の項目どうしでは `terms` の前にある項目を選びます。
+選んだ箇所と重なる置き換えは対象から外し、`jafix check` にも選んだ箇所だけを出します。
+
+### 置き換え済みの文字列 {#already-replaced}
+
+一致の周りがすでに置き換え後の文字列なら、修正と指摘の対象から外します。たとえば `サーバ` を `サーバー` にする辞書は、`サーバを` を `サーバーを` に直し、書いてある `サーバー` は残します。
+
+### 見出しと改行を含む箇所 {#headings-newlines}
+
+見出しと改行を含む箇所は、自動で書き換えずにそのルールのIDで指摘します。
+
+| 箇所 | 理由 | 文面に添える補足 |
+| --- | --- | --- |
+| 見出しの中 | 見出しのアンカーが変わるとリンクが切れるため。アンカーが変わらない置き換えも指摘します。 | 見出しのアンカーが変わるので、見出しへのリンクも直す |
+| 一致した文字列か置き換え後の文字列に改行がある | hookが修正前後で行番号が変わらないことを前提にしているため。 | 改行を含むので直さない |
+
+### 組み込みの修正ルールとの競合 {#conflicting-fixes}
+
+有効な組み込みの修正ルールが置き換え結果の固定部分を書き換える場合、その設定は読み込めません。固定部分は `expected` や `replace` で `$1` などの捕捉参照を除いた箇所です。
+
+たとえば `fullwidth-paren` を有効にすると、置き換え後の全角括弧を半角に戻すため `expected: （$1）` を使えません。エラーに表示されたルールを無効にするか、置き換えを変更してください。 [不正な設定](./configuration.md#errors)
+
+### 太字を含む置き換え {#bold-replacements}
+
+`yomiyasu-bold-not-rendered` が有効な場合、日本語の文に挟まれても太字として表示される形を使います。たとえば `注意` の置き換え先には `**「注意」**` を指定できません。`「**注意**」` のように、太字の記号をかぎ括弧の内側に置きます。
+
+| 判定 | `/(注意)/` の置き換え先 |
+| --- | --- |
+| 設定が不正 | `**「$1」**`、`**$1。**`、`** $1**` |
+| 読み込める | `**$1**`、`「**$1**」` |
+
+捕捉参照の内容によって太字になる組は読み込めます。実際の参照の内容で太字にならず、修正のたびに記号が増える場合は、太字が成立する形に変更してください。
+
+### インライン要素の前後の空白 {#inline-spacing}
+
+4つの `ja-space-around-*` は、設定の判定では対象外です。固定部分を本文の文字列として読んでおり、インラインコード、リンク、太字、強調は解析しないためです。たとえば `ja-space-around-strong` を有効にして `zz` を `日本語 **b** 日本語` にする辞書は読み込めます。実行時は置き換えた後に太字の前後の空白を削除し、結果は `日本語**b**日本語` になります。
+
+### 組み込みの辞書との競合 {#conflicting-dictionary-rules}
+
+有効な組み込みの指摘ルールが辞書を使って別の表記を求める場合も、設定は読み込めません。たとえば `2.1.6.カタカナの長音` を有効にすると、`サーバー` を `サーバ` にする辞書は使えません。 [判定に使うルールと捕捉参照の扱い](./configuration.md#errors)
 
 ## 指摘ルール {#findings}
 
-指摘ルールは、ファイルを直さずに指摘だけを出すルールです。組み込みの指摘ルール(`replace` の無い `@textlint-rule/pattern` の要素を含む)と、直さない修正ルールの箇所の2種類があります。直さない箇所は、見出しの中の修正ルールの箇所と、見出しの中や改行を含む利用者の置き換えの箇所です(「[修正の順と直さない箇所](./replacements.md#application)」)。`@textlint-rule/pattern` は、`allowNodeTypes` に書いた型の中を除き、引用・強調・見出しの中の本文にも当たります。見出しの中の指摘は、修正ルールのIDで出し、見出しへのリンクも直すことを文面で伝えます。
+jafixは組み込みの指摘ルールに当たる箇所と、修正ルールのうち自動で直せない箇所を指摘します。`replace` のない `@textlint-rule/pattern` の要素も指摘の対象です。
 
-組み込みの指摘ルールは、ルールごとに当てる単位が違います。
+自動で直せないのは、見出しの中の修正ルールの箇所と、見出しの中や改行を含む利用者の置き換えです。見出しの指摘は元の修正ルールのIDで出し、見出しへのリンクも直すよう文面で伝えます。 [利用者の置き換え](#application)
 
-- 本文の範囲ごとに当てるルール: `max-kanji-continuous-len`・`arabic-kanji-numbers`・`no-exclamation-question-mark`・`ja-unnatural-alphabet`・`no-double-negative-ja`・`no-dropping-the-ra`・`ja-no-weak-phrase`・`ja-no-successive-word`・`ja-no-abusage`・`no-ai-hype-expressions`・`no-ai-words`・`no-short-topic-comma`・`ja-nakaguro-or-halfwidth-space-between-katakana`・`ja-space-after-exclamation`・`ja-space-after-question`・空白を求める側の `ja-space-between-half-and-full-width`・ひらがな系の5ルール・`@textlint-ja/no-insert-dropping-sa`・`no-todo` の `TODO:`・`date-weekday-mismatch`・`@textlint-rule/pattern` です。形態素解析を使うルールは、本文の範囲を1つずつトークンへ分けます。本文の範囲は、インラインコード・強調・リンク・HTMLのタグで区切られるので、境目をまたいでは一致せず、`照**合**` は `照合` に当たりません。長さ0の一致は指摘にしません。組み込みのルールは、引用・強調・リンクの中、段落の直下でない範囲を、ルールごとにtextlintと同じ文脈で対象から外します。`@textlint-rule/pattern` は、`allowNodeTypes` に書いた型の中だけを対象から外します
-- インラインコード・リンク・太字・強調の前後に当てるルール: 4つの `ja-space-around-*` の `true` の側です。nodeの直前か直後の文字が日本語の文字で、間に空白が無ければ指摘します。nodeの前か後ろに文字が無い側(文書の先頭か末尾)は見ません
-- 段落と文の単位で当てるルール: `sentence-length`・`max-comma`・`ja-no-mixed-period`・`no-unmatched-pair`・`max-ten`・`no-doubled-joshi`・`no-doubled-conjunctive-particle-ga`・`no-doubled-conjunction`・`ja-no-redundant-expression` です。Markdownの解析結果のままの段落を見ます。リスト項目・引用・脚注の定義の中の段落も見ますが、`ja-no-mixed-period` はこの3つの中の段落を対象にせず、`sentence-length` は引用の中の段落と、子がリンク1つだけの段落を対象にしません。段落の文字列には、本文のほかにインラインコードの中身と画像のaltも入ります。文は、`。` `.` `?` `!` などで区切り、括弧と引用符が開いている間と、`Mr.` のような英語の略語の `.` では区切りません。ハード改行(行末の2つの空白か `\`)では、次の行が列挙の記号で始まる場合だけ、括弧が開いていても文を区切ります。記号は `– `・`— `・`• `・`・` とMarkdownの箇条書きの記号、数字に `.`・`．`・`)`・`、` を続けた番号、括弧で囲んだ数字か英字です。小数点と数字の続く番号は除きます。`api -> micro` のように、英数字の名前と空白を挟んだ矢印(`->`・`=>`・`→`)、空白の無い値だけからなる対応表の行でも区切ります。`**項目名**:` にインラインコードの値だけを続けたラベル行の末尾でも区切ります。コロンで終わる紹介文の次がURLだけの行である場合も、そこで区切ります。記号やラベルの無い行は、文の途中とみなします。独立した項目にも読める場合は、長い文の見逃しを避けるため、同じ扱いとします。ただし、`no-unmatched-pair` はハード改行で文を区切りません。ハード改行は書き手が行を分けただけなので、括弧と引用符はその行をまたいで閉じてよいからです。`sentence-length` は、継続行の行頭の空白とタブを長さに数えません。形態素解析を使うルールは、引用の中の段落を対象にしません(`ja-no-redundant-expression` は `allowNodeTypes` で決まります)。また、インラインコードを中身と同じ文字数の `ー` に置き換えてから文をトークンに分けるので、コードの中身を判定に入れません
-- リスト項目・見出し・段落の元の文字列に当てるルール: `no-ai-list-formatting` はリスト項目ごとに、項目の先頭の太字の型と、項目の範囲にある段落(入れ子の項目の段落を含む)の最初の絵文字を見ます。`no-ai-emphasis-patterns` は段落と見出しごとに見ます。どちらも、インラインコードとHTMLのタグの中で始まるか終わる一致を捨てるので、コードの中の `**` や絵文字には当たりません。リスト項目の中のコードブロックも見ません
-- リスト項目の直下の段落に当てるルール: `no-todo` のタスクです。項目の先頭のタスクの記号と、項目の直下の段落の文字列を見ます。インラインコード・リンク・強調の中と、入れ子の項目は見ません
-- リンクの宛先に当てるルール: `no-dead-link` です。インラインのリンク・自動リンク・裸のURL・参照リンクの定義の宛先を、見出し・表のセル・リスト項目・脚注の中を含めて見ます
-- 段落の全体の文字列に当てるルール: `ai-tech-writing-guideline` です。リスト項目・引用・脚注の定義の中の段落も見ます。段落の文字列は、段落の単位のルールと同じ作り方で、インラインコードだけを中身と同じ文字数の半角空白に置き換えます。コードを挟んだ語はつながりません
-- 文書の直下の段落と、その次のブロックに当てるルール: `no-ai-colon-continuation` と、`ai-tech-writing-guideline` の構造化の一部です。リスト項目・引用・脚注の定義の中の段落は見ません。`no-ai-colon-continuation` は、次のブロックがコードブロック・リスト・引用・表の段落を、`ai-tech-writing-guideline` は、次のブロックがリストの段落を見ます
-- JTFスタイルガイドの37ルールの指摘ルール: 段落の直下の文字列、見出し、リスト、段落、文書の全体のどれかに当てます。辞書の4ルールは、`prh` と同じく対象行と重なる本文の範囲だけに当てます。ルールごとの単位は「[JTFスタイルガイドの37ルール](./rule-options-style.md#jtf-style)」にあります
-- 見出しに当てるルール: `1.1.2.見出し` です。引用の外の見出しの末尾を見ます
-- リストごとに当てるルール: `1.1.3.箇条書き` です。リストの直下の項目を数えてから、指摘する項目を決めます。hookでは、リストの全体を数えたうえで、対象行にある指摘だけを返します
-- 段落ごとに記号の対を数えるルール: `4.3.3`〜`4.3.7` です。段落の中の本文の記号を数えてから、対にならない記号を決めます。段落と文の単位のルールと違い、インラインコードの中身と画像のaltを数えません
-- 文書の全体で当てるルール: `no-mix-dearu-desumasu`、`ai-tech-writing-guideline` の件数の要約、`1.1.1.本文`、`1.1.5.図表のキャプション`、`@textlint-ja/no-synonyms` です。`@textlint-ja/no-synonyms` は、文書の全体で同義語の見出しを数えてから、指摘する箇所を決めます。`no-mix-dearu-desumasu` は、引用の外の見出し・箇条書き(リスト項目の中の段落)・本文(それ以外の段落)のそれぞれで、「である」と「ですます」を文書の全体で数えてから、指摘する箇所を決めます。hookでは、全体を数えたうえで、対象行にある指摘だけを返します
+### 本文の範囲ごとの判定 {#report-prose-range}
+
+語や記号を見るルールは、Markdownの要素で区切られた本文の範囲ごとに判定します。たとえば `照**合**` を `照合` とは扱いません。インラインコード・強調・リンク・HTMLタグが境目になります。形態素解析を使うルールも、各範囲を個別にトークンに分けます。
+
+引用やリンクの中まで見るかはルールによって異なります。`@textlint-rule/pattern` は、`allowNodeTypes` で指定した型を除く本文に当たります。 [パターンの設定](./rule-options.md#textlint-rule-pattern)
+
+前後の空白を見る `ja-space-around-*` で `before` または `after` を `true` にすると、インラインコードや太字などと、日本語の文字が接する箇所を指摘します。 [空白の設定](./rule-options.md#spacing)
+
+### 段落と文の区切り {#report-paragraphs-sentences}
+
+段落と文の単位で判定するのは、`sentence-length`、`max-comma`、`ja-no-mixed-period`、`no-unmatched-pair`、`max-ten`、`no-doubled-joshi`、`no-doubled-conjunctive-particle-ga`、`no-doubled-conjunction`、`ja-no-redundant-expression` です。
+
+Markdownを解析して得た段落には、リスト項目・引用・脚注の定義の中の段落も入ります。`ja-no-mixed-period` はこの3つの中の段落を対象から外します。`sentence-length` は引用の中の段落と、子がリンク1つだけの段落を対象から外します。
+
+段落の文字列には、本文に加えてインラインコードの中身と画像のaltを入れます。形態素解析を使うルールでは、インラインコードの中身を同じ文字数の `ー` に置き換えてからトークンに分けます。引用の中の段落も対象から外します。`ja-no-redundant-expression` が引用を含めるかは `allowNodeTypes` で決まります。
+
+文は `。` `.` `?` `!` などで区切ります。括弧や引用符が開いている間と、`Mr.` のような略語の `.` は区切りにしません。ハード改行(行末の2つの空白または `\`)では、次の行が列挙の記号から始まる場合に、括弧が開いていても文を区切ります。
+
+| 文を区切る箇所 | 条件 |
+| --- | --- |
+| ハード改行の次の行 | `– `、`— `、`• `、`・`、Markdownの箇条書き記号、`.`・`．`・`)`・`、` を伴う番号、括弧で囲んだ数字か英字が行頭にある場合 |
+| 対応表の行 | `api -> micro` のように、英数字の名前と空白を挟んだ矢印(`->`・`=>`・`→`)、空白のない値だけで構成する場合 |
+| ラベル行の末尾 | `**項目名**:` にインラインコードの値だけが続く場合 |
+| 紹介文の末尾 | コロンで終わる紹介文の次がURLだけの行の場合 |
+
+小数点に数字が続く番号は列挙の記号として扱いません。記号やラベルがない行は文の続きとして扱います。独立した項目にも読める場合にこの扱いを選ぶのは、長い文を見逃さないためです。
+
+`no-unmatched-pair` はハード改行を文の区切りにしません。括弧や引用符は行をまたいで閉じられます。`sentence-length` は、継続行の行頭の空白とタブを文の長さから外します。
+
+### 見出し・リスト・文書全体の判定 {#report-other-scopes}
+
+| 判定の単位 | ルールと対象 |
+| --- | --- |
+| リスト項目の元の文字列 | `no-ai-list-formatting` は、項目の先頭の太字の型と、入れ子を含む項目内の段落の最初の絵文字を見ます。 |
+| 段落と見出しの元の文字列 | `no-ai-emphasis-patterns` が見ます。 |
+| リスト項目の直下 | `no-todo` は、項目の先頭のタスク記号と直下の段落を見ます。 |
+| リンクの宛先 | `no-dead-link` は、インラインのリンク、自動リンク、裸のURL、参照リンクの定義を見ます。 |
+| 段落全体の文字列 | `ai-tech-writing-guideline` が見ます。 |
+| 文書の直下の段落と次のブロック | `no-ai-colon-continuation` と、`ai-tech-writing-guideline` の構造化の一部が見ます。 |
+| 見出し | `1.1.2.見出し` は引用の外の見出しの末尾を見ます。 |
+| リスト | `1.1.3.箇条書き` は直下の項目を数えます。 |
+| 段落ごとの記号 | `4.3.3`〜`4.3.7` は記号の対を数えます。 |
+| 文書全体 | `no-mix-dearu-desumasu`、`ai-tech-writing-guideline` の件数の要約、`1.1.1.本文`、`1.1.5.図表のキャプション`、`@textlint-ja/no-synonyms` が見ます。 |
+
+`no-ai-list-formatting` と `no-ai-emphasis-patterns` は、インラインコードやHTMLのタグの中で始まるか終わる一致を捨てます。リスト項目のコードブロックも対象外です。`no-todo` のタスクの判定では、インラインコード・リンク・強調の中と、入れ子の項目を外します。
+
+`no-dead-link` は見出し・表のセル・リスト項目・脚注の中の宛先も確認します。段落全体を見る `ai-tech-writing-guideline` は、リスト項目・引用・脚注の定義の中の段落も対象にします。インラインコードは同じ文字数の半角空白に置き換えるため、その前後の語はつながりません。
+
+文書の直下を見る2ルールは、リスト項目・引用・脚注の定義の中の段落を対象から外します。`no-ai-colon-continuation` は、次がコードブロック・リスト・引用・表の段落を見ます。`ai-tech-writing-guideline` の構造化は、次がリストの段落を見ます。
+
+JTFスタイルガイドの指摘ルールは、段落の直下の文字列、見出し、リスト、段落、文書全体のいずれかを見ます。辞書の4ルールは、`prh` と同じく対象行と重なる本文の範囲だけを見ます。記号の対を数える `4.3.3`〜`4.3.7` は、段落のうち本文の記号を数え、インラインコードの中身と画像のaltを外します。 [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+
+`@textlint-ja/no-synonyms` は文書全体で同義語の見出しを数えてから、指摘する箇所を決めます。`no-mix-dearu-desumasu` は、引用の外にある見出し、箇条書きの段落、それ以外の段落のそれぞれで「である」と「ですます」を文書全体で数えます。hookは、リストや文書を数えるルールでも全体を調べてから、対象行にある指摘だけを返します。
+
+## yomiyasuとの違い {#yomiyasu}
+
+jafixは、文書の種類にかかわらず、yomiyasuで文書の種類を指定しない場合の条件を使います。`.yomiyasu-words/` に相当する例外は [`allowlist` filter](./configuration.md#filters) で指定します。
+
+yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルールに応じて文ごと、または語や記号ごとに指摘します。ダッシュの指摘も該当する箇所をすべて出します。 [ルール一覧と例文](./rules.md#yomiyasu)
+
+### 太字にならない記号の修正
+
+`yomiyasu-bold-not-rendered` は、たとえば `**「重要」**` を `「**重要**」` に直します。太字だけが増え、既存の強調やリンクなどが保たれる場合に修正します。見出しや改行を含む組、解析結果が変わって修正の安全性を確認できない組は指摘します。
 
 ## textlintとの違い {#textlint}
 
-形態素解析を使わない12ルールは、同じ入力に対して、textlint 15.8.0のpreset 12.0.2と同じ箇所を指摘します。textlintと違うのは次の点です。
+移行時は、自動で直る箇所、判定の範囲、オプションの違いを確認してください。指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [設定のパターン](./configuration.md#patterns)
 
-- 本文ではない箇所を見ません。本文の範囲ごとに当てるルールは、裸のURLと自動リンクの文字列、定義を持つ省略形・collapsed形の参照リンクの文字列、画像、コード、HTMLのタグを見ません。textlintは、`no-zero-width-spaces`・`ja-unnatural-alphabet`・`no-invalid-control-character` でURLと参照リンクの文字列も見て、`no-invalid-control-character` では画像の原文も見ます。段落と文の単位で当てるルールは、textlintと同じく、インラインコードの中身と画像のaltも数えます
-- 位置を直しました。textlintが誤った位置を出す3か所を、正しい位置にします。`sentence-length` は文の先頭、`max-comma` はその文の最後の `,`、`ja-no-mixed-period` は末尾の文字(末尾が空白なら空白の先頭)です
-- 列は文字で数えます。textlintはUTF-16のコードユニットで数えます。長さの上限(`sentence-length`、`max-kanji-continuous-len`)は、textlintと同じくUTF-16のコードユニットで数えます
-- `arabic-kanji-numbers` は、textlintが例外で全体を止める入力(`十十回` など)でも、止まらずに指摘します。textlintが文面に入れる変換後の文字列は入れず、「算用数字で書く」か「漢数字で書く」の後に、一致した文字列を続けます
-- `no-nfd` は、合成できない組み合わせを直さずに指摘します。textlintは、文字列を変えないfixerを返します
-- 見出しの中では、空白を削除する2つ、`no-nfd`、`no-zero-width-spaces`、`no-invalid-control-character` の箇所を直さず、指摘にします。アンカーが変わるためです
-- `ja-no-mixed-period` と `arabic-kanji-numbers` は、textlintと違って自動で直さず、指摘だけを出します
-- `exclusionPatterns`・`forceAppendPeriod`・`checkFootnote`・`checkCode`・`checkImage` のオプションは使えません
-- `max-comma` と `max-kanji-continuous-len` の `max` に0は書けません。textlintは0をルール自身の既定値(4と5)に読み替えるので、同じ設定でも結果が変わります
-- 文は、ハード改行(行末の2つの空白か `\`)の次の行が列挙の記号で始まる場合と、ラベル行の末尾で区切ります。`– 項目A` と `– 項目B` などを1文に数えません。記号の条件は、上の段落と文の単位の説明のとおりです。記号の無い行は文の継続として扱うので、折り返した長い文も `sentence-length` で指摘します。textlintはハード改行で文を区切りません。文の単位で当てるほかのルール(`max-comma` と、形態素解析を使う文の単位のルール)も、同じ区切りを使います。`no-unmatched-pair` は、textlintと同じくハード改行で文を区切らないので、ハード改行をまたいで閉じた括弧と引用符を指摘しません
-- `sentence-length` は、リスト項目などの継続行の行頭の空白とタブを、文の長さに数えません。CommonMarkでは、この空白は段落の内容に入りません。textlintは数えるので、深く字下げした継続行のある文を長すぎると指摘します
-- 指摘の文面は、textlintの文面ではなく、jafixの1行の日本語です
+### 形態素解析を使わない技術文書向けルール {#textlint-technical-non-morph}
 
-形態素解析を使う11ルールは、判定の条件(どのトークンの並びを指摘するか、例外、辞書)をtextlintから写していますが、textlintと同じ箇所を指摘するとは限りません。上の点のうち、列の数え方、パターン、文面は11ルールにも当てはまります。ほかに次の点が違います。
+- `ja-no-mixed-period` と `arabic-kanji-numbers` は指摘だけを出します。見出し内でアンカーが変わる修正も指摘になります。 [参照リンクと見出しの扱い](#fix-links-headings)
+- textlintはハード改行で文を区切りません。jafixは箇条書きのように並んだ行を条件に応じて別の文に分け、継続行の字下げを `sentence-length` の文字数から外します。 [段落と文の区切り](#report-paragraphs-sentences)
+- `max-comma` と `max-kanji-continuous-len` の `max` には正の整数を指定します。`exclusionPatterns`、`forceAppendPeriod`、`checkFootnote`、`checkCode`、`checkImage` は使えません。
 
-- トークンは、kuromojiではなくlinderaとIPADICで分けます。句読点の直後の語などで品詞がkuromojiと変わることがあり、その文では指摘の有無が変わります
-- 位置は、指摘するトークンの元のソースでの位置です。textlintは、絵文字などの後ろ、同じ文字列の子が複数ある文、`no-doubled-conjunctive-particle-ga` の2文目以降などで、位置がずれます
-- トークンの並びを当てる途中の状態を、本文の範囲・文・段落・ファイルをまたいで持ち越しません。textlintは、インラインコードや段落をまたいだ並びも指摘します
-- 並びは、トークン列のすべての位置から当てます。一致の途中で外れたトークンも次の開始位置として試すので、textlintが指摘しない `ないないことはない` の `ないことはない` も指摘します
-- 段落と文の単位のルールは、文から作った文字列を解析します。インラインコードの中身、リンクの宛先、リンクや強調の記号、HTMLのタグは判定に入りません。段落の直下の文字列は元のソースのまま解析するので、エスケープと文字参照は記号として残ります
-- 文の区切り方は、ほかの組み込みのルールと同じです。textlintの `max-ten` と `no-doubled-joshi` はオプションで文の区切り文字を変えますが、jafixの `kuten` と `separatorCharacters` は文の区切り方を変えません
-- `no-mix-dearu-desumasu` は、引用の中の文を数えず、入れ子のリスト項目の段落も1回ずつ数えます。textlintはリスト項目の原文を丸ごと解析するので、入れ子の項目を二重に数えます
-- `no-mix-dearu-desumasu` は、文に区切ってから文末を見るので、`．` で終わる文の文末も数えます。textlintの `analyze-desumasu-dearu` 5.0.2は、文末を `。` `!` `?` `！` `？` の前でだけ判定するので、`，` `．` で書いた文書の文体の混在を見逃します
-- `ja-no-successive-word` は、品詞が記号のトークンの連続を、句点、読点、括弧開、括弧閉のほかは指摘しません。踊り字の連続はトークンの境界によらず指摘します。`「「`・`」」`・`時々々々` の打ち間違いを見逃さないためです。伏せ字の `○○`、2倍のダッシュ `──`、2倍の三点リーダー `……` は正しい書き方だからです。textlintは、オプションを書かなければ指摘します
-- `no-doubled-conjunctive-particle-ga` の `separatorChars` は使えません。textlintのREADMEに無いオプションです
-- `ja-no-abusage` は、`prh:disable` のコメントを扱いません
-- `ja-no-abusage` と `ja-no-redundant-expression` は、textlintと違って自動で直さず、指摘だけを出します
+### 形態素解析を使う技術文書向けルール {#textlint-technical-morph}
 
-AIらしい書き方を指摘する7ルールも、判定の条件(何を指摘するか、例外、語・絵文字・正規表現・辞書)を `@textlint-ja/textlint-rule-preset-ai-writing` 1.7.0と `textlint-rule-preset-ai-words-ja` 1.2.1から写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方、パターン、文面は7ルールにも当てはまります。形態素解析を使う3つ(`no-ai-colon-continuation`・`no-ai-words`・`no-short-topic-comma`)のトークンの分け方と位置も、11ルールと同じです。ほかに次の点が違います。
+jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区切りや品詞が変わると、助詞の重複や語の並びの指摘が変わります。
 
-- インラインコードの中身とHTMLのタグを判定に入れません。`no-ai-list-formatting` と `no-ai-emphasis-patterns` は、インラインコードの中の絵文字や `**` に当てません。太字の中にインラインコードがあっても、太字には当てます。`ai-tech-writing-guideline` は、インラインコードを空にせず、同じ文字数の半角空白に置き換えてから当てるので、コードを挟んだ語はつながりません
-- `no-ai-list-formatting` と `no-ai-emphasis-patterns` は、リスト項目の中の段落だけを見ます。textlintはリスト項目の原文の全体を見るので、項目の中のコードブロックやHTMLのブロックにも当てます
-- `no-ai-colon-continuation` は、コロンの前の空白を除いてから最後のトークンを見ます。textlintは除かないので、`使用方法 :` を空白で終わる文として指摘します
-- `no-ai-words` は、語の並びを当てる途中の状態を、本文の範囲をまたいで持ち越しません。並びは、すべての位置から当てます。textlintは、段落の境目の `腑に` と `落ちる` のように、本文の範囲をまたいだ並びも指摘します
-- `no-ai-words` の利用者の辞書では、jafixのトークンに無い項目(`word_id`・`word_type`・`word_position`)と知らない項目の名前を、設定の不正にします。textlintでは、その項目を持つトークンが当たらなくなるだけです
-- `no-short-topic-comma` は、`true` を書けば既定のオプションで有効になります。文頭から読点の手前までの長さは、UTF-16のコードユニットではなく文字で数えます
-- `ai-tech-writing-guideline` の `enableDocumentAnalysis` の既定値は `false` です。件数の要約の文面は、件数とカテゴリ別の内訳だけの1行です。textlintの `severity` のオプションは使えません
-- `no-ai-emphasis-patterns` は、見出しの中の太字を自動で直さず、指摘だけを出します
+- `max-ten` の `kuten` と `no-doubled-joshi` の `separatorCharacters` を指定しても、文の区切りは変わりません。`no-doubled-conjunctive-particle-ga` の `separatorChars` は使えません。
+- `no-mix-dearu-desumasu` は引用を外し、入れ子のリスト項目を1回ずつ数えます。`．` で終わる文も数えます。
+- `ja-no-abusage` と `ja-no-redundant-expression` は指摘だけを出します。`ja-no-abusage` で範囲を外すには `prh:disable` に代えて [`comments` filter](./configuration.md#filters) を使います。
 
-`prh` と `@textlint-rule/pattern` も、判定の条件(辞書の形式、一致の条件、`replace` の展開)を `textlint-rule-prh` 6.1.1・`prh` 6.1.0・`@textlint-rule/textlint-rule-pattern` 2.0.2・`@textlint/regexp-string-matcher` 2.0.2から写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方と文面は2つのルールにも当てはまります。ほかに次の点が違います。
+### AIが多用する書き方 {#textlint-ai-writing}
 
-- `prh` の `/source/flags` で、`s` と `u` のフラグを読みます。prh 6.1.0は `g`・`i`・`m`・`y` だけを読み、`/a/s` を文字列そのものとして扱います
-- `prh` の `expected` だけのルールは、英数字以外の正規表現の記号をエスケープします。textlintでは `expected: C++` の辞書が読み込みで失敗します。そのため、記号を含む `expected` だけのルールは、`ignoreRules` の `pattern` にprhの `--rules-yaml` の出力を写しても外れません。`ignoreRules` の `expected` で外します
-- `prh` の `options.wordBoundary` は、正規表現の全体を `\b` で挟みます。prhは括弧で囲まずにつなぐので、`/a|b/` の `\b` が片方ずつにしか掛かりません
-- `prh` の箇所の重なりは、残した箇所と比べて解きます。prhは1つ前の箇所(捨てたものを含む)と比べるので、重なったまま残る箇所があります。`$1` を展開した結果が一致した文字列と同じ箇所は、他のルールの重なる箇所を捨てさせません
-- `prh` の `prh:disable` のプラグマを扱いません。`version` の食い違いは不正にしません。`imports` の絶対パスはそのまま使い、`ruleContents` の中の `imports` は設定ファイルのあるディレクトリから解決します。`imports` の循環は設定の不正にします
-- `prh` の `checkCodeComment` と `debug`、`@textlint-rule/pattern` の `forceCode` は使えません
-- `@textlint-rule/pattern` の `allowNodeTypes` は、当たった要素の、そのnodeの中の箇所だけを除きます。textlintは、そのnodeの以降の箇所と以降の要素も調べません
-- `@textlint-rule/pattern` の `replace = ""` は、一致した文字列を消す修正にします。textlintは指摘だけを出します
-- `@textlint-rule/pattern` の `patterns` が空なら、設定の不正にします。textlintは文書の先頭に指摘を1件出します。`y` フラグも、先頭から続く一致だけになるので不正にします
-- 利用者の置き換えの重なりは、元の内容に対して1回だけ解きます。textlintの `--fix` は、修正を持つルールを1つずつ当てます。ルールを1つ当てるごとに、直した文書を解析し直します。そのため、`@textlint-rule/pattern` の要素どうしが重なると、textlintは後ろで終わる箇所を、jafixは先に始まる箇所を残します。`prh` と `@textlint-rule/pattern` が重なると、textlintは片方で直した後の文書にもう片方を当てます。`jafix check` は、重なりを解いた後の箇所だけを出します。textlintの `@textlint-rule/pattern` は、重なる `replace` 付きの一致もすべて指摘します
-- 裸のURL・自動リンク・定義を持つ省略形とcollapsed形の参照リンクの文字列を、`prh` と `@textlint-rule/pattern` は見ません。`prh` は `checkLink = true` のときも見ません。textlintでは、これらも `Str` なので、`@textlint-rule/pattern` は常に調べます。textlint-rule-prhは、参照リンクの文字列を常に、URLの文字列を `checkLink = true` のときに調べます
-- 長さ0の一致は箇所にしません
-- 見出しの中の箇所と、改行を含む箇所は、直さず指摘だけを出します
-- 組み込みの修正ルールと逆の置き換えと、辞書で語を別の書き方にするよう求める組み込みの指摘ルールと逆の置き換えは、固定の部分だけで判定できる範囲で設定の不正にします。捕捉参照の端を文書の先頭や末尾とはみなさず、参照の内容で変わる指摘や空白の修正は判定から外します。textlintは、どちらの組も読み込みます
-- 一致の周りがすでに置き換え後の文字列になっている箇所は、直さず、指摘もしません(「[修正の順と直さない箇所](./replacements.md#application)」)。textlintは直すので、`サーバ` を `サーバー` にする辞書では、すでに書いた `サーバー` が直すたびに `サーバーー`、`サーバーーー` と伸びます
-- 位置は元のソースでの位置で、列は文字で数えます
+- `no-ai-list-formatting` と `no-ai-emphasis-patterns` は、リスト項目の中でもコードブロックやHTMLブロックを対象から外します。見出しの太字は指摘だけを出します。
+- `no-ai-colon-continuation` はコロンの直前の空白を除いて判定します。`no-short-topic-comma` は、文頭から読点の手前までを文字単位で数えます。
+- `no-ai-words` は本文の範囲をまたぐ語の並びを対象から外します。利用者の辞書では `word_id`、`word_type`、`word_position` は使えません。 [辞書の書き方](./rule-options.md#ai-word-dictionary)
+- `ai-tech-writing-guideline` の件数の要約は、`enableDocumentAnalysis` を `true` にすると出ます。`severity` は使えません。
 
-空白と字種の13ルールも、判定の条件を `textlint-rule-preset-ja-spacing` 3.0.4・`textlint-rule-no-mixed-zenkaku-and-hankaku-alphabet` 1.0.1・`textlint-rule-no-kangxi-radicals` 0.2.2から写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方、パターン、文面は13ルールにも当てはまります。ほかに次の点が違います。
+### prhとパターンによる置き換え {#textlint-replacements}
 
-- 当たる箇所をすべて指摘します。textlintは一致を重ねずに探すので、`ja-no-space-between-full-width` の `日 本 語`、`ja-nakaguro-or-halfwidth-space-between-katakana` の `ア　イ　ウ`、`ja-space-after-exclamation` の `あ！ ！ これ` で、2件のうち1件だけを指摘します
-- `ja-no-space-around-parentheses` は括弧に隣り合って続く空白を、`ja-no-space-around-slash` は `/` の前後に続く空白を、まとめて1件にして削除します。textlintは、括弧では1文字だけを、`/` では前後それぞれ10文字までを削除するので、1回の修正で消し切りません。行頭から続く空白(リストの継続行の字下げ)は、括弧と同じく `/` の前でも削除しません
-- 4つの `ja-space-around-*` は、文字で日本語かを判定し、U+20000からU+2FFFFの漢字も日本語の文字に数えます。textlintはUTF-16のコードユニットで判定するので、サロゲートペアの漢字を日本語の文字とみなしません
-- `ja-space-between-half-and-full-width` と `ja-no-space-between-full-width` は、U+20000からU+2FFFFの漢字の直後の空白を、その空白の位置で削除します。textlintは、一致の位置にUTF-16のコードユニット1つ分を足して空白の位置とするので、`𠮷 A` では漢字の後半を削除して文字を壊します
-- `ja-no-space-around-slash` の位置は、削除する空白の並びの先頭です。`/` の前に空白が無ければ、`/` の後ろの空白の先頭です。textlintは一致の先頭に出すので、`/` の前に空白が無いと `/` に出します
-- 4つの `ja-space-around-*` は、nodeの前か後ろに文字が無ければ、その側を判定しません。textlintの `before: true` は、文書の先頭のインラインコードにも指摘を出します。`after: false` の位置は、削除する空白です。textlintは空白の次の文字に出します
-- `ja-space-around-link` は、裸のURLに当てません。textlintは裸のURLの前後の空白も削除するので、前の空白を消すとURLとして読まれなくなり、後ろの空白を消すと続く文字がURLに入ります。自動リンク(`<…>`)とインラインのリンクには当てます
-- `ja-space-around-strong` と `ja-space-around-emphasis` は、空白を削除すると強調として読まれなくなる箇所(区切りが `_` のときや、区切りの内側の文字が句読点か記号のとき)を判定しません。textlintは削除して強調を壊します
-- `ja-space-between-half-and-full-width` の `allows` は、判定で見た並びの先頭が、一致の範囲の中(終わりの位置を含まない)にあれば外します。textlintは終わりの位置も含めるので、許した文字列の直後の文字で始まる並びも外します。`allows` の要素は、「[パターン](./configuration.md#patterns)」の書き方で読みます
-- `no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は、`"全角"` か `"半角"` だけを受け付けます。textlintは `"半角"` 以外のすべての値を `"全角"` とみなします
-- 本文でない箇所(裸のURL、自動リンクの文字列、定義を持つ省略形とcollapsed形の参照リンクの文字列)を見ません。textlintでは、これらも文字列のnodeです。そのため `no-kangxi-radicals` と `lintStyledNode = true` の `ja-space-between-half-and-full-width` が当たり、`no-mixed-zenkaku-and-hankaku-alphabet` は参照リンクの文字列を直して定義との対応を切ります
-- 見出しの中の修正の箇所は直さず、指摘として出します
-- 組み込みの修正ルールの箇所の重なりを1件にし、修正を繰り返し当てます。textlintは、ルールごとに修正を当て、同じ空白に2つのルールの指摘を出します
-- `ja-space-between-half-and-full-width` の `exceptPunctuation` は使えません
+- jafixは元の文書上で重なる置き換えを1回だけ選びます。見出しや改行を含む箇所は指摘にし、すでに置き換え後の表記になっている箇所は対象から外します。 [修正の順と直さない箇所](#application)
+- `prh` の `expected` だけの指定では、`C++` のような記号を含む語も使えます。`prh:disable`、`checkCodeComment`、`debug` は使えません。
+- `@textlint-rule/pattern` で `replace = ""` を指定すると、一致箇所を削除します。`patterns` が空、または正規表現に `y` フラグがある場合は設定が不正になります。`forceCode` は使えません。
+- `allowNodeTypes` は、その設定を書いたパターンの対象だけを変えます。後続のパターンや同じ型の外にある本文は引き続き判定します。
 
-JTFスタイルガイドの37ルールも、判定の条件を `textlint-rule-preset-jtf-style` 3.0.3と、その依存の `analyze-desumasu-dearu` 2.1.5・`moji` 0.5.1・`textlint-rule-prh` 6.1.1から写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方と文面は37ルールにも当てはまり、辞書の4ルールは `prh` の違いも持ちます。ほかに次の点が違います。
+### 空白と字種 {#textlint-spacing}
 
-- 記号の種類を変える箇所・記号を外す箇所・空白を足す箇所・辞書で語を置き換える箇所は、textlintと違って自動で直さず、指摘だけを出します(「[JTFスタイルガイドの37ルール](./rule-options-style.md#jtf-style)」)
-- `1.1.1`・`1.1.3`・`1.1.5` は、常体の文末の形の `ではない｜ないか` を、`ではない` と `ないか` の2つの形として数えます。textlintは全角の縦線を含む1つの文字列として探すので、どちらの形も常体に数えません
-- `1.1.1`・`1.1.3`・`1.1.5` は、1行の中の文末の形をすべて数えます。textlintは1行に1件だけ数えます
-- `1.1.3` は、リストごとに、そのリストの直下の項目だけを数えます。項目の文字列は、入れ子のリストを除いた、項目の直下の段落の本文で、インラインコードの中身、コードブロック、HTMLを入れません。textlintは入れ子の項目を親のリストでも数え直すので、子の項目に互いに逆の指摘を出します
-- `1.2.2` は、本文の範囲のすべての `，` `．` を指摘します。textlintは最初の1件だけを指摘します
-- `2.1.5` の辞書は、カタカナが前後に続く一致を指摘しません。`アンティーク` の `アンティ`、`バレーボール` の `バレー` のように、別の語の一部に当たる誤検知を避けます。`2.2.1` も、漢字だけの一致の前後に漢字が続くときは指摘せず、`何時間` の `何時` や `最早期` の `最早` を残します。辞書のファイルは変更しません。この判定では、辞書の語にカタカナや漢字をつないだ複合語も指摘から外れます
-- `2.1.9` は、全角の大文字に加えて、全角の小文字(`ａ` から `ｚ`)も半角にします
-- `2.2.2` はすべての一致を指摘し、無視パターンは一致と重なるときだけその一致を外します。textlintは、パターンごとに最初の一致だけを指摘し、無視パターンが文字列のどこかに当たれば、そのパターンを指摘しません。文面には変換後の数字を入れず、`arabic-kanji-numbers` と同じく一致した文字列を続けるので、textlintが例外で止まる `十十回` でも止まりません
-- 前後の文字で判定する `3.1.2`・`3.2`・`4.2.4`、`4.2.1`・`4.2.2` の後ろの空白、`4.3.1` の前後がどちらも日本語の文字の括弧は、当たる箇所をすべて見ます。textlintは一致を重ねずに探すので、`日 本 語`、`ア　イ　ウ`、`あ！ ！ これ`、`ア･イ･ウ` の2つ目と、`日(日)日(日)日(日)日` の2つ目の `)` を指摘しません
-- `3.3` は、括弧に隣り合って続く空白をまとめて1件にして削除し、行頭の字下げは削除しません。textlintは括弧に接する1文字だけを削除し、字下げも削除します
-- `4.3.1` の位置は、正規表現が捕捉した括弧の位置です。textlintは、捕捉した文字を一致の先頭から探すので、`関数 foo() と bar() を呼ぶ` の後ろの括弧を、`bar()` の `)` ではなく `foo()` の `)` と報告します
-- 同じルールの、位置と文面が同じ指摘は1件にします
-- 本文でない箇所(裸のURL、定義を持つ省略形・collapsed形の参照リンクの文字列)を見ません。`4.3.3`〜`4.3.7` の段落の中の記号と、辞書の4ルールも同じです
-- `4.3.7` は、矢印と比較の記号(`->`・`=>`・`<-`・`<=`・`>=`)の `<` `>` を山かっことして数えません。textlintは数えるので、`処理A -> 処理B` の `>` を対にならない山かっことして指摘します
-- `1.1.5` は、altの元のソースに当て、元のソースでの位置を出します。textlintはエスケープを外したaltに当てるので、エスケープを含むaltで位置がずれます
-- `2.1.2` の列は、ほかのルールと同じく文字で数えます。textlintは文字の添字を位置にするので、サロゲートペアの漢字の後ろで位置がずれます
+- 括弧と `/` の周りに連続する空白は、行頭の字下げを残してまとめて削除します。`𠮷 A` のように漢字の後ろに空白があっても、漢字を保ちます。
+- `ja-space-around-link` では、裸のURLの前後の空白を外さないため、URLの範囲が変わりません。太字と強調の周りも、空白がないとMarkdownの表示が変わる箇所は残します。
+- `ja-space-between-half-and-full-width` では、`allows` に一致した文字列の直後まで除外範囲を広げません。`exceptPunctuation` は使えません。
+- `no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は `"全角"` か `"半角"` を指定します。 [空白と字種の設定](./rule-options.md#spacing)
 
-ひらがな・さ入れ・同義語の7ルールも、判定の条件を7つのpackageから写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方と文面は7ルールにも当てはまります。ほかに次の点が違います。
+### JTFスタイルガイド {#textlint-jtf-style}
 
-- トークンは、kuromojiではなくlinderaとIPADICで分けます。品詞や読みがkuromojiと変わる文では、指摘の有無が変わります
-- ひらがな系の5ルールとさ入れのルールは、辞書の並びを当てる途中の状態を、本文の範囲をまたいで持ち越しません。並びは、すべての位置から当てます。textlintは、前の本文の範囲のトークンから始まった一致を次の本文の範囲で完成させ、元の一致とは別の文字を置き換える指摘を出すことがあります
-- `ja-hiragana-fukushi` の辞書の `却って` の項目は、キーの書き誤り(`po"`)を `pos` に直して写します。textlintでは、この項目は一度も当たりません。`薄々` の重複した項目は1つにします
-- `ja-keishikimeishi` の `detection_hou_kata` と `detection_ue` は独立で、`false` にしたほうだけを止めます。textlintは、オプションの表にキーが1つでもあると、`true` と書かなかったほうも止めます
-- `rulePath` の空文字列と、利用者の辞書のトークンの知らない項目名を、設定の不正にします。textlintは、空文字列ではルールの実行に失敗し、知らない項目名ではその項目が当たらなくなります
-- `@textlint-ja/no-synonyms` は、語を `tiny-segmenter` ではなくlinderaのトークンの最長一致で区切ります。textlintが `極めて` を `極め` と `て` に割って出す指摘は出しません。textlintが1語にして当てない `カテゴリレベル` と `カテゴリーレベル` は、`カテゴリ` と `カテゴリー` の表記の揺れとして指摘します
-- `@textlint-ja/no-synonyms` の集まりの指摘は、使われた表記ごとに、その表記が文書の中で最後に出た位置へ1件ずつ出します。textlintは集まりごとに1件だけを出し、その位置は、最初に出たのが最も遅い表記の最後の出現です
-- 2つの形式名詞のルールを両方とも有効にすると、2つのIDの指摘を1件ずつ出します。textlintは、範囲と文面の同じ指摘を、ruleIdを問わず1件へまとめます。どちらのルールの指摘が残るかは、実行ごとに変わります
-- 本文でない箇所(裸のURL、自動リンク、定義を持つ省略形・collapsed形の参照リンクの文字列)を見ません。textlintでは、ひらがな系の5ルールとさ入れのルールがこれらの文字列にも当たります。`@textlint-ja/no-synonyms` もリンクの中だけを外すので、参照リンクの文字列の語まで数えます
-- `ja-hiragana-keishikimeishi`・`ja-keishikimeishi`・`@textlint-ja/no-insert-dropping-sa` は、絵文字や `𠮷` のようなサロゲートペアの文字の後でも、置き換える語の位置を指摘します。textlintの指摘の位置は、その文字の数だけ前へずれます
-- 7つとも、textlintと違って自動で直さず、指摘だけを出します。`@textlint-ja/no-synonyms` の `preferWords` の置き換えも指摘にします
+- 語の表記を辞書でそろえるルールは指摘だけを出します。空白の削除や全角英数字の半角化など、自動で直せる範囲はルールによって異なります。 [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+- 文体は1行に複数の文があっても数えます。リストでは直下の項目だけを数え、入れ子の項目を親のリストで数え直しません。
+- `2.1.5` と `2.2.1` の辞書は、カタカナや漢字が前後に続く一致を外します。`アンティーク` の `アンティ` や `何時間` の `何時` は指摘しません。
+- `4.3.7` は矢印や比較記号の `<` と `>` を山かっこに数えません。
 
-言語によらない3ルールも、判定の条件を `textlint-rule-no-todo` 2.0.1・`textlint-rule-date-weekday-mismatch` 1.1.1(`chrono-node` 1.4.9と `moment` 2.31.0)・`textlint-rule-no-dead-link` 6.2.3から写し、textlintの不具合に近い挙動は写しません。上の点のうち、列の数え方と文面は3ルールにも当てはまります。ほかに次の点が違います。
+### ひらがな・さ入れ・同義語 {#textlint-japanese-wording}
 
-- `no-todo` は、本文の範囲ごとの最初の1件だけでなく、すべての `todo:` を指摘します
-- `no-todo` のタスクは、項目の原文の全体ではなく、項目の直下の段落とタスクの記号だけを見ます。入れ子の子の `[ ]` を親の項目でも指摘せず、インラインコード・コードブロック・HTMLの中の `[ ]` には当てません
-- `no-todo` は、項目の先頭の未完了のタスクの記号を後ろに何があっても指摘し、段落の末尾の `[ ]` も指摘します。textlintは項目の原文に `\[\s+\]\s` を当てるので、`[ ]` の後ろに空白か改行が続くときだけ指摘し、本文の無い `- [ ]` と `- a [ ]` を、行末の空白の有無で指摘したりしなかったりします
-- `no-todo` は、本文でない箇所(裸のURL、定義を持つ省略形・collapsed形の参照リンクの文字列)を見ません
-- `date-weekday-mismatch` は、曜日の言語を、日付を読んだparserの言語ではなく括弧の中身で決めます。textlintは、`lang` を書かなければ `2024-04-23(月)` を、`lang: "ja"` を書けば `2024年4月23日(Mon)` を確かめません
-- `date-weekday-mismatch` は、日本語と英語以外の6言語(ドイツ語・オランダ語・ポルトガル語・スペイン語・フランス語・中国語)の日付と曜日を確かめません
-- `date-weekday-mismatch` は、`同年` を現在の年とみなさず、元号の無い `元年` を西暦1年とみなしません。`今年`・`本年` には `currentYear` の年を使います。textlintは、`currentYear` によらずシステムの年を使います
-- `date-weekday-mismatch` は、年を補うとき、日付の文字列に年を足して解析し直さず、読んだ月と日に年を直に当てます。textlintは `April 23 (Mon)` の年が決まらず、確かめません。元号の無い `元年` の後の月と日(`元年5月1日`)は、年の無い日付として補いません
-- `date-weekday-mismatch` は、範囲の日付(`4月23日〜24日`・`April 23 - 25, 2024`)と、`BE`・`AD`・`BC` の付く年の日付を確かめません。textlintは、範囲の最初の日と、`AD` の付く年の日付を確かめます
-- `date-weekday-mismatch` の位置は、括弧の中の前後の空白を除いた曜日の先頭です。textlintは、括弧の中に前の空白があると、その空白に出します
-- `date-weekday-mismatch` は、http(s)のURLの中の日付を確かめません。裸のURLと、文字列がURLのリンクは、本文でない箇所だからです。textlintは、`[https://example.com/2019/07/08(Su)/x](https://e.com)` の日付も確かめます
-- `date-weekday-mismatch` は、月が先の数字の日付(`4/23/2024`)の前に文字があっても、曜日を確かめます。textlintは、`chrono-node` 1.4.9の切り出しの誤りのため、行頭でない `会議は4/23/2024(Mon)です。` の日付を確かめません
-- `no-dead-link` は、裸のURLを対にならない `）` の手前で終えます。GFMの裸のURLは空白まで続くので、textlintは `https://example.com）を参照。` へ接続します
-- `no-dead-link` の相対のリンクの位置は、元のソースのリンク先の文字列です。textlintは、解決した後の `file:///...` の長さで範囲を計り、宛先の文字列をリンクの原文から探します。そのため、textlintの位置はずれることがあります
-- `no-dead-link` は、1回の要求を10秒で打ち切ります。textlintは上限を持ちません。`User-Agent` の既定値は `jafix-no-dead-link/<jafixのversion>` です
-- `no-dead-link` は、引用の中の参照リンクの定義の宛先も確かめません。textlintは、引用の中でも定義の宛先だけは確かめます
-- `no-dead-link` は、パスで書いた `baseURI` を、末尾の `/` の有無によらずディレクトリとして扱います。textlintは、末尾に `/` が無いと1つ上のディレクトリで解決します
-- `no-dead-link` は、`httpOnly` が `true` で `baseURI` が無いとき、相対のリンクと絶対パスを確かめません。textlintは、実行したディレクトリから見たファイルとして確かめます
-- `no-dead-link` の `dotInIgnore`・`interval`・`intervalCap`・`linkMaxAge` は使えません。`ignore` のglobは `exclude` のglobと同じ読み方で、`*` と `?` は `/` をまたがず、`.` で始まる要素にも `*` が当たります
-- `no-dead-link` は、リンクの宛先だけを確かめます。textlintは、文中の `//host.tld/...` の文字列も拾い、ローカルのファイルとして確かめます
-- 3つとも、textlintと違って自動で直さず、指摘だけを出します。曜日とリダイレクト先のURLは文面に入れます
+- ひらがなとさ入れのルールは本文の範囲ごとに判定します。複数の範囲にまたがる語の並びは対象外です。
+- `ja-keishikimeishi` では `detection_hou_kata` と `detection_ue` を個別に設定できます。片方を省いても、そちらの判定は有効です。空の `rulePath` や辞書の未知の項目名は設定の不正になります。
+- `@textlint-ja/no-synonyms` は、表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords` で指定した表記への変更も指摘にとどめます。 [同義語の設定](./rule-options.md#textlint-ja-no-synonyms)
 
-英語の4ルールも、判定の条件を `textlint-rule-terminology` 5.2.16・`textlint-rule-spelling` 0.3.0・`textlint-rule-common-misspellings` 1.0.1・`textlint-rule-write-good` 2.0.0 (`write-good` 1.0.8)から写し、textlintの不具合に近い挙動は写しません。`spelling` と `common-misspellings` のルールのコードはGPLなので、コードは写さず、判定の条件から書き直しました。上の点のうち、列の数え方と文面は4ルールにも当てはまります。ほかに次の点が違います。
+### TODO・日付・リンク {#textlint-general}
 
-- 4つとも、本文でない箇所(裸のURL、自動リンクの文字列、定義を持つ省略形・collapsed形の参照リンクの文字列)を見ません。textlintの `common-misspellings` は、`<https://example.com/teh>` の `teh` も指摘します
-- `terminology` の語の直後の条件に、`’` (U+2019)を除くASCIIでない文字(日本語の文字、全角の記号、アクセント付きのラテン文字)を足します。textlintは、直後が空白・ASCIIの句読点・文字列の末尾のときだけ当てるので、`javascriptを使う`・`javascript、` の `javascript` に当てません。`’` を除くのは、`id’s` に、textlintと同じく `id['’]?s` の項目の1件だけを出すためです
-- `terminology` の組み込みの辞書に、`\bHTTP(?!:)`・`\bHTTPS(?!:)` の2項目を入れません。textlintでは、JSONCの `"\b"` がバックスペースになり、2項目は一度も当たりません
-- `terminology` の組み込みの辞書の `co[- ]locat(ion|ing|e|ed)` の項目は、置き換え後の語を `colocat$1` にします。textlintは `colocate$1` なので、`co-located` に `colocateed` を勧めます
-- `terminology` の `terms` の項目も、`prh` と同じく、一致の周りがすでに置き換え後の文字列になっている箇所を直しません。`["JS", "JavaScript (JS)"]` は、`JavaScript (JS)` の `JS` を直しません
-- `terminology` の置き換え後の語を決められない一致(文字列の項目の `.` が別の文字に当たったもの)は、修正と指摘のどちらにもせずに続けます。textlintは例外を投げて止まります
-- `terminology` の `terms` のファイルのパスは、設定ファイルのあるディレクトリから解決し、npm moduleの名前は読みません。読んだ値が項目の配列でなければ、設定の不正にします。textlintは、配列でない値を空として扱います。項目の正規表現には、textlintと違って `u` を付けます
-- `spelling` は、既定の除外に当たる語を辞書に当てません。textlintは、`123`・`foo_bar`・`README`・`JSON` と、`mytoken\_value` の全体、`README.md` の `md`、`src/rules/foo.rs` の `src`、`owner/zuikaku` の `zuikaku` も指摘します。スラッシュでつないだ普通の語は除外せず、`Demo/visualizaion` の `visualizaion` も調べます
-- `spelling` の判定と候補は、textlintのnspellではなく `spellbook` に従います。既定の `wordDefinitionRegexp` で取り出し、既定の除外に当たらない語の判定は同じです。`-` か末尾の `.` を語に含める `wordDefinitionRegexp` では、`spellbook` は、ハイフンで分けた語がどれも辞書にある語(`well-known`・`up-to-date`)と、末尾の `.` を除けば辞書にある語(`Mr.`)を正しい語とします。nspellは辞書に無い語とします
-- `spelling` の候補は、`spellbook` の候補をその順で出すので、並びと数がtextlintと違います。語を2つに分けた候補(`text lint`)も出ます。textlintが `textlint` に出す候補 `texting` は出ません
-- `spelling` は、リンクと画像の `title` を見ません
-- `spelling` の `wordDefinitionRegexp` は、READMEの書き方の `/source/flags` で読み、書いたフラグのまま当てます。textlintは、`/` を含む文字列をそのまま正規表現の元の文字列にするので、READMEの書き方では語を取り出せません。また、`g` 以外のフラグを落とします
-- `spelling` は、`wordDefinitionRegexp` の空の一致を語にしません。textlintは、`/[a-z]*/g` のような正規表現で空の語を指摘します
-- `spelling` の指摘の範囲は語の全体で、位置は元のソースでの位置です。textlintは、語の先頭の1文字を範囲にし、エスケープを解いた文字列の中の位置を出します。続く行の字下げ・引用の `> `・行末の空白を除いた文字列で数えるので、textlintの位置はその分もずれます
-- `common-misspellings` の一覧は、textlintが使う `misspellings` 1.1.0の4,273件ではなく、Wikipediaの一覧のrevision 1199637275から作った4,310件です。4,266件は正しい語まで同じです。違いは、Wikipediaの一覧にだけある43件、`misspellings` にだけある6件、正しい語の違う1件です
-- `common-misspellings` は、正しい語が複数ある項目(`alot`)でも、すべての正しい語を文面に入れます
-- `write-good` の `whitelist` は、本文の範囲の先頭の出現を含む、すべての出現を見ます。textlintは、文字列が本文の範囲の先頭にあると、後ろの出現もすべて見ません
-- `write-good` の `so` と `thereIs` は、終わりの記号(`.` `;` `!` `?`)の無い最後の文も見ます。位置は、文頭の空白をすべて飛ばした語の先頭です。textlintは終わりの記号の無い文を見ず、文頭の空白が2つ以上あると位置が空白の上にずれます
-- `write-good` の `so` と `thereIs` は、文字参照(`&amp;`)の終わりの `;` で文を区切りません。textlintは原文の `;` で区切るので、`Read x &amp; so it works.` の `so` を文頭の語として指摘します
-- `write-good` の `weasel` の `too many`・`too few` の例外は、一致の直前の4文字を `too ` と比べます。textlintは、一致が本文の範囲の先頭から4文字未満にあると、本文の範囲の末尾の4文字と比べます
-- `write-good` の指摘の範囲は、当たった文字列の全体です。textlintは先頭の1文字を範囲にします
-- `write-good` の `eprime` は、`‘` `’` を `'` とみなして当て、位置は元のソースの位置です
-- `write-good` の `checks` (判定の一覧の置き換え)は使えません
-- `terminology` の組み込みの辞書の箇所、`spelling`、`common-misspellings` は、textlintと違って自動で直さず、指摘だけを出します
+#### TODOと未完了タスク {#textlint-todo}
 
-2つのfilterも、外す範囲の求め方を `textlint-filter-rule-comments` 1.3.0と `textlint-filter-rule-allowlist` 4.0.0から写しています。ほかに次の点が違います。
+`no-todo` は、本文の同じ範囲に複数ある `TODO:` もすべて指摘します。未完了のリスト項目は、本文がなくても指摘します。
 
-- `comments` の外す範囲は、コメントを含むHTMLのnodeの先頭ではなく、そのコメントの `<!--` から始まります。textlintでは、1つのHTMLのブロックに複数のコメントがあると、どの範囲もブロックの先頭から始まります
-- presetの下のルールにも、jafixのルールのIDで当たります。textlintでは、presetの下のルールに `sentence-length` とだけ書いても外れません
-- `allowlist` のパターンは、`@textlint-rule/pattern` と同じくJavaScriptの正規表現(`u` フラグ付き)で読みます。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1で読むので、`u` を付けず、`s` と `d` をフラグとみなしません。空の文字列は設定の不正で、`//` は文字列そのものです。textlintの4.0.0は、`//` を書くと止まらなくなります
-- 外すかどうかは、jafixの指摘と修正の箇所の範囲で判定します。textlintでは多くのルールが1文字の幅で報告するので、同じ設定でも外れる指摘は変わりえます。たとえば `allow = ["TODO"]` は、`TODO:` の5文字を範囲とする `no-todo` の指摘を外しません
+#### 日付と曜日 {#textlint-date-weekday}
+
+`date-weekday-mismatch` が確認する言語は日本語と英語です。`2024-04-23(月)` のように、日付と曜日で言語が異なる書き方も確認します。`今年` と `本年` は `currentYear` で指定した年を基準にします。曜日の訂正は指摘だけを出します。
+
+#### リンク先の確認 {#textlint-dead-links}
+
+`no-dead-link` は `baseURI` に指定したパスを、末尾の `/` の有無によらずディレクトリとして扱います。`baseURI` がなく `httpOnly` が `true` なら、相対パスと `/` から始まる絶対パスを調べません。外部URLのリダイレクト先は指摘の文面で示します。`dotInIgnore`、`interval`、`intervalCap`、`linkMaxAge` は使えません。 [リンクの設定](./rule-options.md#no-dead-link)
+
+### 英語の文章 {#textlint-english}
+
+#### 英語の用語の表記 {#textlint-terminology}
+
+`terminology` は `javascriptを使う` のように、日本語の文字に接する用語も指摘します。設定ファイルと同じディレクトリを基準に `terms` のパスを解決します。npmパッケージの名前は指定できません。組み込みの辞書に当たった箇所は指摘になります。
+
+#### 英単語の綴り {#textlint-spelling}
+
+`spelling` は識別子、ファイルパス、略語などを対象から外します。候補の並びや数は、辞書を引くライブラリの違いによって変わります。`wordDefinitionRegexp` は `/source/flags` の形式で書き、空の一致は対象外です。
+
+#### よくある誤綴り {#textlint-misspellings}
+
+`common-misspellings` はWikipediaの誤綴り一覧から作った辞書を使うため、textlintとは一部の項目が異なります。修正候補が複数ある語では、すべての候補を指摘の文面に入れます。
+
+#### 英語の文体 {#textlint-write-good}
+
+`write-good` の `whitelist` は、本文の範囲の先頭を含むすべての出現に当たります。`so` と `thereIs` は、終わりの記号がない最後の文にも当たります。`checks` は使えません。 [write-goodの設定](./rule-options.md#write-good)
+
+### コメントと許可パターンのfilter {#textlint-filters}
+
+`comments` には、presetに含まれるルールでも `sentence-length` のようにルールIDだけを書きます。`allowlist` のパターンはJavaScriptの正規表現として読み、`u` フラグを付けます。指摘や修正の範囲全体が外す範囲に収まるときだけ除きます。 [filterの設定](./configuration.md#filters)

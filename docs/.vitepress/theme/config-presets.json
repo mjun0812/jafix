@@ -10,6 +10,18 @@
     "no-ai-words": true,
     "no-short-topic-comma": false
   },
+  "preset-anti-ai-slop": {
+    "no-ai-list-formatting": true,
+    "no-ai-hype-expressions": true,
+    "yomiyasu-instruction-residue": true,
+    "yomiyasu-chat-response": true,
+    "yomiyasu-meta-filler": true,
+    "yomiyasu-summary-restatement": true,
+    "yomiyasu-count-declaration": true,
+    "yomiyasu-ai-phrase": true,
+    "yomiyasu-placeholder-residue": true,
+    "yomiyasu-slop-vocabulary": true
+  },
   "preset-ja-spacing": {
     "ja-nakaguro-or-halfwidth-space-between-katakana": true,
     "ja-no-space-around-parentheses": true,
