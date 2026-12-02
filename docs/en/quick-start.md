@@ -10,10 +10,10 @@ Use Homebrew to install the prebuilt binary on macOS (Apple Silicon) or Linux (x
 Homebrew verifies the SHA-256 checksum of the downloaded archive.
 
 ```sh
-brew install mjun0812/jafix/jafix
+brew install mjun0812/tap/jafix
 ```
 
-To upgrade to a new version, run `brew update` followed by `brew upgrade mjun0812/jafix/jafix`.
+To upgrade to a new version, run `brew update` followed by `brew upgrade mjun0812/tap/jafix`.
 
 ### Install with curl {#curl}
 

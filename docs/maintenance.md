@@ -44,7 +44,7 @@ GitHub Releasesのリリースノートには、タグに取り込んだ変更�
 
 ### Homebrew tapの更新 {#homebrew-tap}
 
-安定版を公開したら、[Homebrew tap](https://github.com/mjun0812/homebrew-jafix) の `Formula/jafix.rb` に、新しいバージョンと `checksums.txt` にあるFormulaの対象環境のSHA-256を反映します。tapのGitHub Actionsで各環境のインストールと動作を確かめます。
+安定版を公開したら、`Formula/jafix.rb` で3つの配布URLを新しいバージョンに更新し、対応するSHA-256を `checksums.txt` から転記します。tapのGitHub Actionsで3環境のインストールと動作を確かめます。 [Homebrew tap](https://github.com/mjun0812/homebrew-tap)
 
 ## ライセンス {#licenses}
 

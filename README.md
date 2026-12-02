@@ -8,7 +8,7 @@ jafixはtextlintの日本語向けルールをRustで実装した高速なLinter
 macOS (Apple Silicon)とLinux (x86_64、ARM64)では、Homebrewでインストールできます。
 
 ```sh
-brew install mjun0812/jafix/jafix
+brew install mjun0812/tap/jafix
 ```
 
 同じ環境でインストーラーを使う場合は、次を実行します。

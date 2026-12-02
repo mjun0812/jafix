@@ -26,7 +26,7 @@ git push origin v0.0.2
 
 The release workflow publishes the archives, `install.sh`, and `checksums.txt`. Tags such as `v0.2.0-rc.1` produce prereleases. GitHub appends the generated changelog to the tag notes, with categories defined in [`.github/release.yml`](https://github.com/mjun0812/jafix/blob/main/.github/release.yml).
 
-After publishing a stable release, update `Formula/jafix.rb` in the [Homebrew tap](https://github.com/mjun0812/homebrew-jafix) with the new version and the three hashes from `checksums.txt`. The tap's CI verifies installation and operation on all three platforms.
+After publishing a stable release, edit `Formula/jafix.rb` in the [Homebrew tap](https://github.com/mjun0812/homebrew-tap) to change the version in the three URLs and the three SHA-256 hashes, which come from `checksums.txt`. The formula has no `version` line. The tap's CI verifies installation and operation on all three platforms.
 
 ## Licenses {#licenses}
 
