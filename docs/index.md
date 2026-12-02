@@ -3,7 +3,7 @@ layout: home
 hero:
   name: jafix
   text: 日本語に特化した高速なtextlint
-  tagline: Rust製のバイナリ1つで、文章のチェックと自動修正ができます。
+  tagline: Rust製のバイナリ1つで、文章をチェックして自動修正できます。
   actions:
     - theme: brand
       text: クイックスタート
@@ -28,7 +28,7 @@ features:
     link: /configuration
     linkText: 設定する
   - title: agentのhook
-    details: Claude CodeやCodexの編集後に、追加または変更した行を自動修正し、残った指摘を返します。
+    details: Claude CodeやCodexが追加・変更した行を編集後に自動修正し、残った指摘を返します。
     link: /hooks
     linkText: 登録する
 ---

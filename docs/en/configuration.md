@@ -96,8 +96,8 @@ Other rules retain their defaults or global settings, so changing the level keep
 A project `light` overrides a global `strict` by disabling all five rules.
 Omitting `level` from a file leaves the level-controlled rules unchanged.
 
-Add `preset-anti-ai-slop` to any level to enable [eight checks for draft residue, stock phrases, and vocabulary](./rules.md#anti-ai-slop).
-Set it to `false` to disable all eight, and use individual rule IDs in the same `[builtin]` table to override it.
+Add `preset-anti-ai-slop` to any level to enable [ten checks for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
+Use individual rule IDs in the same `[builtin]` table to adjust the checks.
 Use a [filter](#filters) to skip phrases that fit the context.
 
 ## Turn individual rules on or off {#rules}
@@ -132,14 +132,15 @@ Its value is `true` or `false`.
 
 | Preset                           | Rules it enables                                                                             |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | 8 jafix checks for [draft residue, stock phrases, and vocabulary](./rules.md#anti-ai-slop) |
+| `preset-anti-ai-slop` | 10 jafix checks covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
 | `preset-ja-technical-writing`    | 23 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
 | `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
 | `preset-ai-words-ja`             | `no-ai-words`                                                                                |
 | `preset-ja-spacing`              | 9 rules for [spacing](./rules.md#spacing)                                                    |
 | `preset-jtf-style`               | 33 rules based on the [Japan Translation Federation (JTF) style guide](./rules.md#jtf-style) |
 
-Within one file, an individual rule setting takes precedence over a preset.
+Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
+For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `no-ai-hype-expressions` and `no-ai-list-formatting`.
 
 ```toml
 [builtin]
@@ -212,5 +213,5 @@ The [configuration example](../configuration.md#example) combines rule options a
 
 - [Rules](./rules.md): rule IDs and behavior
 - [Rule options and default values](./rule-options.md)
-- [Custom replacements](./replacements.md)
+- [Replacement order and conflicts](./rule-behavior.md#application)
 - [Glob resolution](../configuration.md#exclude) (Japanese)

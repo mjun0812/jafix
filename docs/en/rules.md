@@ -75,17 +75,18 @@ Set `no-short-topic-comma = true` separately to check commas after short topics.
 
 ### Anti-AI-slop checks {#anti-ai-slop}
 
-The jafix preset `preset-anti-ai-slop = true` enables the following eight report rules.
-It works with any [proofreading level](./configuration.md#levels), and `false` disables all eight.
+The jafix preset `preset-anti-ai-slop = true` enables the following ten report rules.
+It works with any [proofreading level](./configuration.md#levels).
 Individual rule IDs in the same `[builtin]` table take precedence.
 
 - Draft residue: [`yomiyasu-instruction-residue`](./rule-examples.md#yomiyasu-instruction-residue), [`yomiyasu-placeholder-residue`](./rule-examples.md#yomiyasu-placeholder-residue), and [`yomiyasu-chat-response`](./rule-examples.md#yomiyasu-chat-response).
 - Stock openers and restatements: [`yomiyasu-meta-filler`](./rule-examples.md#yomiyasu-meta-filler), [`yomiyasu-summary-restatement`](./rule-examples.md#yomiyasu-summary-restatement), and [`yomiyasu-count-declaration`](./rule-examples.md#yomiyasu-count-declaration).
 - Words and phrases common in AI writing: [`yomiyasu-ai-phrase`](./rule-examples.md#yomiyasu-ai-phrase) and [`yomiyasu-slop-vocabulary`](./rule-examples.md#yomiyasu-slop-vocabulary).
+- [`no-ai-hype-expressions`](./rule-examples.md#no-ai-hype-expressions) flags exaggerated wording, and [`no-ai-list-formatting`](./rule-examples.md#no-ai-list-formatting) flags list formatting patterns.
 
 ### Rules adapted from yomiyasu {#yomiyasu}
 
-Enable these rules individually, or use the anti-AI-slop preset for its eight members. All 22 are off by default. `yomiyasu-bold-not-rendered` fixes the pairs it can confirm a repair for and flags the rest. The other 21 rules only report.
+Enable these rules individually. The anti-AI-slop preset includes eight of them. All 22 are off by default. `yomiyasu-bold-not-rendered` fixes the pairs it can confirm a repair for and flags the rest. The other 21 rules only report.
 
 | Rule ID                                                                           | Action         | Default | What it does                                                                                                    |
 | --------------------------------------------------------------------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------- |

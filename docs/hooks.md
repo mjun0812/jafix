@@ -4,7 +4,7 @@ jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイル
 編集で追加・変更した行を自動修正し、対象行から始まる指摘を標準エラー出力でagentに返します。
 
 校正には `jafix check` と同じ[設定ファイル](./configuration.md)を使います。
-`jafix hook claude` と `jafix hook codex` は、PostToolUseの入力JSONを標準入力から読みます。
+`jafix hook claude` と `jafix hook codex` はPostToolUseの入力JSONを標準入力から読みます。
 
 ## Claude Code {#claude-code}
 
@@ -47,9 +47,9 @@ jafixはパッチの `+` 行に対応する位置を編集後のファイルで�
 
 ## agentに返る内容 {#output}
 
-指摘があると、hookは標準エラー出力にメッセージを書き、終了コード2を返します。Claude CodeとCodexはいずれもこの出力をagentに届けます。Codexでは元のツール出力が置き換わるため、メッセージの1行目で、編集を適用済みであることと指摘への対応を伝えます。
+指摘があると、hookは標準エラーにメッセージを書いて終了コード2を返し、Claude CodeとCodexはそのメッセージをagentに届けます。Codexでは元のツール出力が置き換わるため、メッセージの1行目で編集が適用済みであることと指摘への対応を伝えます。
 
-2行目からは、`jafix check` と同じ書式で指摘を1件ずつ並べます。同じ実行で対象行の判定やファイルの読み書きに失敗した場合は、指摘の後に理由を表示します。
+2行目からは `jafix check` と同じ書式で指摘を1件ずつ並べます。同じ実行で対象行の判定やファイルの読み書きに失敗した場合は、指摘の後に理由を表示します。
 
 ```text
 jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を直すか、誤検知なら直さずに進めてよい

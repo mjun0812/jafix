@@ -9,20 +9,20 @@ import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob,
 
 const labels = {
   ja: {
-    level: '校正の段階',
-    levelHint: '文の長さと文体も確認するstandardがおすすめです。AI slop対策は、どの段階にも追加できます。',
+    level: '校正のレベル',
+    levelHint: '文の長さと文体も確認するstandardがおすすめです。AI slop対策はどのレベルにも追加できます。',
     levels: { '': '指定しない', light: 'light：表記と書き間違い', standard: 'standard：文の長さと文体（おすすめ）', strict: 'strict：助詞と冗長な表現も確認' },
     antiAiSlop: 'AI slop対策を追加する',
-    antiAiSlopHint: '下書きの残り、チャット応答の定型句、AIが多用する語や言い回しを指摘します。',
+    antiAiSlopHint: '下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘します。',
     destination: '設定ファイルの種類',
     project: 'プロジェクト設定',
     global: '共通設定',
     root: 'プロジェクトのルートに置いてください。',
-    configHome: 'XDG_CONFIG_HOMEが設定されている場合は、そのディレクトリ内のjafix/config.tomlに置いてください。',
+    configHome: 'XDG_CONFIG_HOMEを設定している場合は、そのディレクトリ内のjafix/config.tomlに置いてください。',
     ruleSettings: 'ルールの設定',
     rules: 'ルールを個別に指定',
     otherRules: 'presetに含まれないルール',
-    ruleHint: '個別の指定は段階とpresetより優先されます。指定しないルールは既定値や他の設定を引き継ぎます。',
+    ruleHint: '個別の指定は校正のレベルやpresetより優先します。指定を省いたルールには既定値や他の設定を使います。',
     search: 'ルールの検索',
     searchPlaceholder: '括弧、sentence-length など',
     visibilityLabel: 'ルールの表示',
@@ -35,7 +35,7 @@ const labels = {
     disabled: '無効',
     fix: '修正',
     report: '指摘',
-    needsOptions: '有効にするには、辞書やパターンを設定ファイルに書いてください。',
+    needsOptions: '有効にするには辞書やパターンを設定ファイルに書いてください。',
     sentenceMax: '文の長さの上限',
     exclusions: '除外とfilter',
     exclude: '修正も指摘もしないファイル',
@@ -61,7 +61,7 @@ const labels = {
     levelHint: 'We recommend standard to check sentence length and writing style. Add anti-AI-slop checks to any level.',
     levels: { '': 'Unspecified', light: 'light: notation and typos', standard: 'standard: sentence length and style (recommended)', strict: 'strict: also particles and redundant expressions' },
     antiAiSlop: 'Add anti-AI-slop checks',
-    antiAiSlopHint: 'Report draft residue, stock chat responses, and words and phrases common in AI writing.',
+    antiAiSlopHint: 'Report draft residue, stock phrases, exaggerated wording, and list formatting patterns.',
     destination: 'Configuration file type',
     project: 'Project configuration',
     global: 'Global configuration',
@@ -250,6 +250,19 @@ function download() {
   <div class="config-builder">
     <div class="config-controls">
       <fieldset class="config-section">
+        <legend>{{ text.destination }}</legend>
+        <div class="config-destinations">
+          <label>
+            <input v-model="target" name="config-target" type="radio" value="project" />
+            <span>{{ text.project }}<code>.jafix.toml</code></span>
+          </label>
+          <label>
+            <input v-model="target" name="config-target" type="radio" value="global" />
+            <span>{{ text.global }}<code>config.toml</code></span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="config-section">
         <legend>{{ text.level }}</legend>
         <p>{{ text.levelHint }}</p>
         <div class="config-levels">
@@ -263,19 +276,6 @@ function download() {
           <span>{{ text.antiAiSlop }}</span>
         </label>
         <p>{{ text.antiAiSlopHint }}</p>
-      </fieldset>
-      <fieldset class="config-section">
-        <legend>{{ text.destination }}</legend>
-        <div class="config-destinations">
-          <label>
-            <input v-model="target" name="config-target" type="radio" value="project" />
-            <span>{{ text.project }}<code>.jafix.toml</code></span>
-          </label>
-          <label>
-            <input v-model="target" name="config-target" type="radio" value="global" />
-            <span>{{ text.global }}<code>config.toml</code></span>
-          </label>
-        </div>
       </fieldset>
 
       <section class="config-section" aria-labelledby="config-rules">

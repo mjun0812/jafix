@@ -2,10 +2,10 @@
 
 設定ファイルがなくても、[初期設定の10ルール](#defaults)が有効です。
 使うルールやオプションを変えるときは、TOML形式の設定ファイルを作ります。
-[設定ファイルを作るページ](./config-builder.md)で校正の段階、AI slop対策、個別のルールを選び、TOMLをコピーまたはダウンロードできます。
-「ルールの表示」では、既定値、段階、preset、個別指定を当てた後の有効・無効で絞り込めます。
-初期表示では段階とAI slop対策は指定されていません。
-段階を切り替えたり「指定しない」に戻したりしても、個別指定とオプションは残ります。
+[設定ファイルを作るページ](./config-builder.md)で校正のレベル、AI slop対策、個別のルールを選び、TOMLをコピーまたはダウンロードできます。
+「ルールの表示」で、既定値、校正のレベル、preset、個別指定を適用した後の有効・無効で絞り込めます。
+初期表示では校正のレベルとAI slop対策は指定されていません。
+レベルを切り替えたり「指定しない」に戻したりしても、個別指定とオプションは残ります。
 
 ## 設定ファイルの場所 {#files}
 
@@ -25,17 +25,17 @@
 
 設定は既定値、共通設定、プロジェクト設定の順に適用します。
 同じ項目を複数の設定で指定した場合は、あとから適用する値が優先されます。
-各設定ファイルの中では、`level`、`[builtin]` のpreset、`[builtin]` のルールIDの順に適用します。
-プロジェクト設定の段階やpresetは、共通設定の個別指定も上書きします。
+各設定ファイルでは `level`、`[builtin]` のpreset、`[builtin]` のルールIDの順に適用します。
+プロジェクト設定のレベルやpresetは、共通設定の個別指定も上書きします。
 
 | 項目                          | 上書きの単位                                                 |
 | ----------------------------- | ------------------------------------------------------------ |
-| `level` | 段階が扱う5ルール。指定がなければ前の設定を引き継ぐ |
+| `level` | 校正のレベルが扱う5ルール。指定がなければ前の設定を引き継ぐ |
 | `[builtin]` と `[filters]`    | ルールまたはfilterごと。指定がなければ前の設定を引き継ぐ     |
 | ルールとfilterのオプション    | 表全体。あとから適用する表で省略したオプションは既定値を使う |
 | `exclude` と `report-exclude` | 一覧ごと                                                     |
 
-辞書ファイルなどの相対パスは、その指定を書いた設定ファイルがあるディレクトリを基準にします。
+辞書ファイルなどの相対パスは、その指定を書いた設定ファイルのディレクトリを基準に解決します。
 
 `exclude` と `report-exclude` は、プロジェクト設定で指定した項目だけを一覧ごと置き換えます。
 共通設定の一覧を空にするには `[]` を指定します。
@@ -74,7 +74,7 @@ sentence-length = { countBy = "codepoints" }
 
 「修正」は `jafix fix` とhookが書き換えるルール、「指摘」は報告だけをするルールです。
 
-## 校正の段階 {#levels}
+## 校正のレベル {#levels}
 
 文の長さと文体も確認する `standard` がおすすめです。
 `level` は共通設定とプロジェクト設定のトップレベルに書きます。
@@ -88,7 +88,7 @@ preset-anti-ai-slop = true
 sentence-length = { max = 120 }
 ```
 
-段階が切り替えるのは次の5ルールです。
+レベルが切り替えるのは次の5ルールです。
 有効にするときは、ルールの既定のオプションを使います。
 
 | ルールID | light | standard | strict |
@@ -100,13 +100,13 @@ sentence-length = { max = 120 }
 | `ja-no-redundant-expression` | 無効 | 無効 | 有効 |
 
 ほかの指定がなければ、有効なルールは `light` で10個、`standard` で12個、`strict` で15個です。
-5ルール以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `fullwidth-paren` は段階を変えても無効のままです。
+5ルール以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `fullwidth-paren` はレベルを変えても無効のままです。
 共通設定の `strict` をプロジェクト設定の `light` で上書きすると、5ルールはすべて無効になります。
-`level` を省略した設定ファイルでは、段階による設定を上書きしません。
+`level` を省略した設定ファイルでは校正のレベルによる設定を上書きしません。
 
-AI slop対策の `preset-anti-ai-slop` は、どの段階にも追加できます。
-[下書きの残りや定型句などを指摘する8ルール](./rules.md#anti-ai-slop)をまとめて有効にし、`false` でまとめて無効にします。
-文脈に合う語句への指摘は、同じ `[builtin]` でルールを個別に無効にするか、[filter](#filters)で外せます。
+AI slop対策の `preset-anti-ai-slop` はどのレベルにも追加できます。
+[下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する10ルール](./rules.md#anti-ai-slop)をまとめて有効にできます。
+文脈に合う語句への指摘を外すには、同じ `[builtin]` でルールを個別に無効にするか、[filter](#filters)を使います。
 
 ## ルールを個別にオン・オフする {#rules}
 
@@ -147,9 +147,11 @@ ja-no-redundant-expression = { dictOptions = { dict5 = { disabled = true } } }
 
 `[builtin]` のキーには、ルールのIDのほかに、textlint由来のpresetと、jafix独自の `preset-anti-ai-slop` の名前を書けます。値は `true` か `false` です。`@` と `/` を含む名前は、TOMLのキーとして引用符で囲みます。
 
+同じ設定ファイルでは、`false` のpreset、`true` のpreset、ルールIDの順に適用します。たとえば `preset-anti-ai-slop = false` と `"@textlint-ja/preset-ai-writing" = true` を併用すると、両方に属する `no-ai-hype-expressions` と `no-ai-list-formatting` は有効です。
+
 | presetの名前                     | 束ねるルール                                                                                                                                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | [下書きの残り、定型句、語彙を指摘する8ルール](./rules.md#anti-ai-slop) |
+| `preset-anti-ai-slop` | [下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する10ルール](./rules.md#anti-ai-slop) |
 | `preset-ja-technical-writing`    | `sentence-length` から `ja-no-redundant-expression` までの23ルール(jafix独自の3つは含まない)                                                                                                 |
 | `@textlint-ja/preset-ai-writing` | `no-ai-list-formatting` から `ai-tech-writing-guideline` までの5ルール                                                                                                                       |
 | `preset-ai-words-ja`             | `no-ai-words` と `no-short-topic-comma`                                                                                                                                                      |
@@ -280,7 +282,7 @@ jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのID�
 - `[builtin]` のルールのIDの値が、`true`・`false`・表のどれでもない
 - `[builtin]` のルールの表に、そのルールの持たないオプションがある(オプションを持たないルールでは、どのキーも当たります)。textlintのオプションのうち `exclusionPatterns`・`forceAppendPeriod`・`checkFootnote`・`checkCode`・`checkImage`・`separatorChars` は、jafixが対応しないので、これに当たります
 - オプションの値の型か値が誤っている。`sentence-length` と `max-ten` の `max` は0以上の整数、`max-comma` と `max-kanji-continuous-len` の `max` と `no-doubled-joshi` の `min_interval` は1以上の整数、`countBy` は `"codeunits"` か `"codepoints"`、`no-invalid-control-character` の `allow` の要素は1文字の文字列、パターンは「[パターン](#patterns)」のとおりに読めるもの
-- 形態素解析を使うルールのオプションの値が誤っている。`max-ten` の `touten` と `kuten` は空でない文字列、`no-doubled-joshi` の `allow`・`separatorCharacters`・`commaCharacters` の要素は空でない文字列、`no-mix-dearu-desumasu` の `prefer` で始まる3つは `""`・`"ですます"`・`"である"` のどれか、`allowNodeTypes` の要素は「[組み込みのルール](./rule-options.md)」に挙げた10の型のどれか、`dictOptions` のキーは `dict1` から `dict6` のどれかで、値は `disabled` と `allows` だけを持つ表
+- 形態素解析を使うルールのオプションの値が誤っている。`max-ten` の `touten` と `kuten` は空でない文字列、`no-doubled-joshi` の `allow`・`separatorCharacters`・`commaCharacters` の要素は空でない文字列、`no-mix-dearu-desumasu` の `prefer` で始まる3つは `""`・`"ですます"`・`"である"` のどれか、`allowNodeTypes` の要素は[ja-no-redundant-expression](./rule-options.md#ja-no-redundant-expression)に挙げた10の型のどれか、`dictOptions` のキーは `dict1` から `dict6` のどれかで、値は `disabled` と `allows` だけを持つ表
 - AIらしい書き方を指摘する7ルールのオプションの値が誤っている。`disable` で始まるオプションと `enableDocumentAnalysis` は真偽値、`allows` はパターンの配列、`no-ai-words` の `dictionaryPath` は空でない文字列で `dictionaryMode` は `"append"` か `"override"`、`no-short-topic-comma` の `maxLength` は1以上の整数。textlintの `severity` は、jafixが対応しないので、知らないオプションに当たります
 - `3.3.かっこ類と隣接する文字の間のスペースの有無` のオプションの値が誤っている。`allowOutsideHalfParentheses` と `requireOutsideHalfParentheses` は真偽値です。`allowOutsideHalfParentheses = false` と `requireOutsideHalfParentheses = true` の組も不正で、理由に2つのオプションの名前を含めます。前者が削除する半角の丸括弧の外側の空白を、後者が求めるためです。JTFスタイルガイドのほかの36ルールはオプションを持たないので、表にキーがあれば知らないオプションです
 - 空白と字種の13ルールのオプションの値が誤っている。`ja-space-between-half-and-full-width` の `space` は `"never"`・`"always"` か、`"alphabets"`・`"numbers"`・`"punctuation"` からなる配列、`lintStyledNode` と4つの `ja-space-around-*` の `before`・`after` は真偽値、`allows` はパターンの配列、`no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は `"全角"` か `"半角"`。`exceptPunctuation` は、知らないオプションに当たります
@@ -335,4 +337,4 @@ pattern = "/[!！]/"
 
 - [ルールIDと内容を調べる](./rules.md)
 - [ルールのオプションと既定値を調べる](./rule-options.md)
-- [辞書やパターンで置き換えを設定する](./replacements.md)
+- [置き換えの適用順と競合を確認する](./rule-behavior.md#application)

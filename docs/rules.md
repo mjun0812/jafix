@@ -10,15 +10,15 @@
 
 各ルールのオプションと既定値は[ルールのオプション](./rule-options.md)にあります。[ルールの判定とtextlintとの違い](./rule-behavior.md)では、本文のどこを判定するかを説明します。
 
-ルールが文章をどう変えるかは、[ルールの例](./rule-examples.md)に画像で示しています。表のルールIDは、そのルールの例へのリンクです。
+各ルールの修正や指摘は画像で確認できます。表のルールIDを選ぶと、そのルールの例に移動します。 [ルールの例](./rule-examples.md)
 
-今の設定で有効なルールは、`jafix rules` で確かめられます。
+今の設定で有効なルールは `jafix rules` で確認できます。
 
 ```sh
 jafix rules docs/guide.md
 ```
 
-1行に1ルールを、タブで区切った3つの欄で出力します。1つ目はルールID、2つ目は共通設定とプロジェクト設定を当てた後の `有効` か `無効`、3つ目はそのルールを束ねるpresetの名前です。どのpresetにも属さないルールは、3つ目の欄が `-` になります。この `-` は、上の表の初期状態の `-` とは意味が違います。ファイルかディレクトリを渡すと、そこから探したプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しないので、渡したファイルが除外されていても、設定で有効なルールを `有効` と出します。
+1行に1ルールを、タブで区切った3つの欄で出力します。1つ目はルールID、2つ目は共通設定とプロジェクト設定を当てた後の `有効` か `無効`、3つ目はそのルールを束ねるpresetの名前です。複数のpresetに属する場合はカンマで区切り、どのpresetにも属さない場合は `-` を出力します。この `-` は、上の表の初期状態の `-` とは意味が違います。ファイルかディレクトリを渡すと、そこから探したプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しないので、渡したファイルが除外されていても、設定で有効なルールを `有効` と出します。
 
 ## jafix独自の修正 {#jafix}
 
@@ -77,17 +77,18 @@ AIが多用する語を調べるには `preset-ai-words-ja = true` を指定し�
 
 ### AI slop対策 {#anti-ai-slop}
 
-`preset-anti-ai-slop = true` は、次の8つの指摘ルールをまとめて有効にするjafix独自のpresetです。
-[校正の段階](./configuration.md#levels)と併用でき、`false` でまとめて無効にできます。
+`preset-anti-ai-slop = true` は、次の10個の指摘ルールをまとめて有効にするjafix独自のpresetです。
+[校正のレベル](./configuration.md#levels)と併用できます。
 同じ `[builtin]` にルールIDを書けば、その個別指定を優先します。
 
 - 下書きの残り：[`yomiyasu-instruction-residue`](./rule-examples.md#yomiyasu-instruction-residue)、[`yomiyasu-placeholder-residue`](./rule-examples.md#yomiyasu-placeholder-residue)、[`yomiyasu-chat-response`](./rule-examples.md#yomiyasu-chat-response)。
 - 定型の前置きや言い直し：[`yomiyasu-meta-filler`](./rule-examples.md#yomiyasu-meta-filler)、[`yomiyasu-summary-restatement`](./rule-examples.md#yomiyasu-summary-restatement)、[`yomiyasu-count-declaration`](./rule-examples.md#yomiyasu-count-declaration)。
 - AIが多用する語や言い回し：[`yomiyasu-ai-phrase`](./rule-examples.md#yomiyasu-ai-phrase)、[`yomiyasu-slop-vocabulary`](./rule-examples.md#yomiyasu-slop-vocabulary)。
+- 誇張表現は [`no-ai-hype-expressions`](./rule-examples.md#no-ai-hype-expressions)、箇条書きの装飾は [`no-ai-list-formatting`](./rule-examples.md#no-ai-list-formatting) が指摘します。
 
 ### yomiyasu由来のルール {#yomiyasu}
 
-次のルールはIDを指定して有効にします。AI slop対策の8ルールはpresetでも有効にできます。22個とも初期状態では無効です。`yomiyasu-bold-not-rendered` は、直し方を確かめられた組を直し、直せない組を指摘します。ほかの21個は指摘ルールです。
+次のルールはIDを指定して有効にします。このうち8ルールはAI slop対策のpresetでも有効にできます。22個とも初期状態では無効です。`yomiyasu-bold-not-rendered` は、直し方を確かめられた組を直し、直せない組を指摘します。ほかの21個は指摘ルールです。
 
 | ルールID                                                                          | 種類       | 初期状態 | 内容                                                                                       |
 | --------------------------------------------------------------------------------- | ---------- | -------- | ------------------------------------------------------------------------------------------ |
@@ -142,7 +143,7 @@ AIが多用する語を調べるには `preset-ai-words-ja = true` を指定し�
 
 jafixにはこのガイドに基づく37ルールがあり、そのうち33ルールは `preset-jtf-style = true` で有効になります。
 残る `2.1.2.漢字`、`2.1.5.カタカナ`、`2.1.6.カタカナの長音`、`2.2.1.ひらがなと漢字の使い分け` は個別に指定します。
-JTFのルールIDをTOMLのキーに書くときは、引用符で囲みます。
+TOMLのキーにはJTFのルールIDを引用符で囲んで書きます。
 
 JTFの `4.3.1.丸かっこ（）` は和文で全角括弧を求めます。jafixの既定ルール `fullwidth-paren` は全角括弧を半角に直します。
 presetを使うときは、括弧の表記に合わせて片方のルールを無効にします。次は和文の丸括弧を全角で書く場合の設定例です。

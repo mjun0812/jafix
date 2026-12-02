@@ -27,7 +27,7 @@ const LEVEL_RULES: [&str; 5] = [
     "no-doubled-conjunctive-particle-ga",
     "ja-no-redundant-expression",
 ];
-const ANTI_AI_SLOP_RULES: [&str; 8] = [
+const ANTI_AI_SLOP_RULES: [&str; 10] = [
     "yomiyasu-instruction-residue",
     "yomiyasu-placeholder-residue",
     "yomiyasu-chat-response",
@@ -36,6 +36,8 @@ const ANTI_AI_SLOP_RULES: [&str; 8] = [
     "yomiyasu-count-declaration",
     "yomiyasu-ai-phrase",
     "yomiyasu-slop-vocabulary",
+    "no-ai-hype-expressions",
+    "no-ai-list-formatting",
 ];
 
 #[test]
@@ -93,7 +95,9 @@ fn invalid_levels_report_the_config_path_and_reason() {
             let output = sandbox.run(&["rules"]);
             let error = String::from_utf8(output.stderr).unwrap();
             assert_eq!(output.status.code(), Some(2), "{value}: {error}");
-            assert!(error.contains(path.to_str().unwrap()), "{error}");
+            let reported = error.replace('\\', "/");
+            let expected = path.to_str().unwrap().replace('\\', "/");
+            assert!(reported.contains(&expected), "{error}");
             assert!(error.contains("level"), "{error}");
             assert!(
                 error.contains("unknown variant")
@@ -161,7 +165,7 @@ fn an_omitted_project_level_inherits_global_rules_and_level_options_reset_to_def
 }
 
 #[test]
-fn anti_ai_slop_membership_and_overrides_apply_to_exactly_eight_rules() {
+fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
     let sandbox = Sandbox::new();
     let initial = configured_rules(&sandbox, &[]);
     let members: std::collections::BTreeSet<_> = initial
@@ -213,20 +217,47 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_eight_rules() {
 }
 
 #[test]
-fn standard_and_anti_ai_slop_report_both_long_sentences_and_chat_responses() {
+fn standard_and_anti_ai_slop_report_findings_from_both() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("level = \"standard\"\n[builtin]\npreset-anti-ai-slop = true\n");
     sandbox.write(
         "t.md",
-        &format!("ご質問ありがとうございます。\n\n{}。\n", "あ".repeat(101)),
+        &format!(
+            "ご質問ありがとうございます。\n\n{}。\n\n革命的な機能です。\n\n- **項目**: 説明\n",
+            "あ".repeat(101)
+        ),
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(findings_of(stdout(&output), "sentence-length").len(), 1);
-    assert_eq!(
-        findings_of(stdout(&output), "yomiyasu-chat-response").len(),
-        1
-    );
+    let found = stdout(&output);
+    for rule in [
+        "sentence-length",
+        "yomiyasu-chat-response",
+        "no-ai-hype-expressions",
+        "no-ai-list-formatting",
+    ] {
+        assert_eq!(findings_of(found, rule).len(), 1, "{rule}: {found}");
+    }
+}
+
+#[test]
+fn either_ai_preset_can_enable_shared_rules_unless_individually_disabled() {
+    let sandbox = Sandbox::new();
+    sandbox.write("t.md", "革命的な機能です。\n\n- **項目**: 説明\n");
+    for (slop, writing) in [(false, false), (false, true), (true, false), (true, true)] {
+        sandbox.write_xdg_config(&format!(
+            "[builtin]\npreset-anti-ai-slop = {slop}\n\"@textlint-ja/preset-ai-writing\" = {writing}\nno-ai-hype-expressions = false\n"
+        ));
+        let output = sandbox.run(&["check", "t.md"]);
+        assert_eq!(output.status.code(), Some(i32::from(slop || writing)));
+        let found = stdout(&output);
+        assert!(findings_of(found, "no-ai-hype-expressions").is_empty());
+        assert_eq!(
+            findings_of(found, "no-ai-list-formatting").len(),
+            usize::from(slop || writing),
+            "{slop}, {writing}: {found}"
+        );
+    }
 }
 
 #[test]

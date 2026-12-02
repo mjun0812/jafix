@@ -224,12 +224,17 @@ impl Builtin {
     /// `config_dir` は設定ファイルのあるディレクトリで、オプションの相対パスをここから解決する。
     /// 未知のキー、値の型の誤り、未知のオプション、値の誤りは、キーとオプションの名前を含む理由を返す
     pub fn apply_table(&mut self, table: &Table, config_dir: &Path) -> Result<(), String> {
-        // presetの名前のキーを先に当て、ルールのIDのキーで上書きする。TOMLの表は順を持たないので、書いた順によらない
-        for (key, value) in table {
-            if let Some(preset) = Preset::from_name(key) {
-                self.apply_preset(preset, value, config_dir)
-                    .map_err(|reason| format!("`{key}`: {reason}"))?;
-            }
+        // 共有するルールは、有効にするpresetがあればその設定を使う。ルールIDでの指定はその後に当てる
+        let presets = || {
+            table
+                .iter()
+                .filter_map(|(key, value)| Preset::from_name(key).map(|preset| (preset, value)))
+        };
+        let disabled = presets().filter(|(_, value)| value.as_bool() == Some(false));
+        let remaining = presets().filter(|(_, value)| value.as_bool() != Some(false));
+        for (preset, value) in disabled.chain(remaining) {
+            self.apply_preset(preset, value, config_dir)
+                .map_err(|reason| format!("`{}`: {reason}", preset.name()))?;
         }
         let defaults = Table::new();
         for (key, value) in table
@@ -821,6 +826,8 @@ impl Preset {
                 (RuleId::YomiyasuCountDeclaration, true),
                 (RuleId::YomiyasuAiPhrase, true),
                 (RuleId::YomiyasuSlopVocabulary, true),
+                (RuleId::NoAiHypeExpressions, true),
+                (RuleId::NoAiListFormatting, true),
             ],
             Preset::JaTechnicalWriting => &[
                 (RuleId::SentenceLength, true),

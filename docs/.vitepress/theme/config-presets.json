@@ -11,6 +11,8 @@
     "no-short-topic-comma": false
   },
   "preset-anti-ai-slop": {
+    "no-ai-list-formatting": true,
+    "no-ai-hype-expressions": true,
     "yomiyasu-instruction-residue": true,
     "yomiyasu-chat-response": true,
     "yomiyasu-meta-filler": true,

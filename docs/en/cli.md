@@ -28,7 +28,24 @@ jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding ut
 
 ## Standard input {#stdin}
 
-Pass `-` as the sole input. `check` uses `<stdin>` as the path and `fix` writes the result to standard output. Settings are resolved from the current directory. See the [PowerShell example and stream behavior](../cli.md#stdin).
+Pass `-` as the sole input to check or fix one document from standard input. Use `./-` for a file named `-`.
+
+```sh
+printf '%s\n' '本文（補足）です。' | jafix check -
+printf '%s\n' '本文（補足）です。' | jafix fix -
+```
+
+### Findings and fixed text {#stdin-output}
+
+`check -` uses `<stdin>` as the path for findings, including in JSON output. `fix -` writes the fixed text to standard output. `fix --dry-run -` suppresses the text. Add `--show-diff` to write a UTF-8 diff when there are changes. `--summary` and `--timing` write to standard error. [Stream behavior and exit codes](../cli.md#stdin-output)
+
+### Encoding and PowerShell {#stdin-encoding}
+
+When you pipe or redirect the result of `fix -`, jafix preserves the input encoding and line endings. PowerShell may convert text in pipelines and redirections. Pass a file name, as in `jafix fix notes.md`, to let jafix read and write the file directly. [Encoding details and PowerShell example](../cli.md#stdin-encoding)
+
+### Configuration and arguments {#stdin-config}
+
+jafix loads global settings and searches for project settings from the current directory. `exclude`, `report-exclude`, and `no-dead-link` apply to file inputs only. With `-`, an additional input causes exit code 2. The same applies to `--diff`, `check --staged` and `fix --list`. `fix -` requires `--dry-run` when using `--show-diff`.
 
 ## Rules {#rules}
 
