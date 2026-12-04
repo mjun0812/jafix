@@ -3,16 +3,16 @@ mod common;
 use std::path::Path;
 
 use common::{
-    AI_RULES_CONFIG, AI_RULES_INPUT, AI_WORDS_PATTERN, ENGLISH_RULES_CONFIG,
-    ENGLISH_RULES_HOOK_FIXED, ENGLISH_RULES_HOOK_INPUT, GENERAL_RULES_AND_FILTERS_CONFIG,
-    GENERAL_RULES_HOOK_INPUT, HIRAGANA_AND_SYNONYMS_HOOK_INPUT, JTF_STYLE_RULES_CONFIG,
-    JTF_STYLE_RULES_HOOK_FIXED, JTF_STYLE_RULES_HOOK_INPUT, SPACING_RULES_CONFIG,
-    SPACING_RULES_FIXED, SPACING_RULES_INPUT, Sandbox, USER_REPLACEMENTS_CONFIG,
-    USER_REPLACEMENTS_FIXED, USER_REPLACEMENTS_INPUT, english_rule_lines, english_rule_reports,
-    general_rule_lines, general_rule_reports, hiragana_and_synonyms_rule_lines,
-    hiragana_and_synonyms_rule_reports, hiragana_and_synonyms_rules_config, jtf_style_rule_lines,
-    jtf_style_rule_reports, read, spacing_rule_lines, spacing_rule_reports, stdout,
-    user_replacement_reports,
+    AI_RULES_CONFIG, AI_RULES_INPUT, AI_WORDS_PATTERN, COLON_CONTINUATION_CONFIG,
+    COLON_CONTINUATION_INPUT, ENGLISH_RULES_CONFIG, ENGLISH_RULES_HOOK_FIXED,
+    ENGLISH_RULES_HOOK_INPUT, GENERAL_RULES_AND_FILTERS_CONFIG, GENERAL_RULES_HOOK_INPUT,
+    HIRAGANA_AND_SYNONYMS_HOOK_INPUT, JTF_STYLE_RULES_CONFIG, JTF_STYLE_RULES_HOOK_FIXED,
+    JTF_STYLE_RULES_HOOK_INPUT, SPACING_RULES_CONFIG, SPACING_RULES_FIXED, SPACING_RULES_INPUT,
+    Sandbox, USER_REPLACEMENTS_CONFIG, USER_REPLACEMENTS_FIXED, USER_REPLACEMENTS_INPUT,
+    english_rule_lines, english_rule_reports, general_rule_lines, general_rule_reports,
+    hiragana_and_synonyms_rule_lines, hiragana_and_synonyms_rule_reports,
+    hiragana_and_synonyms_rules_config, jtf_style_rule_lines, jtf_style_rule_reports, read,
+    spacing_rule_lines, spacing_rule_reports, stdout, user_replacement_reports,
 };
 use serde_json::{Value, json};
 
@@ -445,6 +445,24 @@ fn reports_ai_writing_findings_on_target_lines() {
         lines[1..],
         [format!(
             "{}:3:4: [no-ai-hype-expressions] 誇張した表現「革命的な」を使っている",
+            path.display()
+        )],
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn reports_merged_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);
+    let path = sandbox.write("t.md", COLON_CONTINUATION_INPUT);
+    let output = sandbox.hook("claude", &edit_changing_lines(&path, &[1]));
+    assert_eq!(output.status.code(), Some(2));
+    let lines: Vec<&str> = stderr(&output).lines().collect();
+    assert_eq!(
+        lines[1..],
+        [format!(
+            "{}:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
             path.display()
         )],
         "{lines:?}"

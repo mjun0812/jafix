@@ -342,35 +342,27 @@ fn english_rules_skip_valid_entities_and_check_undefined_or_escaped_candidates()
         json!([
             {
                 "path": "entities.md", "line": 1, "column": 40,
-                "rule_id": "spelling", "message": "英語の辞書に無い語「teh」を使っている", "fixable": false
-            },
-            {
-                "path": "entities.md", "line": 1, "column": 40,
-                "rule_id": "common-misspellings", "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」", "fixable": false
-            },
-            {
-                "path": "entities.md", "line": 1, "column": 46,
-                "rule_id": "spelling", "message": "英語の辞書に無い語「teh」を使っている", "fixable": false
+                "rule_ids": ["spelling", "common-misspellings"],
+                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 46,
-                "rule_id": "common-misspellings", "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」", "fixable": false
+                "rule_ids": ["spelling", "common-misspellings"],
+                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 53,
-                "rule_id": "spelling", "message": "英語の辞書に無い語「teh」を使っている", "fixable": false
-            },
-            {
-                "path": "entities.md", "line": 1, "column": 53,
-                "rule_id": "common-misspellings", "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」", "fixable": false
-            },
-            {
-                "path": "entities.md", "line": 1, "column": 58,
-                "rule_id": "spelling", "message": "英語の辞書に無い語「teh」を使っている", "fixable": false
+                "rule_ids": ["spelling", "common-misspellings"],
+                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 58,
-                "rule_id": "common-misspellings", "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」", "fixable": false
+                "rule_ids": ["spelling", "common-misspellings"],
+                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "fixable": false
             }
         ])
     );
@@ -385,7 +377,7 @@ fn baseline_with_forward_reference_lowercase() -> String {
 
 fn json_report(output: &Output) -> Value {
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
     assert_eq!(report["errors"], json!([]));
     report
 }
@@ -400,7 +392,7 @@ fn diagnostic(
     let mut finding = json!({
         "line": line,
         "column": column,
-        "rule_id": "@textlint-rule/pattern",
+        "rule_ids": ["@textlint-rule/pattern"],
         "message": message,
         "fixable": fixable,
     });

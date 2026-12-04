@@ -1,9 +1,9 @@
 mod common;
 
 use std::io::{BufRead, BufReader, Write};
-use std::process::{ChildStdin, ChildStdout, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Stdio};
 
-use common::Sandbox;
+use common::{COLON_CONTINUATION_CONFIG, COLON_CONTINUATION_INPUT, Sandbox};
 use serde_json::{Value, json};
 
 #[test]
@@ -16,6 +16,82 @@ fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
     );
     let original = "日本語 Rustです。\n結果をを確認します。\n";
     let path = sandbox.write("project/note.md", original);
+    let (mut process, mut input, mut output) = start(&sandbox);
+
+    let tools = request(&mut input, &mut output, 2, "tools/list", json!({}));
+    for name in ["check_text", "fix_text"] {
+        let tool = tools["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true);
+        assert!(tool["outputSchema"].is_object());
+    }
+    let checked = request(
+        &mut input,
+        &mut output,
+        3,
+        "tools/call",
+        json!({
+            "name": "check_text", "arguments": { "text": original }
+        }),
+    );
+    let findings = &checked["structuredContent"]["findings"];
+    assert_eq!(
+        findings[0]["rule_ids"],
+        json!(["space-between-ja-and-alnum"])
+    );
+    assert_eq!(findings[0]["fixable"], true);
+    assert_eq!(findings[1]["rule_ids"], json!(["ja-no-successive-word"]));
+    assert_eq!(findings[1]["fixable"], false);
+
+    let fixed = request(
+        &mut input,
+        &mut output,
+        4,
+        "tools/call",
+        json!({
+            "name": "fix_text", "arguments": { "text": original }
+        }),
+    );
+    assert_eq!(
+        fixed["structuredContent"]["text"],
+        "日本語Rustです。\n結果をを確認します。\n"
+    );
+    assert_eq!(fixed["structuredContent"]["findings"], json!([findings[1]]));
+    assert_eq!(std::fs::read_to_string(path).unwrap(), original);
+    drop(input);
+    assert!(process.wait().unwrap().success());
+}
+
+#[test]
+fn check_text_merges_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write("project/.jafix.toml", COLON_CONTINUATION_CONFIG);
+    let (mut process, mut input, mut output) = start(&sandbox);
+    let checked = request(
+        &mut input,
+        &mut output,
+        2,
+        "tools/call",
+        json!({
+            "name": "check_text", "arguments": { "text": COLON_CONTINUATION_INPUT }
+        }),
+    );
+    let findings = checked["structuredContent"]["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(
+        findings[0]["rule_ids"],
+        json!(["ja-no-mixed-period", "no-ai-colon-continuation"])
+    );
+    drop(input);
+    assert!(process.wait().unwrap().success());
+}
+
+/// `jafix mcp --project-dir project` を起動し、initializeまで済ませる
+fn start(sandbox: &Sandbox) -> (Child, ChildStdin, BufReader<ChildStdout>) {
     let mut process = sandbox
         .command()
         .args(["mcp", "--project-dir", "project"])
@@ -43,50 +119,7 @@ fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
     )
     .unwrap();
-
-    let tools = request(&mut input, &mut output, 2, "tools/list", json!({}));
-    for name in ["check_text", "fix_text"] {
-        let tool = tools["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|tool| tool["name"] == name)
-            .unwrap();
-        assert_eq!(tool["annotations"]["readOnlyHint"], true);
-        assert!(tool["outputSchema"].is_object());
-    }
-    let checked = request(
-        &mut input,
-        &mut output,
-        3,
-        "tools/call",
-        json!({
-            "name": "check_text", "arguments": { "text": original }
-        }),
-    );
-    let findings = &checked["structuredContent"]["findings"];
-    assert_eq!(findings[0]["rule_id"], "space-between-ja-and-alnum");
-    assert_eq!(findings[0]["fixable"], true);
-    assert_eq!(findings[1]["rule_id"], "ja-no-successive-word");
-    assert_eq!(findings[1]["fixable"], false);
-
-    let fixed = request(
-        &mut input,
-        &mut output,
-        4,
-        "tools/call",
-        json!({
-            "name": "fix_text", "arguments": { "text": original }
-        }),
-    );
-    assert_eq!(
-        fixed["structuredContent"]["text"],
-        "日本語Rustです。\n結果をを確認します。\n"
-    );
-    assert_eq!(fixed["structuredContent"]["findings"], json!([findings[1]]));
-    assert_eq!(std::fs::read_to_string(path).unwrap(), original);
-    drop(input);
-    assert!(process.wait().unwrap().success());
+    (process, input, output)
 }
 
 fn request(

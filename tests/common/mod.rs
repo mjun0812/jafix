@@ -115,10 +115,16 @@ pub fn stdout(output: &Output) -> &str {
     std::str::from_utf8(&output.stdout).unwrap()
 }
 
+/// 指摘の行の `[<rule-id>]` の中身。範囲が同じ指摘をまとめた行は、`, ` でつないだ複数のルールIDになる
 pub fn finding_rule(line: &str) -> Option<&str> {
     let (_, finding) = line.split_once(": [")?;
     let (rule, _) = finding.split_once("] ")?;
     Some(rule)
+}
+
+/// 指摘の行が `rule` の指摘を含むか。範囲が同じ指摘をまとめた行も含む
+pub fn reports_rule(line: &str, rule: &str) -> bool {
+    finding_rule(line).is_some_and(|rules| rules.split(", ").any(|id| id == rule))
 }
 
 pub fn fixture(name: &str) -> String {
@@ -155,6 +161,20 @@ pub const AI_RULES_CONFIG: &str = "[builtin]
 \"@textlint-ja/preset-ai-writing\" = true
 preset-ai-words-ja = true
 no-short-topic-comma = true
+";
+
+/// 段落の末尾のコロンに、`ja-no-mixed-period` と `no-ai-colon-continuation` の指摘が同じ範囲で当たる設定
+pub const COLON_CONTINUATION_CONFIG: &str = "[builtin]
+preset-ja-technical-writing = true
+no-ai-colon-continuation = true
+";
+
+/// 1行目の末尾のコロンに、`COLON_CONTINUATION_CONFIG` の2つのルールが当たる文書
+pub const COLON_CONTINUATION_INPUT: &str = "次を実行します:
+
+```sh
+cargo test
+```
 ";
 
 /// `@textlint-rule/pattern` に、「照合」を指摘する `replace` の無い要素を1つ書いた設定
@@ -280,7 +300,7 @@ pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
     ];
     stderr
         .lines()
-        .filter(|line| finding_rule(line).is_some_and(|id| IDS.contains(&id)))
+        .filter(|line| IDS.iter().any(|id| reports_rule(line, id)))
         .collect()
 }
 
@@ -387,9 +407,8 @@ pub fn hiragana_and_synonyms_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
         format!(
-            "{path}:3:3: [ja-hiragana-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"
+            "{path}:3:3: [ja-hiragana-keishikimeishi, ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"
         ),
-        format!("{path}:3:3: [ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"),
         format!("{path}:3:8: [ja-hiragana-fukushi] 副詞「既に」はひらがなの「すでに」にする"),
         format!("{path}:3:15: [ja-hiragana-daimeishi] 代名詞「彼処」はひらがなの「あそこ」にする"),
         format!(
@@ -409,7 +428,9 @@ pub fn hiragana_and_synonyms_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
-            finding_rule(line).is_some_and(|id| HIRAGANA_AND_SYNONYMS_RULES.contains(&id))
+            HIRAGANA_AND_SYNONYMS_RULES
+                .iter()
+                .any(|rule| reports_rule(line, rule))
         })
         .collect()
 }
@@ -497,15 +518,14 @@ We recieve teh cat, which is clearly wrong.
 pub fn english_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:5: [terminology] 「javascript」を「JavaScript」にする"),
-        format!("{path}:3:5: [spelling] 英語の辞書に無い語「javascript」を使っている"),
-        format!("{path}:5:4: [spelling] 英語の辞書に無い語「recieve」を使っている"),
         format!(
-            "{path}:5:4: [common-misspellings] よくある綴りの誤り「recieve」を使っている。正しくは「receive」"
+            "{path}:3:5: [terminology, spelling] 「javascript」を「JavaScript」にする / 英語の辞書に無い語「javascript」を使っている"
         ),
-        format!("{path}:5:12: [spelling] 英語の辞書に無い語「teh」を使っている"),
         format!(
-            "{path}:5:12: [common-misspellings] よくある綴りの誤り「teh」を使っている。正しくは「the」"
+            "{path}:5:4: [spelling, common-misspellings] 英語の辞書に無い語「recieve」を使っている / よくある綴りの誤り「recieve」を使っている。正しくは「receive」"
+        ),
+        format!(
+            "{path}:5:12: [spelling, common-misspellings] 英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」"
         ),
         format!(
             "{path}:5:30: [write-good] 「clearly」は曖昧な語、意味を弱める語である(weasel・adverb)"
@@ -518,15 +538,14 @@ pub fn english_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
-            finding_rule(line).is_some_and(|id| {
-                [
-                    "terminology",
-                    "spelling",
-                    "common-misspellings",
-                    "write-good",
-                ]
-                .contains(&id)
-            })
+            [
+                "terminology",
+                "spelling",
+                "common-misspellings",
+                "write-good",
+            ]
+            .iter()
+            .any(|rule| reports_rule(line, rule))
         })
         .collect()
 }

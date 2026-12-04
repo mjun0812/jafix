@@ -75,7 +75,7 @@ fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
         .map(|finding| {
             (
                 finding["line"].clone(),
-                finding["rule_id"].clone(),
+                finding["rule_ids"].clone(),
                 finding["fixable"].clone(),
             )
         })
@@ -83,8 +83,12 @@ fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
     assert_eq!(
         findings,
         [
-            (1.into(), "yomiyasu-bold-not-rendered".into(), true.into()),
-            (3.into(), "yomiyasu-bold-not-rendered".into(), false.into()),
+            (1.into(), ["yomiyasu-bold-not-rendered"].into(), true.into()),
+            (
+                3.into(),
+                ["yomiyasu-bold-not-rendered"].into(),
+                false.into()
+            ),
         ]
     );
 }

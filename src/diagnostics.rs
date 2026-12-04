@@ -15,7 +15,8 @@ pub struct Diagnostic {
     pub line: usize,
     /// 文字で数える1始まりの列
     pub column: usize,
-    pub rule_id: &'static str,
+    /// ルールID。範囲が同じ指摘ルールの指摘をまとめた指摘は、複数入る
+    pub rule_ids: Vec<&'static str>,
     pub message: Cow<'static, str>,
     pub fixable: bool,
 }
@@ -55,23 +56,23 @@ pub fn check(
                 .filter(|fix| !fix.heading)
                 .map(|fix| fix.finding),
         )
-        .map(|f| (f.position, f.message, f.rule.name(), true))
+        .map(|f| (f.position, f.message, vec![f.rule.name()], true))
         .chain(
             reports
                 .into_iter()
-                .map(|r| (r.range.start, r.message, r.rule, false)),
+                .map(|r| (r.range.start, Cow::Owned(r.message), r.rules, false)),
         )
         .collect();
     spots.sort_by_key(|&(start, ..)| start);
     let index = LineIndex::new(src);
     spots
         .into_iter()
-        .filter_map(|(start, message, rule_id, fixable)| {
+        .filter_map(|(start, message, rule_ids, fixable)| {
             let (line, column) = index.line_col(start);
             targets.contains(line).then_some(Diagnostic {
                 line,
                 column,
-                rule_id,
+                rule_ids,
                 message,
                 fixable,
             })

@@ -146,16 +146,35 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
     let mut to_fix = Vec::new();
     for (path, entry) in paths.iter().zip(cases) {
         let label = format!("{}: {}", entry.fixture, entry.case.name);
-        let prefix = format!("[{}] ", entry.rule);
-        let (findings, messages): (Vec<_>, Vec<_>) = by_path
+        let reported: Vec<_> = by_path
             .get(path.as_str())
             .into_iter()
             .flatten()
             .filter_map(|line| {
                 let (position, report) = line.split_once(": ")?;
-                Some((position, report.strip_prefix(&prefix)?))
+                let (rules, message) = report.strip_prefix('[')?.split_once("] ")?;
+                let rules: Vec<_> = rules.split(", ").collect();
+                rules
+                    .contains(&entry.rule.as_str())
+                    .then_some((position, rules.len(), message))
             })
-            .unzip();
+            .collect();
+        let findings: Vec<_> = reported.iter().map(|&(position, ..)| position).collect();
+        // 範囲が同じ指摘は、文面を ` / ` でつないだ1行になる。対象のルールの文面は、期待する文面と同じ部分である
+        let messages: Vec<_> = reported
+            .iter()
+            .enumerate()
+            .map(|(i, &(_, rule_count, message))| {
+                if rule_count == 1 {
+                    return message;
+                }
+                let expected = entry.case.messages.as_ref().and_then(|m| m.get(i));
+                message
+                    .split(" / ")
+                    .find(|part| Some(*part) == expected.map(String::as_str))
+                    .unwrap_or(message)
+            })
+            .collect();
         if findings != entry.case.findings {
             failures.push(format!(
                 "{label}: findings {findings:?} != {:?}",
