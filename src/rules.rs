@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::LazyLock;
 use std::thread;
@@ -32,7 +33,7 @@ use self::jtf_style::JtfRule;
 /// 組み込みのルール。全角括弧と空白の3つ、およびyomiyasu由来のルール以外は、textlintのpreset (`preset-ja-technical-writing`・
 /// `@textlint-ja/preset-ai-writing`・`preset-ai-words-ja`・`preset-ja-spacing`・`preset-jtf-style`) の中の名前か、
 /// textlintの設定に書くルールの名前 (textlintが `textlint-rule-` を除いてruleIdとして出す名前) と同じIDである。宣言の順は `ALL` と同じで、組み込みの修正ルールの箇所の
-/// 範囲が同じときに、前にあるルールの箇所を残すのに使う
+/// 範囲が同じときに、前にあるルールの箇所を残すのと、範囲が同じ指摘ルールの指摘のルールIDと文面を並べるのに使う
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RuleId {
     FullwidthParen,
@@ -407,7 +408,7 @@ pub struct Report {
 /// `preset-jtf-style` の辞書の4ルールと `terminology` と `spelling` は、`targets` と重なる本文の範囲 (`spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
-/// `ignored` に含まれる指摘は除く。`links` は、`no-dead-link` が宛先を確かめる文脈である
+/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`no-dead-link` が宛先を確かめる文脈である
 pub fn report(
     src: &str,
     document: &Document,
@@ -416,7 +417,7 @@ pub fn report(
     fixes: (&[FixRuleFinding], Option<&[UserReplacement]>),
     ignored: &Ignored,
     links: Option<&Links<'_>>,
-) -> Vec<Report> {
+) -> Vec<MergedReport> {
     let (fixes, replacements) = fixes;
     let (texts, alts) = target_texts(src, document, builtin, targets);
     // 英語の4ルールは、`spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
@@ -469,7 +470,53 @@ pub fn report(
         reports
     });
     reports.retain(|report| !ignored.covers(&report.range, report.rule));
-    reports
+    merge_same_range(reports)
+}
+
+/// 範囲が同じ指摘ルールの指摘を1件にまとめたもの
+#[derive(Debug, PartialEq, Eq)]
+pub struct MergedReport {
+    pub range: Range<usize>,
+    /// `RuleId::ALL` の順で、同じルールは1回だけ入る
+    pub rules: Vec<&'static str>,
+    /// 各指摘の文面を `rules` と同じ順に ` / ` でつないだもの。同じ文面は1回だけ入る
+    pub message: String,
+}
+
+/// 始まりと終わりが両方とも同じ指摘を、一覧で最初に現れた位置の1件にまとめる。始まりだけが同じ指摘と、一部だけ重なる指摘は
+/// まとめない。ルールが違う指摘が同じ箇所に当たったときに、同じ箇所を別々の問題として読ませないためである
+fn merge_same_range(reports: Vec<Report>) -> Vec<MergedReport> {
+    let mut groups: Vec<Vec<Report>> = Vec::new();
+    let mut group_of: HashMap<Range<usize>, usize> = HashMap::new();
+    for report in reports {
+        match group_of.get(&report.range) {
+            Some(&group) => groups[group].push(report),
+            None => {
+                group_of.insert(report.range.clone(), groups.len());
+                groups.push(vec![report]);
+            }
+        }
+    }
+    groups.into_iter().map(merge_group).collect()
+}
+
+/// 範囲が同じ指摘を、`RuleId::ALL` の順に安定に並べて1件にする
+fn merge_group(mut group: Vec<Report>) -> MergedReport {
+    group.sort_by_key(|report| RuleId::ALL.iter().position(|id| id.name() == report.rule));
+    let range = group[0].range.clone();
+    let mut rules: Vec<&'static str> = group.iter().map(|report| report.rule).collect();
+    rules.dedup();
+    let mut messages: Vec<&str> = Vec::new();
+    for report in &group {
+        if !messages.contains(&report.message.as_ref()) {
+            messages.push(&report.message);
+        }
+    }
+    MergedReport {
+        range,
+        rules,
+        message: messages.join(" / "),
+    }
 }
 
 /// 利用者の置き換え (`prh` の箇所と、`replace` のある `@textlint-rule/pattern` の要素の箇所と、`terminology` の利用者の
@@ -1179,5 +1226,74 @@ mod tests {
             "éサーバ",
             &replacing("éサーバ", "サーバ", "xサーバ")
         ));
+    }
+
+    fn report_of(range: Range<usize>, rule: RuleId, message: &'static str) -> Report {
+        Report {
+            range,
+            rule: rule.name(),
+            message: Cow::Borrowed(message),
+        }
+    }
+
+    #[test]
+    fn merge_same_range_merges_equal_ranges() {
+        // `ALL` で後ろのルールを先に渡しても、ルールIDは `ALL` の順に並ぶ
+        let merged = merge_same_range(vec![
+            report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
+            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+        ]);
+        assert_eq!(
+            merged,
+            vec![MergedReport {
+                range: 0..3,
+                rules: vec!["ja-no-mixed-period", "no-ai-colon-continuation"],
+                message: "句点 / コロン".to_owned(),
+            }]
+        );
+    }
+
+    #[test]
+    fn merge_same_range_keeps_different_ends() {
+        let merged = merge_same_range(vec![
+            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+            report_of(0..6, RuleId::NoAiColonContinuation, "コロン"),
+        ]);
+        let ranges: Vec<_> = merged.iter().map(|report| report.range.clone()).collect();
+        assert_eq!(ranges, [0..3, 0..6]);
+        assert_eq!(merged[0].rules, ["ja-no-mixed-period"]);
+        assert_eq!(merged[1].rules, ["no-ai-colon-continuation"]);
+    }
+
+    #[test]
+    fn merge_same_range_keeps_the_first_position() {
+        let merged = merge_same_range(vec![
+            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+            report_of(0..6, RuleId::SentenceLength, "長い"),
+            report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
+        ]);
+        let found: Vec<_> = merged
+            .iter()
+            .map(|report| (report.range.clone(), report.rules.clone()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (0..3, vec!["ja-no-mixed-period", "no-ai-colon-continuation"]),
+                (0..6, vec!["sentence-length"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn merge_same_range_lists_a_rule_once() {
+        let merged = merge_same_range(vec![
+            report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
+            report_of(0..3, RuleId::TextlintRulePattern, "要素2"),
+            report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
+        ]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].rules, ["@textlint-rule/pattern"]);
+        assert_eq!(merged[0].message, "要素1 / 要素2");
     }
 }

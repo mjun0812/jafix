@@ -16,6 +16,8 @@ Matches in headings and replacements that include a newline produce findings. A 
 
 The unit a rule inspects can be as small as a word or as large as the whole document. See the [rule groups and reporting scope](../rule-behavior.md#findings).
 
+When several report rules cover exactly the same range, jafix reports them as one finding. The rule IDs and the messages are listed in the order of `jafix rules`. textlint instead reports each rule separately. See [how findings are merged](../rule-behavior.md#report-merge).
+
 ## Differences from textlint {#textlint}
 
 jafix uses Rust, its own Markdown processing, and Lindera with IPADIC for Japanese tokenization. See the [comparison by rule](../rule-behavior.md#textlint) before reusing a textlint configuration.

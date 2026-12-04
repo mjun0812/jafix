@@ -1,6 +1,9 @@
 mod common;
 
-use common::{AI_WORDS_PATTERN, Sandbox, finding_rule, fixture, read, stdout};
+use common::{
+    AI_WORDS_PATTERN, COLON_CONTINUATION_CONFIG, COLON_CONTINUATION_INPUT, Sandbox, finding_rule,
+    fixture, read, stdout,
+};
 
 fn fix_one_file(content: &str) -> String {
     let sandbox = Sandbox::new();
@@ -271,18 +274,18 @@ fn check_json_reports_findings_and_operational_errors_separately() {
         serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
     };
     let report = run(&["t.md", "missing.md"], 2);
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
     assert_eq!(report["checked_files"], 1);
     assert_eq!(
         report["findings"],
         serde_json::json!([
             {
                 "path": "t.md", "line": 1, "column": 4,
-                "rule_id": "space-between-ja-and-alnum", "message": "日本語と英数字の間の空白を削除する", "fixable": true
+                "rule_ids": ["space-between-ja-and-alnum"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
             },
             {
                 "path": "t.md", "line": 2, "column": 4,
-                "rule_id": "ja-no-successive-word", "message": "「を」が2回続いている", "fixable": false
+                "rule_ids": ["ja-no-successive-word"], "message": "「を」が2回続いている", "fixable": false
             }
         ])
     );
@@ -395,6 +398,90 @@ fn check_does_not_match_pattern_elements_across_an_emphasis_boundary() {
         stdout(&output),
         "t.md:1:1: [@textlint-rule/pattern] 「照」: AIが多用する語\n\
          t.md:1:4: [@textlint-rule/pattern] 「合」: AIが多用する語\n"
+    );
+}
+
+#[test]
+fn check_merges_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);
+    sandbox.write("t.md", COLON_CONTINUATION_INPUT);
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている\n"
+    );
+}
+
+#[test]
+fn check_merges_identical_messages_once() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\n\"2.2.2.算用数字と漢数字の使い分け\" = true\n",
+    );
+    sandbox.write("t.md", "三回やる。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [arabic-kanji-numbers, 2.2.2.算用数字と漢数字の使い分け] 算用数字で書く: 三回\n"
+    );
+}
+
+#[test]
+fn check_merges_redundant_expression_with_ai_guideline() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "この仕組みはシームレスな体験を実現することができます。\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:18: [ja-no-redundant-expression, ai-tech-writing-guideline] 冗長な表現「することができます」(dict2): 「することが」を省ける / 簡潔性: 「することができます」は「できます」か「します」にできる\n"
+    );
+}
+
+#[test]
+fn check_json_merges_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);
+    sandbox.write("t.md", COLON_CONTINUATION_INPUT);
+    let output = sandbox.run(&["check", "--output-format", "json", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["schema_version"], 2);
+    assert_eq!(
+        report["findings"],
+        serde_json::json!([{
+            "path": "t.md", "line": 1, "column": 8,
+            "rule_ids": ["ja-no-mixed-period", "no-ai-colon-continuation"],
+            "message": "文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
+            "fixable": false
+        }])
+    );
+}
+
+#[test]
+fn check_merges_after_filters() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(&format!(
+        "{COLON_CONTINUATION_CONFIG}\n[filters]\ncomments = true\n"
+    ));
+    sandbox.write(
+        "t.md",
+        &format!(
+            "<!-- textlint-disable ja-no-mixed-period -->\n\n{COLON_CONTINUATION_INPUT}\n<!-- textlint-enable ja-no-mixed-period -->\n"
+        ),
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:3:8: [no-ai-colon-continuation] 述語の後のコロンでコードブロックを続けている\n"
     );
 }
 

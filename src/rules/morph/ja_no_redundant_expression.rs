@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use regress::Regex;
@@ -32,7 +33,9 @@ pub(super) fn targets(rule: &JaNoRedundantExpression, paragraph: &Paragraph) -> 
         && !(paragraph.list_item_index.is_some() && allowed(NodeType::ListItem))
 }
 
-/// 辞書の項目の並びに一致した箇所のうち、`allows` に当たらず、`allowNodeTypes` の要素の中にないものに指摘を出す
+/// 辞書の項目の並びに一致した箇所のうち、`allows` に当たらず、`allowNodeTypes` の要素の中にないものに指摘を出す。
+/// 指摘の範囲は、一致した並びの最初のトークンの始まりから最後のトークンの終わりまでである。同じ表現に当たる
+/// `ai-tech-writing-guideline` の指摘は表現の全体を範囲にするので、揃えると1件にまとまる
 pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec<Report> {
     let tokens = &sentence.tokens;
     let mut reports = Vec::new();
@@ -55,7 +58,9 @@ pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec
             if allows.iter().any(|allow| allow.find(&expression).is_some()) {
                 continue;
             }
-            let first = &tokens[found.tokens[0].expect("辞書の並びの先頭はskippableでない")];
+            let mut matched = found.tokens.iter().flatten().map(|&i| &tokens[i]);
+            let first = matched.next().expect("辞書の並びの先頭はskippableでない");
+            let last = matched.next_back().unwrap_or(first);
             let start = sentence.source(first).start;
             let in_allowed_node = sentence.inside(start, |kind| {
                 rule.allow_node_types
@@ -65,15 +70,15 @@ pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec
             if in_allowed_node {
                 continue;
             }
-            reports.push(sentence.report(
-                first,
-                RuleId::JaNoRedundantExpression,
-                format!(
+            reports.push(Report {
+                range: start..sentence.source(last).end,
+                rule: RuleId::JaNoRedundantExpression.name(),
+                message: Cow::Owned(format!(
                     "冗長な表現「{expression}」({}): {}",
                     entry.id,
                     suggestion(entry, &surfaces)
-                ),
-            ));
+                )),
+            });
         }
     }
     reports

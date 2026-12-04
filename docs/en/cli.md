@@ -6,6 +6,8 @@ The [quick start](./quick-start.md) covers installation and common commands. Thi
 
 `jafix check` reports findings in file order as `path:line:column: [rule-id] message`. Columns count characters and start at 1. `jafix fix` applies automatic fixes and saves the files. Both commands accept multiple files and use Markdown syntax regardless of the file extension.
 
+Findings from report rules that cover exactly the same range become one line, with the rule IDs joined by `, ` and the messages by ` / `. See [how findings are merged](../rule-behavior.md#report-merge).
+
 ## Encoding {#encoding}
 
 jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding utf-8` or `--encoding shift-jis` applies to every input file. `fix` preserves the encoding and checks that the result can round-trip before saving. For UTF-8 files containing NUL, specify UTF-8 explicitly.
@@ -16,7 +18,7 @@ jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding ut
 
 ## JSON output {#json}
 
-`jafix check --output-format json` writes one JSON object with `checked_files`, `findings`, and `errors`. It returns results for the readable files even if another file fails to load. See the [example and field definitions](../cli.md#json).
+`jafix check --output-format json` writes one JSON object with `schema_version`, `checked_files`, `findings`, and `errors`. Each finding has `rule_ids`, an array of rule IDs. It returns results for the readable files even if another file fails to load. See the [example and field definitions](../cli.md#json).
 
 ## Fix output {#fix-output}
 

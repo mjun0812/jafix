@@ -47,7 +47,7 @@ jafix locates the `+` lines of the patch in the edited file. It processes inputs
 ## What the agent receives {#output}
 
 When there are findings, jafix writes them to standard error in this form and exits with code 2.
-From the second line on, the format matches `jafix check`.
+From the second line on, the format matches `jafix check`, including one merged line for report rules that cover the same range.
 
 ```text
 jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を直すか、誤検知なら直さずに進めてよい

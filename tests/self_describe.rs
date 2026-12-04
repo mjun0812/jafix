@@ -296,6 +296,21 @@ fn check_schema_is_json_schema() {
 }
 
 #[test]
+fn check_schema_lists_rule_ids() {
+    let schema = json_line(&Sandbox::new().run(&["check", "--schema"]));
+    let finding = &schema["$defs"]["FileDiagnostic"];
+    assert_eq!(finding["properties"]["rule_ids"]["type"], "array");
+    assert_eq!(finding["properties"]["rule_ids"]["items"]["type"], "string");
+    assert!(
+        finding["required"]
+            .as_array()
+            .unwrap()
+            .contains(&"rule_ids".into())
+    );
+    assert!(finding["properties"].get("rule_id").is_none());
+}
+
+#[test]
 fn check_output_matches_schema_keys() {
     let sandbox = Sandbox::new();
     sandbox.write("notes.md", "日本語 Rustです。\n");

@@ -78,7 +78,7 @@ jafix は全角括弧（かっこ）を半角にします。
 ```
 
 `jafix check` checks the prose against the enabled rules and prints one line per finding without changing the file.
-The format is `path:line:column: [rule-id] message`. Messages are in Japanese.
+The format is `path:line:column: [rule-id] message`. Messages are in Japanese. Findings from report rules that cover the same range appear on one line, with the rule IDs joined by `, ` and the messages by ` / `. [How findings are merged](./rule-behavior.md#findings)
 
 ```console
 $ jafix check example.md
