@@ -33,7 +33,7 @@ prek install
 | ファイルの文字コードと標準入力 | `src/text_file.rs`、`src/main.rs` | `cli`、`stdin` |
 | 設定の読み込み、既定値、preset、filter | `src/config.rs`、`src/rules/builtin.rs`、`src/filter.rs` | `config` |
 | 本文の範囲と文の区切り | `src/prose.rs`、`src/prose/`、`src/sentence.rs` | `markdown_compatibility` |
-| 組み込みのルールと修正の適用 | `src/rules.rs`、`src/rules/`、`src/apply.rs` | `builtin_cases`、該当するルール群のテスト |
+| 組み込みのルールと修正の適用 | `src/rules.rs`、`src/rules/`、`src/apply.rs` | `builtin_cases`、`rule_overlaps`、該当するルール群のテスト |
 | Gitの差分、hookの入力、対象行 | `src/git_diff.rs`、`src/hook/`、`src/apply.rs` | `git_diff`、`hook_claude`、`hook_codex` |
 | MCPでのチェックと修正 | `src/mcp.rs` | `mcp` |
 
@@ -52,6 +52,7 @@ prek install
 - 利用者から見える振る舞いを変えたら、`README.md` と `docs/` の該当する日本語版と英語版を同じ変更で更新する。ドキュメントサイトはVitePressで、日本語版を基準にし、英語版は同じファイル名で `docs/en/` に置く。
 - 組み込みのルールを追加したら、`docs/rule-examples/examples.json` に例文を追加する。日英の `rules.md` では、ルールIDを「ルールの例」の該当箇所にリンクする。設定ビルダーは、この表のルールID・種類・初期状態を読む。
 - ルールの判定や文面、presetの構成、例文を変えたら、`cargo build --locked` のあとに `npm run docs:examples` を実行する。英語版のルール一覧の説明を変えた場合も、英語版の画像に反映するため再生成する。
+- ルールやfixtureの例文を足すか、指摘の範囲を変えて、同じ位置から出るルールの組が変わると、`rule_overlaps` のテストが落ちる。差分が意図どおりなら、`UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps` で `tests/fixtures/rule-overlaps.txt` を更新する。
 - `npm run docs:examples` は日英の例のページ、ライト・ダークのSVG、設定ビルダーの `config-presets.json` を更新する。生成物の変更はこの手順で行う。
 - リリース、Homebrew tapの更新、サイト公開の手順は [保守と配布](docs/maintenance.md) にある。
 
