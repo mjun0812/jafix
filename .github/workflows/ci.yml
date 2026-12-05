@@ -24,7 +24,11 @@ jobs:
         run: cargo fmt --check
       - if: runner.os == 'Linux'
         run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked --no-fail-fast
+      - if: runner.os == 'Linux'
+        run: cargo test --locked --no-fail-fast
+      # `rule_overlaps` は結果がOSで変わらず、実行に時間がかかるので、Linuxだけで実行する
+      - if: runner.os != 'Linux'
+        run: cargo test --locked --no-fail-fast -- --skip all_rules_overlap_as_recorded
       # 「ルールの例」の画像とページが、今のバイナリの結果から作ったものと合うことを確かめる
       - if: runner.os == 'Linux'
         run: node scripts/rule-examples.mjs --check

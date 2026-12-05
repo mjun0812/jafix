@@ -79,7 +79,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --no-fail-fast
 ```
 
-CIはLinux・macOS・Windowsでテストを実行し、Linuxでformatとlintを確認します。設定は [CIワークフロー](.github/workflows/ci.yml) にあります。
+CIはLinux・macOS・Windowsでテストを実行し、Linuxでformatとlintを確認します。`rule_overlaps` のテストは結果がOSで変わらず、実行に時間がかかるので、Linuxだけで実行します。設定は [CIワークフロー](.github/workflows/ci.yml) にあります。
 
 ### ルールと例の変更
 

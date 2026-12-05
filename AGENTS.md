@@ -60,7 +60,7 @@ prek install
 
 - 統合テストは `tests/common/mod.rs` の `Sandbox` で実際のバイナリを起動する。`HOME` と `XDG_CONFIG_HOME` を一時ディレクトリへ向けるため、利用者の共通設定から独立して実行できる。Windowsでは `USERPROFILE` も設定する。
 - まず変更箇所に対応するテストを実行する。たとえば `cargo test --locked --test markdown_compatibility` で、Markdownの解析から指摘と修正の出力までを確かめられる。回帰テストでは、変更が影響する終了コード、出力、保存後の本文を期待値と比べる。
-- 作業を終える前に、次のコマンドをすべて通す。CIはLinux・macOS・Windowsでテストし、Linuxでformatとlintを確認する。
+- 作業を終える前に、次のコマンドをすべて通す。CIはLinux・macOS・Windowsでテストし、Linuxでformatとlintを確認する。`rule_overlaps` のテストは、Linuxだけで実行する。
 
 ```sh
 cargo fmt --check
