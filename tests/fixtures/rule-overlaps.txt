@@ -1,0 +1,101 @@
+# すべてのルールを有効にして、tests/fixtures の例文をチェックしたときの、ルールどうしの重なり。
+# 更新: UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps
+
+# 範囲が同じで、1件にまとまるルールの組
+1.2.1.句点(。)と読点(、) + 4.1.3.ピリオド(.)、カンマ(,)
+2.1.2.漢字 + ja-hiragana-daimeishi
+2.1.5.カタカナ + @textlint-ja/no-synonyms
+2.1.6.カタカナの長音 + @textlint-ja/no-synonyms
+2.2.1.ひらがなと漢字の使い分け + ja-hiragana-daimeishi
+2.2.1.ひらがなと漢字の使い分け + ja-hiragana-fukushi
+2.2.1.ひらがなと漢字の使い分け + ja-hiragana-hojodoushi
+4.2.9.ダッシュ(-) + yomiyasu-dash-decoration
+@textlint-ja/no-synonyms + date-weekday-mismatch
+arabic-kanji-numbers + 2.2.2.算用数字と漢数字の使い分け
+ja-hiragana-fukushi + yomiyasu-slop-vocabulary
+ja-hiragana-hojodoushi + @textlint-ja/no-synonyms
+ja-hiragana-keishikimeishi + ja-keishikimeishi
+ja-nakaguro-or-halfwidth-space-between-katakana + 3.2.カタカナ語間のスペースの有無
+ja-no-mixed-period + 1.2.1.句点(。)と読点(、)
+ja-no-mixed-period + 1.2.1.句点(。)と読点(、) + 4.1.3.ピリオド(.)、カンマ(,)
+ja-no-mixed-period + 1.2.2.ピリオド(.)とカンマ(,)
+ja-no-mixed-period + 2.1.2.漢字
+ja-no-mixed-period + 4.2.6.ハイフン(-)
+ja-no-mixed-period + 4.2.7.コロン(：)
+ja-no-mixed-period + 4.2.8.セミコロン(;)
+ja-no-mixed-period + 4.2.9.ダッシュ(-)
+ja-no-mixed-period + 4.2.9.ダッシュ(-) + yomiyasu-dash-decoration
+ja-no-mixed-period + 4.3.2.大かっこ［］
+ja-no-mixed-period + 4.3.3.かぎかっこ「」
+ja-no-mixed-period + 4.3.5.二重引用符
+ja-no-mixed-period + 4.3.6.中かっこ{ }
+ja-no-mixed-period + 4.3.7.山かっこ<>
+ja-no-mixed-period + no-ai-colon-continuation
+ja-no-mixed-period + no-ai-colon-continuation + 4.2.7.コロン(：)
+ja-no-mixed-period + no-doubled-joshi
+ja-no-mixed-period + no-nfd
+ja-no-mixed-period + yomiyasu-emoji-prohibited
+ja-no-redundant-expression + ai-tech-writing-guideline
+ja-no-successive-word + 1.1.2.見出し
+ja-no-successive-word + 4.1.1.句点(。)
+ja-no-successive-word + 4.3.3.かぎかっこ「」
+ja-no-successive-word + 4.3.4.二重かぎかっこ『』
+ja-no-successive-word + ja-no-abusage
+ja-no-weak-phrase + ja-no-successive-word
+ja-space-after-exclamation + 4.2.1.感嘆符(！)
+ja-space-after-question + 4.2.2.疑問符(？)
+no-ai-emphasis-patterns + yomiyasu-bold-not-rendered
+no-ai-list-formatting + yomiyasu-emoji-prohibited
+no-ai-words + yomiyasu-slop-vocabulary
+no-exclamation-question-mark + 4.2.1.感嘆符(！)
+no-exclamation-question-mark + 4.2.2.疑問符(？)
+no-short-topic-comma + 1.2.2.ピリオド(.)とカンマ(,)
+spelling + common-misspellings
+spelling + write-good
+terminology + spelling
+
+# 行と列が同じで、別の指摘のまま出る組 (範囲の終わりが違う指摘と、修正ルールの箇所)
+2.1.2.漢字 | 2.2.1.ひらがなと漢字の使い分け
+2.1.2.漢字 | 2.2.2.算用数字と漢数字の使い分け
+2.1.8.算用数字 (fixable) | ja-no-mixed-period
+@textlint-ja/no-synonyms | 2.1.6.カタカナの長音
+ai-tech-writing-guideline | 2.1.2.漢字
+ai-tech-writing-guideline | ai-tech-writing-guideline
+fullwidth-paren (fixable) | yomiyasu-meta-filler
+ja-hiragana-daimeishi | 2.2.1.ひらがなと漢字の使い分け
+ja-hiragana-fukushi | 2.1.2.漢字
+ja-hiragana-fukushi | yomiyasu-short-mochiron | 2.1.2.漢字
+ja-no-redundant-expression | no-ai-words
+ja-no-redundant-expression | no-mix-dearu-desumasu
+ja-no-space-around-parentheses (fixable) | ja-space-after-exclamation + 4.2.1.感嘆符(！)
+ja-no-space-around-parentheses (fixable) | ja-space-after-question + 4.2.2.疑問符(？)
+ja-no-successive-word | no-ai-words
+ja-unnatural-alphabet | no-unmatched-pair
+max-kanji-continuous-len | 2.1.2.漢字
+no-ai-emphasis-patterns | yomiyasu-emoji-prohibited
+no-ai-hype-expressions | ai-tech-writing-guideline
+no-ai-list-formatting + yomiyasu-emoji-prohibited | no-ai-emphasis-patterns
+no-ai-list-formatting | yomiyasu-emoji-prohibited
+no-ai-words | yomiyasu-bare-verb-chain
+no-ai-words | yomiyasu-fragment-run
+no-doubled-conjunction | ai-tech-writing-guideline
+no-hankaku-kana (fixable) | ja-no-mixed-period
+no-kangxi-radicals (fixable) | ja-no-mixed-period
+no-mix-dearu-desumasu | 1.1.1.本文
+no-mix-dearu-desumasu | 1.1.3.箇条書き
+no-mix-dearu-desumasu | ai-tech-writing-guideline
+no-mix-dearu-desumasu | ai-tech-writing-guideline | 1.1.1.本文
+no-mixed-zenkaku-and-hankaku-alphabet (fixable) | ja-no-mixed-period
+no-mixed-zenkaku-and-hankaku-alphabet (fixable) | ja-unnatural-alphabet
+no-todo | spelling
+no-unmatched-pair | date-weekday-mismatch
+no-unmatched-pair | spelling
+spelling | common-misspellings
+terminology + spelling | terminology
+terminology | spelling
+yomiyasu-bold-not-rendered (fixable) | no-ai-emphasis-patterns
+yomiyasu-dash-decoration | 4.2.9.ダッシュ(-)
+yomiyasu-dash-insertion | 4.2.9.ダッシュ(-)
+yomiyasu-dash-list-ending | 4.2.9.ダッシュ(-)
+yomiyasu-placeholder-residue | 2.1.2.漢字
+yomiyasu-placeholder-residue | 4.3.2.大かっこ［］
