@@ -85,7 +85,7 @@ CIはLinux・macOS・Windowsでテストを実行し、Linuxでformatとlintを�
 
 組み込みのルールを追加したら、`docs/rule-examples/examples.json` に例文を追加します。日英のルール一覧から例へリンクし、オプションがあれば対応するページに記載します。設定ビルダーは、ルール一覧の表からルールID、種類、初期状態を読み取ります。
 
-`rule_overlaps` のテストは、すべてのルールを有効にしてfixtureの例文をチェックし、同じ位置から出るルールの組を `tests/fixtures/rule-overlaps.txt` と比べます。ルールやfixtureの例文を足すか、指摘の範囲を変えて組が変わると、このテストが落ちます。差分が意図どおりなら、次のコマンドで期待値を更新します。
+`rule_overlaps` のテストは、すべてのルールを有効にしてfixtureの例文をチェックし、同じ位置から出るルールの組と、組が出る箇所の数を `tests/fixtures/rule-overlaps.txt` と比べます。ルールやfixtureの例文を足すか、指摘の範囲を変えて、組か箇所の数が変わると、このテストが落ちます。差分が意図どおりなら、次のコマンドで期待値を更新します。
 
 ```sh
 UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps

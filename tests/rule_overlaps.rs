@@ -11,8 +11,10 @@ use serde::Deserialize;
 use serde_json::Value;
 
 /// 設定に `true` と書くだけでは有効にできないルールのオプション。利用者が中身を書く `@textlint-rule/pattern` と `prh` は、
-/// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。`no-dead-link` は、外部へ接続しない
-const OPTIONS: [(&str, &str); 3] = [
+/// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。`no-dead-link` は、外部へ接続しない。
+/// `ignore` は解決する前の宛先の文字列に当たるので、schemeの大文字と小文字をどちらも書く。
+/// `spelling` は、文面を比べないので、時間のかかる修正の候補を求めない
+const OPTIONS: [(&str, &str); 4] = [
     (
         "@textlint-rule/pattern",
         r#"{ patterns = [{ pattern = "jafix-rule-overlaps", message = "重なりのテスト用" }] }"#,
@@ -23,8 +25,9 @@ const OPTIONS: [(&str, &str); 3] = [
     ),
     (
         "no-dead-link",
-        r#"{ ignore = ["http://**", "https://**"] }"#,
+        r#"{ ignore = ["[hH][tT][tT][pP]://**", "[hH][tT][tT][pP][sS]://**"] }"#,
     ),
+    ("spelling", "{ suggestCorrections = false }"),
 ];
 
 /// 逆の書き方を求めるので、同時に有効にすると設定が不正になる2つのルール。片方ずつ無効にした2つの設定でチェックする
@@ -48,14 +51,18 @@ struct Case {
     text: String,
 }
 
+/// 組ごとの、その組が出た箇所 (ファイル、行、列)。2つの設定で同じ箇所に出た組は、1回と数える
+type Places = BTreeMap<String, BTreeSet<String>>;
+
 /// すべてのルールを同時に有効にして、fixtureの例文をチェックしたときに、同じ位置から出る指摘の組。
-/// ルールを足すか、指摘の範囲を変えて、組が変わると落ちる
+/// ルールを足すか、指摘の範囲を変えて、組か、組が出る箇所の数が変わると落ちる。組の種類だけを比べると、
+/// 1つの例文でまとまり方が変わっても、同じ組がほかの例文にあれば気付けない
 #[derive(Default)]
 struct Overlaps {
     /// 範囲が同じで、1件にまとまったルールの組
-    merged: BTreeSet<String>,
+    merged: Places,
     /// 行と列が同じで、別の指摘のまま出た組。範囲の終わりが違う指摘と、修正ルールの箇所である
-    same_position: BTreeSet<String>,
+    same_position: Places,
 }
 
 #[test]
@@ -194,22 +201,28 @@ fn run_check(sandbox: &Sandbox, paths: &[String]) -> Vec<Value> {
 impl Overlaps {
     fn collect(&mut self, findings: &[Value]) {
         let position = |finding: &Value| {
-            (
-                finding["path"].clone(),
-                finding["line"].clone(),
-                finding["column"].clone(),
+            format!(
+                "{}:{}:{}",
+                finding["path"], finding["line"], finding["column"]
             )
         };
         // 1つのファイルの指摘は位置の順に並ぶので、同じ位置の指摘は隣り合う
         for group in findings.chunk_by(|a, b| position(a) == position(b)) {
+            let place = position(&group[0]);
             let labels: Vec<String> = group.iter().map(label).collect();
             for (finding, label) in group.iter().zip(&labels) {
                 if finding["rule_ids"].as_array().unwrap().len() > 1 {
-                    self.merged.insert(label.clone());
+                    self.merged
+                        .entry(label.clone())
+                        .or_default()
+                        .insert(place.clone());
                 }
             }
             if group.len() > 1 {
-                self.same_position.insert(labels.join(" | "));
+                self.same_position
+                    .entry(labels.join(" | "))
+                    .or_default()
+                    .insert(place);
             }
         }
     }
@@ -217,18 +230,19 @@ impl Overlaps {
     fn render(&self) -> String {
         let mut text = format!(
             "# すべてのルールを有効にして、tests/fixtures の例文をチェックしたときの、ルールどうしの重なり。\n\
+             # 行の先頭の数は、その組が出た箇所の数。\n\
              # 更新: {UPDATE}=1 cargo test --locked --test rule_overlaps\n\
              \n\
              # 範囲が同じで、1件にまとまるルールの組\n"
         );
-        for line in &self.merged {
-            let _ = writeln!(text, "{line}");
+        for (label, places) in &self.merged {
+            let _ = writeln!(text, "{}\t{label}", places.len());
         }
         text.push_str(
             "\n# 行と列が同じで、別の指摘のまま出る組 (範囲の終わりが違う指摘と、修正ルールの箇所)\n",
         );
-        for line in &self.same_position {
-            let _ = writeln!(text, "{line}");
+        for (label, places) in &self.same_position {
+            let _ = writeln!(text, "{}\t{label}", places.len());
         }
         text
     }
