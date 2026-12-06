@@ -470,7 +470,7 @@ pub fn report(
         reports
     });
     reports.retain(|report| !ignored.covers(&report.range, report.rule));
-    merge_same_range(reports, &image_starts(document))
+    merge_same_range(reports, &image_ranges(document))
 }
 
 /// 範囲が同じ指摘ルールの指摘を1件にまとめたもの
@@ -485,14 +485,18 @@ pub struct MergedReport {
 
 /// 始まりと終わりが両方とも同じ指摘を、一覧で最初に現れた位置の1件にまとめる。始まりだけが同じ指摘と、一部だけ重なる指摘は
 /// まとめない。ルールが違う指摘が同じ箇所に当たったときに、同じ箇所を別々の問題として読ませないためである。
-/// まとめない指摘は、一覧の順のまま返す。`image_starts` は、画像の始まりの位置を昇順に並べたものである
-fn merge_same_range(reports: Vec<Report>, image_starts: &[usize]) -> Vec<MergedReport> {
+/// まとめない指摘は、一覧の順のまま返す。`images` は、画像の範囲を始まりの順に並べたものである
+fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<MergedReport> {
     // 範囲ごとの、`reports` の中の番号の組
     let mut groups: Vec<Vec<usize>> = Vec::new();
     let mut group_of: HashMap<&Range<usize>, usize> = HashMap::new();
     for (i, report) in reports.iter().enumerate() {
-        // 画像のaltの中の位置は、すべて画像の先頭に戻る。altの中の別々の箇所への指摘が同じ範囲になるので、まとめない
-        if image_starts.binary_search(&report.range.start).is_ok() {
+        // 画像のaltの中の位置は、すべて画像の先頭に戻る。altの中の別々の箇所への指摘が同じ範囲になるので、まとめない。
+        // 画像から始まる文や段落への指摘は、範囲が画像の後ろまで続くので、これには当たらない
+        let in_alt = images
+            .binary_search_by_key(&report.range.start, |image| image.start)
+            .is_ok_and(|image| report.range.end <= images[image].end);
+        if in_alt {
             groups.push(vec![i]);
         } else if let Some(&group) = group_of.get(&report.range) {
             groups[group].push(i);
@@ -533,22 +537,22 @@ fn merge_same_range(reports: Vec<Report>, image_starts: &[usize]) -> Vec<MergedR
         .collect()
 }
 
-/// 段落と見出しの中の画像の始まりの位置。昇順に並ぶ
-fn image_starts(document: &Document) -> Vec<usize> {
-    fn collect(children: &[prose::Inline], starts: &mut Vec<usize>) {
+/// 段落と見出しの中の画像の範囲。始まりの順に並ぶ
+fn image_ranges(document: &Document) -> Vec<Range<usize>> {
+    fn collect(children: &[prose::Inline], images: &mut Vec<Range<usize>>) {
         for child in children {
             if child.kind == prose::InlineKind::Image {
-                starts.push(child.range.start);
+                images.push(child.range.clone());
             }
-            collect(&child.children, starts);
+            collect(&child.children, images);
         }
     }
-    let mut starts = Vec::new();
+    let mut images = Vec::new();
     for paragraph in document.paragraphs.iter().chain(&document.headings) {
-        collect(&paragraph.children, &mut starts);
+        collect(&paragraph.children, &mut images);
     }
-    starts.sort_unstable();
-    starts
+    images.sort_unstable_by_key(|image| image.start);
+    images
 }
 
 fn merge_group(mut group: Vec<Report>) -> MergedReport {
@@ -1371,18 +1375,25 @@ mod tests {
     }
 
     #[test]
-    fn merge_same_range_keeps_findings_at_an_image_start_separate() {
+    fn merge_same_range_keeps_findings_in_an_image_separate() {
+        // 2つの画像のうち `4..20` の先頭から始まり、その中に収まる範囲はまとめない。画像の後ろまで続く範囲はまとめる
         let merged = merge_same_range(
             vec![
                 report_of(4..7, RuleId::JaNoMixedPeriod, "句点"),
                 report_of(4..7, RuleId::NoAiColonContinuation, "コロン"),
+                report_of(4..30, RuleId::SentenceLength, "長い"),
+                report_of(4..30, RuleId::AiTechWritingGuideline, "構造化"),
             ],
-            &[4],
+            &[4..20, 40..50],
         );
         let rules: Vec<_> = merged.iter().map(|report| report.rules.clone()).collect();
         assert_eq!(
             rules,
-            [vec!["ja-no-mixed-period"], vec!["no-ai-colon-continuation"]]
+            [
+                vec!["ja-no-mixed-period"],
+                vec!["no-ai-colon-continuation"],
+                vec!["sentence-length", "ai-tech-writing-guideline"],
+            ]
         );
     }
 }
