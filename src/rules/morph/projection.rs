@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::prose::{Inline, InlineKind, Paragraph};
 use crate::sentence::Sentence;
 
@@ -74,6 +76,17 @@ impl Projection {
     fn push(&mut self, c: char, source: usize) {
         self.positions.push((self.text.len(), source));
         self.text.push(c);
+    }
+
+    /// `text` の中のバイト範囲を、元のソースのバイト範囲に戻す。終わりは、範囲の最後の文字の終わりである。
+    /// `source(range.end)` は次の文字の位置で、間にコメントや強調の記号があるとその後ろになり、範囲の全体を
+    /// 外す範囲に入れたfilterが、指摘を外さなくなる
+    pub fn source_range(&self, range: Range<usize>) -> Range<usize> {
+        let last = self.text[range.clone()]
+            .chars()
+            .next_back()
+            .map_or(0, char::len_utf8);
+        self.source(range.start)..self.source(range.end - last) + last
     }
 
     /// `text` の中のバイト位置を、元のソースのバイト位置に戻す。インラインコードと画像の中の位置は、その要素の先頭に戻る

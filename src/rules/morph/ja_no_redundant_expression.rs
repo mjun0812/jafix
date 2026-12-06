@@ -61,8 +61,10 @@ pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec
             let mut matched = found.tokens.iter().flatten().map(|&i| &tokens[i]);
             let first = matched.next().expect("辞書の並びの先頭はskippableでない");
             let last = matched.next_back().unwrap_or(first);
-            let start = sentence.source(first).start;
-            let in_allowed_node = sentence.inside(start, |kind| {
+            let range = sentence
+                .projection
+                .source_range(first.range.start..last.range.end);
+            let in_allowed_node = sentence.inside(range.start, |kind| {
                 rule.allow_node_types
                     .iter()
                     .any(|&node_type| is_node_type(kind, node_type))
@@ -70,19 +72,8 @@ pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec
             if in_allowed_node {
                 continue;
             }
-            // 終わりは、最後の文字の終わりにする。`sentence.source(last).end` は次の文字の位置で、間にコメントや強調の記号が
-            // あるとその後ろになり、表現の全体を外す範囲に入れたfilterが、この指摘を外さなくなる
-            let last_char = last
-                .surface
-                .chars()
-                .next_back()
-                .expect("トークンは空でない");
-            let end = sentence
-                .projection
-                .source(last.range.end - last_char.len_utf8())
-                + last_char.len_utf8();
             reports.push(Report {
-                range: start..end,
+                range,
                 rule: RuleId::JaNoRedundantExpression.name(),
                 message: Cow::Owned(format!(
                     "冗長な表現「{expression}」({}): {}",
