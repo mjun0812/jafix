@@ -75,7 +75,7 @@ pub fn report(src: &str, paragraphs: &[Paragraph], rule: &AiTechWritingGuideline
             }
             for m in pattern.find_iter(text) {
                 push(
-                    projection.source(m.start())..projection.source(m.end()),
+                    projection.source_range(m.range()),
                     guideline.category,
                     guideline.message.to_owned(),
                 );

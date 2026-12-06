@@ -497,15 +497,32 @@ fn merge_same_range(reports: Vec<Report>) -> Vec<MergedReport> {
             }
         }
     }
-    groups.into_iter().map(merge_group).collect()
+    groups
+        .into_iter()
+        .flat_map(|group| {
+            // 同じルールの指摘が2件ある範囲は、まとめない。画像のaltの中の位置はすべて画像の先頭に戻るので、
+            // altの中の別々の箇所が同じ範囲になる。まとめると、別の箇所への指摘が1件に減る
+            let repeated = group
+                .iter()
+                .enumerate()
+                .any(|(i, report)| group[..i].iter().any(|other| other.rule == report.rule));
+            if repeated {
+                group
+                    .into_iter()
+                    .map(|report| merge_group(vec![report]))
+                    .collect()
+            } else {
+                vec![merge_group(group)]
+            }
+        })
+        .collect()
 }
 
 /// 範囲が同じ指摘を、`RuleId::ALL` の順に安定に並べて1件にする
 fn merge_group(mut group: Vec<Report>) -> MergedReport {
     group.sort_by_key(|report| RuleId::ALL.iter().position(|id| id.name() == report.rule));
     let range = group[0].range.clone();
-    let mut rules: Vec<&'static str> = group.iter().map(|report| report.rule).collect();
-    rules.dedup();
+    let rules = group.iter().map(|report| report.rule).collect();
     let mut messages: Vec<&str> = Vec::new();
     for report in &group {
         if !messages.contains(&report.message.as_ref()) {
@@ -1286,14 +1303,22 @@ mod tests {
     }
 
     #[test]
-    fn merge_same_range_lists_a_rule_once() {
+    fn merge_same_range_keeps_a_range_with_a_repeated_rule_separate() {
         let merged = merge_same_range(vec![
             report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
+            report_of(0..3, RuleId::JaNoMixedPeriod, "文末"),
             report_of(0..3, RuleId::TextlintRulePattern, "要素2"),
-            report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
         ]);
-        assert_eq!(merged.len(), 1);
-        assert_eq!(merged[0].rules, ["@textlint-rule/pattern"]);
-        assert_eq!(merged[0].message, "要素1 / 要素2");
+        let rules: Vec<_> = merged.iter().map(|report| report.rules.clone()).collect();
+        assert_eq!(
+            rules,
+            [
+                vec!["@textlint-rule/pattern"],
+                vec!["ja-no-mixed-period"],
+                vec!["@textlint-rule/pattern"],
+            ]
+        );
+        let messages: Vec<_> = merged.iter().map(|report| &*report.message).collect();
+        assert_eq!(messages, ["要素1", "文末", "要素2"]);
     }
 }

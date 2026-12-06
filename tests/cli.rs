@@ -510,6 +510,49 @@ fn filters_drop_a_redundant_expression_followed_by_markup() {
     }
 }
 
+/// 表現の直後に強調やコメントの記号があっても、2つのルールの範囲は表現の最後の文字で終わり、1件にまとまる
+#[test]
+fn check_merges_a_redundant_expression_followed_by_markup() {
+    for text in [
+        "検索**することができます**。\n",
+        "検索することができます<!-- 注記 -->。\n",
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.write_xdg_config(
+            "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+        );
+        sandbox.write("t.md", text);
+        let output = sandbox.run(&["check", "t.md"]);
+        let found = stdout(&output);
+        assert_eq!(found.lines().count(), 1, "{text}: {found}");
+        assert!(
+            found.contains(": [ja-no-redundant-expression, ai-tech-writing-guideline] "),
+            "{text}: {found}"
+        );
+    }
+}
+
+/// 画像のaltの中の位置は、すべて画像の先頭に戻る。altの中の別々の箇所への指摘は同じ範囲になるが、
+/// 同じルールの指摘が2件ある範囲はまとめないので、指摘の数は減らない
+#[test]
+fn check_keeps_repeated_findings_in_an_image_alt() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![検索することができます。保存することができます。](image.png)\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    let redundant = "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することができます」(dict2): 「することが」を省ける\n";
+    let guideline = "t.md:1:1: [ai-tech-writing-guideline] 簡潔性: 「することができます」は「できます」か「します」にできる\n";
+    assert_eq!(
+        stdout(&output),
+        format!("{redundant}{redundant}{guideline}{guideline}")
+    );
+}
+
 #[test]
 fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     let sandbox = Sandbox::new();
