@@ -51,7 +51,7 @@ cargo build --locked
 | ファイルの文字コードと標準入力 | `src/text_file.rs`、`src/main.rs` | `cli`、`stdin` |
 | 設定の読み込み、既定値、preset、filter | `src/config.rs`、`src/rules/builtin.rs`、`src/filter.rs` | `config` |
 | 本文の範囲と文の区切り | `src/prose.rs`、`src/prose/`、`src/sentence.rs` | `markdown_compatibility` |
-| 組み込みのルールと修正の適用 | `src/rules.rs`、`src/rules/`、`src/apply.rs` | `builtin_cases`、該当するルール群のテスト |
+| 組み込みのルールと修正の適用 | `src/rules.rs`、`src/rules/`、`src/apply.rs` | `builtin_cases`、`rule_overlaps`、該当するルール群のテスト |
 | Gitの差分、hookの入力、対象行 | `src/git_diff.rs`、`src/hook/`、`src/apply.rs` | `git_diff`、`hook_claude`、`hook_codex` |
 | MCPでのチェックと修正 | `src/mcp.rs` | `mcp` |
 
@@ -79,11 +79,17 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --no-fail-fast
 ```
 
-CIはLinux・macOS・Windowsでテストを実行し、Linuxでformatとlintを確認します。設定は [CIワークフロー](.github/workflows/ci.yml) にあります。
+CIはLinux・macOS・Windowsでテストを実行し、Linuxでformatとlintを確認します。`rule_overlaps` のテストは結果がOSで変わらず、実行に時間がかかるので、Linuxだけで実行します。設定は [CIワークフロー](.github/workflows/ci.yml) にあります。
 
 ### ルールと例の変更
 
 組み込みのルールを追加したら、`docs/rule-examples/examples.json` に例文を追加します。日英のルール一覧から例へリンクし、オプションがあれば対応するページに記載します。設定ビルダーは、ルール一覧の表からルールID、種類、初期状態を読み取ります。
+
+`rule_overlaps` のテストは、すべてのルールを有効にしてfixtureの例文をチェックし、同じ位置から出るルールの組と、組が出る箇所の数を `tests/fixtures/rule-overlaps.txt` と比べます。ルールやfixtureの例文を足すか、指摘の範囲を変えて、組か箇所の数が変わると、このテストが落ちます。差分が意図どおりなら、次のコマンドで期待値を更新します。
+
+```sh
+UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps
+```
 
 ルールの判定、指摘の文面、presetの構成、例文、英語版のルール一覧の説明を変更した場合は、次の手順で生成物を更新します。
 
