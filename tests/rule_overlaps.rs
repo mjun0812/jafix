@@ -117,7 +117,10 @@ fn fixture_cases() -> Vec<Case> {
 
 /// `disabled` を除くすべてのルールを有効にした設定。ルールのIDは `jafix rules` から取るので、足したルールも入る
 fn all_rules_config(disabled: &str) -> String {
-    let output = Sandbox::new().run(&["rules", "--output-format", "json"]);
+    let sandbox = Sandbox::new();
+    // 一時ディレクトリの上位にある `.jafix.toml` を読まないように、空のプロジェクト設定を置く
+    sandbox.write(".jafix.toml", "");
+    let output = sandbox.run(&["rules", "--output-format", "json"]);
     let rules: Value = serde_json::from_str(stdout(&output)).unwrap();
     let mut config = String::from("[builtin]\n");
     for rule in rules["rules"].as_array().unwrap() {
