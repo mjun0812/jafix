@@ -1,6 +1,9 @@
 mod common;
 
-use common::{AI_WORDS_PATTERN, Sandbox, finding_rule, fixture, read, stdout};
+use common::{
+    AI_WORDS_PATTERN, COLON_CONTINUATION_CONFIG, COLON_CONTINUATION_INPUT, Sandbox, finding_rule,
+    fixture, read, stdout,
+};
 
 fn fix_one_file(content: &str) -> String {
     let sandbox = Sandbox::new();
@@ -271,18 +274,18 @@ fn check_json_reports_findings_and_operational_errors_separately() {
         serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
     };
     let report = run(&["t.md", "missing.md"], 2);
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
     assert_eq!(report["checked_files"], 1);
     assert_eq!(
         report["findings"],
         serde_json::json!([
             {
                 "path": "t.md", "line": 1, "column": 4,
-                "rule_id": "space-between-ja-and-alnum", "message": "日本語と英数字の間の空白を削除する", "fixable": true
+                "rule_ids": ["space-between-ja-and-alnum"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
             },
             {
                 "path": "t.md", "line": 2, "column": 4,
-                "rule_id": "ja-no-successive-word", "message": "「を」が2回続いている", "fixable": false
+                "rule_ids": ["ja-no-successive-word"], "message": "「を」が2回続いている", "fixable": false
             }
         ])
     );
@@ -395,6 +398,266 @@ fn check_does_not_match_pattern_elements_across_an_emphasis_boundary() {
         stdout(&output),
         "t.md:1:1: [@textlint-rule/pattern] 「照」: AIが多用する語\n\
          t.md:1:4: [@textlint-rule/pattern] 「合」: AIが多用する語\n"
+    );
+}
+
+#[test]
+fn check_merges_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);
+    sandbox.write("t.md", COLON_CONTINUATION_INPUT);
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている\n"
+    );
+}
+
+#[test]
+fn check_merges_identical_messages_once() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\n\"2.2.2.算用数字と漢数字の使い分け\" = true\n",
+    );
+    sandbox.write("t.md", "三回やる。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [arabic-kanji-numbers, 2.2.2.算用数字と漢数字の使い分け] 算用数字で書く: 三回\n"
+    );
+}
+
+#[test]
+fn check_merges_redundant_expression_with_ai_guideline() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "この仕組みはシームレスな体験を実現することができます。\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:18: [ja-no-redundant-expression, ai-tech-writing-guideline] 冗長な表現「することができます」(dict2): 「することが」を省ける / 簡潔性: 「することができます」は「できます」か「します」にできる\n"
+    );
+}
+
+#[test]
+fn check_json_merges_findings_with_the_same_range() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);
+    sandbox.write("t.md", COLON_CONTINUATION_INPUT);
+    let output = sandbox.run(&["check", "--output-format", "json", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["schema_version"], 2);
+    assert_eq!(
+        report["findings"],
+        serde_json::json!([{
+            "path": "t.md", "line": 1, "column": 8,
+            "rule_ids": ["ja-no-mixed-period", "no-ai-colon-continuation"],
+            "message": "文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
+            "fixable": false
+        }])
+    );
+}
+
+#[test]
+fn check_merges_after_filters() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(&format!(
+        "{COLON_CONTINUATION_CONFIG}\n[filters]\ncomments = true\n"
+    ));
+    sandbox.write(
+        "t.md",
+        &format!(
+            "<!-- textlint-disable ja-no-mixed-period -->\n\n{COLON_CONTINUATION_INPUT}\n<!-- textlint-enable ja-no-mixed-period -->\n"
+        ),
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:3:8: [no-ai-colon-continuation] 述語の後のコロンでコードブロックを続けている\n"
+    );
+}
+
+/// `ja-no-redundant-expression` の範囲は、表現の最後の文字で終わる。直後のコメントや強調の記号まで伸びると、
+/// 表現の全体を外す範囲に入れたfilterが、指摘を外さなくなる
+#[test]
+fn filters_drop_a_redundant_expression_followed_by_markup() {
+    for (filters, text) in [
+        (
+            "comments = true",
+            "<!-- textlint-disable ja-no-redundant-expression -->\n\n検索することができます<!-- textlint-enable ja-no-redundant-expression -->。\n",
+        ),
+        (
+            r#"allowlist = { allow = ["することができます"] }"#,
+            "検索**することができます**。\n",
+        ),
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.write_xdg_config(&format!(
+            "[builtin]\npreset-ja-technical-writing = true\n\n[filters]\n{filters}\n"
+        ));
+        sandbox.write("t.md", text);
+        let output = sandbox.run(&["check", "t.md"]);
+        assert_eq!(stdout(&output), "", "{filters}");
+        assert_eq!(output.status.code(), Some(0), "{filters}");
+    }
+}
+
+/// 表現の直後に強調やコメントの記号があっても、2つのルールの範囲は表現の最後の文字で終わり、1件にまとまる
+#[test]
+fn check_merges_a_redundant_expression_followed_by_markup() {
+    for text in [
+        "検索**することができます**。\n",
+        "検索することができます<!-- 注記 -->。\n",
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.write_xdg_config(
+            "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+        );
+        sandbox.write("t.md", text);
+        let output = sandbox.run(&["check", "t.md"]);
+        let found = stdout(&output);
+        assert_eq!(found.lines().count(), 1, "{text}: {found}");
+        assert!(
+            found.contains(": [ja-no-redundant-expression, ai-tech-writing-guideline] "),
+            "{text}: {found}"
+        );
+    }
+}
+
+/// 画像のaltの中の位置は、すべて画像の先頭に戻る。altの中の別々の箇所への指摘は同じ範囲になるが、
+/// 同じルールの指摘が2件ある範囲はまとめないので、指摘の数は減らない
+#[test]
+fn check_keeps_repeated_findings_in_an_image_alt() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![検索することができます。保存することができます。](image.png)\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    let redundant = "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することができます」(dict2): 「することが」を省ける\n";
+    let guideline = "t.md:1:1: [ai-tech-writing-guideline] 簡潔性: 「することができます」は「できます」か「します」にできる\n";
+    assert_eq!(
+        stdout(&output),
+        format!("{redundant}{redundant}{guideline}{guideline}")
+    );
+}
+
+/// altの中の別々の表現に違うルールが当たっても、どちらも画像の先頭を位置に持つので、まとめない
+#[test]
+fn check_keeps_findings_of_different_rules_in_an_image_alt() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![適切な方法で検索することが可能です。](image.png)\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することが可能です」(dict1): 「することが」を省ける\n\
+         t.md:1:1: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+    );
+}
+
+/// 画像から始まる文への指摘は、範囲が画像の後ろまで続く。altの中への指摘ではないので、範囲が同じならまとめる
+#[test]
+fn check_merges_findings_on_a_sentence_that_starts_with_an_image() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nsentence-length = { max = 2 }\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write("t.md", "![](image.png)詳細は以下。\n\n- 項目1\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    let found = stdout(&output);
+    assert!(
+        found.starts_with("t.md:1:1: [sentence-length, ai-tech-writing-guideline] "),
+        "{found}"
+    );
+}
+
+/// altの最後の語の範囲は、画像の後ろにコメントがあっても画像の範囲で終わる。文全体への指摘とは範囲が違うので、まとめない
+#[test]
+fn check_keeps_an_alt_finding_apart_from_a_sentence_finding() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nno-doubled-joshi = { strict = true, min_interval = 10 }\nsentence-length = { max = 5 }\n",
+    );
+    sandbox.write("t.md", "![検索して必要に応じて](i.png)<!-- 注記 -->\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [sentence-length] 1文が5文字を超えている (10文字)\n\
+         t.md:1:1: [no-doubled-joshi] 同じ助詞「て」が続いている\n"
+    );
+}
+
+/// 表現の最後の文字が文字参照のときは、範囲の終わりが強調の中の文字列の終わりになる。次の文字の位置にすると、
+/// 直後の有効化のコメントの後ろまで伸びて、無効化した指摘が出てしまう
+#[test]
+fn comments_filter_drops_a_redundant_expression_ending_with_a_character_reference() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nja-no-redundant-expression = true\n\n[filters]\ncomments = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "<!-- textlint-disable -->\n\n**検索することができま&#12377;**<!-- textlint-enable -->。\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(stdout(&output), "");
+    assert_eq!(output.status.code(), Some(0));
+}
+
+/// 文字参照を解決した文字列の位置は、元の文書の文字と合わない。範囲の終わりを最後の文字にすると、範囲が文字参照の中に
+/// 収まり、文字参照だけを許可したfilterが指摘を外してしまう
+#[test]
+fn allowlist_on_a_character_reference_keeps_the_finding_after_it() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nai-tech-writing-guideline = true\n\n[filters]\nallowlist = { allow = [\"&VeryThinSpace;\"] }\n",
+    );
+    sandbox.write("t.md", "**&VeryThinSpace;適切な**方法を示します。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:6: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+    );
+}
+
+/// 同じルールが重なってまとめない指摘は、間に別の範囲の指摘があっても、まとめる前の順のまま出す
+#[test]
+fn check_keeps_the_order_of_findings_it_does_not_merge() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        r#"[builtin]
+"@textlint-rule/pattern" = { patterns = [
+    { pattern = "確認", message = "1番目" },
+    { pattern = "確認する", message = "2番目" },
+    { pattern = "確認", message = "3番目" },
+] }
+"#,
+    );
+    sandbox.write("t.md", "確認する。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [@textlint-rule/pattern] 「確認」: 1番目\n\
+         t.md:1:1: [@textlint-rule/pattern] 「確認する」: 2番目\n\
+         t.md:1:1: [@textlint-rule/pattern] 「確認」: 3番目\n"
     );
 }
 

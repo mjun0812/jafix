@@ -146,16 +146,32 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
     let mut to_fix = Vec::new();
     for (path, entry) in paths.iter().zip(cases) {
         let label = format!("{}: {}", entry.fixture, entry.case.name);
-        let prefix = format!("[{}] ", entry.rule);
-        let (findings, messages): (Vec<_>, Vec<_>) = by_path
+        let reported: Vec<_> = by_path
             .get(path.as_str())
             .into_iter()
             .flatten()
             .filter_map(|line| {
                 let (position, report) = line.split_once(": ")?;
-                Some((position, report.strip_prefix(&prefix)?))
+                let (rules, message) = report.strip_prefix('[')?.split_once("] ")?;
+                let rules: Vec<_> = rules.split(", ").collect();
+                let index = rules.iter().position(|rule| *rule == entry.rule)?;
+                Some((position, index, rules.len(), message))
             })
-            .unzip();
+            .collect();
+        let findings: Vec<_> = reported.iter().map(|&(position, ..)| position).collect();
+        // 範囲が同じ指摘は、文面をルールIDと同じ順に ` / ` でつないだ1行になるので、対象のルールの文面は同じ順番の部分である。
+        // 同じ文面は1回だけ入る。数が合わない行は全体を文面として比べるので、すべてのルールが同じ文面のときだけ一致する
+        let messages: Vec<_> = reported
+            .iter()
+            .map(|&(_, index, rule_count, message)| {
+                let parts: Vec<_> = message.split(" / ").collect();
+                if parts.len() == rule_count {
+                    parts[index]
+                } else {
+                    message
+                }
+            })
+            .collect();
         if findings != entry.case.findings {
             failures.push(format!(
                 "{label}: findings {findings:?} != {:?}",

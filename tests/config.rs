@@ -4,7 +4,7 @@ use std::path::Path;
 
 use common::{
     AI_RULES_INPUT, AI_WORDS_PATTERN, HIRAGANA_AND_SYNONYMS_RULES, Sandbox, finding_rule,
-    hiragana_and_synonyms_rules_config, read, stdout,
+    hiragana_and_synonyms_rules_config, read, reports_rule, stdout,
 };
 use serde_json::json;
 
@@ -1149,7 +1149,7 @@ fn max_ten_resets_the_count_at_the_kuten_before_comparing_it_with_max() {
 fn findings_of<'a>(stdout: &'a str, rule: &str) -> Vec<&'a str> {
     stdout
         .lines()
-        .filter(|line| finding_rule(line) == Some(rule))
+        .filter(|line| reports_rule(line, rule))
         .collect()
 }
 
@@ -2913,16 +2913,10 @@ fn both_keishikimeishi_rules() {
         "[builtin]\nja-hiragana-keishikimeishi = true\nja-keishikimeishi = true\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
-    let found = stdout(&output);
-    for rule in ["ja-hiragana-keishikimeishi", "ja-keishikimeishi"] {
-        assert_eq!(
-            findings_of(found, rule),
-            [format!(
-                "t.md:1:3: [{rule}] 形式名詞「事」はひらがなの「こと」にする"
-            )],
-            "{found}"
-        );
-    }
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:3: [ja-hiragana-keishikimeishi, ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする\n"
+    );
 }
 
 #[test]
@@ -2934,12 +2928,10 @@ fn hiragana_rules_and_2_2_1_report_both() {
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
-    let found = stdout(&output);
-    for rule in ["2.2.1.ひらがなと漢字の使い分け", "ja-hiragana-hojodoushi"] {
-        let findings = findings_of(found, rule);
-        assert_eq!(findings.len(), 1, "{rule}: {found}");
-        assert!(findings[0].starts_with("t.md:1:5: "), "{rule}: {found}");
-    }
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:5: [2.2.1.ひらがなと漢字の使い分け, ja-hiragana-hojodoushi] 「下さい」を「ください」にする / 補助動詞「下さい」はひらがなの「ください」にする\n"
+    );
 }
 
 /// 言語によらない3つの指摘ルール。どれも既定で無効である

@@ -406,7 +406,7 @@ struct CheckError {
 /// 箇所が1件以上あればexit 1、引数・読み書き・設定の失敗があればexit 2
 fn run_check(args: &CheckArgs) -> ExitCode {
     let mut output = CheckOutput {
-        schema_version: 1,
+        schema_version: 2,
         checked_files: 0,
         findings: Vec::new(),
         errors: Vec::new(),
@@ -429,7 +429,7 @@ fn run_check(args: &CheckArgs) -> ExitCode {
             {
                 let Ok(stdout) = &mut written else { break };
                 line.clear();
-                write_location_line(&mut line, path, (d.line, d.column), &d.message, d.rule_id);
+                write_location_line(&mut line, path, (d.line, d.column), &d.message, &d.rule_ids);
                 line.push('\n');
                 if let Err(error) = stdout.write_all(line.as_bytes()) {
                     written = Err(error);
@@ -574,15 +574,19 @@ fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), 
     Ok(())
 }
 
-/// `check` とhookが箇所と指摘を出す `<path>:<line>:<column>: [<rule-id>] <message>` の行
+/// `check` とhookが箇所と指摘を出す `<path>:<line>:<column>: [<rule-id>, <rule-id>] <message>` の行
 fn write_location_line(
     out: &mut String,
     path: &str,
     (line, column): (usize, usize),
     message: &str,
-    rule: &str,
+    rules: &[&str],
 ) {
-    let _ = write!(out, "{path}:{line}:{column}: [{rule}] {message}");
+    let _ = write!(
+        out,
+        "{path}:{line}:{column}: [{}] {message}",
+        rules.join(", ")
+    );
 }
 
 /// 読み書きや設定の失敗があればexit 2
@@ -839,7 +843,7 @@ fn run_hook(agent: Agent) -> ExitCode {
                 &target.path.to_string_lossy(),
                 (line, column),
                 &report.message,
-                report.rule,
+                &report.rules,
             );
             reports.push(message);
         }

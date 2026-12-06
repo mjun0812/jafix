@@ -6,6 +6,7 @@
 
 `jafix check` はファイルを書き換えず、修正ルールに当たる箇所と指摘ルールの指摘を、ファイル内の位置の順に1件1行で出力します。
 書式は `パス:行:列: [ルールID] 文面` です。列は文字単位で数え、先頭の列は1です。
+範囲の始まりと終わりが同じ指摘ルールの指摘は、1件にまとめて1行で出力します。ルールIDは `[ルールID, ルールID]` のように `, ` でつなぎ、文面は同じ順に ` / ` でつなぎます。始まりだけが同じ指摘や、一部だけ重なる指摘は、別の行です。修正ルールに当たる箇所も、指摘ルールの指摘とはまとめません。 [まとめ方](./rule-behavior.md#report-merge)
 `@textlint-rule/pattern` の行では一致した文字列を `「」` で囲み、要素の `message` を続けます。
 ほかのルールは1行の文面を出します。
 
@@ -14,6 +15,7 @@ $ jafix check t.md
 t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語
 t.md:1:3: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する
 t.md:2:1: [sentence-length] 1文が100文字を超えている (101文字)
+t.md:4:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
 ```
 
 `jafix fix` はファイルの全行を修正ルールの判定対象にし、修正した内容を書き戻します。指摘は `jafix check` で確認できます。
@@ -55,14 +57,14 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "checked_files": 1,
   "findings": [
     {
       "path": "notes.md",
       "line": 1,
       "column": 4,
-      "rule_id": "space-between-ja-and-alnum",
+      "rule_ids": ["space-between-ja-and-alnum"],
       "message": "日本語と英数字の間の空白を削除する",
       "fixable": true
     }
@@ -70,6 +72,8 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
   "errors": []
 }
 ```
+
+`rule_ids` はルールIDの配列で、ルールが1つの指摘でも要素は1つです。まとめた指摘では、ルールIDを `jafix rules` と同じ順に並べ、`message` に各指摘の文面を同じ順に ` / ` でつないだ1つの文字列を入れます。`schema_version` は2です。1では `rule_ids` の代わりに文字列の `rule_id` を持っていました。
 
 `checked_files` は読み込んでチェックしたファイル数です。対象ファイルの読み込みに失敗しても、残りのファイルの結果を返します。エラーは `errors` に `path` と `message` で入ります。ファイルに紐づかないエラーは `path` が `null` です。実行に失敗した場合の終了コードは2です。
 

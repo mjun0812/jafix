@@ -361,7 +361,7 @@ impl<'a> Analyzed<'a> {
 
     /// `token` の元のソースでの範囲
     fn source(&self, token: &Token) -> Range<usize> {
-        self.projection.source(token.range.start)..self.projection.source(token.range.end)
+        self.projection.source_to_next(token.range.clone())
     }
 
     fn report(&self, token: &Token, rule: RuleId, message: String) -> Report {
