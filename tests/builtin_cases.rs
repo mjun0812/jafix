@@ -154,25 +154,22 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
                 let (position, report) = line.split_once(": ")?;
                 let (rules, message) = report.strip_prefix('[')?.split_once("] ")?;
                 let rules: Vec<_> = rules.split(", ").collect();
-                rules
-                    .contains(&entry.rule.as_str())
-                    .then_some((position, rules.len(), message))
+                let index = rules.iter().position(|rule| *rule == entry.rule)?;
+                Some((position, index, rules.len(), message))
             })
             .collect();
         let findings: Vec<_> = reported.iter().map(|&(position, ..)| position).collect();
-        // 範囲が同じ指摘は、文面を ` / ` でつないだ1行になる。対象のルールの文面は、期待する文面と同じ部分である
+        // 範囲が同じ指摘は、文面をルールIDと同じ順に ` / ` でつないだ1行になるので、対象のルールの文面は同じ順番の部分である。
+        // 同じ文面は1回だけ入る。数が合わない行は全体を文面として比べるので、すべてのルールが同じ文面のときだけ一致する
         let messages: Vec<_> = reported
             .iter()
-            .enumerate()
-            .map(|(i, &(_, rule_count, message))| {
-                if rule_count == 1 {
-                    return message;
+            .map(|&(_, index, rule_count, message)| {
+                let parts: Vec<_> = message.split(" / ").collect();
+                if parts.len() == rule_count {
+                    parts[index]
+                } else {
+                    message
                 }
-                let expected = entry.case.messages.as_ref().and_then(|m| m.get(i));
-                message
-                    .split(" / ")
-                    .find(|part| Some(*part) == expected.map(String::as_str))
-                    .unwrap_or(message)
             })
             .collect();
         if findings != entry.case.findings {

@@ -485,6 +485,31 @@ fn check_merges_after_filters() {
     );
 }
 
+/// `ja-no-redundant-expression` の範囲は、表現の最後の文字で終わる。直後のコメントや強調の記号まで伸びると、
+/// 表現の全体を外す範囲に入れたfilterが、指摘を外さなくなる
+#[test]
+fn filters_drop_a_redundant_expression_followed_by_markup() {
+    for (filters, text) in [
+        (
+            "comments = true",
+            "<!-- textlint-disable ja-no-redundant-expression -->\n\n検索することができます<!-- textlint-enable ja-no-redundant-expression -->。\n",
+        ),
+        (
+            r#"allowlist = { allow = ["することができます"] }"#,
+            "検索**することができます**。\n",
+        ),
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.write_xdg_config(&format!(
+            "[builtin]\npreset-ja-technical-writing = true\n\n[filters]\n{filters}\n"
+        ));
+        sandbox.write("t.md", text);
+        let output = sandbox.run(&["check", "t.md"]);
+        assert_eq!(stdout(&output), "", "{filters}");
+        assert_eq!(output.status.code(), Some(0), "{filters}");
+    }
+}
+
 #[test]
 fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     let sandbox = Sandbox::new();

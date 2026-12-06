@@ -70,8 +70,19 @@ pub(super) fn report(sentence: &Analyzed, rule: &JaNoRedundantExpression) -> Vec
             if in_allowed_node {
                 continue;
             }
+            // 終わりは、最後の文字の終わりにする。`sentence.source(last).end` は次の文字の位置で、間にコメントや強調の記号が
+            // あるとその後ろになり、表現の全体を外す範囲に入れたfilterが、この指摘を外さなくなる
+            let last_char = last
+                .surface
+                .chars()
+                .next_back()
+                .expect("トークンは空でない");
+            let end = sentence
+                .projection
+                .source(last.range.end - last_char.len_utf8())
+                + last_char.len_utf8();
             reports.push(Report {
-                range: start..sentence.source(last).end,
+                range: start..end,
                 rule: RuleId::JaNoRedundantExpression.name(),
                 message: Cow::Owned(format!(
                     "冗長な表現「{expression}」({}): {}",
