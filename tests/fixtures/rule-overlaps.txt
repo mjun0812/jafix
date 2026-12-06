@@ -65,6 +65,7 @@ fullwidth-paren (fixable) | yomiyasu-meta-filler
 ja-hiragana-daimeishi | 2.2.1.ひらがなと漢字の使い分け
 ja-hiragana-fukushi | 2.1.2.漢字
 ja-hiragana-fukushi | yomiyasu-short-mochiron | 2.1.2.漢字
+ja-no-redundant-expression | ai-tech-writing-guideline
 ja-no-redundant-expression | no-ai-words
 ja-no-redundant-expression | no-mix-dearu-desumasu
 ja-no-space-around-parentheses (fixable) | ja-space-after-exclamation + 4.2.1.感嘆符(！)
