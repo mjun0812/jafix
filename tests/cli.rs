@@ -572,6 +572,22 @@ fn check_keeps_findings_of_different_rules_in_an_image_alt() {
     );
 }
 
+/// 画像から始まる文への指摘は、範囲が画像の後ろまで続く。altの中への指摘ではないので、範囲が同じならまとめる
+#[test]
+fn check_merges_findings_on_a_sentence_that_starts_with_an_image() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nsentence-length = { max = 2 }\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write("t.md", "![](image.png)詳細は以下。\n\n- 項目1\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    let found = stdout(&output);
+    assert!(
+        found.starts_with("t.md:1:1: [sentence-length, ai-tech-writing-guideline] "),
+        "{found}"
+    );
+}
+
 /// 文字参照を解決した文字列の位置は、元の文書の文字と合わない。範囲の終わりを最後の文字にすると、範囲が文字参照の中に
 /// 収まり、文字参照だけを許可したfilterが指摘を外してしまう
 #[test]
