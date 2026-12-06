@@ -12,9 +12,11 @@ use serde_json::Value;
 
 /// 設定に `true` と書くだけでは有効にできないルールのオプション。利用者が中身を書く `@textlint-rule/pattern` と `prh` は、
 /// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。`no-dead-link` は、外部へ接続しない。
-/// `ignore` は解決する前の宛先の文字列に当たるので、schemeの大文字と小文字をどちらも書く。
-/// `spelling` は、文面を比べないので、時間のかかる修正の候補を求めない
-const OPTIONS: [(&str, &str); 4] = [
+/// `ignore` は解決する前の宛先の文字列に当たるので、schemeの大文字と小文字、`//` の有無のどれにも当たるように書く
+/// (`*` は `/` をまたがず、`**` は `/` で区切った部分にしか書けない)。
+/// `spelling` は、文面を比べないので、時間のかかる修正の候補を求めない。
+/// `date-weekday-mismatch` は、`今年` の日付の結果が実行する年で変わらないように、年を固定する
+const OPTIONS: [(&str, &str); 5] = [
     (
         "@textlint-rule/pattern",
         r#"{ patterns = [{ pattern = "jafix-rule-overlaps", message = "重なりのテスト用" }] }"#,
@@ -25,9 +27,10 @@ const OPTIONS: [(&str, &str); 4] = [
     ),
     (
         "no-dead-link",
-        r#"{ ignore = ["[hH][tT][tT][pP]://**", "[hH][tT][tT][pP][sS]://**"] }"#,
+        r#"{ ignore = ["[hH][tT][tT][pP]:*", "[hH][tT][tT][pP]:*/**", "[hH][tT][tT][pP][sS]:*", "[hH][tT][tT][pP][sS]:*/**"] }"#,
     ),
     ("spelling", "{ suggestCorrections = false }"),
+    ("date-weekday-mismatch", "{ currentYear = 2024 }"),
 ];
 
 /// 逆の書き方を求めるので、同時に有効にすると設定が不正になる2つのルール。片方ずつ無効にした2つの設定でチェックする
@@ -75,7 +78,7 @@ fn all_rules_overlap_as_recorded() {
     let actual = overlaps.render();
 
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(EXPECTED);
-    if std::env::var_os(UPDATE).is_some() {
+    if std::env::var(UPDATE).is_ok_and(|value| value == "1") {
         std::fs::write(&path, &actual).unwrap();
         return;
     }
@@ -190,8 +193,10 @@ fn run_check(sandbox: &Sandbox, paths: &[String]) -> Vec<Value> {
         .unwrap();
     assert!(
         matches!(output.status.code(), Some(0 | 1)),
-        "check exited {:?}: {}",
+        "check exited {:?}: {}{}",
         output.status.code(),
+        // 設定の不正などの理由は、JSONの `errors` として標準出力に出る
+        stdout(&output),
         String::from_utf8_lossy(&output.stderr)
     );
     let mut value: Value = serde_json::from_str(stdout(&output)).unwrap();

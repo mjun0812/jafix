@@ -36,7 +36,7 @@
 7	ja-no-mixed-period + no-doubled-joshi
 1	ja-no-mixed-period + no-nfd
 9	ja-no-mixed-period + yomiyasu-emoji-prohibited
-10	ja-no-redundant-expression + ai-tech-writing-guideline
+13	ja-no-redundant-expression + ai-tech-writing-guideline
 1	ja-no-successive-word + 1.1.2.見出し
 1	ja-no-successive-word + 4.1.1.句点(。)
 1	ja-no-successive-word + 4.3.3.かぎかっこ「」
@@ -66,7 +66,6 @@
 9	ja-hiragana-daimeishi | 2.2.1.ひらがなと漢字の使い分け
 6	ja-hiragana-fukushi | 2.1.2.漢字
 1	ja-hiragana-fukushi | yomiyasu-short-mochiron | 2.1.2.漢字
-3	ja-no-redundant-expression | ai-tech-writing-guideline
 3	ja-no-redundant-expression | no-ai-words
 2	ja-no-redundant-expression | no-mix-dearu-desumasu
 2	ja-no-space-around-parentheses (fixable) | ja-space-after-exclamation + 4.2.1.感嘆符(！)
