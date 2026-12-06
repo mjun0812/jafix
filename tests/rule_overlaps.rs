@@ -10,10 +10,10 @@ use common::{Sandbox, read, stdout};
 use serde::Deserialize;
 use serde_json::Value;
 
-/// 設定に `true` と書くだけでは有効にできないルールのオプション。利用者が中身を書く `@textlint-rule/pattern` と `prh` は、
-/// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。`no-dead-link` は、外部へ接続しない。
-/// `ignore` は解決する前の宛先の文字列に当たるので、schemeの大文字と小文字、`//` の有無のどれにも当たるように書く
-/// (`*` は `/` をまたがず、`**` は `/` で区切った部分にしか書けない)。
+/// 設定に `true` 以外を書くルール。利用者が中身を書く `@textlint-rule/pattern` と `prh` は、`true` だけでは有効にできない。
+/// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。
+/// `no-dead-link` は、結果が外部の応答とファイルの有無で変わるので、無効にする。宛先の書き方によらずに外部への接続を
+/// 止めるオプションは無い。このルールの判定は `tests/no_dead_link.rs` が確かめる。
 /// `spelling` は、文面を比べないので、時間のかかる修正の候補を求めない。
 /// `date-weekday-mismatch` は、`今年` の日付の結果が実行する年で変わらないように、年を固定する
 const OPTIONS: [(&str, &str); 5] = [
@@ -25,10 +25,7 @@ const OPTIONS: [(&str, &str); 5] = [
         "prh",
         r#"{ ruleContents = ["version: 1\nrules:\n  - expected: jafix-rule-overlaps\n    pattern: jafix-rule-overlap-word\n"] }"#,
     ),
-    (
-        "no-dead-link",
-        r#"{ ignore = ["[hH][tT][tT][pP]:*", "[hH][tT][tT][pP]:*/**", "[hH][tT][tT][pP][sS]:*", "[hH][tT][tT][pP][sS]:*/**"] }"#,
-    ),
+    ("no-dead-link", "false"),
     ("spelling", "{ suggestCorrections = false }"),
     ("date-weekday-mismatch", "{ currentYear = 2024 }"),
 ];
@@ -138,19 +135,26 @@ fn all_rules_config(disabled: &str) -> String {
     config
 }
 
-/// `cases` の例文を、caseごとのディレクトリに補助ファイルと一緒に置き、`config` でチェックした指摘を返す。
+/// `cases` の例文を一時ディレクトリに置き、`config` でチェックした指摘を返す。
 /// `jafix check` は、ファイルを分けて複数のprocessで並行に実行する
 fn check(config: &str, cases: &[Case]) -> Vec<Value> {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(config);
+    // 一時ディレクトリの上位に `.jafix.toml` があると、共通設定より優先される。例文に最も近いプロジェクト設定として置く
+    sandbox.write(".jafix.toml", config);
     let paths: Vec<String> = cases
         .iter()
         .enumerate()
         .map(|(i, case)| {
-            for (name, content) in &case.files {
-                sandbox.write(&format!("{i}/{name}"), content);
-            }
-            let path = format!("{i}/t.md");
+            // 補助ファイルのあるcaseだけを、専用のディレクトリに置く。ディレクトリごとにプロジェクト設定を探すので、
+            // caseごとに分けると、その分だけ時間がかかる
+            let path = if case.files.is_empty() {
+                format!("cases/{i}.md")
+            } else {
+                for (name, content) in &case.files {
+                    sandbox.write(&format!("{i}/{name}"), content);
+                }
+                format!("{i}/t.md")
+            };
             sandbox.write(&path, &format!("{}\n", case.text));
             path
         })
