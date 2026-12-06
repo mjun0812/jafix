@@ -470,7 +470,7 @@ pub fn report(
         reports
     });
     reports.retain(|report| !ignored.covers(&report.range, report.rule));
-    merge_same_range(reports)
+    merge_same_range(reports, &image_starts(document))
 }
 
 /// 範囲が同じ指摘ルールの指摘を1件にまとめたもの
@@ -484,41 +484,73 @@ pub struct MergedReport {
 }
 
 /// 始まりと終わりが両方とも同じ指摘を、一覧で最初に現れた位置の1件にまとめる。始まりだけが同じ指摘と、一部だけ重なる指摘は
-/// まとめない。ルールが違う指摘が同じ箇所に当たったときに、同じ箇所を別々の問題として読ませないためである
-fn merge_same_range(reports: Vec<Report>) -> Vec<MergedReport> {
-    let mut groups: Vec<Vec<Report>> = Vec::new();
-    let mut group_of: HashMap<Range<usize>, usize> = HashMap::new();
-    for report in reports {
-        match group_of.get(&report.range) {
-            Some(&group) => groups[group].push(report),
-            None => {
-                group_of.insert(report.range.clone(), groups.len());
-                groups.push(vec![report]);
-            }
+/// まとめない。ルールが違う指摘が同じ箇所に当たったときに、同じ箇所を別々の問題として読ませないためである。
+/// まとめない指摘は、一覧の順のまま返す。`image_starts` は、画像の始まりの位置を昇順に並べたものである
+fn merge_same_range(reports: Vec<Report>, image_starts: &[usize]) -> Vec<MergedReport> {
+    // 範囲ごとの、`reports` の中の番号の組
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut group_of: HashMap<&Range<usize>, usize> = HashMap::new();
+    for (i, report) in reports.iter().enumerate() {
+        // 画像のaltの中の位置は、すべて画像の先頭に戻る。altの中の別々の箇所への指摘が同じ範囲になるので、まとめない
+        if image_starts.binary_search(&report.range.start).is_ok() {
+            groups.push(vec![i]);
+        } else if let Some(&group) = group_of.get(&report.range) {
+            groups[group].push(i);
+        } else {
+            group_of.insert(&report.range, groups.len());
+            groups.push(vec![i]);
         }
     }
-    groups
+    // 同じルールの指摘が2件ある範囲も、まとめない。`@textlint-rule/pattern` の複数の要素が同じ範囲に当たると、
+    // 要素ごとの指摘になる
+    let mut groups: Vec<Vec<usize>> = groups
         .into_iter()
         .flat_map(|group| {
-            // 同じルールの指摘が2件ある範囲は、まとめない。画像のaltの中の位置はすべて画像の先頭に戻るので、
-            // altの中の別々の箇所が同じ範囲になる。まとめると、別の箇所への指摘が1件に減る
-            let repeated = group
-                .iter()
-                .enumerate()
-                .any(|(i, report)| group[..i].iter().any(|other| other.rule == report.rule));
+            let repeated = group.iter().enumerate().any(|(n, &i)| {
+                group[..n]
+                    .iter()
+                    .any(|&other| reports[other].rule == reports[i].rule)
+            });
             if repeated {
+                group.into_iter().map(|i| vec![i]).collect()
+            } else {
+                vec![group]
+            }
+        })
+        .collect();
+    groups.sort_unstable_by_key(|group| group[0]);
+    let mut reports: Vec<Option<Report>> = reports.into_iter().map(Some).collect();
+    groups
+        .into_iter()
+        .map(|group| {
+            merge_group(
                 group
                     .into_iter()
-                    .map(|report| merge_group(vec![report]))
-                    .collect()
-            } else {
-                vec![merge_group(group)]
-            }
+                    .map(|i| reports[i].take().expect("指摘は1つの組にだけ入る"))
+                    .collect(),
+            )
         })
         .collect()
 }
 
-/// 範囲が同じ指摘を、`RuleId::ALL` の順に安定に並べて1件にする
+/// 段落と見出しの中の画像の始まりの位置。昇順に並ぶ
+fn image_starts(document: &Document) -> Vec<usize> {
+    fn collect(children: &[prose::Inline], starts: &mut Vec<usize>) {
+        for child in children {
+            if child.kind == prose::InlineKind::Image {
+                starts.push(child.range.start);
+            }
+            collect(&child.children, starts);
+        }
+    }
+    let mut starts = Vec::new();
+    for paragraph in document.paragraphs.iter().chain(&document.headings) {
+        collect(&paragraph.children, &mut starts);
+    }
+    starts.sort_unstable();
+    starts
+}
+
 fn merge_group(mut group: Vec<Report>) -> MergedReport {
     group.sort_by_key(|report| RuleId::ALL.iter().position(|id| id.name() == report.rule));
     let range = group[0].range.clone();
@@ -1256,10 +1288,13 @@ mod tests {
     #[test]
     fn merge_same_range_merges_equal_ranges() {
         // `ALL` で後ろのルールを先に渡しても、ルールIDは `ALL` の順に並ぶ
-        let merged = merge_same_range(vec![
-            report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
-            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
-        ]);
+        let merged = merge_same_range(
+            vec![
+                report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
+                report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+            ],
+            &[],
+        );
         assert_eq!(
             merged,
             vec![MergedReport {
@@ -1272,10 +1307,13 @@ mod tests {
 
     #[test]
     fn merge_same_range_keeps_different_ends() {
-        let merged = merge_same_range(vec![
-            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
-            report_of(0..6, RuleId::NoAiColonContinuation, "コロン"),
-        ]);
+        let merged = merge_same_range(
+            vec![
+                report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+                report_of(0..6, RuleId::NoAiColonContinuation, "コロン"),
+            ],
+            &[],
+        );
         let ranges: Vec<_> = merged.iter().map(|report| report.range.clone()).collect();
         assert_eq!(ranges, [0..3, 0..6]);
         assert_eq!(merged[0].rules, ["ja-no-mixed-period"]);
@@ -1284,11 +1322,14 @@ mod tests {
 
     #[test]
     fn merge_same_range_keeps_the_first_position() {
-        let merged = merge_same_range(vec![
-            report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
-            report_of(0..6, RuleId::SentenceLength, "長い"),
-            report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
-        ]);
+        let merged = merge_same_range(
+            vec![
+                report_of(0..3, RuleId::JaNoMixedPeriod, "句点"),
+                report_of(0..6, RuleId::SentenceLength, "長い"),
+                report_of(0..3, RuleId::NoAiColonContinuation, "コロン"),
+            ],
+            &[],
+        );
         let found: Vec<_> = merged
             .iter()
             .map(|report| (report.range.clone(), report.rules.clone()))
@@ -1304,21 +1345,44 @@ mod tests {
 
     #[test]
     fn merge_same_range_keeps_a_range_with_a_repeated_rule_separate() {
-        let merged = merge_same_range(vec![
-            report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
-            report_of(0..3, RuleId::JaNoMixedPeriod, "文末"),
-            report_of(0..3, RuleId::TextlintRulePattern, "要素2"),
-        ]);
+        // 同じルールが2件ある範囲 `0..3` はまとめず、間にある別の範囲の指摘も含めて、渡した順のまま返す
+        let merged = merge_same_range(
+            vec![
+                report_of(0..3, RuleId::TextlintRulePattern, "要素1"),
+                report_of(0..6, RuleId::TextlintRulePattern, "要素2"),
+                report_of(0..3, RuleId::JaNoMixedPeriod, "文末"),
+                report_of(0..3, RuleId::TextlintRulePattern, "要素3"),
+            ],
+            &[],
+        );
+        let found: Vec<_> = merged
+            .iter()
+            .map(|report| (report.rules.clone(), &*report.message))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (vec!["@textlint-rule/pattern"], "要素1"),
+                (vec!["@textlint-rule/pattern"], "要素2"),
+                (vec!["ja-no-mixed-period"], "文末"),
+                (vec!["@textlint-rule/pattern"], "要素3"),
+            ]
+        );
+    }
+
+    #[test]
+    fn merge_same_range_keeps_findings_at_an_image_start_separate() {
+        let merged = merge_same_range(
+            vec![
+                report_of(4..7, RuleId::JaNoMixedPeriod, "句点"),
+                report_of(4..7, RuleId::NoAiColonContinuation, "コロン"),
+            ],
+            &[4],
+        );
         let rules: Vec<_> = merged.iter().map(|report| report.rules.clone()).collect();
         assert_eq!(
             rules,
-            [
-                vec!["@textlint-rule/pattern"],
-                vec!["ja-no-mixed-period"],
-                vec!["@textlint-rule/pattern"],
-            ]
+            [vec!["ja-no-mixed-period"], vec!["no-ai-colon-continuation"]]
         );
-        let messages: Vec<_> = merged.iter().map(|report| &*report.message).collect();
-        assert_eq!(messages, ["要素1", "文末", "要素2"]);
     }
 }

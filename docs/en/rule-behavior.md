@@ -16,7 +16,7 @@ Matches in headings and replacements that include a newline produce findings. A 
 
 The unit a rule inspects can be as small as a word or as large as the whole document. See the [rule groups and reporting scope](../rule-behavior.md#findings).
 
-When several report rules cover exactly the same range, jafix reports them as one finding. The rule IDs and the messages are listed in the order of `jafix rules`. A range that holds two or more findings from the same rule is left unmerged. textlint instead reports each rule separately. See [how findings are merged](../rule-behavior.md#report-merge).
+When several report rules cover exactly the same range, jafix reports them as one finding. The rule IDs and the messages are listed in the order of `jafix rules`. Findings inside an image alt, and a range that holds two or more findings from the same rule, are left unmerged. textlint instead reports each rule separately. See [how findings are merged](../rule-behavior.md#report-merge).
 
 ## Differences from textlint {#textlint}
 

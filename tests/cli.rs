@@ -553,6 +553,65 @@ fn check_keeps_repeated_findings_in_an_image_alt() {
     );
 }
 
+/// altの中の別々の表現に違うルールが当たっても、どちらも画像の先頭を位置に持つので、まとめない
+#[test]
+fn check_keeps_findings_of_different_rules_in_an_image_alt() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![適切な方法で検索することが可能です。](image.png)\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することが可能です」(dict1): 「することが」を省ける\n\
+         t.md:1:1: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+    );
+}
+
+/// 文字参照を解決した文字列の位置は、元の文書の文字と合わない。範囲の終わりを最後の文字にすると、範囲が文字参照の中に
+/// 収まり、文字参照だけを許可したfilterが指摘を外してしまう
+#[test]
+fn allowlist_on_a_character_reference_keeps_the_finding_after_it() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nai-tech-writing-guideline = true\n\n[filters]\nallowlist = { allow = [\"&VeryThinSpace;\"] }\n",
+    );
+    sandbox.write("t.md", "**&VeryThinSpace;適切な**方法を示します。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:6: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+    );
+}
+
+/// 同じルールが重なってまとめない指摘は、間に別の範囲の指摘があっても、まとめる前の順のまま出す
+#[test]
+fn check_keeps_the_order_of_findings_it_does_not_merge() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        r#"[builtin]
+"@textlint-rule/pattern" = { patterns = [
+    { pattern = "確認", message = "1番目" },
+    { pattern = "確認する", message = "2番目" },
+    { pattern = "確認", message = "3番目" },
+] }
+"#,
+    );
+    sandbox.write("t.md", "確認する。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [@textlint-rule/pattern] 「確認」: 1番目\n\
+         t.md:1:1: [@textlint-rule/pattern] 「確認する」: 2番目\n\
+         t.md:1:1: [@textlint-rule/pattern] 「確認」: 3番目\n"
+    );
+}
+
 #[test]
 fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     let sandbox = Sandbox::new();
