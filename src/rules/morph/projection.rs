@@ -8,10 +8,11 @@ use crate::sentence::Sentence;
 /// リンクや強調は中の文字列で、HTMLのタグ・ハード改行・脚注への参照は入らない
 pub struct Projection {
     pub text: String,
-    /// `text` の各文字の先頭のバイト位置、戻す先の元のソースのバイト位置、その文字が元のソースの同じ文字に戻るかの組。
-    /// `text` の順に並び、末尾に `text` の終わりと文の終わりの組を置く。エスケープや文字参照を解決した文字列、
-    /// インラインコード、画像のaltの文字は、元のソースの同じ文字には戻らない
-    positions: Vec<(usize, usize, bool)>,
+    /// `text` の各文字の先頭のバイト位置、戻す先の元のソースのバイト位置、その文字のある要素の終わりの組。
+    /// `text` の順に並び、末尾に `text` の終わりと文の終わりの組を置く。要素の終わりを持つのは、元のソースの
+    /// 同じ文字に戻らない文字 (エスケープや文字参照を解決した文字列、インラインコード、画像のalt、ハード改行) である。
+    /// その文字の終わりが元のソースのどこかは分からないので、範囲の終わりには要素の終わりを使う
+    positions: Vec<(usize, usize, Option<usize>)>,
 }
 
 impl Projection {
@@ -25,7 +26,7 @@ impl Projection {
         projection.push_inlines(src, &sentence.children, 'ー');
         projection
             .positions
-            .push((projection.text.len(), sentence.range.end, false));
+            .push((projection.text.len(), sentence.range.end, None));
         projection
     }
 
@@ -38,7 +39,7 @@ impl Projection {
         projection.push_inlines(src, &paragraph.children, code);
         projection
             .positions
-            .push((projection.text.len(), paragraph.range.end, false));
+            .push((projection.text.len(), paragraph.range.end, None));
         projection
     }
 
@@ -49,19 +50,20 @@ impl Projection {
                 // エスケープと文字参照を解決した値なので、元のソースと長さが変わることがある
                 InlineKind::Text => {
                     let same = src.get(child.range.clone()) == Some(child.text.as_str());
+                    let element_end = (!same).then_some(child.range.end);
                     for (offset, c) in child.text.char_indices() {
                         let source = (child.range.start + offset).min(child.range.end);
-                        self.push(c, src.floor_char_boundary(source), same);
+                        self.push(c, src.floor_char_boundary(source), element_end);
                     }
                 }
                 InlineKind::Code => {
                     for _ in child.text.chars() {
-                        self.push(code, child.range.start, false);
+                        self.push(code, child.range.start, Some(child.range.end));
                     }
                 }
                 InlineKind::Image => {
                     for c in child.text.chars() {
-                        self.push(c, child.range.start, false);
+                        self.push(c, child.range.start, Some(child.range.end));
                     }
                 }
                 InlineKind::Link { .. }
@@ -69,33 +71,40 @@ impl Projection {
                 | InlineKind::Emphasis
                 | InlineKind::Strong
                 | InlineKind::Delete => self.push_inlines(src, &child.children, code),
-                InlineKind::Break => self.push(' ', child.range.start, false),
+                InlineKind::Break => self.push(' ', child.range.start, Some(child.range.end)),
                 InlineKind::Html | InlineKind::FootnoteReference => {}
             }
         }
     }
 
-    fn push(&mut self, c: char, source: usize, same: bool) {
-        self.positions.push((self.text.len(), source, same));
+    fn push(&mut self, c: char, source: usize, element_end: Option<usize>) {
+        self.positions.push((self.text.len(), source, element_end));
         self.text.push(c);
     }
 
     /// `text` の中のバイト範囲を、元のソースのバイト範囲に戻す。終わりは、範囲の最後の文字の終わりである。
     /// `source(range.end)` は次の文字の位置で、間にコメントや強調の記号があるとその後ろになり、範囲の全体を
     /// 外す範囲に入れたfilterが、指摘を外さなくなる。最後の文字が元のソースの同じ文字に戻らないときは、
-    /// その文字の終わりが分からないので、次の文字の位置を終わりにする
+    /// その文字のある要素の終わりにする
     pub fn source_range(&self, range: Range<usize>) -> Range<usize> {
         let start = self.source(range.start);
         let Some(last) = self.text[range.clone()].chars().next_back() else {
             return start..start;
         };
-        let (_, source, same) = self.position(range.end - last.len_utf8());
-        let end = if same {
-            source + last.len_utf8()
-        } else {
-            self.source(range.end)
+        let (_, source, element_end) = self.position(range.end - last.len_utf8());
+        start..element_end.unwrap_or(source + last.len_utf8())
+    }
+
+    /// `text` の中のバイト範囲を、元のソースのバイト範囲に戻す。終わりは、範囲の次の文字の位置である。
+    /// 最後の文字が元のソースの同じ文字に戻らないときは、その文字のある要素の終わりにする。画像のaltの中の位置は
+    /// すべて画像の先頭に戻るので、次の文字の位置を終わりにすると、altの中の範囲が画像の後ろまで伸びる
+    pub fn source_to_next(&self, range: Range<usize>) -> Range<usize> {
+        let start = self.source(range.start);
+        let Some(last) = self.text[range.clone()].chars().next_back() else {
+            return start..start;
         };
-        start..end
+        let (_, _, element_end) = self.position(range.end - last.len_utf8());
+        start..element_end.unwrap_or(self.source(range.end))
     }
 
     /// `text` の中のバイト位置を、元のソースのバイト位置に戻す。インラインコードと画像の中の位置は、その要素の先頭に戻る
@@ -104,7 +113,7 @@ impl Projection {
     }
 
     /// `text` の中のバイト位置 `index` を含む文字の、`positions` の要素
-    fn position(&self, index: usize) -> (usize, usize, bool) {
+    fn position(&self, index: usize) -> (usize, usize, Option<usize>) {
         let i = self
             .positions
             .partition_point(|&(start, ..)| start <= index);

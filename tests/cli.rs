@@ -588,6 +588,39 @@ fn check_merges_findings_on_a_sentence_that_starts_with_an_image() {
     );
 }
 
+/// altの最後の語の範囲は、画像の後ろにコメントがあっても画像の範囲で終わる。文全体への指摘とは範囲が違うので、まとめない
+#[test]
+fn check_keeps_an_alt_finding_apart_from_a_sentence_finding() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nno-doubled-joshi = { strict = true, min_interval = 10 }\nsentence-length = { max = 5 }\n",
+    );
+    sandbox.write("t.md", "![検索して必要に応じて](i.png)<!-- 注記 -->\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [sentence-length] 1文が5文字を超えている (10文字)\n\
+         t.md:1:1: [no-doubled-joshi] 同じ助詞「て」が続いている\n"
+    );
+}
+
+/// 表現の最後の文字が文字参照のときは、範囲の終わりが強調の中の文字列の終わりになる。次の文字の位置にすると、
+/// 直後の有効化のコメントの後ろまで伸びて、無効化した指摘が出てしまう
+#[test]
+fn comments_filter_drops_a_redundant_expression_ending_with_a_character_reference() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nja-no-redundant-expression = true\n\n[filters]\ncomments = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "<!-- textlint-disable -->\n\n**検索することができま&#12377;**<!-- textlint-enable -->。\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(stdout(&output), "");
+    assert_eq!(output.status.code(), Some(0));
+}
+
 /// 文字参照を解決した文字列の位置は、元の文書の文字と合わない。範囲の終わりを最後の文字にすると、範囲が文字参照の中に
 /// 収まり、文字参照だけを許可したfilterが指摘を外してしまう
 #[test]
