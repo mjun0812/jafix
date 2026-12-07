@@ -63,7 +63,7 @@ Run `jafix --version`. If mise is not activated in your shell, use `mise exec --
 
 ```console
 $ jafix --version
-jafix 0.0.7
+jafix 0.0.8
 ```
 
 ## Lint a file {#check}
