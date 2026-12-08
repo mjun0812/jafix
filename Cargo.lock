@@ -927,9 +927,9 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "lindera"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d5a0318d9e599a556e518af83fae302340be17e4d53fac6117e0adf45d35f09"
+checksum = "06c867012384b2606e4fdc1bacddf882d11de33fbf765596b456da5ef80db544"
 dependencies = [
  "lindera-analysis",
  "lindera-segmenter",
@@ -937,9 +937,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-analysis"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb11c13136290476af8642a55d3d46042d2f445b477d3aae89df04d3c1af3275"
+checksum = "47abc349746a182e1f358bb98000f4999b8989cc329b6fd8d4d0a76211fd355f"
 dependencies = [
  "anyhow",
  "daachorse",
@@ -958,9 +958,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-crf"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b07bb05ae48d983be7c74611ab94d534a94790065afbfb206708c8cfbcdfbd1b"
+checksum = "ef6315eb168b6222b60c5df51b8d14f7e9b2344108139e58416424798c07904c"
 dependencies = [
  "hashbrown",
  "rkyv",
@@ -968,9 +968,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-dictionary"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3dc93d2998799041e449b6b2789807d15409d9a600edc33b97c2bd29c92788c9"
+checksum = "e1d5a8d1ba54341270352eb50760492573a70df405e591169b298df49b5e8e3c"
 dependencies = [
  "anyhow",
  "byteorder",
@@ -984,7 +984,6 @@ dependencies = [
  "log",
  "md5",
  "memchr",
- "memmap2",
  "once_cell",
  "rand",
  "rayon",
@@ -1002,18 +1001,18 @@ dependencies = [
 
 [[package]]
 name = "lindera-ipadic"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb8575fc24cc127ff02d6256155b1ce61b1d8e7fb21bf70eedf26ae5e998f768"
+checksum = "5b0b9104743d9694d577782cd0c5ea3ff743cc4782dc6429aaf746b85ed0bea0"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-segmenter"
-version = "7.0.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88d2cc4e142ff378326548dc5afdb3ef064c40cfd888f0e2e12805e0793e14f1"
+checksum = "42b845ff7bef6f2bacd37a0cbecca2086705edc7693500f15af77160e4a635d2"
 dependencies = [
  "anyhow",
  "lindera-dictionary",
@@ -1056,15 +1055,6 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
-
-[[package]]
-name = "memmap2"
-version = "0.9.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
-dependencies = [
- "libc",
-]
 
 [[package]]
 name = "miniz_oxide"
@@ -1389,9 +1379,9 @@ dependencies = [
 
 [[package]]
 name = "rmcp"
-version = "3.12.0"
+version = "3.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc4fa9a7558c480e1817c0f02e9a73782001ac1f47fb9d26cc073915963282ea"
+checksum = "cd5a841e76c67fd1268613d8117baaf6b021019b07bc152b2dca77865865fc2d"
 dependencies = [
  "futures",
  "indexmap",
@@ -1416,9 +1406,9 @@ dependencies = [
 
 [[package]]
 name = "rmcp-macros"
-version = "3.12.0"
+version = "3.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43c1bf063ba32333267a8bc282ec33ae0edf56bf74890118cb0c7bf910a7a1c0"
+checksum = "770b1a7541a18229dcd4a79c60ef01b0ac44b6559cc93bb1b379df1eaf6cffa4"
 dependencies = [
  "darling",
  "proc-macro2",
