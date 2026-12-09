@@ -186,7 +186,7 @@ fn parse_patch(body: &str) -> Vec<FileChange> {
             None => ChunkLine::Context(String::new()),
             Some(_) => continue,
         };
-        // Update Fileの最初の `@@` より前の変更行は、最初のchunkに入る
+        // Update Fileの最初の `@@` より前の行は、最初のchunkに入る
         if !chunk_open {
             chunks.push(Chunk::default());
             chunk_open = true;

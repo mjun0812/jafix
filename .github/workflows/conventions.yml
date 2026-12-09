@@ -1,0 +1,38 @@
+name: Conventions
+
+# PRのタイトルは `type: 日本語の要約`、コミットメッセージの1行目は英語のConventional Commitsで書く。
+# タイトルを直したときにも確かめるので、CIとは別のワークフローにする
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  conventions:
+    # dependabotは英語のタイトルでPRを作る
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          type='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: '
+          status=0
+          # ロケールがUTF-8でないと、grep -Pは日本語の文字を見分けない
+          if ! grep -Eq "$type" <<<"$TITLE" || ! LC_ALL=C.UTF-8 grep -Pq '[\p{Hiragana}\p{Katakana}\p{Han}]' <<<"$TITLE"; then
+            echo "PRのタイトルを \`type: 日本語の要約\` にする: $TITLE"
+            status=1
+          fi
+          if git log --no-merges --format=%s "$BASE..$HEAD" | LC_ALL=C grep -Ev "${type}[ -~]+\$"; then
+            echo "上のコミットメッセージを、英語のConventional Commitsにする"
+            status=1
+          fi
+          exit $status
