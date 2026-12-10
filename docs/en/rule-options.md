@@ -1,6 +1,6 @@
 # Rule options
 
-Set options under `[builtin]`. Each rule links to its option reference in Japanese. [Configuration syntax](./configuration.md#rules) · [Rule list](./rules.md) · [Rule examples](./rule-examples.md)
+Set options under `[builtin]`. Each rule links to its option reference in Japanese. [Configuration syntax](./configuration.md#rules) · [Rule list](./rules.md) · [Rule examples](./rule-examples.mdx)
 
 ## Technical writing {#technical-writing}
 
@@ -146,7 +146,7 @@ Set options under `[builtin]`. Each rule links to its option reference in Japane
 
 ### `terminology` {#terminology}
 
-Provide `terms` to replace project-specific terms. Matches in the built-in dictionary produce findings. See the [default options](../rule-options.md#terminology) and a [configuration example](./rule-examples.md#terminology).
+Provide `terms` to replace project-specific terms. Matches in the built-in dictionary produce findings. See the [default options](../rule-options.md#terminology) and a [configuration example](./rule-examples.mdx#terminology).
 
 ### `spelling` {#spelling}
 

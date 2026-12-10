@@ -1,0 +1,393 @@
+/* ビルダーには本文のスタイル (rp-not-doc で外す) を使わないので、コードとリンクの見た目をここで付ける */
+.config-builder :where(:not(pre)) > code {
+  padding: 3px 6px;
+  border: 1px solid var(--rp-c-text-code-border);
+  border-radius: var(--rp-radius-small);
+  background-color: var(--rp-c-text-code-bg);
+  color: var(--rp-c-text-code);
+  font-family: var(--rp-font-family-mono);
+  font-size: 0.875em;
+}
+
+.config-builder {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  margin: 24px 0;
+}
+
+@media (min-width: 960px) {
+  .config-builder {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .config-output {
+    position: sticky;
+    top: calc(var(--rp-nav-height) + 24px);
+  }
+}
+
+.config-controls, .config-destinations, .config-field {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.config-levels {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.config-anti-ai-slop {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.config-preset-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.config-section, .config-output {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 12px;
+}
+
+.config-section legend, .config-section h2, .config-output h2, .config-exclusions > summary {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.config-section legend {
+  padding-inline: 6px;
+}
+
+.config-destinations {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.config-destinations label, .config-preset {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.config-destinations label, .config-resolve button {
+  padding: 8px;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 8px;
+}
+
+.config-destinations label:has(:checked) {
+  border-color: var(--rp-c-brand);
+  background: var(--rp-c-brand-tint);
+}
+
+.config-destinations code, .config-preset code {
+  display: block;
+  width: fit-content;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.config-rule-panels {
+  margin-top: 14px;
+}
+
+.config-visibility {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.config-section .config-visibility legend {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.config-visibility-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.config-visibility-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.config-switch-track {
+  display: flex;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 10px;
+  background: var(--rp-c-bg-mute);
+}
+
+.config-switch-track::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--rp-c-text-2);
+}
+
+.config-visibility-switch[aria-checked='true'] .config-switch-track {
+  border-color: var(--rp-c-brand);
+  background: var(--rp-c-brand);
+}
+
+.config-visibility-switch[aria-checked='true'] .config-switch-track::before {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .config-switch-track::before {
+    transition: transform 0.15s ease;
+  }
+}
+
+.config-rule-panel + .config-rule-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rp-c-divider-light);
+}
+
+.config-preset + .config-rule-details {
+  margin: 6px 0 0 22px;
+}
+
+.config-rule-details > summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.config-builder input[type='radio'], .config-builder input[type='checkbox'] {
+  accent-color: var(--rp-c-brand);
+}
+
+.config-builder :is(input[type='search'], input[type='number'], textarea) {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 6px;
+  background: var(--rp-c-bg);
+  color: var(--rp-c-text-1);
+}
+
+.config-builder :is(input[type='radio'], input[type='checkbox']) {
+  appearance: auto;
+}
+
+.config-builder :is(input, textarea, summary, button, pre):focus-visible {
+  outline: 2px solid var(--rp-c-brand);
+  outline-offset: 2px;
+}
+
+.config-builder p, .config-rule-meta, .config-field small {
+  margin: 6px 0;
+  color: var(--rp-c-text-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.config-rule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.config-rule-meta .rp-badge {
+  margin: 0;
+  padding: 0 6px;
+  line-height: 18px;
+  transform: none;
+}
+
+.config-field {
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.config-field code {
+  justify-self: start;
+}
+
+.config-field textarea {
+  resize: vertical;
+  font-family: var(--rp-font-family-mono);
+}
+
+.config-section summary {
+  cursor: pointer;
+}
+
+.config-other-rules > h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.config-rule-group h4 {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+.config-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.config-rule + .config-rule {
+  border-top: 1px solid var(--rp-c-divider-light);
+}
+
+.config-rule a {
+  color: var(--rp-c-link);
+  font-family: var(--rp-font-family-mono);
+  font-weight: 500;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.config-rule-controls {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.config-check {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.config-check input {
+  flex-shrink: 0;
+}
+
+.config-reset {
+  justify-self: start;
+  background: none;
+  color: var(--rp-c-brand);
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.config-rule-option {
+  grid-column: 1 / -1;
+  justify-items: start;
+  margin: 0 0 10px;
+}
+
+.config-rule-option input {
+  max-width: 9rem;
+}
+
+.config-output {
+  background: var(--rp-c-bg-soft);
+}
+
+.config-output pre {
+  max-height: 43vh;
+  margin: 12px 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--rp-c-bg);
+  font-size: 13px;
+}
+
+.config-output pre code {
+  padding: 0;
+  background: none;
+}
+
+.config-errors {
+  margin: 12px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--rp-container-warning-bg);
+}
+
+.config-resolve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.config-resolve button {
+  background: var(--rp-c-bg);
+}
+
+.config-resolve button:hover {
+  border-color: var(--rp-c-brand);
+}
+
+.config-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 8px;
+}
+
+.config-actions button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+.config-copy {
+  border: 1px solid var(--rp-c-divider-light);
+  background: var(--rp-c-bg);
+}
+
+.config-copy:hover:not(:disabled) {
+  border-color: var(--rp-c-brand);
+}
+
+.config-copy-status:empty {
+  margin: 0;
+}
+
+.config-download {
+  background: var(--rp-c-brand);
+  color: #fff;
+}
+
+.config-download:hover:not(:disabled) {
+  background: var(--rp-c-brand-dark);
+}
+
+.config-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

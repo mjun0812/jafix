@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - docs/**
+      - rspress.config.mjs
       - package.json
       - package-lock.json
       - .github/workflows/docs.yml
@@ -37,7 +38,7 @@ jobs:
         run: npm run docs:build -- --base "${PAGES_BASE_PATH%/}/"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: docs/.vitepress/dist
+          path: doc_build
 
   deploy:
     needs: build

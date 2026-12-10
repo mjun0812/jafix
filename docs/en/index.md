@@ -1,5 +1,5 @@
 ---
-layout: home
+pageType: home
 hero:
   name: jafix
   text: A fast textlint for Japanese prose
@@ -22,13 +22,10 @@ features:
   - title: Check and autofix
     details: check reports findings without changing your files. fix saves the changes it can apply automatically.
     link: /en/quick-start
-    linkText: Try it
   - title: Works without configuration
     details: Ten rules are on by default. Choose which rules to use in TOML.
     link: /en/configuration
-    linkText: Configure
   - title: Agent hooks
     details: Automatically fixes lines Claude Code or Codex just added or changed in Markdown, then reports remaining findings to the agent.
     link: /en/hooks
-    linkText: Register
 ---

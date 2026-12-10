@@ -24,7 +24,7 @@ fn every_japanese_page_has_an_english_page_with_the_same_name() {
         fs::read_dir(root().join(dir))
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-            .filter(|name| name.ends_with(".md"))
+            .filter(|name| name.ends_with(".md") || name.ends_with(".mdx"))
             .collect()
     };
     let japanese = pages("docs");
@@ -61,8 +61,8 @@ fn docs_and_code_do_not_use_the_terms_context_md_avoids() {
         root().join("AGENTS.md"),
         root().join("skills/jafix/SKILL.md"),
     ];
-    collect(&root().join("docs"), "md", &mut files);
-    collect(&root().join("src"), "rs", &mut files);
+    collect(&root().join("docs"), &["md", "mdx"], &mut files);
+    collect(&root().join("src"), &["rs"], &mut files);
 
     let mut found = Vec::new();
     for path in files {
@@ -81,12 +81,15 @@ fn docs_and_code_do_not_use_the_terms_context_md_avoids() {
     );
 }
 
-fn collect(dir: &Path, extension: &str, files: &mut Vec<PathBuf>) {
+fn collect(dir: &Path, extensions: &[&str], files: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {
-            collect(&path, extension, files);
-        } else if path.extension().is_some_and(|e| e == extension) {
+            collect(&path, extensions, files);
+        } else if path
+            .extension()
+            .is_some_and(|e| extensions.iter().any(|extension| e == *extension))
+        {
             files.push(path);
         }
     }

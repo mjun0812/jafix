@@ -15,7 +15,7 @@ npm ci
 npm run docs:dev
 ```
 
-公開用のHTMLを確認する場合は、`npm run docs:build` で `docs/.vitepress/dist/` に生成し、`npm run docs:preview` で開きます。
+公開用のHTMLを確認する場合は、`npm run docs:build` で `doc_build/` に生成し、`npm run docs:preview` で開きます。
 
 ### GitHub Pagesへの公開 {#documentation-deploy}
 

@@ -14,11 +14,11 @@ repos:
         language: system
         types: [rust]
         pass_filenames: false
-      # ステージしたMarkdownの対象行を、作業ツリーのjafixで校正する。
+      # ステージしたMarkdownとMDXの対象行を、作業ツリーのjafixで校正する。
       # tests/ のMarkdownは、指摘が出ることを確かめる入力なので外す。
       - id: jafix
         name: jafix check --staged
         entry: cargo run --quiet --locked -- check --staged
         language: system
-        types: [markdown]
+        types_or: [markdown, mdx]
         exclude: ^tests/

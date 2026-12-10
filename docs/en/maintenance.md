@@ -11,9 +11,9 @@ npm ci
 npm run docs:dev
 ```
 
-`npm run docs:build` builds the site under `docs/.vitepress/dist/`. Use `npm run docs:preview` to preview the build. Run `npm run docs:examples` to generate the light and dark rule example images.
+`npm run docs:build` builds the site under `doc_build/`. Use `npm run docs:preview` to preview the build. Run `npm run docs:examples` to generate the light and dark rule example images.
 
-Pushes to `main` that change `docs/`, `package.json`, `package-lock.json`, or `.github/workflows/docs.yml` trigger **Deploy documentation**. To redeploy, run that workflow on `main` from the Actions tab. The Pages publishing source is **GitHub Actions**.
+Pushes to `main` that change `docs/`, `rspress.config.mjs`, `package.json`, `package-lock.json`, or `.github/workflows/docs.yml` trigger **Deploy documentation**. To redeploy, run that workflow on `main` from the Actions tab. The Pages publishing source is **GitHub Actions**.
 
 ## Releases {#release}
 
