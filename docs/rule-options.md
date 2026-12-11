@@ -1,6 +1,6 @@
 # ルールのオプション
 
-設定ファイルの `[builtin]` に指定できるオプションと既定値をルールIDごとに示します。日本語の技術文書とAIが多用する書き方の節では、既定値をコード例に示しています。実際に使われる値は校正のレベルや設定ファイルによって変わります。 [設定の書き方](./configuration.md#rules) · [ルールの種類と初期状態](./rules.md) · [ルールの例](./rule-examples.md)
+設定ファイルの `[builtin]` に指定できるオプションと既定値をルールIDごとに示します。日本語の技術文書とAIが多用する書き方の節では、既定値をコード例に示しています。実際に使われる値は校正のレベルや設定ファイルによって変わります。 [設定の書き方](./configuration.md#rules) · [ルールの種類と初期状態](./rules.md) · [ルールの例](./rule-examples.mdx)
 
 ## 日本語の技術文書 {#technical-writing}
 
@@ -363,7 +363,7 @@ dict:
 ]
 ```
 
-[設定例](./rule-examples.md#terminology) · [置き換えの適用順](./rule-behavior.md#application)
+[設定例](./rule-examples.mdx#terminology) · [置き換えの適用順](./rule-behavior.md#application)
 
 ### `spelling` {#spelling}
 

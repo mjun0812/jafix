@@ -1,0 +1,163 @@
+.home-benchmark {
+  max-width: 72rem;
+  margin: 0 auto 3rem;
+  padding: 0 40px;
+}
+
+.home-benchmark h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.home-benchmark-table {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.home-benchmark table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-benchmark thead {
+  background: var(--rp-c-bg-soft);
+}
+
+.home-benchmark :is(th, td) {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rp-c-divider-light);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.home-benchmark th:first-child {
+  text-align: left;
+}
+
+.home-benchmark tbody th {
+  font-weight: normal;
+}
+
+.home-benchmark .jafix-time {
+  font-weight: 600;
+}
+
+.home-benchmark a {
+  color: var(--rp-c-link);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (width <= 600px) {
+  .home-benchmark {
+    padding: 0 20px;
+  }
+
+  .home-benchmark :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+
+/* 狭い画面では、グラフを見出しと説明の後に置く */
+@media (width <= 1000px) {
+  .rp-home-hero:has(.home-benchmark-chart) {
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .rp-home-hero__image:has(.home-benchmark-chart) {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.home-benchmark-chart {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 20px;
+  background: var(--rp-c-bg-soft);
+  color: var(--rp-c-text-1);
+  text-align: left;
+}
+
+.home-benchmark-chart dl {
+  margin: 0;
+}
+
+.home-benchmark-chart .chart-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 8px;
+}
+
+.home-benchmark-chart .chart-row + .chart-row {
+  margin-top: 18px;
+}
+
+.home-benchmark-chart dt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.home-benchmark-chart dd {
+  display: contents;
+}
+
+.home-benchmark-chart .time {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.home-benchmark-chart .unit {
+  color: var(--rp-c-text-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.home-benchmark-chart .track {
+  grid-column: 1 / -1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--rp-c-bg-mute);
+}
+
+.home-benchmark-chart .bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rp-c-text-2);
+}
+
+.home-benchmark-chart .jafix .time {
+  color: var(--rp-container-tip-text);
+}
+
+.home-benchmark-chart .jafix .bar {
+  background: var(--rp-container-tip-text);
+}
+
+.home-benchmark-chart .axis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+  color: var(--rp-c-text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-benchmark-chart .axis span:nth-child(2) {
+  text-align: center;
+}
+
+.home-benchmark-chart .axis span:last-child {
+  text-align: right;
+}

@@ -1,4 +1,5 @@
-import { createContentLoader } from 'vitepress'
+import rulesJa from '../rules.md?raw'
+import rulesEn from '../en/rules.md?raw'
 
 const actionsByKind = {
   修正: ['fix'],
@@ -9,12 +10,7 @@ const actionsByKind = {
   'Fix and report': ['fix', 'report'],
 }
 
-export default createContentLoader(['rules.md', 'en/rules.md'], {
-  includeSrc: true,
-  transform(pages) {
-    return Object.fromEntries(pages.map(({ url, src }) => [url.startsWith('/en/') ? 'en' : 'ja', readGroups(src)]))
-  },
-})
+export const catalog = { ja: readGroups(rulesJa), en: readGroups(rulesEn) }
 
 function readGroups(markdown) {
   const groups = []
@@ -24,7 +20,7 @@ function readGroups(markdown) {
 
     if (!line.startsWith('|')) continue
     const [link, kind, initial, description] = line.split('|').slice(1, -1).map((cell) => cell.trim())
-    const rule = link?.match(/^\[`([^`]+)`\]\(\.\/rule-examples\.md#([^)]*)\)$/)
+    const rule = link?.match(/^\[`([^`]+)`\]\(\.\/rule-examples\.mdx#([^)]*)\)$/)
     if (!rule) continue
     groups.at(-1).rules.push({
       id: rule[1],

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasParenConflict, toToml } from '../docs/.vitepress/theme/config-toml.mjs'
+import { hasParenConflict, toToml } from '../docs/theme/config-toml.mjs'
 
 const defaults = {
   level: '', presets: [], rules: {}, sentenceMax: '',

@@ -76,7 +76,7 @@ const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 const LANGS = {
   ja: {
     images: 'docs/rule-examples',
-    page: 'docs/rule-examples.md',
+    page: 'docs/rule-examples.mdx',
     rules: 'docs/rules.md',
     kinds: { fix: '修正', report: '指摘' },
     rows: { before: '修正前', after: '修正後', example: '例文' },
@@ -85,7 +85,7 @@ const LANGS = {
   },
   en: {
     images: 'docs/en/rule-examples',
-    page: 'docs/en/rule-examples.md',
+    page: 'docs/en/rule-examples.mdx',
     rules: 'docs/en/rules.md',
     kinds: { fix: 'Fix', report: 'Report' },
     rows: { before: 'Before', after: 'After', example: 'Example' },
@@ -99,7 +99,7 @@ const INTRO = {
     '',
     '画像には、例文を `jafix` に渡したときの修正や指摘をルールごとに示します。配色はサイトで選んだ外観に合わせて切り替わります。 [ルールの種類と初期状態](./rules.md)',
     '',
-    '## 画像の見方 {#legend}',
+    '## 画像の見方 \\{#legend}',
     '',
     '画像は上から順にルールIDと種類、例文、指摘の文面を示しています。校正に使った設定では、そのルールだけを有効にしています。オプションを変えた例では、使った設定を画像の下に載せています。',
     '',
@@ -116,7 +116,7 @@ const INTRO = {
     "This page shows how each rule changes text, with one image per rule. Every image is generated from the output of the real `jafix` binary for the example text. See [Rules](./rules.md) for each rule's kind and default state.",
     'The images follow the appearance selected on this site.',
     '',
-    '## How to read the images {#legend}',
+    '## How to read the images \\{#legend}',
     '',
     'From top to bottom, an image shows the rule ID and kind, the example text, and what the rule does. Each example runs with only that rule enabled. When an example changes an option, the configuration follows the image.',
     '',
@@ -153,8 +153,8 @@ try {
     }
   } else {
     checkCoverage(rules)
-    files.set('docs/.vitepress/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
-    files.set('docs/.vitepress/theme/config-levels.json', `${JSON.stringify(levelStates(rules), null, 2)}\n`)
+    files.set('docs/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
+    files.set('docs/theme/config-levels.json', `${JSON.stringify(levelStates(rules), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -280,7 +280,7 @@ function descriptionsIn(lang) {
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
     const rule = cells[0]?.match(/^\[?`([^`]+)`/)?.[1]
     if (!anchors.has(rule)) continue
-    const link = `[\`${rule}\`](./rule-examples.md#${anchors.get(rule)})`
+    const link = `[\`${rule}\`](./rule-examples.mdx#${anchors.get(rule)})`
     if (cells[0] !== link) unlinked.push(link)
     // 画像には文字だけを書くので、Markdownの記号を除く
     descriptions.set(rule, cells.at(-1).replaceAll('`', '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
@@ -448,32 +448,29 @@ function diff(before, after) {
 function page(lang, heights) {
   const ja = lang === 'ja'
   const parts = [
-    '---',
-    'outline: 2',
-    '---',
-    '',
-    '<!-- このファイルは scripts/rule-examples.mjs が docs/rule-examples/examples.json から生成する。直接編集しない -->',
+    '{/* このファイルは scripts/rule-examples.mjs が docs/rule-examples/examples.json から生成する。直接編集しない */}',
     '',
     ...INTRO[lang],
   ]
   for (const section of sections) {
-    parts.push('', `## ${ja ? section.title : section.title_en} {#${section.id}}`)
+    parts.push('', `## ${ja ? section.title : section.title_en} \\{#${section.id}}`)
     for (const { rule, value, note, note_en: noteEn } of section.rules) {
       // ルールIDには `<>` などの記号があるので、コードとして書く
-      parts.push('', `### \`${rule}\` {#${slug(rule)}}`, '')
+      parts.push('', `### \`${rule}\` \\{#${slug(rule)}}`, '')
       const text = ja ? note : noteEn
       if (text) parts.push(text, '')
       const alt = escape(LANGS[lang].title(rule)).replaceAll('"', '&quot;')
+      // JSXで書いた <img> の画像は、Rspressがビルドの出力に含める
       parts.push('<p>')
       for (const theme of Object.keys(THEMES)) {
-        parts.push(`<img class="rule-example-${theme}" src="./rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy">`)
+        parts.push(`<img className="rule-example-${theme}" src="./rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy" />`)
       }
       parts.push('</p>')
       if (value) parts.push('', ja ? 'この例の設定は、次のとおりです。' : 'This example uses the following configuration.', '', '```toml', '[builtin]', `${key(rule)} = ${value}`, '```')
     }
   }
   if (skipped.length > 0) {
-    parts.push('', ja ? '## 例の無いルール {#skipped}' : '## Rules without an example {#skipped}', '')
+    parts.push('', ja ? '## 例の無いルール \\{#skipped}' : '## Rules without an example \\{#skipped}', '')
     parts.push(ja ? '次のルールは、1つの例文では示せないので、画像がありません。' : 'The following rules have no image because a single example text cannot show them.', '')
     for (const { rule, reason, reason_en: reasonEn } of skipped) parts.push(`- \`${rule}\`: ${ja ? reason : reasonEn}`)
   }

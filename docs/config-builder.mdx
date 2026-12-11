@@ -1,14 +1,13 @@
 ---
-aside: false
+pageType: doc-wide
+outline: false
 ---
 
-<script setup>
-import ConfigBuilder from './.vitepress/theme/ConfigBuilder.vue'
-</script>
+import ConfigBuilder from './theme/ConfigBuilder.jsx'
 
 # 設定ファイルを作る
 
-## 会話履歴から設定案を作る {#ai-prompt}
+## 会話履歴から設定案を作る \{#ai-prompt}
 
 過去の会話を参照できるAIに、次のプロンプトを貼り付けると、文章の好みに合わせた設定案を作れます。
 
@@ -21,7 +20,7 @@ import ConfigBuilder from './.vitepress/theme/ConfigBuilder.vue'
 ルールのオプション https://mjunya.com/jafix/rule-options
 ```
 
-## 画面でルールを選ぶ {#select-rules}
+## 画面でルールを選ぶ \{#select-rules}
 
 presetやルールを選ぶとTOMLプレビューが更新されます。TOMLを設定ファイルに貼り付けるか、ダウンロードしたファイルを選んだ保存先に置いてください。
 「ルールの表示」で一覧を有効または無効なルールに絞れます。
