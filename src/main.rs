@@ -371,7 +371,9 @@ fn run_lang(args: &LangArgs) -> ExitCode {
             };
             for error in &output.errors {
                 if let Some(path) = &error.path {
-                    eprintln!("jafix: {path}: {}", error.message);
+                    let mut shown = String::new();
+                    lang::push_sanitized(&mut shown, path);
+                    eprintln!("jafix: {shown}: {}", error.message);
                 } else {
                     eprintln!("jafix: {}", error.message);
                 }

@@ -127,6 +127,28 @@ fn handles_missing_files_and_no_arguments() {
     assert_eq!(value["errors"][0]["path"], "missing.md");
 }
 
+// Windowsのファイル名には改行やESCを使えない
+#[cfg(unix)]
+#[test]
+fn escapes_control_characters_of_unreadable_file_name() {
+    let sandbox = Sandbox::new();
+    std::fs::write(sandbox.path("notes\n\x1b[0m.md"), b"\xff").unwrap();
+
+    let output = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "--encoding", "utf-8", "notes\n\x1b[0m.md"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.lines().count(), 1, "{stderr:?}");
+    assert!(
+        stderr.starts_with(r"jafix: notes\x0a\x1b[0m.md: "),
+        "{stderr:?}"
+    );
+}
+
 #[test]
 fn detects_unknown_and_non_japanese_languages() {
     let sandbox = Sandbox::new();

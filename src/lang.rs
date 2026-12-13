@@ -68,6 +68,8 @@ struct Counts {
     other: usize,
     non_ascii_other: usize,
     other_words: usize,
+    /// 本文の最後の空白でない文字。太字や見出しの閉じ記号は本文に含まれないので数えない
+    last: Option<char>,
 }
 
 /// `\r\n`・`\n`・単独の `\r` を改行として数える行索引 (`prose::blocks` の改行規則に合わせる)
@@ -273,7 +275,7 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
 }
 
 /// 入力に含まれる制御文字が端末の色や表示位置を変えないよう、タブ以外の制御文字を可視表記にする
-fn push_sanitized(out: &mut String, text: &str) {
+pub fn push_sanitized(out: &mut String, text: &str) {
     for c in text.chars() {
         if c.is_control() && c != '\t' {
             let code = u32::from(c);
@@ -317,7 +319,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         .into_iter()
         .filter_map(|(range, kind)| {
             let counts = count_block(src, &document.texts, &range)?;
-            let (raw, inherits_heading) = classify_block(src, &range, kind, &counts);
+            let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
                 range,
                 kind,
@@ -329,11 +331,12 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         .collect()
 }
 
-/// ブロックに含まれる本文の文字種を数える。本文が1つも無ければ `None` を返す
+/// ブロックに含まれる本文の文字種を数える。空白以外の本文が1つも無ければ `None` を返す
 fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Counts> {
     let first = texts.partition_point(|prose| prose.range.end <= block.start);
     let mut counts = Counts::default();
-    let mut has_prose = false;
+    let mut in_other_word = false;
+    let mut prev_end = block.start;
     for prose in texts[first..]
         .iter()
         .take_while(|prose| prose.range.start < block.end)
@@ -343,8 +346,18 @@ fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Count
         if start >= end {
             continue;
         }
-        has_prose = true;
-        let raw = &src[start..end];
+        // 太字の記号やリンクの括弧だけを挟んだ本文 (`Type**Script**`) は、同じ単語の続きとして数える
+        if src[prev_end..start].contains(char::is_whitespace) {
+            in_other_word = false;
+        }
+        prev_end = end;
+        // 解析器は先頭のエスケープ (`\&`) のバックスラッシュを本文の範囲から外すので、戻してから解決する
+        let raw_start = if src[..start].ends_with('\\') {
+            start - 1
+        } else {
+            start
+        };
+        let raw = &src[raw_start..end];
         let decoded;
         let text = if raw.contains(['\\', '&']) {
             decoded = prose::decode_text(raw);
@@ -352,8 +365,10 @@ fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Count
         } else {
             raw
         };
-        let mut in_other_word = false;
         for c in text.chars() {
+            if !c.is_whitespace() {
+                counts.last = Some(c);
+            }
             if is_kana(c) {
                 counts.kana += 1;
                 in_other_word = false;
@@ -369,12 +384,28 @@ fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Count
                     counts.other_words += 1;
                     in_other_word = true;
                 }
+            } else if is_combining_mark(c) {
+                // 分解形の `é` (`e` と結合アクセント) を合成形と同じく1つの非ASCII文字として扱う
+                if in_other_word {
+                    counts.non_ascii_other += 1;
+                }
             } else if !matches!(c, '\'' | '’' | '-') {
                 in_other_word = false;
             }
         }
     }
-    has_prose.then_some(counts)
+    counts.last.is_some().then_some(counts)
+}
+
+fn is_combining_mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0300}'..='\u{036F}'
+            | '\u{1AB0}'..='\u{1AFF}'
+            | '\u{1DC0}'..='\u{1DFF}'
+            | '\u{20D0}'..='\u{20FF}'
+            | '\u{FE20}'..='\u{FE2F}'
+    )
 }
 
 fn is_kana(c: char) -> bool {
@@ -405,12 +436,7 @@ fn is_han(c: char) -> bool {
 /// 仮名なしで中国語とみなす漢字数の下限。短い見出しや熟語だけのブロックは文脈に委ねる
 const CHINESE_HAN_THRESHOLD: usize = 12;
 
-fn classify_block(
-    src: &str,
-    range: &Range<usize>,
-    kind: BlockKind,
-    counts: &Counts,
-) -> (Language, bool) {
+fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
     if counts.kana > 0 {
         let ja = counts.kana + counts.han;
         // 英語見出しに1文字だけ例示で仮名が混ざる例 (`Hiragana, forms with さ, and synonyms`) と、
@@ -439,11 +465,10 @@ fn classify_block(
     }
 
     if counts.other > 0 {
-        let trimmed = src[range.clone()].trim_end();
         let short_heading = kind == BlockKind::Heading
             && counts.non_ascii_other == 0
             && counts.other_words <= 3
-            && !trimmed.ends_with(['.', '?', '!']);
+            && !matches!(counts.last, Some('.' | '?' | '!'));
         return (Language::Other, short_heading);
     }
 
@@ -619,6 +644,74 @@ mod tests {
         assert_eq!(result.language, Language::Ja);
         assert_eq!(result.ranges.len(), 1);
         assert_eq!(result.ranges[0].language, Language::Ja);
+    }
+
+    fn range_languages(src: &str) -> Vec<Language> {
+        run(src).ranges.iter().map(|range| range.language).collect()
+    }
+
+    #[test]
+    fn excludes_paragraphs_of_only_code_images_and_whitespace() {
+        for block in [
+            "`cargo check` `cargo test`",
+            "![図](diagram.png) `cargo test`",
+        ] {
+            assert!(run(&format!("{block}\n")).ranges.is_empty(), "{block}");
+
+            let src = format!("本番用の手順です。\n\n{block}\n");
+            let result = run(&src);
+            assert_eq!(result.ranges.len(), 1, "{block}");
+            assert_eq!(&src[result.ranges[0].range.clone()], "本番用の手順です。");
+        }
+    }
+
+    #[test]
+    fn keeps_escaped_character_reference_as_literal_text() {
+        for src in ["\\&#x3042;\n", "&amp;#x3042;\n"] {
+            let result = run(src);
+            assert_eq!(result.language, Language::Other, "{src}");
+            assert_eq!(result.ranges.len(), 1, "{src}");
+            assert_eq!(&src[result.ranges[0].range.clone()], src.trim_end());
+        }
+        // エスケープしたバックスラッシュの後の文字参照は解決する
+        assert_eq!(run("\\\\&#x3042;\n").language, Language::Ja);
+    }
+
+    #[test]
+    fn separates_english_question_heading_written_with_markup() {
+        for title in [
+            "What is MCP?",
+            "**What is MCP?**",
+            "What is MCP&#63;",
+            "What is MCP? ##",
+        ] {
+            let src = format!("## {title}\n\n日本語で説明します。\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja],
+                "{title}"
+            );
+        }
+    }
+
+    #[test]
+    fn counts_word_with_inner_strong_as_one_word() {
+        for title in ["TypeScript Quick Start", "Type**Script** Quick Start"] {
+            let src = format!("## {title}\n\nお問い合わせください。\n");
+            assert_eq!(range_languages(&src), [Language::Ja], "{title}");
+        }
+    }
+
+    #[test]
+    fn treats_decomposed_accent_like_precomposed_letter() {
+        for title in ["Caf\u{e9}", "Cafe\u{301}"] {
+            let src = format!("## {title}\n\nお問い合わせください。\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja],
+                "{title:?}"
+            );
+        }
     }
 
     #[test]
