@@ -6,7 +6,7 @@ use std::ops::Range;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::prose::{self, Document, Prose};
+use crate::prose::{self, Document, Inline, InlineKind, Prose};
 
 /// 本文の判定言語
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
@@ -319,10 +319,16 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
     }));
     raw_blocks.sort_by_key(|(range, _, _)| range.start);
 
+    let mut hard_breaks = Vec::new();
+    for block in document.paragraphs.iter().chain(&document.headings) {
+        push_hard_breaks(&block.children, &mut hard_breaks);
+    }
+    hard_breaks.sort_unstable();
+
     raw_blocks
         .into_iter()
         .filter_map(|(range, kind, pieces)| {
-            let counts = count_block(src, &document.texts, pieces)?;
+            let counts = count_block(src, &document.texts, &hard_breaks, pieces)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
                 range,
@@ -335,8 +341,24 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         .collect()
 }
 
-/// `pieces` に含まれる本文の文字種を数える。空白以外の本文が1つも無ければ `None` を返す
-fn count_block(src: &str, texts: &[Prose], pieces: &[Range<usize>]) -> Option<Counts> {
+/// ハード改行の開始位置を `breaks` に足す
+fn push_hard_breaks(inlines: &[Inline], breaks: &mut Vec<usize>) {
+    for inline in inlines {
+        if matches!(inline.kind, InlineKind::Break) {
+            breaks.push(inline.range.start);
+        }
+        push_hard_breaks(&inline.children, breaks);
+    }
+}
+
+/// `pieces` に含まれる本文の文字種を数える。`hard_breaks` は文書のハード改行の開始位置を昇順に並べたもの。
+/// 空白以外の本文が1つも無ければ `None` を返す
+fn count_block(
+    src: &str,
+    texts: &[Prose],
+    hard_breaks: &[usize],
+    pieces: &[Range<usize>],
+) -> Option<Counts> {
     let mut counts = Counts::default();
     for piece in pieces {
         let first = texts.partition_point(|prose| prose.range.end <= piece.start);
@@ -351,9 +373,10 @@ fn count_block(src: &str, texts: &[Prose], pieces: &[Range<usize>]) -> Option<Co
             if start >= end {
                 continue;
             }
-            // 太字の記号・HTMLのタグ・リンクの宛先は表示されないので、それだけを挟んだ本文
+            // 太字の記号・HTMLのタグ・リンクの宛先とタイトルは、中で改行しても表示されないので、それだけを挟んだ本文
             // (`Type**Script**`・`Power<wbr />Shell`) は同じ単語の続きとする。ハード改行だけが単語を区切る
-            if src[prev_end..start].contains(['\n', '\r']) {
+            let next_break = hard_breaks.partition_point(|&at| at < prev_end);
+            if hard_breaks.get(next_break).is_some_and(|&at| at < start) {
                 in_other_word = false;
             }
             prev_end = end;
@@ -727,9 +750,24 @@ mod tests {
             assert_eq!(result.language, Language::Ja, "{title}");
             assert_eq!(range_languages_of(&result), [Language::Ja], "{title}");
         }
+        // 下線形式の見出しでは、タグやリンクのタイトルの中の改行は表示されないので単語を区切らない
+        for title in [
+            "Power<span\nclass=\"word\">Shell</span> Quick Start",
+            "[Type](https://example.com \"Reference\ntitle\")Script Quick Start",
+        ] {
+            let result = run(&format!("{title}\n===\n\n日本語で説明します。\n"));
+            assert_eq!(result.language, Language::Ja, "{title:?}");
+            assert_eq!(range_languages_of(&result), [Language::Ja], "{title:?}");
+        }
         // ハード改行は単語を区切るので、4語の見出しになる
-        let src = "Power\\\nShell Quick Start\n===\n\n日本語で説明します。\n";
-        assert_eq!(range_languages(src), [Language::Other, Language::Ja]);
+        for title in ["Power\\\nShell Quick Start", "Power  \nShell Quick Start"] {
+            let src = format!("{title}\n===\n\n日本語で説明します。\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja],
+                "{title:?}"
+            );
+        }
     }
 
     #[test]

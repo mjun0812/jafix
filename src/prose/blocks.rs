@@ -1473,9 +1473,11 @@ fn cells(src: &str, line: Line) -> Vec<(Range<usize>, Range<usize>)> {
         at += 1;
     }
     let leading = separators.first().copied() == Some(start);
-    let trailing = separators.last().copied() == end.checked_sub(1);
+    // `|` だけの行では、1つの `|` を先頭の区切りとだけ数える
+    let trailing =
+        separators.len() > usize::from(leading) && separators.last().copied() == end.checked_sub(1);
     let from = usize::from(leading);
-    let until = separators.len() - usize::from(trailing && !separators.is_empty());
+    let until = separators.len() - usize::from(trailing);
     let mut ranges = Vec::new();
     let mut wrapper = line.source_start();
     let mut content_start = start + usize::from(leading);

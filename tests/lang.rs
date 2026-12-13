@@ -127,6 +127,21 @@ fn handles_missing_files_and_no_arguments() {
     assert_eq!(value["errors"][0]["path"], "missing.md");
 }
 
+#[test]
+fn keeps_other_files_when_a_table_row_is_only_a_pipe() {
+    let sandbox = Sandbox::new();
+    sandbox.write("good.md", "日本語です。\n");
+    sandbox.write("table.md", "| English label |\n| --- |\n|\n");
+
+    let output = sandbox.run(&["lang", "--output-format", "json", "good.md", "table.md"]);
+    assert_eq!(output.status.code(), Some(0));
+    let value = json_line(&output);
+    let files = value["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0]["language"], "ja");
+    assert_eq!(files[1]["language"], "other");
+}
+
 // Windowsのファイル名には改行やESCを使えない
 #[cfg(unix)]
 #[test]
