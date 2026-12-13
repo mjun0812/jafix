@@ -292,33 +292,37 @@ pub fn push_sanitized(out: &mut String, text: &str) {
 
 /// 段落・見出し・表を元のソースの出現順に集め、本文を持たないブロック (画像やインラインコードだけの段落など) は除く
 fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
-    let mut raw_blocks: Vec<(Range<usize>, BlockKind)> = Vec::with_capacity(
+    // 本文を数える範囲は、段落と見出しではブロック全体、表では表示されるセルである
+    let mut raw_blocks = Vec::with_capacity(
         document.paragraphs.len() + document.headings.len() + document.tables.len(),
     );
-    raw_blocks.extend(
-        document
-            .paragraphs
-            .iter()
-            .map(|p| (p.range.clone(), BlockKind::Paragraph)),
-    );
-    raw_blocks.extend(
-        document
-            .headings
-            .iter()
-            .map(|h| (h.range.clone(), BlockKind::Heading)),
-    );
-    raw_blocks.extend(
-        document
-            .tables
-            .iter()
-            .map(|table| (table.clone(), BlockKind::Table)),
-    );
-    raw_blocks.sort_by_key(|(range, _)| range.start);
+    raw_blocks.extend(document.paragraphs.iter().map(|p| {
+        (
+            p.range.clone(),
+            BlockKind::Paragraph,
+            std::slice::from_ref(&p.range),
+        )
+    }));
+    raw_blocks.extend(document.headings.iter().map(|h| {
+        (
+            h.range.clone(),
+            BlockKind::Heading,
+            std::slice::from_ref(&h.range),
+        )
+    }));
+    raw_blocks.extend(document.tables.iter().map(|table| {
+        (
+            table.range.clone(),
+            BlockKind::Table,
+            table.cells.as_slice(),
+        )
+    }));
+    raw_blocks.sort_by_key(|(range, _, _)| range.start);
 
     raw_blocks
         .into_iter()
-        .filter_map(|(range, kind)| {
-            let counts = count_block(src, &document.texts, &range)?;
+        .filter_map(|(range, kind, pieces)| {
+            let counts = count_block(src, &document.texts, pieces)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
                 range,
@@ -331,70 +335,77 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         .collect()
 }
 
-/// ブロックに含まれる本文の文字種を数える。空白以外の本文が1つも無ければ `None` を返す
-fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Counts> {
-    let first = texts.partition_point(|prose| prose.range.end <= block.start);
+/// `pieces` に含まれる本文の文字種を数える。空白以外の本文が1つも無ければ `None` を返す
+fn count_block(src: &str, texts: &[Prose], pieces: &[Range<usize>]) -> Option<Counts> {
     let mut counts = Counts::default();
-    let mut in_other_word = false;
-    let mut prev_end = block.start;
-    for prose in texts[first..]
-        .iter()
-        .take_while(|prose| prose.range.start < block.end)
-    {
-        let start = prose.range.start.max(block.start);
-        let end = prose.range.end.min(block.end);
-        if start >= end {
-            continue;
-        }
-        // 太字の記号やリンクの括弧だけを挟んだ本文 (`Type**Script**`) は、同じ単語の続きとして数える
-        if src[prev_end..start].contains(char::is_whitespace) {
-            in_other_word = false;
-        }
-        prev_end = end;
-        // 解析器は先頭のエスケープ (`\&`) のバックスラッシュを本文の範囲から外すので、戻してから解決する
-        let raw_start = if src[..start].ends_with('\\') {
-            start - 1
-        } else {
-            start
-        };
-        let raw = &src[raw_start..end];
-        let decoded;
-        let text = if raw.contains(['\\', '&']) {
-            decoded = prose::decode_text(raw);
-            decoded.as_str()
-        } else {
-            raw
-        };
-        for c in text.chars() {
-            if !c.is_whitespace() {
-                counts.last = Some(c);
+    for piece in pieces {
+        let first = texts.partition_point(|prose| prose.range.end <= piece.start);
+        let mut in_other_word = false;
+        let mut prev_end = piece.start;
+        for prose in texts[first..]
+            .iter()
+            .take_while(|prose| prose.range.start < piece.end)
+        {
+            let start = prose.range.start.max(piece.start);
+            let end = prose.range.end.min(piece.end);
+            if start >= end {
+                continue;
             }
-            if is_kana(c) {
-                counts.kana += 1;
+            // 太字の記号・HTMLのタグ・リンクの宛先は表示されないので、それだけを挟んだ本文
+            // (`Type**Script**`・`Power<wbr />Shell`) は同じ単語の続きとする。ハード改行だけが単語を区切る
+            if src[prev_end..start].contains(['\n', '\r']) {
                 in_other_word = false;
-            } else if is_han(c) {
-                counts.han += 1;
-                in_other_word = false;
-            } else if c.is_alphabetic() && c != 'ー' {
-                counts.other += 1;
-                if !c.is_ascii_alphabetic() {
-                    counts.non_ascii_other += 1;
-                }
-                if !in_other_word {
-                    counts.other_words += 1;
-                    in_other_word = true;
-                }
-            } else if is_combining_mark(c) {
-                // 分解形の `é` (`e` と結合アクセント) を合成形と同じく1つの非ASCII文字として扱う
-                if in_other_word {
-                    counts.non_ascii_other += 1;
-                }
-            } else if !matches!(c, '\'' | '’' | '-') {
-                in_other_word = false;
+            }
+            prev_end = end;
+            // 解析器は先頭のエスケープ (`\&`) のバックスラッシュを本文の範囲から外すので、戻してから解決する
+            let raw_start = if src[..start].ends_with('\\') {
+                start - 1
+            } else {
+                start
+            };
+            let raw = &src[raw_start..end];
+            if raw.contains(['\\', '&']) {
+                counts.add(&prose::decode_text(raw), &mut in_other_word);
+            } else {
+                counts.add(raw, &mut in_other_word);
             }
         }
     }
     counts.last.is_some().then_some(counts)
+}
+
+impl Counts {
+    /// `in_other_word` は、直前の文字が日本語以外の単語の途中かどうか
+    fn add(&mut self, text: &str, in_other_word: &mut bool) {
+        for c in text.chars() {
+            if !c.is_whitespace() {
+                self.last = Some(c);
+            }
+            if is_kana(c) {
+                self.kana += 1;
+                *in_other_word = false;
+            } else if is_han(c) {
+                self.han += 1;
+                *in_other_word = false;
+            } else if c.is_alphabetic() && c != 'ー' {
+                self.other += 1;
+                if !c.is_ascii_alphabetic() {
+                    self.non_ascii_other += 1;
+                }
+                if !*in_other_word {
+                    self.other_words += 1;
+                    *in_other_word = true;
+                }
+            } else if is_combining_mark(c) {
+                // 分解形の `é` (`e` と結合アクセント) を合成形と同じく1つの非ASCII文字として扱う
+                if *in_other_word {
+                    self.non_ascii_other += 1;
+                }
+            } else if !matches!(c, '\'' | '’' | '-') {
+                *in_other_word = false;
+            }
+        }
+    }
 }
 
 fn is_combining_mark(c: char) -> bool {
@@ -647,7 +658,15 @@ mod tests {
     }
 
     fn range_languages(src: &str) -> Vec<Language> {
-        run(src).ranges.iter().map(|range| range.language).collect()
+        range_languages_of(&run(src))
+    }
+
+    fn range_languages_of(detection: &Detection) -> Vec<Language> {
+        detection
+            .ranges
+            .iter()
+            .map(|range| range.language)
+            .collect()
     }
 
     #[test]
@@ -695,11 +714,34 @@ mod tests {
     }
 
     #[test]
-    fn counts_word_with_inner_strong_as_one_word() {
-        for title in ["TypeScript Quick Start", "Type**Script** Quick Start"] {
-            let src = format!("## {title}\n\nお問い合わせください。\n");
-            assert_eq!(range_languages(&src), [Language::Ja], "{title}");
+    fn counts_word_split_by_hidden_markup_as_one_word() {
+        for title in [
+            "TypeScript Quick Start",
+            "Type**Script** Quick Start",
+            "Power<wbr/>Shell Quick Start",
+            "Power<wbr />Shell Quick Start",
+            "[Type](https://example.com)Script Quick Start",
+            "[Type](https://example.com \"Reference\")Script Quick Start",
+        ] {
+            let result = run(&format!("## {title}\n\n日本語で説明します。\n"));
+            assert_eq!(result.language, Language::Ja, "{title}");
+            assert_eq!(range_languages_of(&result), [Language::Ja], "{title}");
         }
+        // ハード改行は単語を区切るので、4語の見出しになる
+        let src = "Power\\\nShell Quick Start\n===\n\n日本語で説明します。\n";
+        assert_eq!(range_languages(src), [Language::Other, Language::Ja]);
+    }
+
+    #[test]
+    fn ignores_table_cells_beyond_header_columns() {
+        let visible_code =
+            "| `status` |\n| --- |\n| `ok` | This field belongs to no visible column. |\n";
+        let result = run(visible_code);
+        assert_eq!(result.language, Language::Unknown);
+        assert!(result.ranges.is_empty());
+
+        let src = "| 状態 |\n| --- |\n| 正常です | This field belongs to no visible column. |\n";
+        assert_eq!(run(src).language, Language::Ja);
     }
 
     #[test]

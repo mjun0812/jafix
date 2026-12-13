@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use super::{BlockKind, ListItem};
+use super::{BlockKind, ListItem, Table};
 
 #[derive(Debug)]
 pub(super) struct Block {
@@ -26,7 +26,7 @@ pub(super) enum Kind {
 #[derive(Default, Debug)]
 pub(super) struct Blocks {
     pub blocks: Vec<Block>,
-    pub tables: Vec<Range<usize>>,
+    pub tables: Vec<Table>,
     pub list_items: Vec<ListItem>,
     pub references: HashSet<String>,
     pub footnotes: HashSet<String>,
@@ -545,21 +545,25 @@ impl Blocks {
                 }
                 offset += 1;
             }
-            if table.is_some() {
+            if let Some(columns) = table {
                 self.next_root(context, Some(BlockKind::Table));
                 let table_start = line.source_start();
-                self.table_row(src, line, context);
+                let mut visible = Vec::new();
+                self.table_row(src, line, columns, &mut visible, context);
                 offset += 1;
                 while offset < lines.len()
                     && !blank(src, lines[offset])
                     && !interrupts(src, lines[offset], true)
                     && indentation(src, lines[offset]).1 < 4
                 {
-                    self.table_row(src, lines[offset], context);
+                    self.table_row(src, lines[offset], columns, &mut visible, context);
                     offset += 1;
                 }
                 let table_end = lines[offset - 1].end;
-                self.tables.push(table_start..table_end);
+                self.tables.push(Table {
+                    range: table_start..table_end,
+                    cells: visible,
+                });
                 end = Some(table_end);
                 continue;
             }
@@ -615,8 +619,19 @@ impl Blocks {
         }
     }
 
-    fn table_row(&mut self, src: &str, line: Line, context: Context) {
-        for (range, content) in cells(src, line) {
+    /// 行のセルをすべてブロックにし、見出しの列数までのセルの中身を `visible` に足す
+    fn table_row(
+        &mut self,
+        src: &str,
+        line: Line,
+        columns: usize,
+        visible: &mut Vec<Range<usize>>,
+        context: Context,
+    ) {
+        for (i, (range, content)) in cells(src, line).into_iter().enumerate() {
+            if i < columns {
+                visible.push(content.clone());
+            }
             self.push(range, vec![content], Kind::TableCell, context);
         }
     }

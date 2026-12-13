@@ -15,8 +15,8 @@ pub struct Document {
     pub headings: Vec<Paragraph>,
     /// GFM表のセルの元のソース上の範囲。隣のセルにまたがる太字の記号は組にしない
     pub table_cells: Vec<Range<usize>>,
-    /// GFM表ごとの元のソース上の範囲。出現順に並ぶ
-    pub tables: Vec<Range<usize>>,
+    /// GFM表。出現順に並ぶ
+    pub tables: Vec<Table>,
     /// リスト項目。出現順に並び、入れ子の項目は親の項目の後に来る
     pub list_items: Vec<ListItem>,
     /// 文書のどこにあるかによらない、すべてのインラインコード・リンク・太字・強調・画像。出現順に並び、
@@ -88,6 +88,15 @@ pub struct ListItem {
     pub list: usize,
     /// GFMのタスクの記号。未完了 (`[ ]`) なら `Some(false)`、完了 (`[x]`) なら `Some(true)`、無ければ `None` である
     pub checked: Option<bool>,
+}
+
+/// GFM表
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Table {
+    /// 元のソース上のバイト範囲
+    pub range: Range<usize>,
+    /// 表示されるセルの中身の元のソース上の範囲。GFMの表示で捨てられる、見出しの列数を超えるセルは含めない
+    pub cells: Vec<Range<usize>>,
 }
 
 /// 本文の1つの範囲
