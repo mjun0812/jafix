@@ -6,8 +6,7 @@ use std::ops::Range;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::apply::LineIndex;
-use crate::prose::{Document, Prose};
+use crate::prose::{self, Document, Prose};
 
 /// 本文の判定言語
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
@@ -67,7 +66,44 @@ struct Counts {
     kana: usize,
     han: usize,
     other: usize,
+    non_ascii_other: usize,
     other_words: usize,
+}
+
+/// `\r\n`・`\n`・単独の `\r` を改行として数える行索引 (`prose::blocks` の改行規則に合わせる)
+pub struct LineSpans {
+    starts: Vec<usize>,
+    spans: Vec<Range<usize>>,
+}
+
+impl LineSpans {
+    pub fn new(src: &str) -> Self {
+        let mut starts = Vec::new();
+        let mut spans = Vec::new();
+        let bytes = src.as_bytes();
+        let mut start = 0;
+        let mut i = 0;
+        while i < bytes.len() {
+            if matches!(bytes[i], b'\r' | b'\n') {
+                starts.push(start);
+                spans.push(start..i);
+                if bytes[i] == b'\r' && bytes.get(i + 1) == Some(&b'\n') {
+                    i += 1;
+                }
+                start = i + 1;
+            }
+            i += 1;
+        }
+        if start < src.len() {
+            starts.push(start);
+            spans.push(start..src.len());
+        }
+        Self { starts, spans }
+    }
+
+    pub fn line(&self, offset: usize) -> usize {
+        self.starts.partition_point(|&start| start <= offset).max(1)
+    }
 }
 
 /// `src` (`document` はその解析結果) の言語と、連続する同言語の範囲を求める
@@ -140,10 +176,11 @@ fn plain_marker(language: Language) -> char {
 
 /// 本文ブロックに背景色を付け、左ガターで連続範囲のまとまりを示した可視化文字列を `out` に書く
 pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detection, color: bool) {
+    push_sanitized(out, path);
     if color {
         let _ = writeln!(
             out,
-            "{path} ({})  {} ja {RESET} {} other {RESET} {} unknown {RESET} {DIM}(無色: 本文外){RESET}",
+            " ({})  {} ja {RESET} {} other {RESET} {} unknown {RESET} {DIM}(無色: 本文外){RESET}",
             detection.language.as_str(),
             block_style(Language::Ja),
             block_style(Language::Other),
@@ -152,7 +189,7 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
     } else {
         let _ = writeln!(
             out,
-            "{path} ({})  [J:ja O:other ?:unknown]",
+            " ({})  [J:ja O:other ?:unknown]",
             detection.language.as_str(),
         );
     }
@@ -161,23 +198,22 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
         return;
     }
 
-    let index = LineIndex::new(src);
+    let line_spans = LineSpans::new(src);
     let line_ranges: Vec<(usize, usize, Language)> = detection
         .ranges
         .iter()
         .map(|span| {
-            let start = index.line(span.range.start);
-            let end = index.line(span.range.end.saturating_sub(1).max(span.range.start));
+            let start = line_spans.line(span.range.start);
+            let end = line_spans.line(span.range.end.saturating_sub(1).max(span.range.start));
             (start, end, span.language)
         })
         .collect();
 
-    let lines = line_spans(src);
-    let width = lines.len().to_string().len().max(2);
+    let width = line_spans.spans.len().to_string().len().max(2);
     let mut range_cursor = 0;
     let mut block_cursor = 0;
 
-    for (i, line_range) in lines.iter().enumerate() {
+    for (i, line_range) in line_spans.spans.iter().enumerate() {
         let line_no = i + 1;
         while range_cursor < line_ranges.len() && line_ranges[range_cursor].1 < line_no {
             range_cursor += 1;
@@ -207,7 +243,7 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
         }
 
         if !color {
-            out.push_str(&src[line_range.clone()]);
+            push_sanitized(out, &src[line_range.clone()]);
             out.push('\n');
             continue;
         }
@@ -219,46 +255,43 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
             let seg_start = block.range.start.max(pos);
             let seg_end = block.range.end.min(line_range.end);
             if seg_start > pos {
-                out.push_str(&src[pos..seg_start]);
+                push_sanitized(out, &src[pos..seg_start]);
             }
             if seg_end > seg_start {
                 out.push_str(block_style(block.language));
-                out.push_str(&src[seg_start..seg_end]);
+                push_sanitized(out, &src[seg_start..seg_end]);
                 out.push_str(RESET);
                 pos = seg_end;
             }
             idx += 1;
         }
         if pos < line_range.end {
-            out.push_str(&src[pos..line_range.end]);
+            push_sanitized(out, &src[pos..line_range.end]);
         }
         out.push('\n');
     }
 }
 
-/// 各行の改行文字を除いた元のソース上のバイト範囲を返す
-fn line_spans(src: &str) -> Vec<Range<usize>> {
-    let mut spans = Vec::new();
-    let mut start = 0;
-    for (i, _) in src.match_indices('\n') {
-        let end = if i > start && src.as_bytes()[i - 1] == b'\r' {
-            i - 1
+/// 入力に含まれる制御文字が端末の色や表示位置を変えないよう、タブ以外の制御文字を可視表記にする
+fn push_sanitized(out: &mut String, text: &str) {
+    for c in text.chars() {
+        if c.is_control() && c != '\t' {
+            let code = u32::from(c);
+            if code <= 0xFF {
+                let _ = write!(out, "\\x{code:02x}");
+            } else {
+                let _ = write!(out, "\\u{{{code:04x}}}");
+            }
         } else {
-            i
-        };
-        spans.push(start..end);
-        start = i + 1;
+            out.push(c);
+        }
     }
-    if start < src.len() {
-        spans.push(start..src.len());
-    }
-    spans
 }
 
-/// 段落・見出し・表のセルを元のソースの出現順に集め、同じ表のセルは1つのブロックにまとめる
+/// 段落・見出し・表を元のソースの出現順に集め、本文を持たないブロック (画像やインラインコードだけの段落など) は除く
 fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
     let mut raw_blocks: Vec<(Range<usize>, BlockKind)> = Vec::with_capacity(
-        document.paragraphs.len() + document.headings.len() + document.table_cells.len(),
+        document.paragraphs.len() + document.headings.len() + document.tables.len(),
     );
     raw_blocks.extend(
         document
@@ -274,69 +307,53 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
     );
     raw_blocks.extend(
         document
-            .table_cells
+            .tables
             .iter()
-            .map(|cell| (cell.clone(), BlockKind::Table)),
+            .map(|table| (table.clone(), BlockKind::Table)),
     );
     raw_blocks.sort_by_key(|(range, _)| range.start);
 
-    // 1セルごとに判定すると、日本語の表に含まれる短い英字セル (`matcher` など) で範囲が細切れになるため表単位でまとめる
-    let mut merged: Vec<(Range<usize>, BlockKind)> = Vec::with_capacity(raw_blocks.len());
-    for (range, kind) in raw_blocks {
-        if kind == BlockKind::Table
-            && let Some((prev_range, BlockKind::Table)) = merged.last_mut()
-            && !has_blank_line(&src[prev_range.end..range.start])
-        {
-            prev_range.end = range.end;
-            continue;
-        }
-        merged.push((range, kind));
-    }
-
-    merged
+    raw_blocks
         .into_iter()
-        .map(|(range, kind)| {
-            let counts = count_block(src, &document.texts, &range);
+        .filter_map(|(range, kind)| {
+            let counts = count_block(src, &document.texts, &range)?;
             let (raw, inherits_heading) = classify_block(src, &range, kind, &counts);
-            Block {
+            Some(Block {
                 range,
                 kind,
                 counts,
                 raw,
                 inherits_heading,
-            }
+            })
         })
         .collect()
 }
 
-fn has_blank_line(between: &str) -> bool {
-    let mut lines = between.split('\n');
-    // 最初の要素は前のセルの行末、最後の要素は次のセルの行頭なので、間の行だけを見る
-    let _ = lines.next();
-    let Some(mut prev) = lines.next() else {
-        return false;
-    };
-    for next in lines {
-        if prev.trim_matches([' ', '\t', '\r', '>']).is_empty() {
-            return true;
-        }
-        prev = next;
-    }
-    false
-}
-
-/// ブロックに含まれる本文の文字種を数える
-fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Counts {
+/// ブロックに含まれる本文の文字種を数える。本文が1つも無ければ `None` を返す
+fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Option<Counts> {
     let first = texts.partition_point(|prose| prose.range.end <= block.start);
     let mut counts = Counts::default();
+    let mut has_prose = false;
     for prose in texts[first..]
         .iter()
         .take_while(|prose| prose.range.start < block.end)
     {
         let start = prose.range.start.max(block.start);
         let end = prose.range.end.min(block.end);
+        if start >= end {
+            continue;
+        }
+        has_prose = true;
+        let raw = &src[start..end];
+        let decoded;
+        let text = if raw.contains(['\\', '&']) {
+            decoded = prose::decode_text(raw);
+            decoded.as_str()
+        } else {
+            raw
+        };
         let mut in_other_word = false;
-        for c in src[start..end].chars() {
+        for c in text.chars() {
             if is_kana(c) {
                 counts.kana += 1;
                 in_other_word = false;
@@ -345,6 +362,9 @@ fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Counts {
                 in_other_word = false;
             } else if c.is_alphabetic() && c != 'ー' {
                 counts.other += 1;
+                if !c.is_ascii_alphabetic() {
+                    counts.non_ascii_other += 1;
+                }
                 if !in_other_word {
                     counts.other_words += 1;
                     in_other_word = true;
@@ -354,7 +374,7 @@ fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Counts {
             }
         }
     }
-    counts
+    has_prose.then_some(counts)
 }
 
 fn is_kana(c: char) -> bool {
@@ -421,6 +441,7 @@ fn classify_block(
     if counts.other > 0 {
         let trimmed = src[range.clone()].trim_end();
         let short_heading = kind == BlockKind::Heading
+            && counts.non_ascii_other == 0
             && counts.other_words <= 3
             && !trimmed.ends_with(['.', '?', '!']);
         return (Language::Other, short_heading);

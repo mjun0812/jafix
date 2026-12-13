@@ -336,7 +336,8 @@ fn run_lang(args: &LangArgs) -> ExitCode {
     };
     let color = std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
     let mut rendered = String::new();
-    let result = visit_lang_inputs(args, &mut output.errors, |path, src| {
+    let result = visit_lang_inputs(args, &mut output.errors, |path, file| {
+        let src = file.content.as_str();
         let document = prose::parse(src);
         let detection = lang::detect(src, &document);
         match args.output_format {
@@ -347,7 +348,7 @@ fn run_lang(args: &LangArgs) -> ExitCode {
                 lang::render_visual(&mut rendered, &path, src, &detection, color);
             }
             OutputFormat::Json => {
-                output.files.push(file_language(path, src, detection));
+                output.files.push(file_language(path, file, detection));
             }
         }
     });
@@ -397,7 +398,7 @@ fn run_lang(args: &LangArgs) -> ExitCode {
 fn visit_lang_inputs(
     args: &LangArgs,
     errors: &mut Vec<CheckError>,
-    mut on_file: impl FnMut(String, &str),
+    mut on_file: impl FnMut(String, &TextFile),
 ) -> Result<(), String> {
     if args.files.is_empty() {
         return Err("判定するファイルを指定してください".into());
@@ -416,7 +417,7 @@ fn visit_lang_inputs(
                 return Ok(());
             }
         };
-        on_file(STDIN_NAME.into(), &file.content);
+        on_file(STDIN_NAME.into(), &file);
         return Ok(());
     }
     for path in &args.files {
@@ -431,26 +432,33 @@ fn visit_lang_inputs(
                 continue;
             }
         };
-        on_file(display_path, &file.content);
+        on_file(display_path, &file);
     }
     Ok(())
 }
 
-fn file_language(path: String, src: &str, detection: lang::Detection) -> FileLanguage {
-    let index = LineIndex::new(src);
+fn file_language(path: String, file: &TextFile, detection: lang::Detection) -> FileLanguage {
+    let line_spans = lang::LineSpans::new(&file.content);
+    let utf8_ranges: Vec<(usize, usize)> = detection
+        .ranges
+        .iter()
+        .map(|span| (span.range.start, span.range.end))
+        .collect();
+    let raw_ranges = file.map_byte_ranges(&utf8_ranges);
     let ranges = detection
         .ranges
         .into_iter()
-        .map(|span| {
-            let start_line = index.line(span.range.start);
+        .zip(raw_ranges)
+        .map(|(span, (start_byte, end_byte))| {
+            let start_line = line_spans.line(span.range.start);
             let end_offset = span.range.end.saturating_sub(1).max(span.range.start);
-            let end_line = index.line(end_offset);
+            let end_line = line_spans.line(end_offset);
             LanguageSpan {
                 language: span.language,
                 start_line,
                 end_line,
-                start_byte: span.range.start,
-                end_byte: span.range.end,
+                start_byte,
+                end_byte,
             }
         })
         .collect();

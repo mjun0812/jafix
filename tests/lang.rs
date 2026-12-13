@@ -19,7 +19,12 @@ fn detects_japanese_english_and_mixed_files_in_visual_format() {
         "# Overview\n\nThis is an English section.\n\n## 日本語\n\n```sh\necho hi\n```\n\nここは日本語の本文です。\n",
     );
 
-    let colored = sandbox.run(&["lang", "ja.md", "en.md", "mixed.md"]);
+    let colored = sandbox
+        .command()
+        .env_remove("NO_COLOR")
+        .args(["lang", "ja.md", "en.md", "mixed.md"])
+        .output()
+        .unwrap();
     assert_eq!(colored.status.code(), Some(0));
     let colored_out = stdout(&colored);
     assert!(colored_out.contains("ja.md (ja)"));
@@ -149,13 +154,190 @@ fn detects_unknown_and_non_japanese_languages() {
 }
 
 #[test]
-fn supports_shift_jis_input() {
+fn supports_shift_jis_input_with_original_byte_offsets() {
     let sandbox = Sandbox::new();
-    let (bytes, _, _) = encoding_rs::SHIFT_JIS.encode("日本語の文章です。\n");
+    let (bytes, _, _) = encoding_rs::SHIFT_JIS.encode("日本語です。\n");
     std::fs::write(sandbox.path("sjis.md"), bytes.as_ref()).unwrap();
 
-    let output = sandbox.run(&["lang", "--output-format", "json", "sjis.md"]);
+    let output = sandbox.run(&[
+        "lang",
+        "--encoding",
+        "shift-jis",
+        "--output-format",
+        "json",
+        "sjis.md",
+    ]);
     assert_eq!(output.status.code(), Some(0));
     let value = json_line(&output);
-    assert_eq!(value["files"][0]["language"], "ja");
+    let file = &value["files"][0];
+    assert_eq!(file["language"], "ja");
+    let span = &file["ranges"][0];
+    let start = span["start_byte"].as_u64().unwrap() as usize;
+    let end = span["end_byte"].as_u64().unwrap() as usize;
+    assert_eq!(start, 0);
+    assert_eq!(end, 12);
+    let (decoded, _, _) = encoding_rs::SHIFT_JIS.decode(&bytes[start..end]);
+    assert_eq!(decoded, "日本語です。");
+}
+
+#[test]
+fn separates_tables_divided_by_code_block_without_blank_line() {
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        "tables.md",
+        "| これは日本語です |\n| --- |\n```text\nsample code\n```\n| English words |\n| --- |\n",
+    );
+
+    let json = json_line(&sandbox.run(&["lang", "--output-format", "json", "tables.md"]));
+    let ranges = json["files"][0]["ranges"].as_array().unwrap();
+    assert_eq!(ranges.len(), 2);
+    assert_eq!(ranges[0]["language"], "ja");
+    assert_eq!(ranges[0]["start_line"], 1);
+    assert_eq!(ranges[0]["end_line"], 2);
+    assert_eq!(ranges[1]["language"], "other");
+    assert_eq!(ranges[1]["start_line"], 6);
+    assert_eq!(ranges[1]["end_line"], 7);
+
+    let colored = sandbox
+        .command()
+        .env_remove("NO_COLOR")
+        .args(["lang", "tables.md"])
+        .output()
+        .unwrap();
+    let code_line = stdout(&colored)
+        .lines()
+        .find(|line| line.contains("sample code"))
+        .unwrap();
+    assert!(!code_line.contains("\x1b[48;2;"), "{code_line}");
+}
+
+#[test]
+fn decodes_character_references_and_keeps_original_byte_range() {
+    let sandbox = Sandbox::new();
+    let encoded_ja = "&#x65E5;&#x672C;&#x8A9E;&#x3067;&#x3059;&#x3002;\n";
+    let ja_out = json_line(&sandbox.run_with_stdin(
+        &["lang", "--output-format", "json", "-"],
+        encoded_ja.as_bytes(),
+    ));
+    assert_eq!(ja_out["files"][0]["language"], "ja");
+    let span = &ja_out["files"][0]["ranges"][0];
+    let start = span["start_byte"].as_u64().unwrap() as usize;
+    let end = span["end_byte"].as_u64().unwrap() as usize;
+    assert_eq!(&encoded_ja[start..end], encoded_ja.trim_end());
+
+    let amp_out =
+        json_line(&sandbox.run_with_stdin(&["lang", "--output-format", "json", "-"], b"&amp;\n"));
+    assert_eq!(amp_out["files"][0]["language"], "unknown");
+}
+
+#[test]
+fn handles_cr_only_line_endings_in_json_and_visual_output() {
+    let sandbox = Sandbox::new();
+    sandbox.write("cr.md", "日本語です。\r\rThis is an English paragraph.\r");
+
+    let json = json_line(&sandbox.run(&["lang", "--output-format", "json", "cr.md"]));
+    let ranges = json["files"][0]["ranges"].as_array().unwrap();
+    assert_eq!(ranges.len(), 2);
+    assert_eq!(ranges[0]["language"], "ja");
+    assert_eq!(ranges[0]["start_line"], 1);
+    assert_eq!(ranges[0]["end_line"], 1);
+    assert_eq!(ranges[1]["language"], "other");
+    assert_eq!(ranges[1]["start_line"], 3);
+    assert_eq!(ranges[1]["end_line"], 3);
+
+    let plain = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "cr.md"])
+        .output()
+        .unwrap();
+    let lines: Vec<&str> = stdout(&plain).lines().collect();
+    assert_eq!(lines[1], " 1 |J 日本語です。");
+    assert_eq!(lines[2], " 2 |  ");
+    assert_eq!(lines[3], " 3 |O This is an English paragraph.");
+}
+
+#[test]
+fn excludes_image_only_and_inline_code_only_paragraphs() {
+    let sandbox = Sandbox::new();
+    for input in ["![日本語の代替文](diagram.png)\n", "`literal code`\n"] {
+        let json = json_line(
+            &sandbox.run_with_stdin(&["lang", "--output-format", "json", "-"], input.as_bytes()),
+        );
+        assert_eq!(json["files"][0]["language"], "unknown");
+        assert!(json["files"][0]["ranges"].as_array().unwrap().is_empty());
+    }
+
+    let trailing = "日本語です。\n\n![日本語の代替文](diagram.png)\n";
+    let plain = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "-"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    use std::io::Write as _;
+    let mut child = plain;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(trailing.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    let lines: Vec<&str> = stdout(&output).lines().collect();
+    assert_eq!(lines[1], " 1 |J 日本語です。");
+    assert_eq!(lines[3], " 3 |  ![日本語の代替文](diagram.png)");
+}
+
+#[test]
+fn keeps_hangul_heading_as_other_while_ascii_heading_inherits_japanese() {
+    let sandbox = Sandbox::new();
+    let src =
+        "# ご案内\n\n## 한국어\n\nお問い合わせください。\n\n## MCP\n\nサーバーを起動します。\n";
+    sandbox.write("headings.md", src);
+
+    let plain = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "headings.md"])
+        .output()
+        .unwrap();
+    let lines: Vec<&str> = stdout(&plain).lines().collect();
+    assert_eq!(lines[1], " 1 |J # ご案内");
+    assert_eq!(lines[3], " 3 |O ## 한국어");
+    assert_eq!(lines[5], " 5 |J お問い合わせください。");
+    assert_eq!(lines[7], " 7 |J ## MCP");
+}
+
+#[test]
+fn sanitizes_control_characters_in_visual_output() {
+    let sandbox = Sandbox::new();
+    sandbox.write("ansi.md", "```text\n\x1b[31mExample\x1b[0m\n```\n");
+
+    let plain = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "ansi.md"])
+        .output()
+        .unwrap();
+    let plain_out = stdout(&plain);
+    assert!(!plain_out.contains('\x1b'), "{plain_out:?}");
+    let line = plain_out.lines().nth(2).unwrap();
+    assert_eq!(line, r" 2 |  \x1b[31mExample\x1b[0m");
+
+    let colored = sandbox
+        .command()
+        .env_remove("NO_COLOR")
+        .args(["lang", "ansi.md"])
+        .output()
+        .unwrap();
+    let colored_line = stdout(&colored).lines().nth(2).unwrap();
+    assert!(
+        colored_line.contains(r"\x1b[31mExample\x1b[0m"),
+        "{colored_line:?}"
+    );
+    assert!(!colored_line.contains("\x1b[31m"), "{colored_line:?}");
 }

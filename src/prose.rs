@@ -15,6 +15,8 @@ pub struct Document {
     pub headings: Vec<Paragraph>,
     /// GFM表のセルの元のソース上の範囲。隣のセルにまたがる太字の記号は組にしない
     pub table_cells: Vec<Range<usize>>,
+    /// GFM表ごとの元のソース上の範囲。出現順に並ぶ
+    pub tables: Vec<Range<usize>>,
     /// リスト項目。出現順に並び、入れ子の項目は親の項目の後に来る
     pub list_items: Vec<ListItem>,
     /// 文書のどこにあるかによらない、すべてのインラインコード・リンク・太字・強調・画像。出現順に並び、
@@ -189,6 +191,10 @@ mod blocks;
 pub(crate) mod character_reference;
 mod inline;
 
+pub(crate) fn decode_text(source: &str) -> String {
+    inline::decode_text(source)
+}
+
 /// Markdownを解析し、校正で使う範囲と文脈を集める
 pub fn parse(src: &str) -> Document {
     let blocks = blocks::parse(src);
@@ -197,6 +203,7 @@ pub fn parse(src: &str) -> Document {
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
+        tables: blocks.tables,
         list_items: blocks.list_items,
         inline_nodes: Vec::new(),
         comments: Vec::new(),

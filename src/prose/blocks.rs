@@ -26,6 +26,7 @@ pub(super) enum Kind {
 #[derive(Default, Debug)]
 pub(super) struct Blocks {
     pub blocks: Vec<Block>,
+    pub tables: Vec<Range<usize>>,
     pub list_items: Vec<ListItem>,
     pub references: HashSet<String>,
     pub footnotes: HashSet<String>,
@@ -546,6 +547,7 @@ impl Blocks {
             }
             if table.is_some() {
                 self.next_root(context, Some(BlockKind::Table));
+                let table_start = line.source_start();
                 self.table_row(src, line, context);
                 offset += 1;
                 while offset < lines.len()
@@ -556,7 +558,9 @@ impl Blocks {
                     self.table_row(src, lines[offset], context);
                     offset += 1;
                 }
-                end = Some(lines[offset - 1].end);
+                let table_end = lines[offset - 1].end;
+                self.tables.push(table_start..table_end);
+                end = Some(table_end);
                 continue;
             }
             self.next_root(context, None);
