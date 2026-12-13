@@ -43,6 +43,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "組み込みのルールと、設定で有効かどうかを一覧する",
             },
             Example {
+                command: "jafix lang notes.md",
+                description: "本文の言語を判定し、範囲を色分けして表示する",
+            },
+            Example {
                 command: "jafix --usage",
                 description: "コマンド、引数、終了コード、実行例をJSONで出力する",
             },
@@ -155,6 +159,37 @@ pub const GUIDES: &[Guide] = &[
             ExitCodeMeaning {
                 code: 2,
                 meaning: "引数が誤っている、パスが存在しない、設定ファイルが不正、JSONを標準出力に書き込めない",
+            },
+        ],
+    },
+    Guide {
+        name: Some("lang"),
+        examples: &[
+            Example {
+                command: "jafix lang notes.md docs/guide.md",
+                description: "2つのファイルの言語と範囲を色分けして表示する",
+            },
+            Example {
+                command: "jafix lang -",
+                description: "パイプで標準入力に渡した本文の言語と範囲を、パスを `<stdin>` として表示する",
+            },
+            Example {
+                command: "jafix lang --output-format json notes.md",
+                description: "ファイルごとの言語と連続する同じ言語の範囲をJSONオブジェクト1件で出力する",
+            },
+            Example {
+                command: "jafix lang --schema",
+                description: "JSON出力のJSON Schemaを出力する",
+            },
+        ],
+        exit_codes: &[
+            ExitCodeMeaning {
+                code: 0,
+                meaning: "すべての入力の判定を終えた",
+            },
+            ExitCodeMeaning {
+                code: 2,
+                meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)",
             },
         ],
     },

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use common::{Sandbox, stdout};
 use serde_json::Value;
 
-const SUBCOMMANDS: [&str; 5] = ["check", "fix", "rules", "hook", "mcp"];
+const SUBCOMMANDS: [&str; 6] = ["check", "fix", "rules", "lang", "hook", "mcp"];
 
 /// 標準出力が1行のJSONオブジェクトであることを確かめて読む
 fn json_line(output: &std::process::Output) -> Value {
@@ -153,10 +153,11 @@ fn usage_describes_arguments() {
 #[test]
 fn usage_lists_exit_codes() {
     let usage = usage(&Sandbox::new());
-    let expected: [(&str, &[u64]); 5] = [
+    let expected: [(&str, &[u64]); 6] = [
         ("check", &[0, 1, 2]),
         ("fix", &[0, 2]),
         ("rules", &[0, 2]),
+        ("lang", &[0, 2]),
         ("hook", &[0, 1, 2]),
         ("mcp", &[0, 2]),
     ];
@@ -341,11 +342,31 @@ fn rules_output_matches_schema_keys() {
 }
 
 #[test]
+fn lang_output_matches_schema_keys() {
+    let sandbox = Sandbox::new();
+    sandbox.write("notes.md", "日本語の本文です。\n");
+    let output = sandbox.run(&["lang", "--output-format", "json", "notes.md"]);
+    assert_eq!(output.status.code(), Some(0));
+    let schema = sandbox.run(&["lang", "--schema"]);
+    assert_eq!(schema.status.code(), Some(0));
+    let schema = json_line(&schema);
+    assert_eq!(
+        schema["$schema"],
+        "https://json-schema.org/draft/2020-12/schema"
+    );
+    assert_eq!(
+        object_keys(&json_line(&output)),
+        object_keys(&schema["properties"])
+    );
+}
+
+#[test]
 fn schema_rejects_other_arguments() {
     let sandbox = Sandbox::new();
     for args in [
         ["check", "--schema", "notes.md"],
         ["rules", "--schema", "--output-format=json"],
+        ["lang", "--schema", "notes.md"],
     ] {
         let output = sandbox.run(&args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");

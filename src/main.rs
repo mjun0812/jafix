@@ -5,6 +5,7 @@ mod filter;
 mod git_diff;
 mod hook;
 mod js_regex;
+mod lang;
 mod mcp;
 mod morph;
 mod prose;
@@ -71,6 +72,9 @@ enum Command {
     /// 組み込みのルールのIDと、設定を当てた後に有効かどうかを出力する
     #[command(after_help = usage::after_help(Some("rules")))]
     Rules(RulesArgs),
+    /// 本文の言語 (`ja`・`other`・`unknown`) を判定し、範囲を色分けして表示する
+    #[command(after_help = usage::after_help(Some("lang")))]
+    Lang(LangArgs),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook { agent: Agent },
@@ -109,6 +113,21 @@ struct RulesArgs {
     /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える
     #[arg(long, exclusive = true)]
     schema: bool,
+}
+
+#[derive(Args)]
+struct LangArgs {
+    /// 入力の文字コード。既定ではUTF-8、Shift_JISの順に判定する
+    #[arg(long, value_enum, default_value = "auto")]
+    encoding: InputEncoding,
+    /// 結果の出力形式
+    #[arg(long, value_enum, default_value = "text")]
+    output_format: OutputFormat,
+    /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える
+    #[arg(long, exclusive = true)]
+    schema: bool,
+    /// 判定するファイル。標準入力を読むときは `-` を指定する
+    files: Vec<PathBuf>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -170,6 +189,8 @@ fn main() -> ExitCode {
         Command::Fix(files) => run_fix(&files),
         Command::Rules(args) if args.schema => print_json(&schemars::schema_for!(RulesOutput)),
         Command::Rules(args) => run_rules(&args),
+        Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
+        Command::Lang(args) => run_lang(&args),
         Command::Hook { agent } => run_hook(agent),
         Command::Mcp { project_dir } => match mcp::serve(&project_dir) {
             Ok(()) => ExitCode::SUCCESS,
@@ -274,6 +295,170 @@ fn run_rules(args: &RulesArgs) -> ExitCode {
         let _ = writeln!(stdout, "{}\t{enabled}\t{presets}", rule.id);
     }
     ExitCode::SUCCESS
+}
+
+/// `jafix lang --output-format json` の出力
+#[derive(Serialize, JsonSchema)]
+struct LangOutput {
+    schema_version: u8,
+    files: Vec<FileLanguage>,
+    errors: Vec<CheckError>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct FileLanguage {
+    path: String,
+    /// 文書全体の判定言語
+    language: lang::Language,
+    /// 連続する同じ言語のブロックをまとめた範囲
+    ranges: Vec<LanguageSpan>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct LanguageSpan {
+    language: lang::Language,
+    /// 1始まりの開始行
+    start_line: usize,
+    /// 1始まりの終了行
+    end_line: usize,
+    /// 元のソース上の開始バイト位置 (0始まり)
+    start_byte: usize,
+    /// 元のソース上の終了バイト位置 (排他的)
+    end_byte: usize,
+}
+
+/// 引数や読み書きの失敗があればexit 2
+fn run_lang(args: &LangArgs) -> ExitCode {
+    let mut output = LangOutput {
+        schema_version: 1,
+        files: Vec::new(),
+        errors: Vec::new(),
+    };
+    let color = std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
+    let mut rendered = String::new();
+    let result = visit_lang_inputs(args, &mut output.errors, |path, src| {
+        let document = prose::parse(src);
+        let detection = lang::detect(src, &document);
+        match args.output_format {
+            OutputFormat::Text => {
+                if !rendered.is_empty() {
+                    rendered.push('\n');
+                }
+                lang::render_visual(&mut rendered, &path, src, &detection, color);
+            }
+            OutputFormat::Json => {
+                output.files.push(file_language(path, src, detection));
+            }
+        }
+    });
+    if let Err(message) = result {
+        output.errors.push(CheckError {
+            path: None,
+            message,
+        });
+    }
+    match args.output_format {
+        OutputFormat::Text => {
+            let written = if rendered.is_empty() {
+                Ok(())
+            } else {
+                write_stdout(rendered.as_bytes())
+            };
+            let written = match written {
+                Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+                written => written,
+            };
+            for error in &output.errors {
+                if let Some(path) = &error.path {
+                    eprintln!("jafix: {path}: {}", error.message);
+                } else {
+                    eprintln!("jafix: {}", error.message);
+                }
+            }
+            if let Err(error) = written {
+                eprintln!("jafix: {error}");
+                return ExitCode::from(2);
+            }
+        }
+        OutputFormat::Json => {
+            let code = print_json(&output);
+            if code != ExitCode::SUCCESS {
+                return code;
+            }
+        }
+    }
+    if output.errors.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(2)
+    }
+}
+
+fn visit_lang_inputs(
+    args: &LangArgs,
+    errors: &mut Vec<CheckError>,
+    mut on_file: impl FnMut(String, &str),
+) -> Result<(), String> {
+    if args.files.is_empty() {
+        return Err("判定するファイルを指定してください".into());
+    }
+    if args.files.iter().any(|path| path.as_os_str() == "-") {
+        if args.files.len() > 1 {
+            return Err("標準入力を表す `-` は、ほかのファイルと一緒に指定できない".into());
+        }
+        let file = match read_stdin(args.encoding) {
+            Ok((_, file)) => file,
+            Err(error) => {
+                errors.push(CheckError {
+                    path: Some(STDIN_NAME.into()),
+                    message: error.to_string(),
+                });
+                return Ok(());
+            }
+        };
+        on_file(STDIN_NAME.into(), &file.content);
+        return Ok(());
+    }
+    for path in &args.files {
+        let display_path = path.display().to_string();
+        let file = match TextFile::read(path, args.encoding) {
+            Ok(file) => file,
+            Err(error) => {
+                errors.push(CheckError {
+                    path: Some(display_path),
+                    message: error.to_string(),
+                });
+                continue;
+            }
+        };
+        on_file(display_path, &file.content);
+    }
+    Ok(())
+}
+
+fn file_language(path: String, src: &str, detection: lang::Detection) -> FileLanguage {
+    let index = LineIndex::new(src);
+    let ranges = detection
+        .ranges
+        .into_iter()
+        .map(|span| {
+            let start_line = index.line(span.range.start);
+            let end_offset = span.range.end.saturating_sub(1).max(span.range.start);
+            let end_line = index.line(end_offset);
+            LanguageSpan {
+                language: span.language,
+                start_line,
+                end_line,
+                start_byte: span.range.start,
+                end_byte: span.range.end,
+            }
+        })
+        .collect();
+    FileLanguage {
+        path,
+        language: detection.language,
+        ranges,
+    }
 }
 
 /// 指摘のパスと差分の名前で、標準入力を表す名前

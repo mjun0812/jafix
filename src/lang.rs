@@ -1,0 +1,633 @@
+//! Markdownの本文から日本語・他言語・判定不能を判定し、連続する同言語の範囲を求める
+
+use std::fmt::Write as _;
+use std::ops::Range;
+
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use crate::apply::LineIndex;
+use crate::prose::{Document, Prose};
+
+/// 本文の判定言語
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    Ja,
+    Other,
+    Unknown,
+}
+
+impl Language {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Language::Ja => "ja",
+            Language::Other => "other",
+            Language::Unknown => "unknown",
+        }
+    }
+}
+
+/// 連続する同言語のブロックをまとめた範囲
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LanguageRange {
+    pub language: Language,
+    /// 元のソース上のバイト範囲
+    pub range: Range<usize>,
+}
+
+/// 文書全体の判定言語と、連続する同言語の範囲の一覧
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Detection {
+    pub language: Language,
+    /// 連続する同じ言語のブロックをまとめた範囲
+    pub ranges: Vec<LanguageRange>,
+    /// 文脈解決後の本文ブロックごとの範囲
+    pub blocks: Vec<LanguageRange>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BlockKind {
+    Paragraph,
+    Heading,
+    Table,
+}
+
+struct Block {
+    range: Range<usize>,
+    kind: BlockKind,
+    counts: Counts,
+    raw: Language,
+    /// 短い英字の見出し (`## MCP` や `## Agent Skill` など) は、後続の確定ブロックがあればその言語に合わせる
+    inherits_heading: bool,
+}
+
+#[derive(Default)]
+struct Counts {
+    kana: usize,
+    han: usize,
+    other: usize,
+    other_words: usize,
+}
+
+/// `src` (`document` はその解析結果) の言語と、連続する同言語の範囲を求める
+pub fn detect(src: &str, document: &Document) -> Detection {
+    let blocks = collect_blocks(src, document);
+    if blocks.is_empty() {
+        return Detection {
+            language: Language::Unknown,
+            ranges: Vec::new(),
+            blocks: Vec::new(),
+        };
+    }
+
+    let doc_lang = document_language(&blocks);
+    let resolved = resolve_blocks(&blocks, doc_lang);
+
+    let mut resolved_blocks: Vec<LanguageRange> = Vec::with_capacity(blocks.len());
+    let mut ranges: Vec<LanguageRange> = Vec::new();
+    for (block, language) in blocks.iter().zip(resolved) {
+        resolved_blocks.push(LanguageRange {
+            language,
+            range: block.range.clone(),
+        });
+        if let Some(last) = ranges.last_mut()
+            && last.language == language
+        {
+            last.range.end = block.range.end;
+            continue;
+        }
+        ranges.push(LanguageRange {
+            language,
+            range: block.range.clone(),
+        });
+    }
+
+    Detection {
+        language: doc_lang,
+        ranges,
+        blocks: resolved_blocks,
+    }
+}
+
+const RESET: &str = "\x1b[0m";
+const DIM: &str = "\x1b[38;2;113;113;122m";
+
+fn block_style(language: Language) -> &'static str {
+    // ダーク・ライトどちらの端末でも読めるよう背景色と前景色を組で指定し、青と橙で区別しやすくする
+    match language {
+        Language::Ja => "\x1b[48;2;23;58;104;38;2;240;247;255m",
+        Language::Other => "\x1b[48;2;120;53;15;38;2;255;247;237m",
+        Language::Unknown => "\x1b[48;2;63;63;70;38;2;244;244;245m",
+    }
+}
+
+fn gutter_style(language: Language) -> &'static str {
+    match language {
+        Language::Ja => "\x1b[38;2;96;165;250m",
+        Language::Other => "\x1b[38;2;251;146;60m",
+        Language::Unknown => "\x1b[38;2;161;161;170m",
+    }
+}
+
+fn plain_marker(language: Language) -> char {
+    match language {
+        Language::Ja => 'J',
+        Language::Other => 'O',
+        Language::Unknown => '?',
+    }
+}
+
+/// 本文ブロックに背景色を付け、左ガターで連続範囲のまとまりを示した可視化文字列を `out` に書く
+pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detection, color: bool) {
+    if color {
+        let _ = writeln!(
+            out,
+            "{path} ({})  {} ja {RESET} {} other {RESET} {} unknown {RESET} {DIM}(無色: 本文外){RESET}",
+            detection.language.as_str(),
+            block_style(Language::Ja),
+            block_style(Language::Other),
+            block_style(Language::Unknown),
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "{path} ({})  [J:ja O:other ?:unknown]",
+            detection.language.as_str(),
+        );
+    }
+
+    if src.is_empty() {
+        return;
+    }
+
+    let index = LineIndex::new(src);
+    let line_ranges: Vec<(usize, usize, Language)> = detection
+        .ranges
+        .iter()
+        .map(|span| {
+            let start = index.line(span.range.start);
+            let end = index.line(span.range.end.saturating_sub(1).max(span.range.start));
+            (start, end, span.language)
+        })
+        .collect();
+
+    let lines = line_spans(src);
+    let width = lines.len().to_string().len().max(2);
+    let mut range_cursor = 0;
+    let mut block_cursor = 0;
+
+    for (i, line_range) in lines.iter().enumerate() {
+        let line_no = i + 1;
+        while range_cursor < line_ranges.len() && line_ranges[range_cursor].1 < line_no {
+            range_cursor += 1;
+        }
+        let gutter_lang = line_ranges
+            .get(range_cursor)
+            .filter(|&&(start, end, _)| start <= line_no && line_no <= end)
+            .map(|&(_, _, lang)| lang);
+
+        if color {
+            let _ = write!(out, "{DIM}{line_no:>width$} │{RESET}");
+            match gutter_lang {
+                Some(lang) => {
+                    let _ = write!(out, "{}▌{RESET} ", gutter_style(lang));
+                }
+                None => out.push_str("  "),
+            }
+        } else {
+            let marker = gutter_lang.map_or(' ', plain_marker);
+            let _ = write!(out, "{line_no:>width$} |{marker} ");
+        }
+
+        while block_cursor < detection.blocks.len()
+            && detection.blocks[block_cursor].range.end <= line_range.start
+        {
+            block_cursor += 1;
+        }
+
+        if !color {
+            out.push_str(&src[line_range.clone()]);
+            out.push('\n');
+            continue;
+        }
+
+        let mut pos = line_range.start;
+        let mut idx = block_cursor;
+        while idx < detection.blocks.len() && detection.blocks[idx].range.start < line_range.end {
+            let block = &detection.blocks[idx];
+            let seg_start = block.range.start.max(pos);
+            let seg_end = block.range.end.min(line_range.end);
+            if seg_start > pos {
+                out.push_str(&src[pos..seg_start]);
+            }
+            if seg_end > seg_start {
+                out.push_str(block_style(block.language));
+                out.push_str(&src[seg_start..seg_end]);
+                out.push_str(RESET);
+                pos = seg_end;
+            }
+            idx += 1;
+        }
+        if pos < line_range.end {
+            out.push_str(&src[pos..line_range.end]);
+        }
+        out.push('\n');
+    }
+}
+
+/// 各行の改行文字を除いた元のソース上のバイト範囲を返す
+fn line_spans(src: &str) -> Vec<Range<usize>> {
+    let mut spans = Vec::new();
+    let mut start = 0;
+    for (i, _) in src.match_indices('\n') {
+        let end = if i > start && src.as_bytes()[i - 1] == b'\r' {
+            i - 1
+        } else {
+            i
+        };
+        spans.push(start..end);
+        start = i + 1;
+    }
+    if start < src.len() {
+        spans.push(start..src.len());
+    }
+    spans
+}
+
+/// 段落・見出し・表のセルを元のソースの出現順に集め、同じ表のセルは1つのブロックにまとめる
+fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
+    let mut raw_blocks: Vec<(Range<usize>, BlockKind)> = Vec::with_capacity(
+        document.paragraphs.len() + document.headings.len() + document.table_cells.len(),
+    );
+    raw_blocks.extend(
+        document
+            .paragraphs
+            .iter()
+            .map(|p| (p.range.clone(), BlockKind::Paragraph)),
+    );
+    raw_blocks.extend(
+        document
+            .headings
+            .iter()
+            .map(|h| (h.range.clone(), BlockKind::Heading)),
+    );
+    raw_blocks.extend(
+        document
+            .table_cells
+            .iter()
+            .map(|cell| (cell.clone(), BlockKind::Table)),
+    );
+    raw_blocks.sort_by_key(|(range, _)| range.start);
+
+    // 1セルごとに判定すると、日本語の表に含まれる短い英字セル (`matcher` など) で範囲が細切れになるため表単位でまとめる
+    let mut merged: Vec<(Range<usize>, BlockKind)> = Vec::with_capacity(raw_blocks.len());
+    for (range, kind) in raw_blocks {
+        if kind == BlockKind::Table
+            && let Some((prev_range, BlockKind::Table)) = merged.last_mut()
+            && !has_blank_line(&src[prev_range.end..range.start])
+        {
+            prev_range.end = range.end;
+            continue;
+        }
+        merged.push((range, kind));
+    }
+
+    merged
+        .into_iter()
+        .map(|(range, kind)| {
+            let counts = count_block(src, &document.texts, &range);
+            let (raw, inherits_heading) = classify_block(src, &range, kind, &counts);
+            Block {
+                range,
+                kind,
+                counts,
+                raw,
+                inherits_heading,
+            }
+        })
+        .collect()
+}
+
+fn has_blank_line(between: &str) -> bool {
+    let mut lines = between.split('\n');
+    // 最初の要素は前のセルの行末、最後の要素は次のセルの行頭なので、間の行だけを見る
+    let _ = lines.next();
+    let Some(mut prev) = lines.next() else {
+        return false;
+    };
+    for next in lines {
+        if prev.trim_matches([' ', '\t', '\r', '>']).is_empty() {
+            return true;
+        }
+        prev = next;
+    }
+    false
+}
+
+/// ブロックに含まれる本文の文字種を数える
+fn count_block(src: &str, texts: &[Prose], block: &Range<usize>) -> Counts {
+    let first = texts.partition_point(|prose| prose.range.end <= block.start);
+    let mut counts = Counts::default();
+    for prose in texts[first..]
+        .iter()
+        .take_while(|prose| prose.range.start < block.end)
+    {
+        let start = prose.range.start.max(block.start);
+        let end = prose.range.end.min(block.end);
+        let mut in_other_word = false;
+        for c in src[start..end].chars() {
+            if is_kana(c) {
+                counts.kana += 1;
+                in_other_word = false;
+            } else if is_han(c) {
+                counts.han += 1;
+                in_other_word = false;
+            } else if c.is_alphabetic() && c != 'ー' {
+                counts.other += 1;
+                if !in_other_word {
+                    counts.other_words += 1;
+                    in_other_word = true;
+                }
+            } else if !matches!(c, '\'' | '’' | '-') {
+                in_other_word = false;
+            }
+        }
+    }
+    counts
+}
+
+fn is_kana(c: char) -> bool {
+    matches!(
+        c,
+        '\u{3041}'..='\u{3096}'
+            | '\u{309D}'..='\u{309F}'
+            | '\u{30A1}'..='\u{30FA}'
+            | '\u{30FD}'..='\u{30FF}'
+            | '\u{31F0}'..='\u{31FF}'
+            | '\u{FF66}'..='\u{FF9D}'
+    )
+}
+
+fn is_han(c: char) -> bool {
+    matches!(
+        c,
+        '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{20000}'..='\u{2FFFF}'
+            | '々'
+            | '〇'
+            | '〻'
+    )
+}
+
+/// 仮名なしで中国語とみなす漢字数の下限。短い見出しや熟語だけのブロックは文脈に委ねる
+const CHINESE_HAN_THRESHOLD: usize = 12;
+
+fn classify_block(
+    src: &str,
+    range: &Range<usize>,
+    kind: BlockKind,
+    counts: &Counts,
+) -> (Language, bool) {
+    if counts.kana > 0 {
+        let ja = counts.kana + counts.han;
+        // 英語見出しに1文字だけ例示で仮名が混ざる例 (`Hiragana, forms with さ, and synonyms`) と、
+        // 日本語見出しの助詞1文字 (`Claude CodeとCodex`) は単独で決めず文脈に委ねる
+        if counts.kana == 1 && counts.han == 0 && counts.other >= 10 {
+            return (Language::Unknown, false);
+        }
+        if ja * 5 >= counts.other {
+            return (Language::Ja, false);
+        }
+        // 表はファイル名や単位など英数字のセルが多くなりやすいため、仮名を含む表は文脈に委ねる
+        if kind != BlockKind::Table && ja * 10 < counts.other {
+            return (Language::Other, false);
+        }
+        return (Language::Unknown, false);
+    }
+
+    if counts.han > 0 {
+        if counts.han >= CHINESE_HAN_THRESHOLD {
+            return (Language::Other, false);
+        }
+        if counts.other >= 20 && counts.han <= 3 {
+            return (Language::Other, false);
+        }
+        return (Language::Unknown, false);
+    }
+
+    if counts.other > 0 {
+        let trimmed = src[range.clone()].trim_end();
+        let short_heading = kind == BlockKind::Heading
+            && counts.other_words <= 3
+            && !trimmed.ends_with(['.', '?', '!']);
+        return (Language::Other, short_heading);
+    }
+
+    (Language::Unknown, false)
+}
+
+fn document_language(blocks: &[Block]) -> Language {
+    let mut ja_weight = 0usize;
+    let mut other_weight = 0usize;
+    let mut weak_other_weight = 0usize;
+    let mut total_kana = 0usize;
+    let mut total_han = 0usize;
+
+    for block in blocks {
+        total_kana += block.counts.kana;
+        total_han += block.counts.han;
+        match block.raw {
+            Language::Ja => {
+                // 日本語1文字はラテン文字より情報量が高いため重みを付ける
+                ja_weight += (block.counts.kana + block.counts.han) * 2;
+            }
+            Language::Other if block.inherits_heading => {
+                weak_other_weight += block.counts.other;
+            }
+            Language::Other => {
+                other_weight += block.counts.other + block.counts.han * 2;
+            }
+            Language::Unknown => {}
+        }
+    }
+
+    if ja_weight == 0 && other_weight == 0 {
+        if weak_other_weight > 0 {
+            return Language::Other;
+        }
+        if total_kana == 0 && total_han >= CHINESE_HAN_THRESHOLD {
+            return Language::Other;
+        }
+        return Language::Unknown;
+    }
+
+    if ja_weight >= other_weight {
+        Language::Ja
+    } else {
+        Language::Other
+    }
+}
+
+fn resolve_blocks(blocks: &[Block], doc_lang: Language) -> Vec<Language> {
+    let is_firm = |block: &Block| block.raw != Language::Unknown && !block.inherits_heading;
+
+    let mut prev_firm: Vec<Option<Language>> = vec![None; blocks.len()];
+    let mut seen = None;
+    for (i, block) in blocks.iter().enumerate() {
+        prev_firm[i] = seen;
+        if is_firm(block) {
+            seen = Some(block.raw);
+        }
+    }
+
+    let mut next_firm: Vec<Option<Language>> = vec![None; blocks.len()];
+    let mut seen = None;
+    for (i, block) in blocks.iter().enumerate().rev() {
+        next_firm[i] = seen;
+        if is_firm(block) {
+            seen = Some(block.raw);
+        }
+    }
+
+    blocks
+        .iter()
+        .enumerate()
+        .map(|(i, block)| {
+            if block.inherits_heading {
+                return next_firm[i].unwrap_or(block.raw);
+            }
+            if block.raw != Language::Unknown {
+                return block.raw;
+            }
+            match block.kind {
+                BlockKind::Heading => next_firm[i].or(prev_firm[i]).unwrap_or(doc_lang),
+                BlockKind::Paragraph | BlockKind::Table => {
+                    prev_firm[i].or(next_firm[i]).unwrap_or(doc_lang)
+                }
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prose;
+
+    fn run(src: &str) -> Detection {
+        detect(src, &prose::parse(src))
+    }
+
+    #[test]
+    fn detects_japanese_document_with_short_english_headings() {
+        let src = "# 導入\n\n日本語の本文です。\n\n## MCP\n\nサーバーを起動します。\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Ja);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Ja);
+        assert_eq!(result.ranges[0].range.start, 0);
+    }
+
+    #[test]
+    fn detects_english_document_with_inline_japanese_code_and_single_kana() {
+        let src = "# Rules\n\n## Hiragana, forms with さ, and synonyms\n\nEnable `ja-hiragana-fukushi` for `既に`.\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Other);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Other);
+    }
+
+    #[test]
+    fn detects_mixed_english_and_japanese_sections() {
+        let src = "# Overview\n\nThis is an English paragraph explaining the tool.\n\n## 導入\n\nここから日本語のセクションです。\n";
+        let result = run(src);
+        assert_eq!(result.ranges.len(), 2);
+        assert_eq!(result.ranges[0].language, Language::Other);
+        assert_eq!(result.ranges[1].language, Language::Ja);
+        assert!(src[result.ranges[1].range.clone()].starts_with("## 導入"));
+    }
+
+    #[test]
+    fn distinguishes_chinese_prose_from_japanese() {
+        let src =
+            "# 快速开始\n\n这是一个用于检查和修复文本的工具，可以自动发现常见问题并给出建议。\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Other);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Other);
+    }
+
+    #[test]
+    fn detects_short_chinese_blocks_in_aggregate() {
+        let src = "# 简介\n\n- 快速检查\n- 自动修复\n- 简单配置\n- 高效运行\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Other);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Other);
+    }
+
+    #[test]
+    fn returns_unknown_for_code_only_and_short_kanji_only() {
+        let code_only = "```rust\nfn main() {}\n```\n";
+        assert_eq!(run(code_only).language, Language::Unknown);
+        assert!(run(code_only).ranges.is_empty());
+
+        let short_kanji = "設定\n";
+        let result = run(short_kanji);
+        assert_eq!(result.language, Language::Unknown);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Unknown);
+    }
+
+    #[test]
+    fn keeps_japanese_table_with_english_cells_as_single_japanese_range() {
+        let src = "次の表を確認します。\n\n| 対象 | matcher | コマンド |\n| --- | --- | --- |\n| Claude Code | `Edit` | `jafix hook claude` |\n\n以上です。\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Ja);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Ja);
+    }
+
+    #[test]
+    fn keeps_japanese_benchmark_table_with_many_ascii_cells_as_japanese() {
+        let src = "各行の結果です。\n\n| 場面 | ファイル | jafix | textlint | 倍率 |\n| --- | --- | ---: | ---: | ---: |\n| check | blocks-10.md (3.44 KiB) | 4.0ms / 7MiB | 104.7ms / 81MiB | 26倍 |\n| fix | blocks-100.md (34.4 KiB) | 4.7ms / 7MiB | 131.6ms / 111MiB | 28倍 |\n| hook | blocks-1000.md (344 KiB) | 10.6ms / 13MiB | 752.2ms / 216MiB | 71倍 |\n\n以上です。\n";
+        let result = run(src);
+        assert_eq!(result.language, Language::Ja);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Ja);
+    }
+
+    #[test]
+    fn keeps_standalone_short_english_heading_as_other() {
+        let result = run("# Hello World\n");
+        assert_eq!(result.language, Language::Other);
+        assert_eq!(result.ranges.len(), 1);
+        assert_eq!(result.ranges[0].language, Language::Other);
+    }
+
+    #[test]
+    fn visual_render_highlights_prose_blocks_and_leaves_code_blocks_uncolored() {
+        let src = "# 導入\n\n```sh\necho hi\n```\n\n日本語の本文です。\n";
+        let detection = run(src);
+        let mut colored = String::new();
+        render_visual(&mut colored, "sample.md", src, &detection, true);
+        let lines: Vec<&str> = colored.lines().collect();
+        assert!(lines[0].starts_with("sample.md (ja)"));
+        // 見出し行は日本語の背景色が付く
+        assert!(lines[1].contains(block_style(Language::Ja)));
+        // コードブロック内の行はガターは付くが背景色は付かない
+        assert!(lines[4].contains(gutter_style(Language::Ja)));
+        assert!(!lines[4].contains(block_style(Language::Ja)));
+        // 本文行は日本語の背景色が付く
+        assert!(lines[7].contains(block_style(Language::Ja)));
+
+        let mut plain = String::new();
+        render_visual(&mut plain, "sample.md", src, &detection, false);
+        assert!(!plain.contains("\x1b["));
+        assert!(plain.contains(" 1 |J # 導入"));
+        assert!(plain.contains(" 4 |J echo hi"));
+    }
+}
