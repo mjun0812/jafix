@@ -319,16 +319,16 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
     }));
     raw_blocks.sort_by_key(|(range, _, _)| range.start);
 
-    let mut hard_breaks = Vec::new();
+    let mut line_breaks = Vec::new();
     for block in document.paragraphs.iter().chain(&document.headings) {
-        push_hard_breaks(&block.children, &mut hard_breaks);
+        push_line_breaks(src, &block.children, &mut line_breaks);
     }
-    hard_breaks.sort_unstable();
+    line_breaks.sort_unstable();
 
     raw_blocks
         .into_iter()
         .filter_map(|(range, kind, pieces)| {
-            let counts = count_block(src, &document.texts, &hard_breaks, pieces)?;
+            let counts = count_block(src, &document.texts, &line_breaks, pieces)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
                 range,
@@ -341,22 +341,32 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         .collect()
 }
 
-/// ハード改行の開始位置を `breaks` に足す
-fn push_hard_breaks(inlines: &[Inline], breaks: &mut Vec<usize>) {
+/// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に足す
+fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
     for inline in inlines {
-        if matches!(inline.kind, InlineKind::Break) {
+        let line_break = match inline.kind {
+            InlineKind::Break => true,
+            InlineKind::Html => {
+                let tag = &src[inline.range.clone()];
+                tag.get(..3)
+                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
+            }
+            _ => false,
+        };
+        if line_break {
             breaks.push(inline.range.start);
         }
-        push_hard_breaks(&inline.children, breaks);
+        push_line_breaks(src, &inline.children, breaks);
     }
 }
 
-/// `pieces` に含まれる本文の文字種を数える。`hard_breaks` は文書のハード改行の開始位置を昇順に並べたもの。
+/// `pieces` に含まれる本文の文字種を数える。`line_breaks` は文書の中で表示上の行を分ける位置を昇順に並べたもの。
 /// 空白以外の本文が1つも無ければ `None` を返す
 fn count_block(
     src: &str,
     texts: &[Prose],
-    hard_breaks: &[usize],
+    line_breaks: &[usize],
     pieces: &[Range<usize>],
 ) -> Option<Counts> {
     let mut counts = Counts::default();
@@ -374,9 +384,9 @@ fn count_block(
                 continue;
             }
             // 太字の記号・HTMLのタグ・リンクの宛先とタイトルは、中で改行しても表示されないので、それだけを挟んだ本文
-            // (`Type**Script**`・`Power<wbr />Shell`) は同じ単語の続きとする。ハード改行だけが単語を区切る
-            let next_break = hard_breaks.partition_point(|&at| at < prev_end);
-            if hard_breaks.get(next_break).is_some_and(|&at| at < start) {
+            // (`Type**Script**`・`Power<wbr />Shell`) は同じ単語の続きとする。ハード改行と `<br>` だけが単語を区切る
+            let next_break = line_breaks.partition_point(|&at| at < prev_end);
+            if line_breaks.get(next_break).is_some_and(|&at| at < start) {
                 in_other_word = false;
             }
             prev_end = end;
@@ -759,8 +769,14 @@ mod tests {
             assert_eq!(result.language, Language::Ja, "{title:?}");
             assert_eq!(range_languages_of(&result), [Language::Ja], "{title:?}");
         }
-        // ハード改行は単語を区切るので、4語の見出しになる
-        for title in ["Power\\\nShell Quick Start", "Power  \nShell Quick Start"] {
+        // ハード改行と `<br>` は単語を区切るので、4語の見出しになる
+        for title in [
+            "Power\\\nShell Quick Start",
+            "Power  \nShell Quick Start",
+            "Power<br>Shell Quick Start",
+            "Power<br />Shell Quick Start",
+            "Power<BR/>Shell Quick Start",
+        ] {
             let src = format!("{title}\n===\n\n日本語で説明します。\n");
             assert_eq!(
                 range_languages(&src),
