@@ -292,7 +292,8 @@ pub fn push_sanitized(out: &mut String, text: &str) {
 
 /// 段落・見出し・表を元のソースの出現順に集め、本文を持たないブロック (画像やインラインコードだけの段落など) は除く
 fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
-    // 本文を数える範囲は、段落と見出しではブロック全体、表では表示されるセルである
+    // 単語を数える単位と、本文を読む行。段落と見出しはブロック全体を1つの単位にし、各行の中身 (引用記号やインデントを除く)
+    // を読む。表はセルごとに単位を分ける
     let mut raw_blocks = Vec::with_capacity(
         document.paragraphs.len() + document.headings.len() + document.tables.len(),
     );
@@ -301,6 +302,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             p.range.clone(),
             BlockKind::Paragraph,
             std::slice::from_ref(&p.range),
+            p.lines.as_slice(),
         )
     }));
     raw_blocks.extend(document.headings.iter().map(|h| {
@@ -308,6 +310,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             h.range.clone(),
             BlockKind::Heading,
             std::slice::from_ref(&h.range),
+            h.lines.as_slice(),
         )
     }));
     raw_blocks.extend(document.tables.iter().map(|table| {
@@ -315,9 +318,10 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             table.range.clone(),
             BlockKind::Table,
             table.cells.as_slice(),
+            table.cells.as_slice(),
         )
     }));
-    raw_blocks.sort_by_key(|(range, _, _)| range.start);
+    raw_blocks.sort_by_key(|(range, _, _, _)| range.start);
 
     let mut line_breaks = Vec::new();
     for block in document.paragraphs.iter().chain(&document.headings) {
@@ -327,8 +331,8 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
 
     raw_blocks
         .into_iter()
-        .filter_map(|(range, kind, pieces)| {
-            let counts = count_block(src, &document.texts, &line_breaks, pieces)?;
+        .filter_map(|(range, kind, pieces, lines)| {
+            let counts = count_block(src, &document.texts, &line_breaks, pieces, lines)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
                 range,
@@ -363,13 +367,14 @@ fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
     }
 }
 
-/// `pieces` に含まれる本文の文字種を数える。`line_breaks` は文書の中で表示上の行を分ける位置を昇順に並べたもの。
-/// 空白以外の本文が1つも無ければ `None` を返す
+/// `pieces` に含まれる本文のうち、`lines` の中にある文字の種類を数える。単語は `pieces` の範囲ごとに数え直す。
+/// `line_breaks` は文書の中で表示上の行を分ける位置を昇順に並べたもの。空白以外の本文が1つも無ければ `None` を返す
 fn count_block(
     src: &str,
     texts: &[Prose],
     line_breaks: &[usize],
     pieces: &[Range<usize>],
+    lines: &[Range<usize>],
 ) -> Option<Counts> {
     let mut counts = Counts::default();
     for piece in pieces {
@@ -393,40 +398,31 @@ fn count_block(
             }
             prev_end = end;
             // 解析器は先頭のエスケープ (`\&`) のバックスラッシュを本文の範囲から外すので、戻してから解決する
-            let raw_start = if src[..start].ends_with('\\') {
+            let start = if src[..start].ends_with('\\') {
                 start - 1
             } else {
                 start
             };
-            let raw = &src[raw_start..end];
-            let stripped;
-            let raw = if raw.contains(['\n', '\r']) {
-                stripped = strip_container_prefixes(raw);
-                stripped.as_str()
-            } else {
-                raw
-            };
-            if raw.contains(['\\', '&']) {
-                counts.add(&prose::decode_text(raw), &mut in_other_word);
-            } else {
-                counts.add(raw, &mut in_other_word);
+            // 行の間にある引用記号やインデントは読まず、本文の中の改行 (ソフト改行) は空白として数える
+            let first_line = lines.partition_point(|line| line.end <= start);
+            for (i, line) in lines[first_line..]
+                .iter()
+                .take_while(|line| line.start < end)
+                .enumerate()
+            {
+                if i > 0 {
+                    counts.add("\n", &mut in_other_word);
+                }
+                let raw = &src[start.max(line.start)..end.min(line.end)];
+                if raw.contains(['\\', '&']) {
+                    counts.add(&prose::decode_text(raw), &mut in_other_word);
+                } else {
+                    counts.add(raw, &mut in_other_word);
+                }
             }
         }
     }
     counts.last.is_some().then_some(counts)
-}
-
-/// 引用やリスト項目の中で複数行にわたる本文から、2行目以降の行頭にある引用記号とインデントを除く。
-/// 段落の継続行は `>` で始まらない (始まれば引用になる) ので、行頭の `>` はすべて引用記号である
-fn strip_container_prefixes(text: &str) -> String {
-    let mut stripped = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(eol) = rest.find(['\n', '\r']) {
-        stripped.push_str(&rest[..=eol]);
-        rest = rest[eol + 1..].trim_start_matches([' ', '\t', '>']);
-    }
-    stripped.push_str(rest);
-    stripped
 }
 
 impl Counts {
@@ -443,6 +439,11 @@ impl Counts {
             } else if is_han(c) {
                 self.han += 1;
                 *in_other_word = false;
+            } else if continues_previous_letter(c) {
+                // 分解形の `é` (`e` と結合アクセント) や `한` (字母3つ) を、合成形と同じく1つの非ASCII文字として扱う
+                if *in_other_word {
+                    self.non_ascii_other += 1;
+                }
             } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
                 self.other += 1;
                 if !c.is_ascii_alphabetic() {
@@ -452,11 +453,6 @@ impl Counts {
                     self.other_words += 1;
                     *in_other_word = true;
                 }
-            } else if is_combining_mark(c) {
-                // 分解形の `é` (`e` と結合アクセント) を合成形と同じく1つの非ASCII文字として扱う
-                if *in_other_word {
-                    self.non_ascii_other += 1;
-                }
             } else if !matches!(c, '\'' | '’' | '-') {
                 *in_other_word = false;
             }
@@ -464,7 +460,8 @@ impl Counts {
     }
 }
 
-fn is_combining_mark(c: char) -> bool {
+/// 前の文字と合わせて1文字に表示される文字。結合文字と、ハングルの音節を作る中声・終声の字母である
+fn continues_previous_letter(c: char) -> bool {
     matches!(
         c,
         '\u{0300}'..='\u{036F}'
@@ -472,6 +469,9 @@ fn is_combining_mark(c: char) -> bool {
             | '\u{1DC0}'..='\u{1DFF}'
             | '\u{20D0}'..='\u{20FF}'
             | '\u{FE20}'..='\u{FE2F}'
+            | '\u{1160}'..='\u{11FF}'
+            | '\u{D7B0}'..='\u{D7C6}'
+            | '\u{D7CB}'..='\u{D7FB}'
     )
 }
 
@@ -509,7 +509,7 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
         let ja = counts.kana + counts.han;
         // 英語見出しに1文字だけ例示で仮名が混ざる例 (`Hiragana, forms with さ, and synonyms`) と、
         // 日本語見出しの助詞1文字 (`Claude CodeとCodex`) は単独で決めず文脈に委ねる
-        if counts.kana == 1 && counts.han == 0 && counts.other >= 10 {
+        if kind == BlockKind::Heading && counts.kana == 1 && counts.han == 0 && counts.other >= 10 {
             return (Language::Unknown, false);
         }
         if ja * 5 >= counts.other {
@@ -866,6 +866,23 @@ mod tests {
             assert_eq!(result.ranges.len(), 1, "{prefix:?}");
             assert_eq!(&src[result.ranges[0].range.clone()], "日本語で説明します。");
         }
+        // 4個以上の空白で字下げした継続行の `>` は引用記号ではなく本文である
+        for marker in [">", "\\>", "&gt;"] {
+            let heading = format!("Is this valid?\n    {marker}\n===\n\n日本語で説明します。\n");
+            assert_eq!(range_languages(&heading), [Language::Ja], "{marker}");
+            let src = format!("日本語で説明します。\n\n&nbsp;\n    {marker} &nbsp;\n");
+            let result = run(&src);
+            assert_eq!(result.ranges.len(), 1, "{marker}");
+            assert_eq!(result.ranges[0].range.end, src.trim_end().len(), "{marker}");
+        }
+    }
+
+    #[test]
+    fn applies_single_kana_exception_only_to_headings() {
+        let english = "The particle は marks the topic of a sentence. It is pronounced differently when used in this position.\n";
+        assert_eq!(run(english).language, Language::Other);
+        let src = format!("日本語で説明します。\n\n{english}");
+        assert_eq!(range_languages(&src), [Language::Ja, Language::Other]);
     }
 
     #[test]
@@ -878,6 +895,31 @@ mod tests {
                 "{title:?}"
             );
         }
+        // ハングルの分解形 (字母の並び) も、合成形と同じ数の文字として数える
+        let korean = "# 한국어 안내입니다.\n\n日本語です。\n";
+        let decomposed: String = korean.chars().flat_map(decompose_hangul).collect();
+        assert_ne!(korean, decomposed);
+        let (nfc, nfd) = (run(korean), run(&decomposed));
+        assert_eq!(nfc.language, Language::Ja);
+        assert_eq!(nfd.language, nfc.language);
+        assert_eq!(range_languages_of(&nfd), range_languages_of(&nfc));
+    }
+
+    /// ハングルの音節を、初声・中声・終声の字母に分ける (Unicodeの正準分解)
+    fn decompose_hangul(c: char) -> Vec<char> {
+        let Some(index) = u32::from(c).checked_sub(0xAC00).filter(|&i| i < 11172) else {
+            return vec![c];
+        };
+        let jamo = [
+            0x1100 + index / 588,
+            0x1161 + index % 588 / 28,
+            0x11A7 + index % 28,
+        ];
+        let len = if index % 28 == 0 { 2 } else { 3 };
+        jamo[..len]
+            .iter()
+            .filter_map(|&j| char::from_u32(j))
+            .collect()
     }
 
     #[test]
