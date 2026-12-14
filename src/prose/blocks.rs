@@ -563,7 +563,8 @@ impl Blocks {
                 self.tables.push(Table {
                     range: table_start..table_end,
                     cells: visible,
-                    children: Vec::new(),
+                    line_breaks: Vec::new(),
+                    blockquote: context.blockquote,
                 });
                 end = Some(table_end);
                 continue;

@@ -97,8 +97,10 @@ pub struct Table {
     pub range: Range<usize>,
     /// 表示されるセルの中身の元のソース上の範囲。GFMの表示で捨てられる、見出しの列数を超えるセルは含めない
     pub cells: Vec<Range<usize>>,
-    /// セルの中のインラインの木を、セルの出現順につないだもの
-    pub children: Vec<Inline>,
+    /// セルの中で表示上の行を分ける位置 (ハード改行と `<br>` の開始位置)。出現順に並ぶ
+    pub line_breaks: Vec<usize>,
+    /// 引用の中
+    pub blockquote: bool,
 }
 
 /// 本文の1つの範囲
@@ -270,7 +272,7 @@ pub fn parse(src: &str) -> Document {
             let index = document
                 .tables
                 .partition_point(|table| table.range.start <= block.range.start);
-            document.tables[index - 1].children.extend(children);
+            push_line_breaks(src, &children, &mut document.tables[index - 1].line_breaks);
             document.table_cells.push(block.range);
             continue;
         }
@@ -292,6 +294,28 @@ pub fn parse(src: &str) -> Document {
         }
     }
     document
+}
+
+/// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に出現順に足す
+pub fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
+    for inline in inlines {
+        let line_break = match inline.kind {
+            InlineKind::Break => true,
+            InlineKind::Html => {
+                let tag = &src[inline.range.clone()];
+                tag.get(..3)
+                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
+            }
+            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、表示上の行を分けない
+            InlineKind::LinkReference { full: false } => continue,
+            _ => false,
+        };
+        if line_break {
+            breaks.push(inline.range.start);
+        }
+        push_line_breaks(src, &inline.children, breaks);
+    }
 }
 
 /// HTML内の `<!--` から次の `-->` までをコメントとして集める

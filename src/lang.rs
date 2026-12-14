@@ -10,7 +10,7 @@ use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
-use crate::prose::{self, Document, Inline, InlineKind, Paragraph, Prose};
+use crate::prose::{self, Document, Paragraph, Prose};
 
 /// 本文の判定言語
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
@@ -63,6 +63,8 @@ struct Block {
     raw: Language,
     /// 短い英字の見出し (`## MCP` や `## Agent Skill` など) は、後続の確定ブロックがあればその言語に合わせる
     inherits_heading: bool,
+    /// 引用の中
+    quoted: bool,
 }
 
 #[derive(Default)]
@@ -129,12 +131,27 @@ pub fn detect(src: &str, document: &Document) -> Detection {
     }
 
     let doc_lang = document_language(&blocks);
-    let headings: Vec<(usize, usize)> = document
-        .headings
-        .iter()
-        .map(|heading| (heading.range.start, heading_level(src, heading)))
-        .collect();
-    let resolved = resolve_blocks(&blocks, &headings, doc_lang);
+    // 引用は他の文書から引いた文章なので、引用の中と外で別々に文脈をたどる
+    let mut resolved = vec![doc_lang; blocks.len()];
+    for quoted in [false, true] {
+        let (indices, part): (Vec<usize>, Vec<&Block>) = blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.quoted == quoted)
+            .unzip();
+        let headings: Vec<(usize, usize)> = document
+            .headings
+            .iter()
+            .filter(|heading| heading.blockquote == quoted)
+            .map(|heading| (heading.range.start, heading_level(src, heading)))
+            .collect();
+        for (i, language) in indices
+            .into_iter()
+            .zip(resolve_blocks(&part, &headings, doc_lang))
+        {
+            resolved[i] = language;
+        }
+    }
 
     let mut resolved_blocks: Vec<LanguageRange> = Vec::with_capacity(blocks.len());
     let mut ranges: Vec<LanguageRange> = Vec::new();
@@ -316,6 +333,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             p.range.clone(),
             BlockKind::Paragraph,
+            p.blockquote,
             std::slice::from_ref(&p.range),
             p.lines.as_slice(),
         )
@@ -324,6 +342,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             h.range.clone(),
             BlockKind::Heading,
+            h.blockquote,
             std::slice::from_ref(&h.range),
             h.lines.as_slice(),
         )
@@ -332,24 +351,25 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             table.range.clone(),
             BlockKind::Table,
+            table.blockquote,
             table.cells.as_slice(),
             table.cells.as_slice(),
         )
     }));
-    raw_blocks.sort_by_key(|(range, _, _, _)| range.start);
+    raw_blocks.sort_by_key(|(range, ..)| range.start);
 
     let mut line_breaks = Vec::new();
     for block in document.paragraphs.iter().chain(&document.headings) {
-        push_line_breaks(src, &block.children, &mut line_breaks);
+        prose::push_line_breaks(src, &block.children, &mut line_breaks);
     }
     for table in &document.tables {
-        push_line_breaks(src, &table.children, &mut line_breaks);
+        line_breaks.extend(&table.line_breaks);
     }
     line_breaks.sort_unstable();
 
     raw_blocks
         .into_iter()
-        .filter_map(|(range, kind, pieces, lines)| {
+        .filter_map(|(range, kind, quoted, pieces, lines)| {
             let counts = count_block(src, &document.texts, &line_breaks, pieces, lines)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
@@ -358,31 +378,10 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
                 counts,
                 raw,
                 inherits_heading,
+                quoted,
             })
         })
         .collect()
-}
-
-/// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に足す
-fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
-    for inline in inlines {
-        let line_break = match inline.kind {
-            InlineKind::Break => true,
-            InlineKind::Html => {
-                let tag = &src[inline.range.clone()];
-                tag.get(..3)
-                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
-                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
-            }
-            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、数える単語を区切らない
-            InlineKind::LinkReference { full: false } => continue,
-            _ => false,
-        };
-        if line_break {
-            breaks.push(inline.range.start);
-        }
-        push_line_breaks(src, &inline.children, breaks);
-    }
 }
 
 /// `pieces` に含まれる本文のうち、`lines` の中にある文字の種類を数える。単語は `pieces` の範囲ごとに数え直す。
@@ -673,7 +672,7 @@ fn document_language(blocks: &[Block]) -> Language {
 /// 未判定の見出しと段落・表に、節の中の文脈から言語を決める。`headings` は本文のない見出しも含むすべての見出しの、
 /// 開始位置と階層を出現順に並べたもの
 fn resolve_blocks(
-    blocks: &[Block],
+    blocks: &[&Block],
     headings: &[(usize, usize)],
     doc_lang: Language,
 ) -> Vec<Language> {
@@ -708,7 +707,7 @@ fn resolve_blocks(
 
     // 見出しの節 (次の同じか上位の階層の見出しの手前まで) で、最初に確定した言語
     let in_section = |i: usize| {
-        let own = segment(&blocks[i]);
+        let own = segment(blocks[i]);
         let level = headings[own - 1].1;
         let end = headings[own..]
             .iter()
@@ -1222,6 +1221,32 @@ mod tests {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(range_languages(&src), [Language::Ja], "{title}");
         }
+    }
+
+    #[test]
+    fn tracks_context_inside_and_outside_blockquotes_separately() {
+        // 引用の中の見出しは引用の外の節を区切らず、引用の中の本文は引用の外の見出しの言語を決めない
+        for level in ["###", "#"] {
+            let src = format!(
+                "# Overview\n\n> {level} サンプルです\n\nThis is the English introduction.\n"
+            );
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja, Language::Other],
+                "{level}"
+            );
+        }
+        // 引用の中の言語は、引用の後の未判定のブロックに引き継がない
+        let src = "## 設定について\n\n> ## How to configure the tool\n\n- 必須項目\n- 推奨項目\n\n順に適用してください。\n";
+        let result = run(src);
+        assert_eq!(
+            range_languages_of(&result),
+            [Language::Ja, Language::Other, Language::Ja]
+        );
+        assert_eq!(
+            &src[result.ranges[2].range.clone()],
+            "必須項目\n- 推奨項目\n\n順に適用してください。"
+        );
     }
 
     #[test]
