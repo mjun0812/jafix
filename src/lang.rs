@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use schemars::JsonSchema;
 use serde::Serialize;
+use unicode_normalization::UnicodeNormalization;
 
 use crate::prose::{self, Document, Inline, InlineKind, Prose};
 
@@ -274,13 +275,11 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
     }
 }
 
-/// 入力に含まれる文字が端末の色や表示位置、後続の文字の表示順を変えないよう、タブ以外の制御文字と
-/// 双方向の書式制御文字 (埋め込み・上書き・分離とその終わり) を可視表記にする
+/// 入力に含まれる文字が端末の色や表示位置、周りの文字の表示順を変えないよう、タブ以外の制御文字と
+/// 双方向の制御文字を可視表記にする
 pub fn push_sanitized(out: &mut String, text: &str) {
     for c in text.chars() {
-        if (c.is_control() && c != '\t')
-            || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
-        {
+        if (c.is_control() && c != '\t') || is_bidi_control(c) {
             let code = u32::from(c);
             if code <= 0xFF {
                 let _ = write!(out, "\\x{code:02x}");
@@ -433,10 +432,11 @@ fn count_block(
 }
 
 impl Counts {
-    /// `in_other_word` は、直前の文字が日本語以外の単語の途中かどうか
+    /// `in_other_word` は、直前の文字が日本語以外の単語の途中かどうか。分解形 (`e` と結合アクセント、ハングルの字母、
+    /// タミル文字の母音記号など) は、NFCで合成して合成形と同じ数の文字として数える
     fn add(&mut self, text: &str, in_other_word: &mut bool) {
-        for c in text.chars() {
-            if !c.is_whitespace() {
+        for c in text.nfc() {
+            if !c.is_whitespace() && !is_default_ignorable(c) {
                 self.last = Some(c);
             }
             // 長音記号と半角の濁点・半濁点は、全角で書いたときと数が揃うよう、仮名にも他言語の文字にも数えない
@@ -446,10 +446,6 @@ impl Counts {
             } else if is_han(c) {
                 self.han += 1;
                 *in_other_word = false;
-            } else if continues_previous_letter(c) && *in_other_word {
-                // 分解形の `é` (`e` と結合アクセント) や `한` (字母3つ) を、合成形と同じく1つの非ASCII文字として扱う。
-                // 単語の外にある中声・終声の字母は、単独の文字として次の分岐で数える
-                self.non_ascii_other += 1;
             } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
                 self.other += 1;
                 if !c.is_ascii_alphabetic() {
@@ -466,18 +462,35 @@ impl Counts {
     }
 }
 
-/// 前の文字と合わせて1文字に表示される文字。結合文字と、ハングルの音節を作る中声・終声の字母である
-fn continues_previous_letter(c: char) -> bool {
+/// 表示されない文字 (UnicodeのDefault_Ignorable_Code_Point)。ゼロ幅スペースなどを末尾の文字として扱わないために使う
+fn is_default_ignorable(c: char) -> bool {
     matches!(
         c,
-        '\u{0300}'..='\u{036F}'
-            | '\u{1AB0}'..='\u{1AFF}'
-            | '\u{1DC0}'..='\u{1DFF}'
-            | '\u{20D0}'..='\u{20FF}'
-            | '\u{FE20}'..='\u{FE2F}'
-            | '\u{1160}'..='\u{11FF}'
-            | '\u{D7B0}'..='\u{D7C6}'
-            | '\u{D7CB}'..='\u{D7FB}'
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'..='\u{1160}'
+            | '\u{17B4}'..='\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFF0}'..='\u{FFF8}'
+            | '\u{1BCA0}'..='\u{1BCA3}'
+            | '\u{1D173}'..='\u{1D17A}'
+            | '\u{E0000}'..='\u{E0FFF}'
+    )
+}
+
+/// 周りの文字の表示順を変える双方向の制御文字 (UnicodeのBidi_Control)
+fn is_bidi_control(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
     )
 }
 
@@ -542,7 +555,7 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
         let short_heading = kind == BlockKind::Heading
             && counts.non_ascii_other == 0
             && counts.other_words <= 3
-            && !matches!(counts.last, Some('.' | '?' | '!'));
+            && !matches!(counts.last, Some('.' | '?' | '!' | '？' | '！'));
         return (Language::Other, short_heading);
     }
 
@@ -766,6 +779,10 @@ mod tests {
             "**What is MCP?**",
             "What is MCP&#63;",
             "What is MCP? ##",
+            "What is MCP?\u{200B}",
+            "What is MCP?&ZeroWidthSpace;",
+            "What is MCP？",
+            "What is MCP&#xff1f;",
         ] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(
@@ -896,56 +913,63 @@ mod tests {
     }
 
     #[test]
-    fn treats_decomposed_accent_like_precomposed_letter() {
-        for title in ["Caf\u{e9}", "Cafe\u{301}"] {
-            let src = format!("## {title}\n\nお問い合わせください。\n");
+    fn counts_decomposed_text_like_composed_text() {
+        for src in [
+            "## Caf\u{e9}\n\nお問い合わせください。\n",
+            "# 한국어 안내입니다.\n\n日本語です。\n",
+            "## தமிழ் மொழி\n\n日本です。\n",
+            "# যোগাযোগ\n\n説明です。\n",
+            "## ガイド\n\nThis is the English body of the guide.\n",
+        ] {
+            let decomposed: String = src.nfd().collect();
+            assert_ne!(src, decomposed);
+            let (nfc, nfd) = (run(src), run(&decomposed));
+            assert_eq!(nfd.language, nfc.language, "{src:?}");
             assert_eq!(
-                range_languages(&src),
-                [Language::Other, Language::Ja],
-                "{title:?}"
+                range_languages_of(&nfd),
+                range_languages_of(&nfc),
+                "{src:?}"
             );
         }
-        // ハングルの分解形 (字母の並び) も、合成形と同じ数の文字として数える
-        let korean = "# 한국어 안내입니다.\n\n日本語です。\n";
-        let decomposed: String = korean.chars().flat_map(decompose_hangul).collect();
-        assert_ne!(korean, decomposed);
-        let (nfc, nfd) = (run(korean), run(&decomposed));
-        assert_eq!(nfc.language, Language::Ja);
-        assert_eq!(nfd.language, nfc.language);
-        assert_eq!(range_languages_of(&nfd), range_languages_of(&nfc));
-        // 単語の外にある中声・終声の字母は、前の文字の一部ではなく1文字として数える
-        for letter in ["\u{1161}", "\u{11A8}"] {
-            let src = format!("## {letter}\n\n日本語で発音を説明します。\n");
+        assert_eq!(
+            range_languages("## Cafe\u{301}\n\nお問い合わせください。\n"),
+            [Language::Other, Language::Ja]
+        );
+        // 合成できないハングルの字母は、互換字母と同じく1字ずつ数える
+        for (letters, compatibility) in [
+            ("\u{1161}", "\u{314F}"),
+            ("\u{11A8}", "\u{3131}"),
+            ("ᅡ-ᅣ-ᅥ-ᅧ-ᅩ-ᅭ-ᅮ-ᅲ-ᅳ-ᅵ-ᅢ", "ㅏ-ㅑ-ㅓ-ㅕ-ㅗ-ㅛ-ㅜ-ㅠ-ㅡ-ㅣ-ㅐ"),
+        ] {
+            let (jamo, compat) = (
+                run(&format!("## {letters}\n\n日本語です。\n")),
+                run(&format!("## {compatibility}\n\n日本語です。\n")),
+            );
+            assert_eq!(jamo.language, compat.language, "{letters:?}");
             assert_eq!(
-                range_languages(&src),
+                range_languages_of(&jamo),
                 [Language::Other, Language::Ja],
-                "{letter:?}"
+                "{letters:?}"
+            );
+            assert_eq!(
+                range_languages_of(&compat),
+                range_languages_of(&jamo),
+                "{letters:?}"
             );
         }
     }
 
     #[test]
-    fn escapes_bidirectional_formatting_characters() {
+    fn escapes_bidirectional_control_characters() {
         let mut shown = String::new();
-        push_sanitized(&mut shown, "a\u{202A}b\u{202E}c\u{2066}d\u{2069}e");
-        assert_eq!(shown, "a\\u{202a}b\\u{202e}c\\u{2066}d\\u{2069}e");
-    }
-
-    /// ハングルの音節を、初声・中声・終声の字母に分ける (Unicodeの正準分解)
-    fn decompose_hangul(c: char) -> Vec<char> {
-        let Some(index) = u32::from(c).checked_sub(0xAC00).filter(|&i| i < 11172) else {
-            return vec![c];
-        };
-        let jamo = [
-            0x1100 + index / 588,
-            0x1161 + index % 588 / 28,
-            0x11A7 + index % 28,
-        ];
-        let len = if index % 28 == 0 { 2 } else { 3 };
-        jamo[..len]
-            .iter()
-            .filter_map(|&j| char::from_u32(j))
-            .collect()
+        push_sanitized(
+            &mut shown,
+            "a\u{202A}b\u{202E}c\u{2066}d\u{2069}e\u{200E}f\u{200F}g\u{061C}h",
+        );
+        assert_eq!(
+            shown,
+            "a\\u{202a}b\\u{202e}c\\u{2066}d\\u{2069}e\\u{200e}f\\u{200f}g\\u{061c}h"
+        );
     }
 
     #[test]
