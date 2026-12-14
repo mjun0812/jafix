@@ -352,6 +352,8 @@ fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
                     .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
                     && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
             }
+            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、数える単語を区切らない
+            InlineKind::LinkReference { full: false } => continue,
             _ => false,
         };
         if line_break {
@@ -460,7 +462,7 @@ fn is_kana(c: char) -> bool {
             | '\u{30A1}'..='\u{30FA}'
             | '\u{30FD}'..='\u{30FF}'
             | '\u{31F0}'..='\u{31FF}'
-            | '\u{FF66}'..='\u{FF9D}'
+            | '\u{FF66}'..='\u{FF9F}'
     )
 }
 
@@ -769,6 +771,18 @@ mod tests {
             assert_eq!(result.language, Language::Ja, "{title:?}");
             assert_eq!(range_languages_of(&result), [Language::Ja], "{title:?}");
         }
+        // 本文の範囲に入らない参照リンクのラベルの中の改行は、単語を区切らない
+        for (label, definition) in [
+            ("release<br>check", "release<br>check"),
+            ("release  \ncheck", "release check"),
+        ] {
+            let src = format!(
+                "Post[{label}][]processing Quick Guide\n===\n\n日本語で説明します。\n\n[{definition}]: /guide\n"
+            );
+            let result = run(&src);
+            assert_eq!(result.language, Language::Ja, "{label:?}");
+            assert_eq!(range_languages_of(&result), [Language::Ja], "{label:?}");
+        }
         // ハード改行と `<br>` は単語を区切るので、4語の見出しになる
         for title in [
             "Power\\\nShell Quick Start",
@@ -796,6 +810,18 @@ mod tests {
 
         let src = "| 状態 |\n| --- |\n| 正常です | This field belongs to no visible column. |\n";
         assert_eq!(run(src).language, Language::Ja);
+    }
+
+    #[test]
+    fn counts_halfwidth_voiced_marks_as_kana() {
+        for word in ["ガイド", "ｶﾞｲﾄﾞ", "パイプ", "ﾊﾟｲﾌﾟ"] {
+            let src = format!("## API {word} Release Notes\n\nThis is the English body.\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Ja, Language::Other],
+                "{word}"
+            );
+        }
     }
 
     #[test]

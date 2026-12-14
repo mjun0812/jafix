@@ -1069,7 +1069,7 @@ fn emit(
             Kind::Reference { full } => {
                 child_collect &= *full;
                 children_context.link_reference = true;
-                InlineKind::LinkReference
+                InlineKind::LinkReference { full: *full }
             }
             Kind::Emphasis => {
                 children_context.emphasis = true;

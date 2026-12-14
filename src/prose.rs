@@ -184,7 +184,10 @@ pub enum InlineKind {
         url: String,
     },
     /// 参照形式のリンク
-    LinkReference,
+    LinkReference {
+        /// full形 (`[x][id]`)。collapsed形 (`[x][]`) とshortcut形 (`[x]`) の文字列は本文の範囲に入らない
+        full: bool,
+    },
     Emphasis,
     Strong,
     Delete,
