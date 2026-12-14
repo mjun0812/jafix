@@ -383,8 +383,9 @@ fn count_block(
 ) -> Option<Counts> {
     let mut counts = Counts::default();
     for piece in pieces {
+        // 記法で分かれた本文をつないでから数える。記法を挟んだ分解形 (`e**` と `&#x301;`) も合成でき、単語も続く
+        let mut text = String::new();
         let first = texts.partition_point(|prose| prose.range.end <= piece.start);
-        let mut in_other_word = false;
         let mut prev_end = piece.start;
         for prose in texts[first..]
             .iter()
@@ -399,7 +400,7 @@ fn count_block(
             // (`Type**Script**`・`Power<wbr />Shell`) は同じ単語の続きとする。ハード改行と `<br>` だけが単語を区切る
             let next_break = line_breaks.partition_point(|&at| at < prev_end);
             if line_breaks.get(next_break).is_some_and(|&at| at < start) {
-                in_other_word = false;
+                text.push('\n');
             }
             prev_end = end;
             // 解析器は先頭のエスケープ (`\&`) のバックスラッシュを本文の範囲から外すので、戻してから解決する
@@ -416,51 +417,54 @@ fn count_block(
                 .take_while(|line| line.start < end)
             {
                 if pos < line.start {
-                    counts.add("\n", &mut in_other_word);
+                    text.push('\n');
                 }
                 let raw = &src[pos.max(line.start)..end.min(line.end)];
                 if raw.contains(['\\', '&']) {
-                    counts.add(&prose::decode_text(raw), &mut in_other_word);
+                    text.push_str(&prose::decode_text(raw));
                 } else {
-                    counts.add(raw, &mut in_other_word);
+                    text.push_str(raw);
                 }
                 pos = line.end;
             }
             if pos < end {
-                counts.add("\n", &mut in_other_word);
+                text.push('\n');
             }
         }
+        counts.add(&text);
     }
     counts.last.is_some().then_some(counts)
 }
 
 impl Counts {
-    /// `in_other_word` は、直前の文字が日本語以外の単語の途中かどうか。分解形 (`e` と結合アクセント、ハングルの字母、
-    /// タミル文字の母音記号など) は、NFCで合成して合成形と同じ数の文字として数える
-    fn add(&mut self, text: &str, in_other_word: &mut bool) {
-        for c in text.nfc() {
-            if is_default_ignorable(c) {
-                // 表示されない文字 (ソフトハイフンや単語結合子) は数えず、単語も区切らない。
-                // ゼロ幅スペースだけは単語の境界を示す文字なので、単語を区切る
-                if c == '\u{200B}' {
-                    *in_other_word = false;
-                }
-                continue;
-            }
-            if !c.is_whitespace() {
+    /// 分解形 (`e` と結合アクセント、ハングルの字母、タミル文字の母音記号など) は、NFCで合成して合成形と同じ数の
+    /// 文字として数える
+    fn add(&mut self, text: &str) {
+        // 直前の文字が日本語以外の単語の途中かどうか
+        let mut in_other_word = false;
+        // 表示されない文字 (ソフトハイフンや単語結合子) は、合成を妨げず単語も区切らないよう先に除く。
+        // ゼロ幅スペースだけは単語の境界を示す文字なので、空白として扱う
+        let visible = text.chars().filter_map(|c| match c {
+            '\u{200B}' => Some(' '),
+            c if is_default_ignorable(c) => None,
+            c => Some(c),
+        });
+        for c in visible.nfc() {
+            // 文末の記号を囲む閉じ引用符や閉じ括弧 (`“Is this safe?”`) は、末尾の文字として扱わない
+            if !c.is_whitespace() && !is_closing_punctuation(c) {
                 self.last = Some(c);
             }
             // 長音記号と半角の濁点・半濁点は、全角で書いたときと数が揃うよう、仮名にも他言語の文字にも数えない
             if is_kana(c) {
                 self.kana += 1;
-                *in_other_word = false;
+                in_other_word = false;
             } else if is_han(c) {
                 self.han += 1;
-                *in_other_word = false;
+                in_other_word = false;
             } else if is_combining_mark(c) {
-                // NFCで合成できない結合記号 (`a` と `U+030D`) や、記法で前の文字と分かれた結合記号は、前の文字の一部として
-                // 単語を非ASCIIにする。インド系文字の母音記号も、前の子音の一部として文字には数えない
-                if *in_other_word {
+                // NFCで合成できない結合記号 (`a` と `U+030D`) は、前の文字の一部として単語を非ASCIIにする。
+                // インド系文字の母音記号も、前の子音の一部として文字には数えない
+                if in_other_word {
                     self.non_ascii_other += 1;
                 }
             } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
@@ -471,15 +475,37 @@ impl Counts {
                 if is_hangul(c) {
                     self.hangul += 1;
                 }
-                if !*in_other_word {
+                if !in_other_word {
                     self.other_words += 1;
-                    *in_other_word = true;
+                    in_other_word = true;
                 }
             } else if !matches!(c, '\'' | '’' | '-') {
-                *in_other_word = false;
+                in_other_word = false;
             }
         }
     }
+}
+
+fn is_closing_punctuation(c: char) -> bool {
+    matches!(
+        c,
+        '"' | '\''
+            | ')'
+            | ']'
+            | '}'
+            | '”'
+            | '’'
+            | '»'
+            | '›'
+            | '）'
+            | '］'
+            | '｝'
+            | '」'
+            | '』'
+            | '】'
+            | '〉'
+            | '》'
+    )
 }
 
 /// 表示されない文字 (UnicodeのDefault_Ignorable_Code_Point)
@@ -819,6 +845,9 @@ mod tests {
             "What is MCP?&ZeroWidthSpace;",
             "What is MCP？",
             "What is MCP&#xff1f;",
+            "“Is this safe?”",
+            "\"Is this safe?\"",
+            "「Is this safe?」",
         ] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(
@@ -980,6 +1009,27 @@ mod tests {
                 [Language::Other, Language::Ja],
                 "{title:?}"
             );
+        }
+        // 記法や表示されない文字で字母が分かれていても、つないでから合成する
+        for (title, body) in [
+            ("한국어", "はい。"),
+            ("한국 (大韓民國)", "日本語で説明します。"),
+        ] {
+            let composed = run(&format!("## {title}\n\n{body}\n"));
+            let nfd: String = title.nfd().collect();
+            let (head, tail) = nfd.split_at(nfd.chars().next().unwrap().len_utf8());
+            for split in [
+                format!("{head}<!---->{tail}"),
+                format!("{head}&NoBreak;{tail}"),
+            ] {
+                let result = run(&format!("## {split}\n\n{body}\n"));
+                assert_eq!(result.language, composed.language, "{split:?}");
+                assert_eq!(
+                    range_languages_of(&result),
+                    range_languages_of(&composed),
+                    "{split:?}"
+                );
+            }
         }
         // 合成できないハングルの字母は、互換字母と同じく1字ずつ数える
         for (letters, compatibility) in [
