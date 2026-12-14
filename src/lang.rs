@@ -6,6 +6,7 @@ use std::ops::Range;
 use schemars::JsonSchema;
 use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
 
 use crate::prose::{self, Document, Inline, InlineKind, Prose};
 
@@ -68,6 +69,8 @@ struct Counts {
     han: usize,
     other: usize,
     non_ascii_other: usize,
+    /// `other` のうちハングルの文字
+    hangul: usize,
     other_words: usize,
     /// 本文の最後の空白でない文字。太字や見出しの閉じ記号は本文に含まれないので数えない
     last: Option<char>,
@@ -436,7 +439,15 @@ impl Counts {
     /// タミル文字の母音記号など) は、NFCで合成して合成形と同じ数の文字として数える
     fn add(&mut self, text: &str, in_other_word: &mut bool) {
         for c in text.nfc() {
-            if !c.is_whitespace() && !is_default_ignorable(c) {
+            if is_default_ignorable(c) {
+                // 表示されない文字 (ソフトハイフンや単語結合子) は数えず、単語も区切らない。
+                // ゼロ幅スペースだけは単語の境界を示す文字なので、単語を区切る
+                if c == '\u{200B}' {
+                    *in_other_word = false;
+                }
+                continue;
+            }
+            if !c.is_whitespace() {
                 self.last = Some(c);
             }
             // 長音記号と半角の濁点・半濁点は、全角で書いたときと数が揃うよう、仮名にも他言語の文字にも数えない
@@ -446,10 +457,19 @@ impl Counts {
             } else if is_han(c) {
                 self.han += 1;
                 *in_other_word = false;
+            } else if is_combining_mark(c) {
+                // NFCで合成できない結合記号 (`a` と `U+030D`) や、記法で前の文字と分かれた結合記号は、前の文字の一部として
+                // 単語を非ASCIIにする。インド系文字の母音記号も、前の子音の一部として文字には数えない
+                if *in_other_word {
+                    self.non_ascii_other += 1;
+                }
             } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
                 self.other += 1;
                 if !c.is_ascii_alphabetic() {
                     self.non_ascii_other += 1;
+                }
+                if is_hangul(c) {
+                    self.hangul += 1;
                 }
                 if !*in_other_word {
                     self.other_words += 1;
@@ -462,7 +482,7 @@ impl Counts {
     }
 }
 
-/// 表示されない文字 (UnicodeのDefault_Ignorable_Code_Point)。ゼロ幅スペースなどを末尾の文字として扱わないために使う
+/// 表示されない文字 (UnicodeのDefault_Ignorable_Code_Point)
 fn is_default_ignorable(c: char) -> bool {
     matches!(
         c,
@@ -507,13 +527,25 @@ fn is_kana(c: char) -> bool {
     )
 }
 
+fn is_hangul(c: char) -> bool {
+    matches!(
+        c,
+        '\u{1100}'..='\u{11FF}'
+            | '\u{3131}'..='\u{318E}'
+            | '\u{A960}'..='\u{A97F}'
+            | '\u{AC00}'..='\u{D7A3}'
+            | '\u{D7B0}'..='\u{D7FF}'
+            | '\u{FFA0}'..='\u{FFDC}'
+    )
+}
+
 fn is_han(c: char) -> bool {
     matches!(
         c,
         '\u{3400}'..='\u{4DBF}'
             | '\u{4E00}'..='\u{9FFF}'
             | '\u{F900}'..='\u{FAFF}'
-            | '\u{20000}'..='\u{2FFFF}'
+            | '\u{20000}'..='\u{3FFFF}'
             | '々'
             | '〇'
             | '〻'
@@ -543,6 +575,10 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
 
     if counts.han > 0 {
         if counts.han >= CHINESE_HAN_THRESHOLD {
+            return (Language::Other, false);
+        }
+        // ハングルが漢字と同数以上あれば、漢字を併記した韓国語 (`한국어 (韓國語)`) とみなす
+        if counts.hangul >= counts.han {
             return (Language::Other, false);
         }
         if counts.other >= 20 && counts.han <= 3 {
@@ -931,10 +967,20 @@ mod tests {
                 "{src:?}"
             );
         }
-        assert_eq!(
-            range_languages("## Cafe\u{301}\n\nお問い合わせください。\n"),
-            [Language::Other, Language::Ja]
-        );
+        // NFCで合成できない結合記号や、記法で前の英字と分かれた結合記号も、単語を非ASCIIにする
+        for title in [
+            "Cafe\u{301}",
+            "Chia\u{30D}h",
+            "Chia&#x30d;h",
+            "Caf**e**&#x301; R**e**&#x301;sum**e**&#x301;",
+            "Cafe<!-- -->&#x301;",
+        ] {
+            assert_eq!(
+                range_languages(&format!("## {title}\n\nお問い合わせください。\n")),
+                [Language::Other, Language::Ja],
+                "{title:?}"
+            );
+        }
         // 合成できないハングルの字母は、互換字母と同じく1字ずつ数える
         for (letters, compatibility) in [
             ("\u{1161}", "\u{314F}"),
@@ -957,6 +1003,46 @@ mod tests {
                 "{letters:?}"
             );
         }
+    }
+
+    #[test]
+    fn ignores_invisible_characters_inside_words() {
+        for title in [
+            "Password Reset Guide",
+            "Pass&shy;word Reset Guide",
+            "Pass&NoBreak;word Reset Guide",
+        ] {
+            let src = format!("## {title}\n\n設定です。\n");
+            assert_eq!(range_languages(&src), [Language::Ja], "{title}");
+        }
+        // ゼロ幅スペースは単語の境界を示すので、4語の見出しになる
+        assert_eq!(
+            range_languages("## Pass\u{200B}word Reset Guide\n\n設定です。\n"),
+            [Language::Other, Language::Ja]
+        );
+    }
+
+    #[test]
+    fn separates_korean_heading_with_han_from_japanese() {
+        for title in ["한국어", "한국어 (韓國語)"] {
+            let src = format!("## {title}\n\n日本語で説明します。\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja],
+                "{title}"
+            );
+        }
+        // 英字や全角英字と漢字の見出しは、これまでどおり文脈に委ねる
+        for title in ["API設定", "Café設定", "ＡＰＩ設定"] {
+            let src = format!("## {title}\n\n日本語で説明します。\n");
+            assert_eq!(range_languages(&src), [Language::Ja], "{title}");
+        }
+    }
+
+    #[test]
+    fn counts_han_in_tertiary_ideographic_plane() {
+        let src = "## 繁體中文實驗資料字形測\u{30000}\n\n日本語で説明します。\n";
+        assert_eq!(range_languages(src), [Language::Other, Language::Ja]);
     }
 
     #[test]
