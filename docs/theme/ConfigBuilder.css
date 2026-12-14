@@ -58,13 +58,26 @@
   border-radius: 12px;
 }
 
-.config-section legend, .config-section h2, .config-output h2, .config-exclusions > summary {
+.config-section legend, .config-section h2, .config-output h2, .config-section > summary {
   margin: 0;
   padding: 0;
   border: 0;
   font-size: 17px;
   font-weight: 650;
   line-height: 1.5;
+}
+
+.config-import input[type="file"] {
+  max-width: 100%;
+}
+
+.config-import .config-field {
+  margin: 12px 0;
+}
+
+.config-import [role="status"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .config-section legend {
