@@ -399,6 +399,13 @@ fn count_block(
                 start
             };
             let raw = &src[raw_start..end];
+            let stripped;
+            let raw = if raw.contains(['\n', '\r']) {
+                stripped = strip_container_prefixes(raw);
+                stripped.as_str()
+            } else {
+                raw
+            };
             if raw.contains(['\\', '&']) {
                 counts.add(&prose::decode_text(raw), &mut in_other_word);
             } else {
@@ -409,6 +416,19 @@ fn count_block(
     counts.last.is_some().then_some(counts)
 }
 
+/// 引用やリスト項目の中で複数行にわたる本文から、2行目以降の行頭にある引用記号とインデントを除く。
+/// 段落の継続行は `>` で始まらない (始まれば引用になる) ので、行頭の `>` はすべて引用記号である
+fn strip_container_prefixes(text: &str) -> String {
+    let mut stripped = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(eol) = rest.find(['\n', '\r']) {
+        stripped.push_str(&rest[..=eol]);
+        rest = rest[eol + 1..].trim_start_matches([' ', '\t', '>']);
+    }
+    stripped.push_str(rest);
+    stripped
+}
+
 impl Counts {
     /// `in_other_word` は、直前の文字が日本語以外の単語の途中かどうか
     fn add(&mut self, text: &str, in_other_word: &mut bool) {
@@ -416,13 +436,14 @@ impl Counts {
             if !c.is_whitespace() {
                 self.last = Some(c);
             }
+            // 長音記号と半角の濁点・半濁点は、全角で書いたときと数が揃うよう、仮名にも他言語の文字にも数えない
             if is_kana(c) {
                 self.kana += 1;
                 *in_other_word = false;
             } else if is_han(c) {
                 self.han += 1;
                 *in_other_word = false;
-            } else if c.is_alphabetic() && c != 'ー' {
+            } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
                 self.other += 1;
                 if !c.is_ascii_alphabetic() {
                     self.non_ascii_other += 1;
@@ -462,7 +483,8 @@ fn is_kana(c: char) -> bool {
             | '\u{30A1}'..='\u{30FA}'
             | '\u{30FD}'..='\u{30FF}'
             | '\u{31F0}'..='\u{31FF}'
-            | '\u{FF66}'..='\u{FF9F}'
+            | '\u{FF66}'..='\u{FF6F}'
+            | '\u{FF71}'..='\u{FF9D}'
     )
 }
 
@@ -813,14 +835,36 @@ mod tests {
     }
 
     #[test]
-    fn counts_halfwidth_voiced_marks_as_kana() {
-        for word in ["ガイド", "ｶﾞｲﾄﾞ", "パイプ", "ﾊﾟｲﾌﾟ"] {
-            let src = format!("## API {word} Release Notes\n\nThis is the English body.\n");
-            assert_eq!(
-                range_languages(&src),
-                [Language::Ja, Language::Other],
-                "{word}"
-            );
+    fn counts_halfwidth_kana_like_fullwidth() {
+        for (fullwidth, halfwidth) in [("ガイド", "ｶﾞｲﾄﾞ"), ("パイプ", "ﾊﾟｲﾌﾟ"), ("クーラー", "ｸｰﾗｰ")]
+        {
+            for template in [
+                "## API {} Release Notes\n\nThis is the English body.\n",
+                "## Developer API {} Setup\n\nSign in.\n",
+            ] {
+                let full = run(&template.replace("{}", fullwidth));
+                let half = run(&template.replace("{}", halfwidth));
+                assert_eq!(full.language, half.language, "{halfwidth} {template}");
+                assert_eq!(
+                    range_languages_of(&full),
+                    range_languages_of(&half),
+                    "{halfwidth} {template}"
+                );
+            }
+        }
+        assert_eq!(
+            range_languages("## API ｶﾞｲﾄﾞ Release Notes\n\nThis is the English body.\n"),
+            [Language::Ja, Language::Other]
+        );
+    }
+
+    #[test]
+    fn ignores_blockquote_markers_inside_multiline_prose() {
+        for prefix in ["", "> "] {
+            let src = format!("日本語で説明します。\n\n{prefix}&nbsp;\n{prefix}&nbsp;\n");
+            let result = run(&src);
+            assert_eq!(result.ranges.len(), 1, "{prefix:?}");
+            assert_eq!(&src[result.ranges[0].range.clone()], "日本語で説明します。");
         }
     }
 
