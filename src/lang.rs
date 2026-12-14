@@ -274,10 +274,13 @@ pub fn render_visual(out: &mut String, path: &str, src: &str, detection: &Detect
     }
 }
 
-/// 入力に含まれる制御文字が端末の色や表示位置を変えないよう、タブ以外の制御文字を可視表記にする
+/// 入力に含まれる文字が端末の色や表示位置、後続の文字の表示順を変えないよう、タブ以外の制御文字と
+/// 双方向の書式制御文字 (埋め込み・上書き・分離とその終わり) を可視表記にする
 pub fn push_sanitized(out: &mut String, text: &str) {
     for c in text.chars() {
-        if c.is_control() && c != '\t' {
+        if (c.is_control() && c != '\t')
+            || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+        {
             let code = u32::from(c);
             if code <= 0xFF {
                 let _ = write!(out, "\\x{code:02x}");
@@ -403,22 +406,26 @@ fn count_block(
             } else {
                 start
             };
-            // 行の間にある引用記号やインデントは読まず、本文の中の改行 (ソフト改行) は空白として数える
+            // 行の外にある改行・引用記号・インデントは読まず、本文がそこを含めば (ソフト改行) 空白1つとして数える
             let first_line = lines.partition_point(|line| line.end <= start);
-            for (i, line) in lines[first_line..]
+            let mut pos = start;
+            for line in lines[first_line..]
                 .iter()
                 .take_while(|line| line.start < end)
-                .enumerate()
             {
-                if i > 0 {
+                if pos < line.start {
                     counts.add("\n", &mut in_other_word);
                 }
-                let raw = &src[start.max(line.start)..end.min(line.end)];
+                let raw = &src[pos.max(line.start)..end.min(line.end)];
                 if raw.contains(['\\', '&']) {
                     counts.add(&prose::decode_text(raw), &mut in_other_word);
                 } else {
                     counts.add(raw, &mut in_other_word);
                 }
+                pos = line.end;
+            }
+            if pos < end {
+                counts.add("\n", &mut in_other_word);
             }
         }
     }
@@ -439,11 +446,10 @@ impl Counts {
             } else if is_han(c) {
                 self.han += 1;
                 *in_other_word = false;
-            } else if continues_previous_letter(c) {
-                // 分解形の `é` (`e` と結合アクセント) や `한` (字母3つ) を、合成形と同じく1つの非ASCII文字として扱う
-                if *in_other_word {
-                    self.non_ascii_other += 1;
-                }
+            } else if continues_previous_letter(c) && *in_other_word {
+                // 分解形の `é` (`e` と結合アクセント) や `한` (字母3つ) を、合成形と同じく1つの非ASCII文字として扱う。
+                // 単語の外にある中声・終声の字母は、単独の文字として次の分岐で数える
+                self.non_ascii_other += 1;
             } else if c.is_alphabetic() && !matches!(c, 'ー' | 'ｰ' | 'ﾞ' | 'ﾟ') {
                 self.other += 1;
                 if !c.is_ascii_alphabetic() {
@@ -805,13 +811,17 @@ mod tests {
             assert_eq!(result.language, Language::Ja, "{label:?}");
             assert_eq!(range_languages_of(&result), [Language::Ja], "{label:?}");
         }
-        // ハード改行と `<br>` は単語を区切るので、4語の見出しになる
+        // ハード改行と `<br>` は単語を区切るので、4語の見出しになる。ソフト改行も、装飾に接していても単語を区切る
         for title in [
             "Power\\\nShell Quick Start",
             "Power  \nShell Quick Start",
             "Power<br>Shell Quick Start",
             "Power<br />Shell Quick Start",
             "Power<BR/>Shell Quick Start",
+            "Power\n**Shell** Quick Start",
+            "**Power**\nShell Quick Start",
+            "[Power](https://example.com)\nShell Quick Start",
+            "Power\n<b>Shell</b> Quick Start",
         ] {
             let src = format!("{title}\n===\n\n日本語で説明します。\n");
             assert_eq!(
@@ -903,6 +913,22 @@ mod tests {
         assert_eq!(nfc.language, Language::Ja);
         assert_eq!(nfd.language, nfc.language);
         assert_eq!(range_languages_of(&nfd), range_languages_of(&nfc));
+        // 単語の外にある中声・終声の字母は、前の文字の一部ではなく1文字として数える
+        for letter in ["\u{1161}", "\u{11A8}"] {
+            let src = format!("## {letter}\n\n日本語で発音を説明します。\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja],
+                "{letter:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn escapes_bidirectional_formatting_characters() {
+        let mut shown = String::new();
+        push_sanitized(&mut shown, "a\u{202A}b\u{202E}c\u{2066}d\u{2069}e");
+        assert_eq!(shown, "a\\u{202a}b\\u{202e}c\\u{2066}d\\u{2069}e");
     }
 
     /// ハングルの音節を、初声・中声・終声の字母に分ける (Unicodeの正準分解)
