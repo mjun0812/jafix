@@ -335,17 +335,25 @@ fn run_lang(args: &LangArgs) -> ExitCode {
         errors: Vec::new(),
     };
     let color = std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
-    let mut rendered = String::new();
+    // 端末表示はファイルごとに書き出し、全ファイルの表示をまとめてメモリに持たない
+    let mut written = Ok(());
+    let mut first = true;
     let result = visit_lang_inputs(args, &mut output.errors, |path, file| {
         let src = file.content.as_str();
         let document = prose::parse(src);
         let detection = lang::detect(src, &document);
         match args.output_format {
             OutputFormat::Text => {
-                if !rendered.is_empty() {
+                if written.is_err() {
+                    return;
+                }
+                let mut rendered = String::new();
+                if !first {
                     rendered.push('\n');
                 }
+                first = false;
                 lang::render_visual(&mut rendered, &path, src, &detection, color);
+                written = write_stdout(rendered.as_bytes());
             }
             OutputFormat::Json => {
                 output.files.push(file_language(path, file, detection));
@@ -360,11 +368,6 @@ fn run_lang(args: &LangArgs) -> ExitCode {
     }
     match args.output_format {
         OutputFormat::Text => {
-            let written = if rendered.is_empty() {
-                Ok(())
-            } else {
-                write_stdout(rendered.as_bytes())
-            };
             let written = match written {
                 Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
                 written => written,

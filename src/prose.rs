@@ -97,6 +97,8 @@ pub struct Table {
     pub range: Range<usize>,
     /// 表示されるセルの中身の元のソース上の範囲。GFMの表示で捨てられる、見出しの列数を超えるセルは含めない
     pub cells: Vec<Range<usize>>,
+    /// セルの中のインラインの木を、セルの出現順につないだもの
+    pub children: Vec<Inline>,
 }
 
 /// 本文の1つの範囲
@@ -265,6 +267,10 @@ pub fn parse(src: &str) -> Document {
             &mut document,
         );
         if table {
+            let index = document
+                .tables
+                .partition_point(|table| table.range.start <= block.range.start);
+            document.tables[index - 1].children.extend(children);
             document.table_cells.push(block.range);
             continue;
         }

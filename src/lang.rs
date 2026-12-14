@@ -2,7 +2,9 @@
 
 use std::fmt::Write as _;
 use std::ops::Range;
+use std::sync::LazyLock;
 
+use regex::Regex;
 use schemars::JsonSchema;
 use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
@@ -72,8 +74,11 @@ struct Counts {
     /// `other` のうちハングルの文字
     hangul: usize,
     other_words: usize,
-    /// 本文の最後の空白でない文字。太字や見出しの閉じ記号は本文に含まれないので数えない
-    last: Option<char>,
+    /// 空白以外の本文があるか
+    visible: bool,
+    /// 本文が文末の記号 (`.`・`?`・`!`・`？`・`！`) で終わるか。文末の記号の後には閉じ引用符や閉じ括弧
+    /// (`“Is this safe?”`) が続いてよい。太字や見出しの閉じ記号は本文に含まれないので数えない
+    ends_with_sentence_mark: bool,
 }
 
 /// `\r\n`・`\n`・単独の `\r` を改行として数える行索引 (`prose::blocks` の改行規則に合わせる)
@@ -332,6 +337,9 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
     for block in document.paragraphs.iter().chain(&document.headings) {
         push_line_breaks(src, &block.children, &mut line_breaks);
     }
+    for table in &document.tables {
+        push_line_breaks(src, &table.children, &mut line_breaks);
+    }
     line_breaks.sort_unstable();
 
     raw_blocks
@@ -433,7 +441,7 @@ fn count_block(
         }
         counts.add(&text);
     }
-    counts.last.is_some().then_some(counts)
+    counts.visible.then_some(counts)
 }
 
 impl Counts {
@@ -450,9 +458,13 @@ impl Counts {
             c => Some(c),
         });
         for c in visible.nfc() {
-            // 文末の記号を囲む閉じ引用符や閉じ括弧 (`“Is this safe?”`) は、末尾の文字として扱わない
-            if !c.is_whitespace() && !is_closing_punctuation(c) {
-                self.last = Some(c);
+            if !c.is_whitespace() {
+                self.visible = true;
+                if matches!(c, '.' | '?' | '!' | '？' | '！') {
+                    self.ends_with_sentence_mark = true;
+                } else if self.ends_with_sentence_mark && !is_closing_punctuation(c) {
+                    self.ends_with_sentence_mark = false;
+                }
             }
             // 長音記号と半角の濁点・半濁点は、全角で書いたときと数が揃うよう、仮名にも他言語の文字にも数えない
             if is_kana(c) {
@@ -486,26 +498,11 @@ impl Counts {
     }
 }
 
+/// 閉じ括弧と閉じ引用符 (Unicodeの一般カテゴリPe・Pf) と、開きと閉じを兼ねるASCIIの引用符
 fn is_closing_punctuation(c: char) -> bool {
-    matches!(
-        c,
-        '"' | '\''
-            | ')'
-            | ']'
-            | '}'
-            | '”'
-            | '’'
-            | '»'
-            | '›'
-            | '）'
-            | '］'
-            | '｝'
-            | '」'
-            | '』'
-            | '】'
-            | '〉'
-            | '》'
-    )
+    static CLOSING: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"^[\p{Pe}\p{Pf}"']$"#).unwrap());
+    CLOSING.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
 /// 表示されない文字 (UnicodeのDefault_Ignorable_Code_Point)
@@ -617,7 +614,7 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
         let short_heading = kind == BlockKind::Heading
             && counts.non_ascii_other == 0
             && counts.other_words <= 3
-            && !matches!(counts.last, Some('.' | '?' | '!' | '？' | '！'));
+            && !counts.ends_with_sentence_mark;
         return (Language::Other, short_heading);
     }
 
@@ -687,24 +684,25 @@ fn resolve_blocks(blocks: &[Block], doc_lang: Language) -> Vec<Language> {
         }
     }
 
-    blocks
-        .iter()
-        .enumerate()
-        .map(|(i, block)| {
-            if block.inherits_heading {
-                return next_firm[i].unwrap_or(block.raw);
-            }
-            if block.raw != Language::Unknown {
-                return block.raw;
-            }
-            match block.kind {
-                BlockKind::Heading => next_firm[i].or(prev_firm[i]).unwrap_or(doc_lang),
-                BlockKind::Paragraph | BlockKind::Table => {
-                    prev_firm[i].or(next_firm[i]).unwrap_or(doc_lang)
-                }
-            }
-        })
-        .collect()
+    let mut resolved = Vec::with_capacity(blocks.len());
+    // 段落と表が引き継ぐ直前の言語。見出しは節の始まりなので、見出しより前の節の言語は持ち越さず、見出しの言語にする
+    let mut context = None;
+    for (i, block) in blocks.iter().enumerate() {
+        let language = if block.inherits_heading {
+            next_firm[i].unwrap_or(block.raw)
+        } else if block.raw != Language::Unknown {
+            block.raw
+        } else if block.kind == BlockKind::Heading {
+            next_firm[i].or(prev_firm[i]).unwrap_or(doc_lang)
+        } else {
+            context.or(next_firm[i]).unwrap_or(doc_lang)
+        };
+        if block.kind == BlockKind::Heading || is_firm(block) {
+            context = Some(language);
+        }
+        resolved.push(language);
+    }
+    resolved
 }
 
 #[cfg(test)]
@@ -848,6 +846,7 @@ mod tests {
             "“Is this safe?”",
             "\"Is this safe?\"",
             "「Is this safe?」",
+            "〔Is this safe?〕",
         ] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(
@@ -910,6 +909,55 @@ mod tests {
                 range_languages(&src),
                 [Language::Other, Language::Ja],
                 "{title:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn inherits_language_of_section_heading_for_undecided_blocks() {
+        // 漢字だけの箇条書きと表は、前の節の英語ではなく、見出しから始まる節の言語を引き継ぐ
+        for heading in ["設定", "設定について"] {
+            for items in [
+                "- 必須項目\n- 推奨項目\n",
+                "| 区分 |\n| --- |\n| 必須項目 |\n| 推奨項目 |\n",
+            ] {
+                let src = format!(
+                    "This section is written in English.\n\n## {heading}\n\n{items}\n手順を順に説明します。\n"
+                );
+                assert_eq!(
+                    range_languages(&src),
+                    [Language::Other, Language::Ja],
+                    "{heading} {items:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn keeps_blocks_of_only_brackets() {
+        let src = "日本語の括弧です。\n\n- （\n- ）\n";
+        let result = run(src);
+        assert_eq!(range_languages_of(&result), [Language::Ja]);
+        assert_eq!(result.ranges[0].range.end, src.trim_end().len());
+        for title in ["\\(", "\\)"] {
+            assert_eq!(
+                range_languages(&format!("## {title}\n")),
+                [Language::Unknown],
+                "{title}"
+            );
+        }
+    }
+
+    #[test]
+    fn splits_table_cell_text_at_br_tags() {
+        for separator in [" ", "<br>"] {
+            let src = format!(
+                "日本語で説明します。\n\n| \u{1112}{separator}\u{1161}\u{11AB}국 (大韓民國) |\n| --- |\n"
+            );
+            assert_eq!(
+                range_languages(&src),
+                [Language::Ja, Language::Other],
+                "{separator:?}"
             );
         }
     }
