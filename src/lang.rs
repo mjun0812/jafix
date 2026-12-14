@@ -10,7 +10,7 @@ use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
-use crate::prose::{self, Document, Inline, InlineKind, Prose};
+use crate::prose::{self, Document, Inline, InlineKind, Paragraph, Prose};
 
 /// 本文の判定言語
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
@@ -129,7 +129,12 @@ pub fn detect(src: &str, document: &Document) -> Detection {
     }
 
     let doc_lang = document_language(&blocks);
-    let resolved = resolve_blocks(&blocks, doc_lang);
+    let headings: Vec<(usize, usize)> = document
+        .headings
+        .iter()
+        .map(|heading| (heading.range.start, heading_level(src, heading)))
+        .collect();
+    let resolved = resolve_blocks(&blocks, &headings, doc_lang);
 
     let mut resolved_blocks: Vec<LanguageRange> = Vec::with_capacity(blocks.len());
     let mut ranges: Vec<LanguageRange> = Vec::new();
@@ -547,6 +552,8 @@ fn is_kana(c: char) -> bool {
             | '\u{31F0}'..='\u{31FF}'
             | '\u{FF66}'..='\u{FF6F}'
             | '\u{FF71}'..='\u{FF9D}'
+            | '\u{1AFF0}'..='\u{1AFFF}'
+            | '\u{1B000}'..='\u{1B16F}'
     )
 }
 
@@ -663,8 +670,17 @@ fn document_language(blocks: &[Block]) -> Language {
     }
 }
 
-fn resolve_blocks(blocks: &[Block], doc_lang: Language) -> Vec<Language> {
+/// 未判定の見出しと段落・表に、節の中の文脈から言語を決める。`headings` は本文のない見出しも含むすべての見出しの、
+/// 開始位置と階層を出現順に並べたもの
+fn resolve_blocks(
+    blocks: &[Block],
+    headings: &[(usize, usize)],
+    doc_lang: Language,
+) -> Vec<Language> {
     let is_firm = |block: &Block| block.raw != Language::Unknown && !block.inherits_heading;
+    // 見出しで区切った区間の番号 (その位置までにある見出しの数)。見出しは自分の区間の先頭になる
+    let segment =
+        |block: &Block| headings.partition_point(|&(start, _)| start <= block.range.start);
 
     let mut prev_firm: Vec<Option<Language>> = vec![None; blocks.len()];
     let mut seen = None;
@@ -675,27 +691,57 @@ fn resolve_blocks(blocks: &[Block], doc_lang: Language) -> Vec<Language> {
         }
     }
 
-    let mut next_firm: Vec<Option<Language>> = vec![None; blocks.len()];
+    // 同じ区間で後に続く段落と表のうち、最初に確定した言語
+    let mut next_in_segment: Vec<Option<Language>> = vec![None; blocks.len()];
     let mut seen = None;
+    let mut seen_segment = None;
     for (i, block) in blocks.iter().enumerate().rev() {
-        next_firm[i] = seen;
-        if is_firm(block) {
+        if seen_segment != Some(segment(block)) {
+            seen = None;
+            seen_segment = Some(segment(block));
+        }
+        next_in_segment[i] = seen;
+        if is_firm(block) && block.kind != BlockKind::Heading {
             seen = Some(block.raw);
         }
     }
 
+    // 見出しの節 (次の同じか上位の階層の見出しの手前まで) で、最初に確定した言語
+    let in_section = |i: usize| {
+        let own = segment(&blocks[i]);
+        let level = headings[own - 1].1;
+        let end = headings[own..]
+            .iter()
+            .find(|&&(_, other)| other <= level)
+            .map_or(usize::MAX, |&(start, _)| start);
+        blocks[i + 1..]
+            .iter()
+            .take_while(|block| block.range.start < end)
+            .find(|block| is_firm(block))
+            .map(|block| block.raw)
+    };
+
     let mut resolved = Vec::with_capacity(blocks.len());
-    // 段落と表が引き継ぐ直前の言語。見出しは節の始まりなので、見出しより前の節の言語は持ち越さず、見出しの言語にする
+    // 段落と表が引き継ぐ、同じ区間の直前の言語。見出しは区間の始まりなので、見出しの言語にする。
+    // 本文のない見出し (インラインコードだけなど) で始まる区間では、直前の言語を持たない
     let mut context = None;
+    let mut context_segment = None;
     for (i, block) in blocks.iter().enumerate() {
+        if context_segment != Some(segment(block)) {
+            context = None;
+            context_segment = Some(segment(block));
+        }
         let language = if block.inherits_heading {
-            next_firm[i].unwrap_or(block.raw)
+            in_section(i).or(prev_firm[i]).unwrap_or(block.raw)
         } else if block.raw != Language::Unknown {
             block.raw
         } else if block.kind == BlockKind::Heading {
-            next_firm[i].or(prev_firm[i]).unwrap_or(doc_lang)
+            in_section(i).or(prev_firm[i]).unwrap_or(doc_lang)
         } else {
-            context.or(next_firm[i]).unwrap_or(doc_lang)
+            context
+                .or(next_in_segment[i])
+                .or(prev_firm[i])
+                .unwrap_or(doc_lang)
         };
         if block.kind == BlockKind::Heading || is_firm(block) {
             context = Some(language);
@@ -703,6 +749,22 @@ fn resolve_blocks(blocks: &[Block], doc_lang: Language) -> Vec<Language> {
         resolved.push(language);
     }
     resolved
+}
+
+/// 見出しの階層。ATX見出しは `#` の数、下線形式の見出しは下線が `=` なら1、`-` なら2
+fn heading_level(src: &str, heading: &Paragraph) -> usize {
+    let (Some(first), Some(last)) = (heading.lines.first(), heading.lines.last()) else {
+        return 1;
+    };
+    let marks = src[heading.range.start..first.start].matches('#').count();
+    if marks > 0 {
+        return marks;
+    }
+    if src[last.end..heading.range.end].contains('=') {
+        1
+    } else {
+        2
+    }
 }
 
 #[cfg(test)]
@@ -931,6 +993,31 @@ mod tests {
                 );
             }
         }
+        // 未判定の見出しは、同じか上位の階層の次の見出しより先の節を参照しない
+        let src = "# はじめに\n\n## 設定\n\n- 必須項目\n- 推奨項目\n\n## How to troubleshoot errors\n\nThis section is written in English.\n";
+        let result = run(src);
+        assert_eq!(range_languages_of(&result), [Language::Ja, Language::Other]);
+        assert_eq!(
+            &src[result.ranges[1].range.clone()],
+            "## How to troubleshoot errors\n\nThis section is written in English."
+        );
+        // 本文のない見出しも節を区切る
+        for heading in ["tool", "`tool`"] {
+            let src = format!(
+                "以前の節の説明です。\n\n## {heading}\n\n- 必須項目\n\nRead the instructions for this command.\n"
+            );
+            let result = run(&src);
+            assert_eq!(
+                range_languages_of(&result),
+                [Language::Ja, Language::Other],
+                "{heading}"
+            );
+            assert_eq!(
+                &src[result.ranges[0].range.clone()],
+                "以前の節の説明です。",
+                "{heading}"
+            );
+        }
     }
 
     #[test]
@@ -1134,6 +1221,14 @@ mod tests {
         for title in ["API設定", "Café設定", "ＡＰＩ設定"] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(range_languages(&src), [Language::Ja], "{title}");
+        }
+    }
+
+    #[test]
+    fn counts_kana_in_supplementary_planes() {
+        for kana in ["え", "\u{1B001}", "\u{1B11F}", "\u{1B164}"] {
+            let src = format!("## 平安時代仮名遣資料原文集（{kana}）\n\n日本語で説明します。\n");
+            assert_eq!(range_languages(&src), [Language::Ja], "{kana:?}");
         }
     }
 

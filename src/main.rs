@@ -17,6 +17,7 @@ mod usage;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
@@ -344,9 +345,6 @@ fn run_lang(args: &LangArgs) -> ExitCode {
         let detection = lang::detect(src, &document);
         match args.output_format {
             OutputFormat::Text => {
-                if written.is_err() {
-                    return;
-                }
                 let mut rendered = String::new();
                 if !first {
                     rendered.push('\n');
@@ -354,11 +352,16 @@ fn run_lang(args: &LangArgs) -> ExitCode {
                 first = false;
                 lang::render_visual(&mut rendered, &path, src, &detection, color);
                 written = write_stdout(rendered.as_bytes());
+                // 書き込めなくなったら、残りの入力 (名前付きパイプなど) を待たずに終える
+                if written.is_err() {
+                    return ControlFlow::Break(());
+                }
             }
             OutputFormat::Json => {
                 output.files.push(file_language(path, file, detection));
             }
         }
+        ControlFlow::Continue(())
     });
     if let Err(message) = result {
         output.errors.push(CheckError {
@@ -403,7 +406,7 @@ fn run_lang(args: &LangArgs) -> ExitCode {
 fn visit_lang_inputs(
     args: &LangArgs,
     errors: &mut Vec<CheckError>,
-    mut on_file: impl FnMut(String, &TextFile),
+    mut on_file: impl FnMut(String, &TextFile) -> ControlFlow<()>,
 ) -> Result<(), String> {
     if args.files.is_empty() {
         return Err("判定するファイルを指定してください".into());
@@ -422,7 +425,7 @@ fn visit_lang_inputs(
                 return Ok(());
             }
         };
-        on_file(STDIN_NAME.into(), &file);
+        let _ = on_file(STDIN_NAME.into(), &file);
         return Ok(());
     }
     for path in &args.files {
@@ -437,7 +440,9 @@ fn visit_lang_inputs(
                 continue;
             }
         };
-        on_file(display_path, &file);
+        if on_file(display_path, &file).is_break() {
+            break;
+        }
     }
     Ok(())
 }

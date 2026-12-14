@@ -164,6 +164,27 @@ fn escapes_control_characters_of_unreadable_file_name() {
     );
 }
 
+// 読み取り専用で開いたファイルを標準出力に渡し、書き込みを失敗させる
+#[cfg(unix)]
+#[test]
+fn stops_reading_inputs_after_stdout_fails() {
+    let sandbox = Sandbox::new();
+    sandbox.write("first.md", "本文です。\n");
+    let readonly = std::fs::File::open(sandbox.path("first.md")).unwrap();
+
+    let output = sandbox
+        .command()
+        .env("NO_COLOR", "1")
+        .args(["lang", "first.md", "missing.md"])
+        .stdout(readonly)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.lines().count(), 1, "{stderr:?}");
+    assert!(!stderr.contains("missing.md"), "{stderr:?}");
+}
+
 #[test]
 fn detects_unknown_and_non_japanese_languages() {
     let sandbox = Sandbox::new();
