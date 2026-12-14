@@ -1,14 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLang } from '@rspress/core/runtime'
 import { Badge, Link } from '@rspress/core/theme'
 import { catalog } from './config-catalog.mjs'
 import presetStates from './config-presets.json'
 import levelStates from './config-levels.json'
-import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob, inputLines, toToml } from './config-toml.mjs'
+import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
 import './ConfigBuilder.css'
 
 const labels = {
   ja: {
+    importTitle: '既存の設定を読み込む',
+    importHint: 'ファイルを選ぶか、TOMLを貼り付けてください。読み込むと現在の設定を置き換えます。コメントや書式は残りません。',
+    paste: '設定ファイルの内容（TOML）',
+    apply: '設定を読み込む',
+    imported: '設定を反映しました。',
+    importError: '設定を読み込めませんでした。',
     level: '校正のレベル',
     levelHint: '文の長さと文体も確認するstandardがおすすめです。AI slop対策はどのレベルにも追加できます。',
     levels: { '': '指定しない', light: 'light：表記と書き間違い', standard: 'standard：文の長さと文体（おすすめ）', strict: 'strict：助詞と冗長な表現も確認' },
@@ -57,6 +63,12 @@ const labels = {
     invalidGlobalPath: '共通設定の除外パターンは、絶対パス、~/、**/のいずれかで始めてください。',
   },
   en: {
+    importTitle: 'Load an existing configuration',
+    importHint: 'Choose a file or paste TOML. Loading replaces the current settings. Comments and formatting are lost.',
+    paste: 'Configuration (TOML)',
+    apply: 'Load configuration',
+    imported: 'Configuration loaded.',
+    importError: 'Could not load configuration.',
     level: 'Proofreading level',
     levelHint: 'We recommend standard to check sentence length and writing style. Add anti-AI-slop checks to any level.',
     levels: { '': 'Unspecified', light: 'light: notation and typos', standard: 'standard: sentence length and style (recommended)', strict: 'strict: also particles and redundant expressions' },
@@ -123,9 +135,13 @@ export default function ConfigBuilder() {
   const text = labels[locale]
   const examplesPath = locale === 'en' ? '/en/rule-examples' : '/rule-examples'
 
+  const [source, setSource] = useState('')
+  const fileInput = useRef(null)
+  const [importStatus, setImportStatus] = useState('')
+  const [original, setOriginal] = useState({})
   const [target, setTarget] = useState('project')
   const [level, setLevel] = useState('')
-  const [presets, setPresets] = useState([])
+  const [presets, setPresets] = useState({})
   const [rules, setRules] = useState({})
   const [sentenceMax, setSentenceMax] = useState('')
   const [exclude, setExclude] = useState('')
@@ -137,11 +153,9 @@ export default function ConfigBuilder() {
   const [copied, setCopied] = useState({ toml: '', status: '' })
 
   const query = search.trim().toLowerCase()
-  const selectedPresetStates = Object.assign({}, ...Object.entries(presetStates)
-    .filter(([id]) => presets.includes(id))
-    .map(([, states]) => states))
+  const presetRules = selectedPresetStates(presets)
   const isRuleEnabled = (rule) =>
-    rules[rule.id] ?? selectedPresetStates[rule.id] ?? levelStates[level]?.[rule.id] ?? rule.enabled
+    rules[rule.id] ?? presetRules[rule.id] ?? levelStates[level]?.[rule.id] ?? rule.enabled
   const requestedState = ruleVisibility === 'all' ? undefined : ruleVisibility === 'enabled'
   const filteredGroups = catalog[locale]
     .map((group) => ({
@@ -180,6 +194,7 @@ export default function ConfigBuilder() {
   const invalidGlobalPath = !project && hasRelativeGlob([...globs, ...reportGlobs])
   const canExport = !conflict && !invalidSentenceMax && !invalidGlobalPath
   const toml = toToml({
+    original,
     level,
     presets,
     rules,
@@ -192,6 +207,43 @@ export default function ConfigBuilder() {
   // コピーした後に設定を変えたら、コピーの結果を消す
   const copyStatus = canExport && copied.toml === toml ? copied.status : ''
 
+  async function readFile(event) {
+    const file = event.target.files[0]
+    if (!file) return
+    setImportStatus('')
+    try {
+      setSource(await file.text())
+    } catch {
+      setImportStatus(text.importError)
+    }
+  }
+
+  function loadConfig() {
+    let config
+    try {
+      config = fromToml(source)
+    } catch (error) {
+      setImportStatus(`${text.importError} ${error.message}`)
+      return
+    }
+    const sourceName = fileInput.current.files[0]?.name
+    if (sourceName === 'config.toml') setTarget('global')
+    if (sourceName === '.jafix.toml') setTarget('project')
+    setOriginal(config.original)
+    setLevel(config.level)
+    setPresets(config.presets)
+    setRules(config.rules)
+    setSentenceMax(config.sentenceMax)
+    setExclude(config.exclude.join('\n'))
+    setReportExclude(config.reportExclude.join('\n'))
+    setComments(config.comments)
+    setAllowlist(config.allowlist.join('\n'))
+    setSearch('')
+    setRuleVisibility('all')
+    setCopied({ toml: '', status: '' })
+    setImportStatus(text.imported)
+  }
+
   function setRule(id, value) {
     setRules((current) => {
       const { [id]: _, ...others } = current
@@ -200,17 +252,8 @@ export default function ConfigBuilder() {
   }
 
   function togglePreset(id, checked) {
-    setPresets((current) => checked ? [...current, id] : current.filter((preset) => preset !== id))
-  }
-
-  function ruleChecked(rule) {
-    if (rulesWithRequiredOptions.has(rule.id)) return rules[rule.id] === false
-    return isRuleEnabled(rule)
-  }
-
-  function setRuleChecked(id, checked) {
-    if (rulesWithRequiredOptions.has(id)) setRule(id, checked ? false : undefined)
-    else setRule(id, checked)
+    const { [id]: _, ...others } = presets
+    setPresets(checked ? { ...others, [id]: true } : others)
   }
 
   function resetRule(id) {
@@ -252,7 +295,7 @@ export default function ConfigBuilder() {
           <div key={group.id} className="config-rule-group">
             {group.title && <h4>{group.title}</h4>}
             {group.rules.map((rule) => {
-              const requiresOptions = rulesWithRequiredOptions.has(rule.id)
+              const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.builtin?.[rule.id] !== 'object'
               const toggleLabel = requiresOptions ? text.disable : text.enable
               return (
                 <div key={rule.id} className="config-rule">
@@ -270,8 +313,11 @@ export default function ConfigBuilder() {
                   </div>
                   <div className="config-rule-controls">
                     <label className="config-check">
-                      <input type="checkbox" checked={ruleChecked(rule)} aria-label={`${rule.id} ${toggleLabel}`}
-                        onChange={(event) => setRuleChecked(rule.id, event.target.checked)} />
+                      <input type="checkbox" checked={requiresOptions ? rules[rule.id] === false : isRuleEnabled(rule)} aria-label={`${rule.id} ${toggleLabel}`}
+                        onChange={(event) => {
+                          const checked = event.target.checked
+                          setRule(rule.id, requiresOptions ? (checked ? false : undefined) : checked)
+                        }} />
                       {toggleLabel}
                     </label>
                     {rules[rule.id] !== undefined && !requiresOptions && (
@@ -281,7 +327,7 @@ export default function ConfigBuilder() {
                       </button>
                     )}
                   </div>
-                  {rule.id === 'sentence-length' && ruleChecked(rule) && (
+                  {rule.id === 'sentence-length' && isRuleEnabled(rule) && (
                     <label className="config-field config-rule-option">
                       {text.sentenceMax}
                       <input type="number" min="0" step="1" placeholder="100" value={sentenceMax}
@@ -305,6 +351,25 @@ export default function ConfigBuilder() {
   return (
     <div className="config-builder rp-not-doc">
       <div className="config-controls">
+        <details className="config-section config-import">
+          <summary>{text.importTitle}</summary>
+          <p>{text.importHint}</p>
+          <input ref={fileInput} type="file" accept=".toml" aria-label={text.importTitle} onChange={readFile} />
+          <label className="config-field">
+            {text.paste}
+            <textarea rows="5" spellCheck={false} value={source} onChange={(event) => {
+              fileInput.current.value = ''
+              setSource(event.target.value)
+              setImportStatus('')
+            }} />
+          </label>
+          <div className="config-actions">
+            <button className="config-download" type="button" disabled={!source.trim()} onClick={loadConfig}>
+              {text.apply}
+            </button>
+          </div>
+          {importStatus && <p role="status">{importStatus}</p>}
+        </details>
         <fieldset className="config-section">
           <legend>{text.destination}</legend>
           <div className="config-destinations">
@@ -330,10 +395,12 @@ export default function ConfigBuilder() {
             ))}
           </div>
           <label className="config-check config-anti-ai-slop">
-            <input type="checkbox" checked={presets.includes(antiAiSlop)}
+            <input type="checkbox" checked={presets[antiAiSlop] ?? false}
               onChange={(event) => togglePreset(antiAiSlop, event.target.checked)} />
             <span>{text.antiAiSlop}</span>
           </label>
+          {presets[antiAiSlop] === false && <button className="config-reset" type="button"
+            onClick={() => togglePreset(antiAiSlop, false)}>{text.disabled} · {text.reset}</button>}
           <p>{text.antiAiSlopHint}</p>
         </fieldset>
 
@@ -365,11 +432,13 @@ export default function ConfigBuilder() {
                 {panel.preset === antiAiSlop && <h3 className="config-preset-title">{panel.title}</h3>}
                 {panel.preset && panel.preset !== antiAiSlop && (
                   <label className="config-preset">
-                    <input type="checkbox" checked={presets.includes(panel.preset)}
+                    <input type="checkbox" checked={presets[panel.preset] ?? false}
                       onChange={(event) => togglePreset(panel.preset, event.target.checked)} />
                     <span>{panel.title}<code>{panel.preset}</code></span>
                   </label>
                 )}
+                {presets[panel.preset] === false && <button className="config-reset" type="button"
+                  onClick={() => togglePreset(panel.preset, false)}>{text.disabled} · {text.reset}</button>}
                 {panel.preset ? (
                   <details className="config-rule-details" open={query !== '' && panel.groups.length > 0}>
                     <summary aria-label={`${panel.title} ${text.rules}`}>{text.rules}</summary>
