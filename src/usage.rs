@@ -73,6 +73,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "ステージ済みの差分で追加・変更した行だけを確認する",
             },
             Example {
+                command: "jafix check --skip-non-japanese README.md",
+                description: "日本語以外と判定した本文を飛ばして、箇所と指摘を出力する",
+            },
+            Example {
                 command: "jafix check --output-format json notes.md",
                 description: "結果をJSONオブジェクト1件で出力する",
             },
@@ -114,6 +118,10 @@ pub const GUIDES: &[Guide] = &[
             Example {
                 command: "jafix fix --diff --dry-run --show-diff",
                 description: "ファイルを書き換えずに、直す内容の差分を表示する",
+            },
+            Example {
+                command: "jafix fix --skip-non-japanese README.md",
+                description: "日本語以外と判定した本文を直さずに、ほかの本文を直す",
             },
             Example {
                 command: "jafix fix --list docs/guide.md",

@@ -75,7 +75,7 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
 
 `rule_ids` はルールIDの配列で、ルールが1つの指摘でも要素は1つです。まとめた指摘では、ルールIDを `jafix rules` と同じ順に並べ、`message` に各指摘の文面を同じ順に ` / ` でつないだ1つの文字列を入れます。`schema_version` は2です。1では `rule_ids` の代わりに文字列の `rule_id` を持っていました。
 
-`checked_files` は読み込んでチェックしたファイル数です。対象ファイルの読み込みに失敗しても、残りのファイルの結果を返します。エラーは `errors` に `path` と `message` で入ります。ファイルに紐づかないエラーは `path` が `null` です。実行に失敗した場合の終了コードは2です。
+`checked_files` は読み込んでチェックしたファイル数です。`exclude` で外したファイルと、`--skip-non-japanese` で丸ごと飛ばした入力は数えません。対象ファイルの読み込みに失敗しても、残りのファイルの結果を返します。エラーは `errors` に `path` と `message` で入ります。ファイルに紐づかないエラーは `path` が `null` です。実行に失敗した場合の終了コードは2です。
 
 ファイル、`--diff`、`--staged` のいずれも指定しなかった場合は終了コード2を返します。`--diff` または `--staged` を指定して正常に処理でき、対象が見つからなかった場合は終了コード0で、`checked_files` が0になります。
 
@@ -117,7 +117,7 @@ $ printf '%s\n' '本文（補足）です。' | jafix fix -
 
 ### 指摘と修正結果の出力 {#stdin-output}
 
-`check -` は `<stdin>` をパスとして指摘を出します。JSONの場合も `findings` の `path` は `<stdin>` です。空の入力を含め、読み込みに成功すると `checked_files` は1になります。読み込みや文字コードの判定に失敗すると `errors` にパスが `<stdin>` の項目が入り、`checked_files` は0になります。 [JSON出力](#json) · [終了コード](#exit-codes)
+`check -` は `<stdin>` をパスとして指摘を出します。JSONの場合も `findings` の `path` は `<stdin>` です。空の入力を含め、読み込みに成功すると `checked_files` は1になります。ただし `--skip-non-japanese` で丸ごと飛ばした入力は0です。読み込みや文字コードの判定に失敗すると `errors` にパスが `<stdin>` の項目が入り、`checked_files` は0になります。 [JSON出力](#json) · [終了コード](#exit-codes)
 
 `fix -` は修正後の本文を標準出力に書きます。修正箇所がなければ入力した本文がそのまま出ます。`--dry-run` や `--show-diff` を指定した場合は、標準出力に書く内容が変わります。
 
@@ -194,9 +194,30 @@ sentence-length	無効	preset-ja-technical-writing
 
 設定ファイルが不正なときと、パスが存在しないときは、`jafix: ` で始まる理由を標準エラーに書き、標準出力には何も書かずに終了コード2を返します。`--output-format json` でも同じです。
 
+## 日本語以外の本文を飛ばす {#skip-non-japanese}
+
+`check` と `fix` に `--skip-non-japanese` を付けると、日本語以外と判定した本文を直さず、指摘もしません。jafixのルールは日本語の本文を前提にしているので、引数が無いと、英語の段落の `See 日本語 and 英語 docs.` を `See日本語and英語docs.` に書き換えます。
+
+```console
+$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix -
+See日本語and英語docs.
+$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix --skip-non-japanese -
+See 日本語 and 英語 docs.
+```
+
+言語は[本文の言語の判定](#lang)と同じ規則で判定し、[hookの `--skip-non-japanese`](./hooks.md#skip-non-japanese)と同じ規則で対象行を外します。
+
+- 文書全体が `other` なら、その入力を丸ごと飛ばします。
+- そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
+- `ja` と `unknown` のブロックの行は、引数が無いときと同じく直して指摘します。コードブロックや空行のように本文に入らない行も同じです。
+
+判定には、校正する本文の修正前の内容を使います。ファイルを渡したときと `--diff` では作業ツリーの内容、`check --staged` ではインデックスの内容、標準入力では読んだ内容です。`--diff` と `--staged` では、差分の行のうち `other` のブロックに入らない行だけを対象にします。
+
+丸ごと飛ばした入力は、`exclude` で外したファイルと同じく、どの出力にも現れません。`check` は指摘を出さず、`checked_files` に数えません。`fix` はファイルを書き換えず、`--list` と `--show-diff` に出さず、`--summary` の数にも `--timing` の表示にも含めません。標準入力でも同じで、`check -` の `checked_files` は0になり、`fix -` は入力した本文をそのまま書きます。終了コードの決め方は変わらず、外した行と飛ばした入力は指摘の有無に数えません。
+
 ## 本文の言語の判定 {#lang}
 
-`jafix lang` はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`check` と `fix` の対象は変えません。複数のファイルと標準入力を表す `-` を受け付け、文字コードの判定と `--encoding` は `check` と同じです。Gitの差分を対象にする `--diff` と `--staged` は使えません。
+`jafix lang` はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`jafix lang` を実行しても `check` と `fix` の対象は変わりません。複数のファイルと標準入力を表す `-` を受け付け、文字コードの判定と `--encoding` は `check` と同じです。Gitの差分を対象にする `--diff` と `--staged` は使えません。`check` と `fix` で日本語以外の本文を飛ばすには、`--skip-non-japanese` を付けます。 [日本語以外の本文を飛ばす](#skip-non-japanese)
 
 本文の段落・見出し・表ごとに、含む文字の種類から言語を次の3つのどれかに決めます。コードブロックやfront matterなど、本文でない部分は判定しません。
 
