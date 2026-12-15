@@ -118,6 +118,8 @@ Claude CodeやCodexのPostToolUse hookに登録すると、jafixは `.md` ファ
 | Claude Code | `settings.json` | `Edit\|Write` | `jafix hook claude` |
 | Codex       | `hooks.json`    | `apply_patch` | `jafix hook codex`  |
 
+英語の文書や段落も編集するなら、コマンドに `--skip-non-japanese` を付けると、日本語以外と判定した本文を直さず、指摘もしません。[日本語以外の本文を飛ばす](https://mjunya.com/jafix/hooks.html#skip-non-japanese)
+
 [登録用のJSONとhookの挙動](https://mjunya.com/jafix/hooks.html)
 
 ## MCP
