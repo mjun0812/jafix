@@ -124,10 +124,10 @@ struct LangArgs {
     /// 結果の出力形式
     #[arg(long, value_enum, default_value = "text")]
     output_format: OutputFormat,
-    /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える
+    /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える。ほかの引数とは一緒に指定できない
     #[arg(long, exclusive = true)]
     schema: bool,
-    /// 判定するファイル。標準入力を読むときは `-` を指定する
+    /// 判定するファイル。`--schema` を指定しないときは1つ以上必要で、標準入力を読むときは `-` を指定する
     files: Vec<PathBuf>,
 }
 
