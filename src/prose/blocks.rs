@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use super::{BlockKind, ListItem};
+use super::{BlockKind, ListItem, Table};
 
 #[derive(Debug)]
 pub(super) struct Block {
@@ -26,9 +26,11 @@ pub(super) enum Kind {
 #[derive(Default, Debug)]
 pub(super) struct Blocks {
     pub blocks: Vec<Block>,
+    pub tables: Vec<Table>,
     pub list_items: Vec<ListItem>,
     pub references: HashSet<String>,
     pub footnotes: HashSet<String>,
+    pub containers: Vec<Range<usize>>,
     lists: usize,
     last_root_paragraph: Option<usize>,
 }
@@ -274,6 +276,7 @@ impl Blocks {
                 end = inner
                     .last()
                     .map(|line| line.end.max(inner_end.unwrap_or(line.end)));
+                self.push_container(line.source_start(), end, context);
                 continue;
             }
             if let Some(first) = marker(src, line)
@@ -444,6 +447,7 @@ impl Blocks {
                         line.end
                     }
                 });
+                self.push_container(line.source_start(), end, context);
                 continue;
             }
             if !paragraph_continuation
@@ -544,19 +548,27 @@ impl Blocks {
                 }
                 offset += 1;
             }
-            if table.is_some() {
+            if let Some(columns) = table {
                 self.next_root(context, Some(BlockKind::Table));
-                self.table_row(src, line, context);
+                let table_start = line.source_start();
+                let mut visible = Vec::new();
+                self.table_row(src, line, columns, &mut visible, context);
                 offset += 1;
                 while offset < lines.len()
                     && !blank(src, lines[offset])
                     && !interrupts(src, lines[offset], true)
                     && indentation(src, lines[offset]).1 < 4
                 {
-                    self.table_row(src, lines[offset], context);
+                    self.table_row(src, lines[offset], columns, &mut visible, context);
                     offset += 1;
                 }
-                end = Some(lines[offset - 1].end);
+                let table_end = lines[offset - 1].end;
+                self.tables.push(Table {
+                    range: table_start..table_end,
+                    cells: visible,
+                    line_breaks: Vec::new(),
+                });
+                end = Some(table_end);
                 continue;
             }
             self.next_root(context, None);
@@ -603,6 +615,16 @@ impl Blocks {
         });
     }
 
+    /// 引用か脚注の定義の範囲を、ほかの引用・脚注の定義の中になければ記録する
+    fn push_container(&mut self, start: usize, end: Option<usize>, context: Context) {
+        if let Some(end) = end
+            && !context.blockquote
+            && !context.footnote
+        {
+            self.containers.push(start..end);
+        }
+    }
+
     fn next_root(&mut self, context: Context, next: Option<BlockKind>) {
         if context.root()
             && let Some(index) = self.last_root_paragraph.take()
@@ -611,8 +633,19 @@ impl Blocks {
         }
     }
 
-    fn table_row(&mut self, src: &str, line: Line, context: Context) {
-        for (range, content) in cells(src, line) {
+    /// 行のセルをすべてブロックにし、見出しの列数までのセルの中身を `visible` に足す
+    fn table_row(
+        &mut self,
+        src: &str,
+        line: Line,
+        columns: usize,
+        visible: &mut Vec<Range<usize>>,
+        context: Context,
+    ) {
+        for (i, (range, content)) in cells(src, line).into_iter().enumerate() {
+            if i < columns {
+                visible.push(content.clone());
+            }
             self.push(range, vec![content], Kind::TableCell, context);
         }
     }
@@ -1454,9 +1487,11 @@ fn cells(src: &str, line: Line) -> Vec<(Range<usize>, Range<usize>)> {
         at += 1;
     }
     let leading = separators.first().copied() == Some(start);
-    let trailing = separators.last().copied() == end.checked_sub(1);
+    // `|` だけの行では、1つの `|` を先頭の区切りとだけ数える
+    let trailing =
+        separators.len() > usize::from(leading) && separators.last().copied() == end.checked_sub(1);
     let from = usize::from(leading);
-    let until = separators.len() - usize::from(trailing && !separators.is_empty());
+    let until = separators.len() - usize::from(trailing);
     let mut ranges = Vec::new();
     let mut wrapper = line.source_start();
     let mut content_start = start + usize::from(leading);

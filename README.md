@@ -59,6 +59,14 @@ jafix rules
 
 1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前の順にタブで区切って出力します。複数のpresetに属する場合は3つ目の欄をカンマで区切り、どのpresetにも属さなければ `-` を出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
 
+日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかは `jafix lang` で確かめられます。
+
+```sh
+jafix lang example.md
+```
+
+段落・見出し・表ごとに本文の言語を `ja` (日本語)、`other` (日本語以外)、`unknown` (判定できない)のどれかに決め、連続する同じ言語の範囲を行の左の記号と背景色で示します。`--output-format json` を指定すると、ファイルごとの言語と範囲の行・バイト位置をJSONで出力します。この判定は `check` と `fix` の対象を変えません。[詳細](https://mjunya.com/jafix/cli.html#lang)
+
 各コマンドの実行例と終了コードは `jafix <コマンド> --help` で表示できます。agentやスクリプトから使う場合は、`jafix --usage` でコマンド体系を、`jafix check --schema` でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/cli.html#rules)
 
 ## 設定ファイル

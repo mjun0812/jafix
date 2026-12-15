@@ -84,6 +84,36 @@ impl TextFile {
         })
     }
 
+    /// `content` (UTF-8) 上の昇順に並んだバイト範囲を、元の入力バイト列上のバイト範囲へ変換する
+    pub fn map_byte_ranges(&self, ranges: &[(usize, usize)]) -> Vec<(usize, usize)> {
+        if !self.shift_jis {
+            return ranges.to_vec();
+        }
+        let mut utf8_pos = 0usize;
+        let mut raw_pos = 0usize;
+        let mut chars = self.content.chars();
+        let mut advance_to = |target: usize| -> usize {
+            while utf8_pos < target {
+                let Some(c) = chars.next() else {
+                    break;
+                };
+                utf8_pos += c.len_utf8();
+                // WHATWG Shift_JISで1バイトになる文字は、U+0000〜U+0080と半角カナだけ。ほかの文字はすべて2バイトになるので、
+                // 元のバイト列を持たずに位置を求められる
+                raw_pos += if c <= '\u{80}' || ('\u{FF61}'..='\u{FF9F}').contains(&c) {
+                    1
+                } else {
+                    2
+                };
+            }
+            raw_pos
+        };
+        ranges
+            .iter()
+            .map(|&(start, end)| (advance_to(start), advance_to(end)))
+            .collect()
+    }
+
     pub fn encode<'a>(&self, content: &'a str) -> io::Result<Cow<'a, [u8]>> {
         if !self.shift_jis {
             return Ok(Cow::Borrowed(content.as_bytes()));
@@ -104,4 +134,45 @@ impl TextFile {
 
 fn invalid_data(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_every_shift_jis_character_to_its_original_bytes() {
+        // 1バイトの文字と、読み取れるすべての2バイトの文字を並べる
+        let mut bytes: Vec<u8> = (0x00..=0x80).chain(0xA1..=0xDF).collect();
+        for lead in (0x81..=0x9F).chain(0xE0..=0xFC) {
+            for trail in (0x40..=0x7E).chain(0x80..=0xFC) {
+                if SHIFT_JIS
+                    .decode_without_bom_handling_and_without_replacement(&[lead, trail])
+                    .is_some()
+                {
+                    bytes.extend([lead, trail]);
+                }
+            }
+        }
+        let file = TextFile::decode(bytes.clone(), InputEncoding::ShiftJis).unwrap();
+        let boundaries: Vec<(usize, usize)> = file
+            .content
+            .char_indices()
+            .map(|(index, c)| (index, index + c.len_utf8()))
+            .collect();
+
+        // 元のバイト列では、先行バイトで1バイトか2バイトかが決まる
+        let mut expected = Vec::new();
+        let mut raw = 0;
+        while raw < bytes.len() {
+            let len = if bytes[raw] <= 0x80 || (0xA1..=0xDF).contains(&bytes[raw]) {
+                1
+            } else {
+                2
+            };
+            expected.push((raw, raw + len));
+            raw += len;
+        }
+        assert_eq!(file.map_byte_ranges(&boundaries), expected);
+    }
 }

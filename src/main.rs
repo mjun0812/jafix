@@ -5,6 +5,7 @@ mod filter;
 mod git_diff;
 mod hook;
 mod js_regex;
+mod lang;
 mod mcp;
 mod morph;
 mod prose;
@@ -16,6 +17,7 @@ mod usage;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
@@ -71,6 +73,9 @@ enum Command {
     /// 組み込みのルールのIDと、設定を当てた後に有効かどうかを出力する
     #[command(after_help = usage::after_help(Some("rules")))]
     Rules(RulesArgs),
+    /// 本文の言語 (`ja`・`other`・`unknown`) を判定し、範囲を色分けして表示する
+    #[command(after_help = usage::after_help(Some("lang")))]
+    Lang(LangArgs),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook { agent: Agent },
@@ -109,6 +114,21 @@ struct RulesArgs {
     /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える
     #[arg(long, exclusive = true)]
     schema: bool,
+}
+
+#[derive(Args)]
+struct LangArgs {
+    /// 入力の文字コード。既定ではUTF-8、Shift_JISの順に判定する
+    #[arg(long, value_enum, default_value = "auto")]
+    encoding: InputEncoding,
+    /// 結果の出力形式
+    #[arg(long, value_enum, default_value = "text")]
+    output_format: OutputFormat,
+    /// `--output-format json` の出力のJSON Schemaを標準出力に書いて終える。ほかの引数とは一緒に指定できない
+    #[arg(long, exclusive = true)]
+    schema: bool,
+    /// 判定するファイル。`--schema` を指定しないときは1つ以上必要で、標準入力を読むときは `-` を指定する
+    files: Vec<PathBuf>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -170,6 +190,8 @@ fn main() -> ExitCode {
         Command::Fix(files) => run_fix(&files),
         Command::Rules(args) if args.schema => print_json(&schemars::schema_for!(RulesOutput)),
         Command::Rules(args) => run_rules(&args),
+        Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
+        Command::Lang(args) => run_lang(&args),
         Command::Hook { agent } => run_hook(agent),
         Command::Mcp { project_dir } => match mcp::serve(&project_dir) {
             Ok(()) => ExitCode::SUCCESS,
@@ -276,6 +298,192 @@ fn run_rules(args: &RulesArgs) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// `jafix lang --output-format json` の出力
+#[derive(Serialize, JsonSchema)]
+struct LangOutput {
+    schema_version: u8,
+    files: Vec<FileLanguage>,
+    errors: Vec<CheckError>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct FileLanguage {
+    path: String,
+    /// 文書全体の判定言語
+    language: lang::Language,
+    /// 連続する同じ言語のブロックをまとめた範囲
+    ranges: Vec<LanguageSpan>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct LanguageSpan {
+    language: lang::Language,
+    /// 1始まりの開始行
+    start_line: usize,
+    /// 1始まりの終了行
+    end_line: usize,
+    /// 元のソース上の開始バイト位置 (0始まり)
+    start_byte: usize,
+    /// 元のソース上の終了バイト位置 (排他的)
+    end_byte: usize,
+}
+
+/// 引数や読み書きの失敗があればexit 2
+fn run_lang(args: &LangArgs) -> ExitCode {
+    let mut output = LangOutput {
+        schema_version: 1,
+        files: Vec::new(),
+        errors: Vec::new(),
+    };
+    // Windowsのコンソールは、VT処理を有効にしないと色指定を文字として表示する。有効にできなければ色を付けず、
+    // `NO_COLOR` と同じく記号で言語を示す
+    let color = matches!(args.output_format, OutputFormat::Text)
+        && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+        && (!(cfg!(windows) && std::io::stdout().is_terminal())
+            || anstyle_query::windows::enable_ansi_colors() == Some(true));
+    // 端末表示はファイルごとに書き出し、全ファイルの表示をまとめてメモリに持たない
+    let mut written = Ok(());
+    let mut first = true;
+    let result = visit_lang_inputs(args, &mut output.errors, |path, file| {
+        let src = file.content.as_str();
+        let document = prose::parse(src);
+        let detection = lang::detect(src, &document);
+        match args.output_format {
+            OutputFormat::Text => {
+                let mut rendered = String::new();
+                if !first {
+                    rendered.push('\n');
+                }
+                first = false;
+                lang::render_visual(&mut rendered, &path, src, &detection, color);
+                written = write_stdout(rendered.as_bytes());
+                // 書き込めなくなったら、残りの入力 (名前付きパイプなど) を待たずに終える
+                if written.is_err() {
+                    return ControlFlow::Break(());
+                }
+            }
+            OutputFormat::Json => {
+                output.files.push(file_language(path, file, detection));
+            }
+        }
+        ControlFlow::Continue(())
+    });
+    if let Err(message) = result {
+        output.errors.push(CheckError {
+            path: None,
+            message,
+        });
+    }
+    match args.output_format {
+        OutputFormat::Text => {
+            let written = match written {
+                Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+                written => written,
+            };
+            for error in &output.errors {
+                if let Some(path) = &error.path {
+                    let mut shown = String::new();
+                    lang::push_sanitized(&mut shown, path);
+                    eprintln!("jafix: {shown}: {}", error.message);
+                } else {
+                    eprintln!("jafix: {}", error.message);
+                }
+            }
+            if let Err(error) = written {
+                eprintln!("jafix: {error}");
+                return ExitCode::from(2);
+            }
+        }
+        OutputFormat::Json => {
+            let code = print_json(&output);
+            if code != ExitCode::SUCCESS {
+                return code;
+            }
+        }
+    }
+    if output.errors.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(2)
+    }
+}
+
+fn visit_lang_inputs(
+    args: &LangArgs,
+    errors: &mut Vec<CheckError>,
+    mut on_file: impl FnMut(String, &TextFile) -> ControlFlow<()>,
+) -> Result<(), String> {
+    if args.files.is_empty() {
+        return Err("判定するファイルを指定してください".into());
+    }
+    if args.files.iter().any(|path| path.as_os_str() == "-") {
+        if args.files.len() > 1 {
+            return Err("標準入力を表す `-` は、ほかのファイルと一緒に指定できない".into());
+        }
+        let file = match read_stdin(args.encoding, "lang") {
+            Ok((_, file)) => file,
+            Err(error) => {
+                errors.push(CheckError {
+                    path: Some(STDIN_NAME.into()),
+                    message: error.to_string(),
+                });
+                return Ok(());
+            }
+        };
+        let _ = on_file(STDIN_NAME.into(), &file);
+        return Ok(());
+    }
+    for path in &args.files {
+        let display_path = path.display().to_string();
+        let file = match TextFile::read(path, args.encoding) {
+            Ok(file) => file,
+            Err(error) => {
+                errors.push(CheckError {
+                    path: Some(display_path),
+                    message: error.to_string(),
+                });
+                continue;
+            }
+        };
+        if on_file(display_path, &file).is_break() {
+            break;
+        }
+    }
+    Ok(())
+}
+
+fn file_language(path: String, file: &TextFile, detection: lang::Detection) -> FileLanguage {
+    let line_spans = lang::LineSpans::new(&file.content);
+    let utf8_ranges: Vec<(usize, usize)> = detection
+        .ranges
+        .iter()
+        .map(|span| (span.range.start, span.range.end))
+        .collect();
+    let raw_ranges = file.map_byte_ranges(&utf8_ranges);
+    let ranges = detection
+        .ranges
+        .into_iter()
+        .zip(raw_ranges)
+        .map(|(span, (start_byte, end_byte))| {
+            let start_line = line_spans.line(span.range.start);
+            let end_offset = span.range.end.saturating_sub(1).max(span.range.start);
+            let end_line = line_spans.line(end_offset);
+            LanguageSpan {
+                language: span.language,
+                start_line,
+                end_line,
+                start_byte,
+                end_byte,
+            }
+        })
+        .collect();
+    FileLanguage {
+        path,
+        language: detection.language,
+        ranges,
+    }
+}
+
 /// 指摘のパスと差分の名前で、標準入力を表す名前
 const STDIN_NAME: &str = "<stdin>";
 
@@ -294,8 +502,9 @@ fn reads_stdin(args: &Files, staged: bool) -> Result<bool, String> {
     Ok(true)
 }
 
-/// 標準入力を最後まで読み、読んだバイト列と、文字コードを判定した内容を返す
-fn read_stdin(encoding: InputEncoding) -> std::io::Result<(Vec<u8>, TextFile)> {
+/// 標準入力を最後まで読み、読んだバイト列と、文字コードを判定した内容を返す。
+/// `example` は、Windowsの端末の入力を判別できないときに案内する実行例の、`--encoding` より前のサブコマンドと引数
+fn read_stdin(encoding: InputEncoding, example: &str) -> std::io::Result<(Vec<u8>, TextFile)> {
     let mut bytes = Vec::new();
     let stdin = std::io::stdin();
     // Windowsの端末は `Stdin` で読む。コンソールの入力は、`Stdin` が文字をUTF-8へ変換して渡すので、
@@ -312,7 +521,9 @@ fn read_stdin(encoding: InputEncoding) -> std::io::Result<(Vec<u8>, TextFile)> {
     {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix check --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す",
+            format!(
+                "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix {example} --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す"
+            ),
         ));
     }
     let file = TextFile::decode(bytes.clone(), encoding)?;
@@ -553,7 +764,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
 fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), String> {
     let mut configs = Configs::load()?;
     let config = current_dir_config(&mut configs)?;
-    let file = match read_stdin(encoding) {
+    let file = match read_stdin(encoding, "check") {
         Ok((_, file)) => file,
         Err(error) => {
             output.errors.push(CheckError {
@@ -715,8 +926,9 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     let config = current_dir_config(&mut configs)?;
     // ファイルを渡したときの「読み込みから保存まで」に合わせて、読み始める前から書き終えた後までを計る
     let started = args.timing.then(Instant::now);
-    let (bytes, file) =
-        read_stdin(args.files.encoding).map_err(|error| format!("{STDIN_NAME}: {error}"))?;
+    // 案内に従ってファイルを上書きしないよう、ファイルを書き換えずに差分を表示する例を示す
+    let (bytes, file) = read_stdin(args.files.encoding, "fix --dry-run --show-diff")
+        .map_err(|error| format!("{STDIN_NAME}: {error}"))?;
     let fixed = fix_content(&file.content, &TargetLines::All, config);
     let changed = fixed.content != file.content;
     let to_terminal = std::io::stdout().is_terminal();

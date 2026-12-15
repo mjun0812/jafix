@@ -67,7 +67,7 @@ impl Projection {
                     }
                 }
                 InlineKind::Link { .. }
-                | InlineKind::LinkReference
+                | InlineKind::LinkReference { .. }
                 | InlineKind::Emphasis
                 | InlineKind::Strong
                 | InlineKind::Delete => self.push_inlines(src, &child.children, code),

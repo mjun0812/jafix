@@ -102,7 +102,7 @@ fn is_node_type(kind: &InlineKind, node_type: NodeType) -> bool {
     matches!(
         (kind, node_type),
         (InlineKind::Link { .. }, NodeType::Link)
-            | (InlineKind::LinkReference, NodeType::LinkReference)
+            | (InlineKind::LinkReference { .. }, NodeType::LinkReference)
             | (InlineKind::Image, NodeType::Image)
             | (InlineKind::Emphasis, NodeType::Emphasis)
             | (InlineKind::Strong, NodeType::Strong)

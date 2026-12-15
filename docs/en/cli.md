@@ -14,7 +14,7 @@ jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding ut
 
 ## Exit codes {#exit-codes}
 
-`check` exits with 0 for no findings and 1 when it finds any. `fix` and `rules` exit with 0 on success. The commands use exit code 2 for invalid arguments or execution errors. See the [complete exit conditions](../cli.md#exit-codes) for I/O and pipe behavior.
+`check` exits with 0 for no findings and 1 when it finds any. `fix`, `rules`, and `lang` exit with 0 on success. The commands use exit code 2 for invalid arguments or execution errors. See the [complete exit conditions](../cli.md#exit-codes) for I/O and pipe behavior.
 
 ## JSON output {#json}
 
@@ -53,13 +53,19 @@ jafix loads global settings and searches for project settings from the current d
 
 `jafix rules` lists each built-in rule's ID, enabled state, and presets. A file or directory selects its project configuration. `--output-format json` emits the same list as an object. See the [output examples](../cli.md#rules).
 
+## Language detection {#lang}
+
+`jafix lang` classifies each Markdown paragraph, heading, and table as `ja` (Japanese), `other` (not Japanese), or `unknown`, and shows consecutive blocks of the same language as ranges. It is a diagnostic command and does not change what `check` and `fix` target. It accepts files, `-` for standard input, and `--encoding`, but not `--diff` or `--staged`. Blocks that the characters alone cannot classify inherit the language of their section. Such blocks include English headings of three or fewer whitespace-separated words that use only ASCII letters and do not end with a sentence mark (`.`, `?`, `!`, `？`, or `！`). Only runs that contain letters count as words, so the `3` in `Python 3 Quick Start` does not. Headings without kana or kanji that contain fullwidth or accented letters are classified as `other` from their characters, however short. Headings that also contain kana or kanji, such as `ＣＬＩの設定` or `Caféで使う`, are classified by their kana and kanji. When the section has no classified block, they use the nearest classified block before them, even in an earlier section. Without one, such English headings stay `other`, even inside blockquotes and footnote definitions, and other blocks take the language of the body. Blockquotes and footnote definitions are classified separately from the body, so the language of the body is computed without them and can differ from `files[].language`, which includes them. Other blocks inside blockquotes and footnote definitions that have nothing to inherit from take `files[].language`.
+
+The default output marks each line of a range with a colored bar, or with `J`, `O`, or `?` when `NO_COLOR` is set to a non-empty value. A range spans from its first block to its last, so code blocks and blank lines between them are marked too. Only the lines of classified paragraphs, headings, and tables get a background color. It covers every line of the block, even a line of a paragraph that holds only inline code, and `NO_COLOR` removes it. `--output-format json` emits the language of each file and the line and byte positions of each range. Its `errors` also lists invalid input arguments, such as no input or `-` with other files, with a `null` `path`. Byte positions refer to the original file, including Shift_JIS input. `jafix lang` exits with 2 when an input cannot be read or standard output cannot be written. When the reader closes the pipe early, the default output stops reading the remaining inputs and still exits with 0 unless an input could not be read, while JSON output exits with 2. The default output is written per input and stops reading at the first write failure, while JSON output is written after all inputs are read. See the [output examples and fields](../cli.md#lang).
+
 ## Command metadata {#usage}
 
 `jafix --usage` returns the command hierarchy, arguments, examples, and exit codes as one JSON object. See the [field definitions](../cli.md#usage).
 
 ## JSON Schema {#schemas}
 
-`jafix check --schema` and `jafix rules --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../cli.md#schemas).
+`jafix check --schema`, `jafix rules --schema`, and `jafix lang --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../cli.md#schemas).
 
 ## MCP {#mcp}
 

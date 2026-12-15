@@ -15,8 +15,12 @@ pub struct Document {
     pub headings: Vec<Paragraph>,
     /// GFM表のセルの元のソース上の範囲。隣のセルにまたがる太字の記号は組にしない
     pub table_cells: Vec<Range<usize>>,
+    /// GFM表。出現順に並ぶ
+    pub tables: Vec<Table>,
     /// リスト項目。出現順に並び、入れ子の項目は親の項目の後に来る
     pub list_items: Vec<ListItem>,
+    /// 引用と脚注の定義のうち、ほかの引用・脚注の定義の中にないものの元のソース上の範囲。出現順に並ぶ
+    pub containers: Vec<Range<usize>>,
     /// 文書のどこにあるかによらない、すべてのインラインコード・リンク・太字・強調・画像。出現順に並び、
     /// 入れ子のnodeは外側のnodeの後に来る。段落・見出し・表のセル・リンクの文字列・太字の中を含む
     pub inline_nodes: Vec<InlineNode>,
@@ -88,6 +92,17 @@ pub struct ListItem {
     pub checked: Option<bool>,
 }
 
+/// GFM表
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Table {
+    /// 元のソース上のバイト範囲
+    pub range: Range<usize>,
+    /// 表示されるセルの中身の元のソース上の範囲。GFMの表示で捨てられる、見出しの列数を超えるセルは含めない
+    pub cells: Vec<Range<usize>>,
+    /// セルの中で表示上の行を分ける位置 (ハード改行と `<br>` の開始位置)。出現順に並ぶ
+    pub line_breaks: Vec<usize>,
+}
+
 /// 本文の1つの範囲
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Prose {
@@ -136,6 +151,9 @@ pub struct Paragraph {
     /// 文書の直下の段落で、次のブロックが `BlockKind` のどれかなら、その種類
     pub next_block: Option<BlockKind>,
     pub children: Vec<Inline>,
+    /// 引用の中の段落と見出しの、各行の中身の元のソース上の範囲。行の間にある引用記号を除いて本文を読むのに使う。
+    /// 引用の外では行の間に空白しか無いので、メモリを抑えるために持たず空にする
+    pub lines: Vec<Range<usize>>,
     pub(crate) list_sentences: OnceLock<Vec<Sentence>>,
 }
 
@@ -173,7 +191,10 @@ pub enum InlineKind {
         url: String,
     },
     /// 参照形式のリンク
-    LinkReference,
+    LinkReference {
+        /// full形 (`[x][id]`)。collapsed形 (`[x][]`) とshortcut形 (`[x]`) の文字列は本文の範囲に入らない
+        full: bool,
+    },
     Emphasis,
     Strong,
     Delete,
@@ -189,6 +210,10 @@ mod blocks;
 pub(crate) mod character_reference;
 mod inline;
 
+pub(crate) fn decode_text(source: &str) -> String {
+    inline::decode_text(source)
+}
+
 /// Markdownを解析し、校正で使う範囲と文脈を集める
 pub fn parse(src: &str) -> Document {
     let blocks = blocks::parse(src);
@@ -197,7 +222,9 @@ pub fn parse(src: &str) -> Document {
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
+        tables: blocks.tables,
         list_items: blocks.list_items,
+        containers: blocks.containers,
         inline_nodes: Vec::new(),
         comments: Vec::new(),
         links: Vec::new(),
@@ -244,6 +271,10 @@ pub fn parse(src: &str) -> Document {
             &mut document,
         );
         if table {
+            let index = document
+                .tables
+                .partition_point(|table| table.range.start <= block.range.start);
+            push_line_breaks(src, &children, &mut document.tables[index - 1].line_breaks);
             document.table_cells.push(block.range);
             continue;
         }
@@ -255,6 +286,11 @@ pub fn parse(src: &str) -> Document {
             list_item_index: block.list_item,
             next_block: block.next_block,
             children,
+            lines: if block.blockquote {
+                block.content
+            } else {
+                Vec::new()
+            },
             list_sentences: OnceLock::new(),
         };
         if heading {
@@ -264,6 +300,28 @@ pub fn parse(src: &str) -> Document {
         }
     }
     document
+}
+
+/// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に出現順に足す
+pub fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
+    for inline in inlines {
+        let line_break = match inline.kind {
+            InlineKind::Break => true,
+            InlineKind::Html => {
+                let tag = &src[inline.range.clone()];
+                tag.get(..3)
+                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
+            }
+            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、表示上の行を分けない
+            InlineKind::LinkReference { full: false } => continue,
+            _ => false,
+        };
+        if line_break {
+            breaks.push(inline.range.start);
+        }
+        push_line_breaks(src, &inline.children, breaks);
+    }
 }
 
 /// HTML内の `<!--` から次の `-->` までをコメントとして集める
@@ -740,6 +798,24 @@ mod tests {
                 ("引", true, false, false),
                 ("文[^1]", false, false, false),
                 ("脚", false, false, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn collects_outermost_blockquotes_and_footnote_definitions_as_containers() {
+        let src = "本文\n\n> 引用\n> > 入れ子\n\n- > リストの中の引用\n\n[^1]: 脚注\n    > 脚注の中の引用\n\n本文\n";
+        let containers: Vec<&str> = parse(src)
+            .containers
+            .into_iter()
+            .map(|range| src[range].trim_end())
+            .collect();
+        assert_eq!(
+            containers,
+            [
+                "> 引用\n> > 入れ子",
+                "> リストの中の引用",
+                "[^1]: 脚注\n    > 脚注の中の引用",
             ]
         );
     }
