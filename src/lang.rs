@@ -524,11 +524,11 @@ impl Counts {
     }
 }
 
-/// 閉じ括弧 (Unicodeの一般カテゴリPe) と引用符 (Pi・Pf・ASCIIの引用符)。ドイツ語式の `„…“` のように、
-/// Piの引用符で閉じる言語もある
+/// 閉じ括弧 (Unicodeの一般カテゴリPe) と引用符 (Pi・Pf、開きと閉じを兼ねるASCIIと全角の引用符)。
+/// ドイツ語式の `„…“` のように、Piの引用符で閉じる言語もある
 fn is_closing_punctuation(c: char) -> bool {
     static CLOSING: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r#"^[\p{Pe}\p{Pi}\p{Pf}"']$"#).unwrap());
+        LazyLock::new(|| Regex::new(r#"^[\p{Pe}\p{Pi}\p{Pf}"'＂＇]$"#).unwrap());
     CLOSING.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
@@ -933,6 +933,8 @@ mod tests {
             "〔Is this safe?〕",
             "„Is this safe?“",
             "»Is this safe?«",
+            "＂Is this safe?＂",
+            "＇Is this safe?＇",
         ] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(

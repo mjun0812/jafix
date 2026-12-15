@@ -18,7 +18,7 @@ pub enum InputEncoding {
 
 pub struct TextFile {
     pub content: String,
-    shift_jis: Option<Vec<u8>>,
+    shift_jis: bool,
 }
 
 impl TextFile {
@@ -31,11 +31,11 @@ impl TextFile {
             return Ok(Self {
                 content: String::from_utf8(bytes)
                     .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?,
-                shift_jis: None,
+                shift_jis: false,
             });
         }
         if matches!(encoding, InputEncoding::ShiftJis) {
-            return Self::read_shift_jis(bytes, false);
+            return Self::read_shift_jis(&bytes, false);
         }
 
         let unsupported = "UTF-8またはShift_JISとして判定できない。文字コードが分かる場合は --encoding で指定する";
@@ -53,7 +53,7 @@ impl TextFile {
             Ok(content) => {
                 return Ok(Self {
                     content,
-                    shift_jis: None,
+                    shift_jis: false,
                 });
             }
             Err(error) => error.into_bytes(),
@@ -63,12 +63,12 @@ impl TextFile {
         if detector.guess(None, Utf8Detection::Deny) != SHIFT_JIS {
             return Err(invalid_data(unsupported));
         }
-        Self::read_shift_jis(bytes, true)
+        Self::read_shift_jis(&bytes, true)
     }
 
-    fn read_shift_jis(bytes: Vec<u8>, automatic: bool) -> io::Result<Self> {
+    fn read_shift_jis(bytes: &[u8], automatic: bool) -> io::Result<Self> {
         let content = SHIFT_JIS
-            .decode_without_bom_handling_and_without_replacement(&bytes)
+            .decode_without_bom_handling_and_without_replacement(bytes)
             .ok_or_else(|| invalid_data("Shift_JISとして読み取れない"))?;
         if automatic {
             let (encoded, _, errors) = SHIFT_JIS.encode(&content);
@@ -80,16 +80,15 @@ impl TextFile {
         }
         Ok(Self {
             content: content.into_owned(),
-            shift_jis: Some(bytes),
+            shift_jis: true,
         })
     }
 
     /// `content` (UTF-8) 上の昇順に並んだバイト範囲を、元の入力バイト列上のバイト範囲へ変換する
     pub fn map_byte_ranges(&self, ranges: &[(usize, usize)]) -> Vec<(usize, usize)> {
-        let Some(raw) = &self.shift_jis else {
+        if !self.shift_jis {
             return ranges.to_vec();
-        };
-        let mut mapped = Vec::with_capacity(ranges.len());
+        }
         let mut utf8_pos = 0usize;
         let mut raw_pos = 0usize;
         let mut chars = self.content.chars();
@@ -99,26 +98,24 @@ impl TextFile {
                     break;
                 };
                 utf8_pos += c.len_utf8();
-                // WHATWG Shift_JISの有効なバイト列はすべて1文字に1対1対応し、先行バイトで1/2バイトが決まる
-                let step = if matches!(raw.get(raw_pos), Some(0x81..=0x9F | 0xE0..=0xFC)) {
-                    2
-                } else {
+                // WHATWG Shift_JISで1バイトになる文字は、U+0000〜U+0080と半角カナだけ。ほかの文字はすべて2バイトになるので、
+                // 元のバイト列を持たずに位置を求められる
+                raw_pos += if c <= '\u{80}' || ('\u{FF61}'..='\u{FF9F}').contains(&c) {
                     1
+                } else {
+                    2
                 };
-                raw_pos = (raw_pos + step).min(raw.len());
             }
             raw_pos
         };
-        for &(start, end) in ranges {
-            let raw_start = advance_to(start);
-            let raw_end = advance_to(end);
-            mapped.push((raw_start, raw_end));
-        }
-        mapped
+        ranges
+            .iter()
+            .map(|&(start, end)| (advance_to(start), advance_to(end)))
+            .collect()
     }
 
     pub fn encode<'a>(&self, content: &'a str) -> io::Result<Cow<'a, [u8]>> {
-        if self.shift_jis.is_none() {
+        if !self.shift_jis {
             return Ok(Cow::Borrowed(content.as_bytes()));
         }
         let (encoded, _, errors) = SHIFT_JIS.encode(content);
@@ -137,4 +134,45 @@ impl TextFile {
 
 fn invalid_data(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_every_shift_jis_character_to_its_original_bytes() {
+        // 1バイトの文字と、読み取れるすべての2バイトの文字を並べる
+        let mut bytes: Vec<u8> = (0x00..=0x80).chain(0xA1..=0xDF).collect();
+        for lead in (0x81..=0x9F).chain(0xE0..=0xFC) {
+            for trail in (0x40..=0x7E).chain(0x80..=0xFC) {
+                if SHIFT_JIS
+                    .decode_without_bom_handling_and_without_replacement(&[lead, trail])
+                    .is_some()
+                {
+                    bytes.extend([lead, trail]);
+                }
+            }
+        }
+        let file = TextFile::decode(bytes.clone(), InputEncoding::ShiftJis).unwrap();
+        let boundaries: Vec<(usize, usize)> = file
+            .content
+            .char_indices()
+            .map(|(index, c)| (index, index + c.len_utf8()))
+            .collect();
+
+        // 元のバイト列では、先行バイトで1バイトか2バイトかが決まる
+        let mut expected = Vec::new();
+        let mut raw = 0;
+        while raw < bytes.len() {
+            let len = if bytes[raw] <= 0x80 || (0xA1..=0xDF).contains(&bytes[raw]) {
+                1
+            } else {
+                2
+            };
+            expected.push((raw, raw + len));
+            raw += len;
+        }
+        assert_eq!(file.map_byte_ranges(&boundaries), expected);
+    }
 }
