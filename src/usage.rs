@@ -185,7 +185,7 @@ pub const GUIDES: &[Guide] = &[
         exit_codes: &[
             ExitCodeMeaning {
                 code: 0,
-                meaning: "すべての入力の判定を終えた",
+                meaning: "すべての入力の判定を終えた。テキスト出力の読み手が先にパイプを閉じたときは、残りの入力を読まずに終えた場合も含む",
             },
             ExitCodeMeaning {
                 code: 2,
