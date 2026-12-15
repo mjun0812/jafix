@@ -503,8 +503,8 @@ fn reads_stdin(args: &Files, staged: bool) -> Result<bool, String> {
 }
 
 /// 標準入力を最後まで読み、読んだバイト列と、文字コードを判定した内容を返す。
-/// `command` は、Windowsの端末の入力を判別できないときに案内する実行例のサブコマンド
-fn read_stdin(encoding: InputEncoding, command: &str) -> std::io::Result<(Vec<u8>, TextFile)> {
+/// `example` は、Windowsの端末の入力を判別できないときに案内する実行例の、`--encoding` より前のサブコマンドと引数
+fn read_stdin(encoding: InputEncoding, example: &str) -> std::io::Result<(Vec<u8>, TextFile)> {
     let mut bytes = Vec::new();
     let stdin = std::io::stdin();
     // Windowsの端末は `Stdin` で読む。コンソールの入力は、`Stdin` が文字をUTF-8へ変換して渡すので、
@@ -522,7 +522,7 @@ fn read_stdin(encoding: InputEncoding, command: &str) -> std::io::Result<(Vec<u8
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             format!(
-                "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix {command} --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す"
+                "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix {example} --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す"
             ),
         ));
     }
@@ -926,8 +926,9 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     let config = current_dir_config(&mut configs)?;
     // ファイルを渡したときの「読み込みから保存まで」に合わせて、読み始める前から書き終えた後までを計る
     let started = args.timing.then(Instant::now);
-    let (bytes, file) =
-        read_stdin(args.files.encoding, "fix").map_err(|error| format!("{STDIN_NAME}: {error}"))?;
+    // 案内に従ってファイルを上書きしないよう、ファイルを書き換えずに差分を表示する例を示す
+    let (bytes, file) = read_stdin(args.files.encoding, "fix --dry-run --show-diff")
+        .map_err(|error| format!("{STDIN_NAME}: {error}"))?;
     let fixed = fix_content(&file.content, &TargetLines::All, config);
     let changed = fixed.content != file.content;
     let to_terminal = std::io::stdout().is_terminal();
