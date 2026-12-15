@@ -647,6 +647,13 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
         if counts.other >= 20 && counts.han <= 3 {
             return (Language::Other, false);
         }
+        // 日本語の語を例に挙げた英語の段落 (`See 日本語 and 英語 docs.`)。英単語が2語以下の短い句は、
+        // 日本語の文の一部 (英語の製品名と漢字の語の並び) のこともあるので文脈に委ねる。
+        // 見出しと表は短く英数字が多くなりやすいため、この規則を当てはめない
+        if kind == BlockKind::Paragraph && counts.other_words >= 3 && counts.other >= counts.han * 2
+        {
+            return (Language::Other, false);
+        }
         return (Language::Unknown, false);
     }
 

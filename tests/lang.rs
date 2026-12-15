@@ -400,3 +400,87 @@ fn sanitizes_control_characters_in_visual_output() {
     );
     assert!(!colored_line.contains("\x1b[31m"), "{colored_line:?}");
 }
+
+/// `# 概要` と日本語の段落の後に `block` を置いた文書の、各範囲の言語と開始行・終了行
+fn ranges_after_japanese_paragraph(block: &str) -> Vec<(String, u64, u64)> {
+    let src = format!("# 概要\n\n日本語の本文です。\n\n{block}\n");
+    let output =
+        Sandbox::new().run_with_stdin(&["lang", "--output-format", "json", "-"], src.as_bytes());
+    assert_eq!(output.status.code(), Some(0));
+    json_line(&output)["files"][0]["ranges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|range| {
+            (
+                range["language"].as_str().unwrap().to_owned(),
+                range["start_line"].as_u64().unwrap(),
+                range["end_line"].as_u64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+fn range(language: &str, start_line: u64, end_line: u64) -> (String, u64, u64) {
+    (language.to_owned(), start_line, end_line)
+}
+
+#[test]
+fn detects_english_paragraph_with_japanese_words_as_other() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("See 日本語 and 英語 docs."),
+        [range("ja", 1, 3), range("other", 5, 5)]
+    );
+}
+
+#[test]
+fn detects_paragraph_with_exactly_twice_as_many_letters_as_kanji_as_other() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("ab cd ef 日本語"),
+        [range("ja", 1, 3), range("other", 5, 5)]
+    );
+}
+
+#[test]
+fn counts_english_words_and_letters_across_the_lines_of_a_paragraph() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("See 日本語 and\n英語 docs."),
+        [range("ja", 1, 3), range("other", 5, 6)]
+    );
+}
+
+#[test]
+fn paragraph_with_fewer_than_twice_as_many_letters_as_kanji_inherits_japanese() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("ab cd e 日本語"),
+        [range("ja", 1, 5)]
+    );
+}
+
+#[test]
+fn paragraph_with_two_english_words_and_kanji_inherits_japanese() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("Use 設定 here."),
+        [range("ja", 1, 5)]
+    );
+}
+
+#[test]
+fn paragraph_with_english_words_kanji_and_kana_stays_japanese() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("See 日本語 and 英語 docs です。"),
+        [range("ja", 1, 5)]
+    );
+}
+
+#[test]
+fn heading_and_table_with_english_words_and_kanji_inherit_japanese() {
+    assert_eq!(
+        ranges_after_japanese_paragraph("## See 日本語 and 英語 docs"),
+        [range("ja", 1, 5)]
+    );
+    assert_eq!(
+        ranges_after_japanese_paragraph("| See 日本語 and 英語 docs |\n| --- |"),
+        [range("ja", 1, 6)]
+    );
+}
