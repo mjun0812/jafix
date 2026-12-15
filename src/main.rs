@@ -172,6 +172,9 @@ struct Files {
     /// 作業ツリーを読み、HEADとの差分にある行だけを対象にする
     #[arg(long)]
     diff: bool,
+    /// 日本語以外と判定した本文を直さず、指摘もしない。判定の規則は `jafix lang` と同じ。文書全体が日本語以外なら入力ごと飛ばし、処理したファイルとして数えない。そうでなければ日本語以外と判定したブロックの行を対象行から外す。`unknown` と判定した本文は直して指摘する
+    #[arg(long)]
+    skip_non_japanese: bool,
     files: Vec<PathBuf>,
 }
 
@@ -692,7 +695,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         return Err("チェックするファイル、--diff、または --staged を指定してください".into());
     }
     if reads_stdin(&args.files, args.staged)? {
-        return check_stdin(args.files.encoding, output);
+        return check_stdin(&args.files, output);
     }
     let selection = select_files(&args.files, args.staged)?;
     let mut configs = Configs::load()?;
@@ -738,6 +741,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
+        let Some(lines) =
+            lines_to_proofread(&file.content, &target.lines, args.files.skip_non_japanese)
+        else {
+            continue;
+        };
         let report_excluded = if args.staged {
             config.is_staged_report_excluded(&path)
         } else {
@@ -751,13 +759,8 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 config.url_checker()
             },
         };
-        let findings = diagnostics::check(
-            &file.content,
-            config,
-            &target.lines,
-            Some(&links),
-            report_excluded,
-        );
+        let findings =
+            diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded);
         output.checked_files += 1;
         output
             .findings
@@ -770,10 +773,10 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
 }
 
 /// ファイルを入力とする `exclude`・`report-exclude` と、リンク先を調べる `no-dead-link` は当てない
-fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), String> {
+fn check_stdin(args: &Files, output: &mut CheckOutput) -> Result<(), String> {
     let mut configs = Configs::load()?;
     let config = current_dir_config(&mut configs)?;
-    let file = match read_stdin(encoding, "check") {
+    let file = match read_stdin(args.encoding, "check") {
         Ok((_, file)) => file,
         Err(error) => {
             output.errors.push(CheckError {
@@ -783,7 +786,11 @@ fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), 
             return Ok(());
         }
     };
-    let findings = diagnostics::check(&file.content, config, &TargetLines::All, None, false);
+    let all = TargetLines::All;
+    let Some(lines) = lines_to_proofread(&file.content, &all, args.skip_non_japanese) else {
+        return Ok(());
+    };
+    let findings = diagnostics::check(&file.content, config, &lines, None, false);
     output.checked_files = 1;
     output
         .findings
@@ -859,13 +866,20 @@ fn run_fix(args: &FixArgs) -> ExitCode {
             continue;
         }
         let started = args.timing.then(Instant::now);
-        let (fixed, original) = match fix_file(
-            &path,
-            args.files.encoding,
-            &target.lines,
-            config,
-            args.dry_run,
-        ) {
+        let file = match TextFile::read(&path, args.files.encoding) {
+            Ok(file) => file,
+            Err(e) => {
+                eprintln!("jafix: {}: {e}", target.path.display());
+                failed = true;
+                continue;
+            }
+        };
+        let Some(lines) =
+            lines_to_proofread(&file.content, &target.lines, args.files.skip_non_japanese)
+        else {
+            continue;
+        };
+        let (fixed, original) = match fix_file(&path, file, &lines, config, args.dry_run) {
             Ok(fixed) => fixed,
             Err(e) => {
                 eprintln!("jafix: {}: {e}", target.path.display());
@@ -938,14 +952,20 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     // 案内に従ってファイルを上書きしないよう、ファイルを書き換えずに差分を表示する例を示す
     let (bytes, file) = read_stdin(args.files.encoding, "fix --dry-run --show-diff")
         .map_err(|error| format!("{STDIN_NAME}: {error}"))?;
-    let fixed = fix_content(&file.content, &TargetLines::All, config);
-    let changed = fixed.content != file.content;
+    let all = TargetLines::All;
+    let lines = lines_to_proofread(&file.content, &all, args.files.skip_non_japanese);
+    // 入力ごと飛ばしたときは、読んだ本文をそのまま書く。ファイルと同じく、時間を表示せず、要約の数に入れない
+    let fixed = match &lines {
+        Some(lines) => fix_content(&file.content, lines, config).content,
+        None => file.content.clone(),
+    };
+    let changed = fixed != file.content;
     let to_terminal = std::io::stdout().is_terminal();
     // パイプやファイルへは入力と同じ文字コードで書くので、その文字コードで表せない修正結果は `--dry-run` でも失敗にする。
     // 端末には文字として書く。Shift_JISのバイト列は、UTF-8の端末では読めず、Windowsのコンソールでは書き込みが拒まれる
     let encoded = if changed && !to_terminal {
         Some(
-            file.encode(&fixed.content)
+            file.encode(&fixed)
                 .map_err(|error| format!("{STDIN_NAME}: {error}"))?,
         )
     } else {
@@ -953,7 +973,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     };
     let written = if args.dry_run {
         if args.show_diff && changed {
-            let diff = TextDiff::from_lines(file.content.as_str(), fixed.content.as_str())
+            let diff = TextDiff::from_lines(file.content.as_str(), fixed.as_str())
                 .unified_diff()
                 .header(STDIN_NAME, STDIN_NAME)
                 .to_string();
@@ -962,7 +982,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
             Ok(())
         }
     } else if to_terminal {
-        write_stdout(fixed.content.as_bytes())
+        write_stdout(fixed.as_bytes())
     } else {
         // `--encoding shift-jis` で読んだ入力には符号化し直すと元と違うバイト列になるものがあるので、変わっていなければ読んだバイト列を書く
         write_stdout(encoded.as_deref().unwrap_or(&bytes))
@@ -974,12 +994,17 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
         Err(error) => return Err(error.to_string()),
         Ok(()) => {}
     }
-    if let Some(started) = started {
+    let skipped = lines.is_none();
+    if let Some(started) = started.filter(|_| !skipped) {
         print_elapsed(STDIN_NAME, started).map_err(|error| error.to_string())?;
     }
     if args.summary {
-        print_summary(args.dry_run, usize::from(changed), usize::from(!changed))
-            .map_err(|error| error.to_string())?;
+        print_summary(
+            args.dry_run,
+            usize::from(changed),
+            usize::from(!skipped && !changed),
+        )
+        .map_err(|error| error.to_string())?;
     }
     Ok(())
 }
@@ -1022,19 +1047,18 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
                 continue;
             }
         };
-        let lines = if skip_non_japanese {
-            match lines_without_non_japanese(&target.path, &target.lines) {
-                Ok(Some(lines)) => Cow::Owned(lines),
-                Ok(None) => continue,
-                Err(e) => {
-                    errors.push(format!("jafix: {}: {e}", target.path.display()));
-                    continue;
-                }
+        let file = match TextFile::read(&target.path, InputEncoding::Utf8) {
+            Ok(file) => file,
+            Err(e) => {
+                errors.push(format!("jafix: {}: {e}", target.path.display()));
+                continue;
             }
-        } else {
-            Cow::Borrowed(&target.lines)
         };
-        let (fixed, _) = match fix_file(&target.path, InputEncoding::Utf8, &lines, config, false) {
+        let Some(lines) = lines_to_proofread(&file.content, &target.lines, skip_non_japanese)
+        else {
+            continue;
+        };
+        let (fixed, _) = match fix_file(&target.path, file, &lines, config, false) {
             Ok(fixed) => fixed,
             Err(e) => {
                 errors.push(format!("jafix: {}: {e}", target.path.display()));
@@ -1096,17 +1120,19 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// 編集後のファイルで本文の言語を判定し、`lines` から日本語以外のブロックの行を外す。
-/// 文書全体が日本語以外なら、直す行が無いので `None` を返す
-fn lines_without_non_japanese(
-    path: &Path,
-    lines: &TargetLines,
-) -> std::io::Result<Option<TargetLines>> {
-    let file = TextFile::read(path, InputEncoding::Utf8)?;
-    let src = file.content.as_str();
+/// `lines` のうち直して指摘する行。`skip_non_japanese` なら、修正前の本文 `src` の言語を判定し、
+/// `lines` から日本語以外のブロックの行を外す。文書全体が日本語以外なら、入力ごと飛ばすので `None` を返す
+fn lines_to_proofread<'a>(
+    src: &str,
+    lines: &'a TargetLines,
+    skip_non_japanese: bool,
+) -> Option<Cow<'a, TargetLines>> {
+    if !skip_non_japanese {
+        return Some(Cow::Borrowed(lines));
+    }
     let detection = lang::detect(src, &prose::parse(src));
     if detection.language == lang::Language::Other {
-        return Ok(None);
+        return None;
     }
     let index = LineIndex::new(src);
     let mut kept = match lines {
@@ -1123,7 +1149,7 @@ fn lines_without_non_japanese(
             kept.remove(&line);
         }
     }
-    Ok(Some(TargetLines::Lines(kept)))
+    Some(Cow::Owned(TargetLines::Lines(kept)))
 }
 
 /// `document`・`fixes`・`ignored` は修正後の `content` のものである
@@ -1134,14 +1160,14 @@ struct Fixed {
     ignored: Ignored,
 }
 
+/// `file` は `path` から読んだ内容である
 fn fix_file(
     path: &Path,
-    encoding: InputEncoding,
+    file: TextFile,
     lines: &TargetLines,
     config: &Config,
     dry_run: bool,
 ) -> std::io::Result<(Fixed, Option<String>)> {
-    let file = TextFile::read(path, encoding)?;
     let fixed = fix_content(&file.content, lines, config);
     if fixed.content == file.content {
         return Ok((fixed, None));
