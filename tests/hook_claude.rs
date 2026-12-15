@@ -604,6 +604,31 @@ fn skip_non_japanese_leaves_the_english_paragraph_of_a_new_file() {
 }
 
 #[test]
+fn skip_non_japanese_leaves_an_english_paragraph_with_japanese_words() {
+    let src = "# 概要
+
+これは日本語の本文（例）です。英語の段落は直さずに残します。
+
+See 日本語 and 英語 docs.
+";
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", src);
+    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), src.replace("（例）", "(例)"));
+
+    // 引数が無ければ、英語の段落も日本語のルールで直す
+    sandbox.write("t.md", src);
+    let output = sandbox.hook("claude", &new_file_input(&path));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        read(&path),
+        src.replace("（例）", "(例)")
+            .replace("See 日本語 and 英語 docs.", "See日本語and英語docs.")
+    );
+}
+
+#[test]
 fn skip_non_japanese_skips_a_file_judged_other_without_output() {
     let other = "# Guide
 
