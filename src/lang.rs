@@ -526,10 +526,9 @@ impl Counts {
                     self.other_words += 1;
                     in_other_word = true;
                 }
-            } else if !matches!(c, '\'' | '’' | '-' | '\u{2010}' | '\u{2011}') && !c.is_numeric()
-            {
-                // アポストロフィ・語をつなぐハイフン・数字は、単語の途中なら単語を続ける (`don't`・`e-mail`・`i18n`)。
-                // 数字だけでは単語にならない。ダッシュ (`–`・`—`) は語をつながない
+            } else if c.is_whitespace() {
+                // 単語は空白 (と仮名・漢字) だけで区切る。記号と数字は単語を区切らないので、
+                // `Node.js`・`i18n`・`Quick-Start` も1語と数える。英字を含まないまとまりは単語にならない
                 in_other_word = false;
             }
         }
@@ -807,8 +806,9 @@ mod tests {
         assert_eq!(result.ranges.len(), 1);
         assert_eq!(result.ranges[0].language, Language::Ja);
         assert_eq!(result.ranges[0].range.start, 0);
-        // 語の途中の数字とハイフンは語を分けないので、`i18n` や `Quick-Start` も1語と数える
+        // 単語は空白だけで区切るので、`Node.js`・`i18n`・`Quick-Start` も1語と数える
         for title in [
+            "Node.js Quick Start",
             "i18n Quick Start",
             "Internationalization Quick Start",
             "Step 2 Overview",
@@ -820,10 +820,13 @@ mod tests {
             assert_eq!(result.language, Language::Ja, "{title}");
             assert_eq!(range_languages_of(&result), [Language::Ja], "{title}");
         }
-        assert_eq!(
-            range_languages("## i18n Quick Start Guide\n\n手順です。\n"),
-            [Language::Other, Language::Ja]
-        );
+        for title in ["i18n Quick Start Guide", "What is Node?"] {
+            assert_eq!(
+                range_languages(&format!("## {title}\n\n手順です。\n")),
+                [Language::Other, Language::Ja],
+                "{title}"
+            );
+        }
     }
 
     #[test]
