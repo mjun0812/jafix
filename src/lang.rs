@@ -359,7 +359,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             p.range.clone(),
             BlockKind::Paragraph,
             std::slice::from_ref(&p.range),
-            p.lines.as_slice(),
+            lines_or_whole(&p.lines, &p.range),
         )
     }));
     raw_blocks.extend(document.headings.iter().map(|h| {
@@ -367,7 +367,7 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             h.range.clone(),
             BlockKind::Heading,
             std::slice::from_ref(&h.range),
-            h.lines.as_slice(),
+            lines_or_whole(&h.lines, &h.range),
         )
     }));
     raw_blocks.extend(document.tables.iter().map(|table| {
@@ -404,6 +404,15 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
             })
         })
         .collect()
+}
+
+/// 段落と見出しの本文を読む行。行の中身の範囲を持たない引用の外のブロックは、行の間に空白しかないので全体を1行として読む
+fn lines_or_whole<'a>(lines: &'a [Range<usize>], range: &'a Range<usize>) -> &'a [Range<usize>] {
+    if lines.is_empty() {
+        std::slice::from_ref(range)
+    } else {
+        lines
+    }
 }
 
 /// `pieces` に含まれる本文のうち、`lines` の中にある文字の種類を数える。単語は `pieces` の範囲ごとに数え直す。
@@ -713,32 +722,23 @@ fn resolve_blocks(
         }
     }
 
-    // 同じ区間で後に続く段落と表のうち、最初に確定した言語
-    let mut next_in_segment: Vec<Option<Language>> = vec![None; blocks.len()];
-    let mut seen = None;
-    let mut seen_segment = None;
-    for (i, block) in blocks.iter().enumerate().rev() {
-        if seen_segment != Some(segment(block)) {
-            seen = None;
-            seen_segment = Some(segment(block));
-        }
-        next_in_segment[i] = seen;
-        if is_firm(block) && block.kind != BlockKind::Heading {
-            seen = Some(block.raw);
-        }
-    }
-
-    // 見出しの節 (次の同じか上位の階層の見出しの手前まで) で、最初に確定した言語
+    // `i` の区間の見出しの節 (次の同じか上位の階層の見出しの手前まで) で、`i` より後に最初に確定した言語。
+    // 最初の見出しより前の区間では、最初の見出しの手前までを探す
     let in_section = |i: usize| {
         let own = segment(blocks[i]);
-        let level = headings[own - 1].1;
-        let end = headings[own..]
-            .iter()
-            .find(|&&(_, other)| other <= level)
-            .map_or(usize::MAX, |&(start, _)| start);
+        let end = match own.checked_sub(1) {
+            None => headings.first().map(|&(start, _)| start),
+            Some(heading) => {
+                let level = headings[heading].1;
+                headings[own..]
+                    .iter()
+                    .find(|&&(_, other)| other <= level)
+                    .map(|&(start, _)| start)
+            }
+        };
         blocks[i + 1..]
             .iter()
-            .take_while(|block| block.range.start < end)
+            .take_while(|block| end.is_none_or(|end| block.range.start < end))
             .find(|block| is_firm(block))
             .map(|block| block.raw)
     };
@@ -748,6 +748,9 @@ fn resolve_blocks(
     // 本文のない見出し (インラインコードだけなど) で始まる区間では、直前の言語を持たない
     let mut context = None;
     let mut context_segment = None;
+    // 直前の言語を持たない段落と表が使う、区間ごとの `in_section` の結果。区間の中でそうしたブロックより前には
+    // 確定したブロックが無いので、区間の最初のそうしたブロックで1回だけ探せばよい
+    let mut section_languages: Vec<Option<Option<Language>>> = vec![None; headings.len() + 1];
     for (i, block) in blocks.iter().enumerate() {
         if context_segment != Some(segment(block)) {
             context = None;
@@ -761,7 +764,7 @@ fn resolve_blocks(
             in_section(i).or(prev_firm[i]).unwrap_or(doc_lang)
         } else {
             context
-                .or(next_in_segment[i])
+                .or_else(|| *section_languages[segment(block)].get_or_insert_with(|| in_section(i)))
                 .or(prev_firm[i])
                 .unwrap_or(doc_lang)
         };
@@ -775,17 +778,12 @@ fn resolve_blocks(
 
 /// 見出しの階層。ATX見出しは `#` の数、下線形式の見出しは下線が `=` なら1、`-` なら2
 fn heading_level(src: &str, heading: &Paragraph) -> usize {
-    let (Some(first), Some(last)) = (heading.lines.first(), heading.lines.last()) else {
-        return 1;
-    };
-    let marks = src[heading.range.start..first.start].matches('#').count();
-    if marks > 0 {
-        return marks;
-    }
-    if src[last.end..heading.range.end].contains('=') {
-        1
-    } else {
-        2
+    let text = &src[heading.range.clone()];
+    // ATX見出しは1行で、下線形式の見出しは最後の行が下線
+    match text.rsplit_once('\n') {
+        Some((_, underline)) if underline.contains('=') => 1,
+        Some(_) => 2,
+        None => text.trim_start().bytes().take_while(|&b| b == b'#').count(),
     }
 }
 
@@ -1027,6 +1025,23 @@ mod tests {
             &src[result.ranges[1].range.clone()],
             "## How to troubleshoot errors\n\nThis section is written in English."
         );
+        // 本文のない見出しの下の未判定のブロックも、言語の決まらない見出しの下と同じく、小節を含めた節の中を探す
+        for title in ["Tool", "`Tool`"] {
+            let src = format!(
+                "前の節の説明をします。\n\n## {title}\n\n- 必須項目\n\n### Details\n\nRead the installation instructions.\n"
+            );
+            let result = run(&src);
+            assert_eq!(
+                range_languages_of(&result),
+                [Language::Ja, Language::Other],
+                "{title}"
+            );
+            assert_eq!(
+                &src[result.ranges[0].range.clone()],
+                "前の節の説明をします。",
+                "{title}"
+            );
+        }
         // 本文のない見出しも節を区切る
         for heading in ["tool", "`tool`"] {
             let src = format!(

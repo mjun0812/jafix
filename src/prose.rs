@@ -151,7 +151,8 @@ pub struct Paragraph {
     /// 文書の直下の段落で、次のブロックが `BlockKind` のどれかなら、その種類
     pub next_block: Option<BlockKind>,
     pub children: Vec<Inline>,
-    /// 各行の中身の元のソース上の範囲。引用記号・リスト項目のインデント・見出しの記号を含めない
+    /// 引用の中の段落と見出しの、各行の中身の元のソース上の範囲。行の間にある引用記号を除いて本文を読むのに使う。
+    /// 引用の外では行の間に空白しか無いので、メモリを抑えるために持たず空にする
     pub lines: Vec<Range<usize>>,
     pub(crate) list_sentences: OnceLock<Vec<Sentence>>,
 }
@@ -285,7 +286,11 @@ pub fn parse(src: &str) -> Document {
             list_item_index: block.list_item,
             next_block: block.next_block,
             children,
-            lines: block.content,
+            lines: if block.blockquote {
+                block.content
+            } else {
+                Vec::new()
+            },
             list_sentences: OnceLock::new(),
         };
         if heading {
