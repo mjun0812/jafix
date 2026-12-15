@@ -335,7 +335,12 @@ fn run_lang(args: &LangArgs) -> ExitCode {
         files: Vec::new(),
         errors: Vec::new(),
     };
-    let color = std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
+    // Windowsのコンソールは、VT処理を有効にしないと色指定を文字として表示する。有効にできなければ色を付けず、
+    // `NO_COLOR` と同じく記号で言語を示す
+    let color = matches!(args.output_format, OutputFormat::Text)
+        && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+        && (!(cfg!(windows) && std::io::stdout().is_terminal())
+            || anstyle_query::windows::enable_ansi_colors() == Some(true));
     // 端末表示はファイルごとに書き出し、全ファイルの表示をまとめてメモリに持たない
     let mut written = Ok(());
     let mut first = true;

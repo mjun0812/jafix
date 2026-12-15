@@ -779,8 +779,8 @@ fn resolve_blocks(
 /// 見出しの階層。ATX見出しは `#` の数、下線形式の見出しは下線が `=` なら1、`-` なら2
 fn heading_level(src: &str, heading: &Paragraph) -> usize {
     let text = &src[heading.range.clone()];
-    // ATX見出しは1行で、下線形式の見出しは最後の行が下線
-    match text.rsplit_once('\n') {
+    // ATX見出しは1行で、下線形式の見出しは最後の行が下線。単独CRの改行もある
+    match text.rsplit_once(['\r', '\n']) {
         Some((_, underline)) if underline.contains('=') => 1,
         Some(_) => 2,
         None => text.trim_start().bytes().take_while(|&b| b == b'#').count(),
@@ -1322,6 +1322,45 @@ mod tests {
                 "{quote}"
             );
         }
+    }
+
+    #[test]
+    fn finds_heading_levels_with_any_line_ending() {
+        // 下線形式の見出しとATX見出しの階層で節を区切るので、改行の種類によらず範囲が同じになる
+        for lines in [
+            &[
+                "Overview",
+                "========",
+                "",
+                "# 設定について",
+                "",
+                "操作手順を説明します。",
+            ][..],
+            &[
+                "# 概要",
+                "",
+                "日本語の本文です。",
+                "",
+                "## MCP",
+                "",
+                "# Usage guide for the tool",
+                "",
+                "English text here.",
+            ],
+        ] {
+            let expected = range_languages(&lines.join("\n"));
+            for eol in ["\r\n", "\r"] {
+                assert_eq!(
+                    range_languages(&lines.join(eol)),
+                    expected,
+                    "{eol:?} {lines:?}"
+                );
+            }
+        }
+        assert_eq!(
+            range_languages("Overview\r========\r\r# 設定について\r\r操作手順を説明します。"),
+            [Language::Other, Language::Ja]
+        );
     }
 
     #[test]
