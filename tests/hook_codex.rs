@@ -2,7 +2,10 @@ mod common;
 
 use std::path::Path;
 
-use common::{AI_WORDS_PATTERN, Sandbox, finding_rule, read, stdout};
+use common::{
+    AI_WORDS_PATTERN, JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH,
+    JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED, Sandbox, finding_rule, read, stdout,
+};
 use serde_json::json;
 
 /// Codexが実際に渡すapply_patchの入力の形
@@ -240,4 +243,21 @@ fn apply_patch_reports_a_builtin_report_rule_on_the_plus_line() {
             .any(|line| finding_rule(line) == Some("no-unmatched-pair")),
         "{stderr}"
     );
+}
+
+#[test]
+fn skip_non_japanese_leaves_the_english_paragraph_of_an_update() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
+    let patch = update_patch(
+        "t.md",
+        "@@\n 日本語の本文です。\n \n-旧\n+The word 日本語 means Japanese.\n+\n+日本語 Rust の説明です。\n",
+    );
+    let output = sandbox.hook_with_args(
+        "codex",
+        &["--skip-non-japanese"],
+        &apply_patch_input(&sandbox.path(""), &patch),
+    );
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
 }

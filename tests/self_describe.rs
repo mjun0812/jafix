@@ -1,6 +1,7 @@
 mod common;
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use common::{Sandbox, stdout};
 use serde_json::Value;
@@ -148,6 +149,62 @@ fn usage_describes_arguments() {
     let files = args.iter().find(|arg| arg["positional"] == true).unwrap();
     assert_eq!(files["multiple"], true);
     assert_eq!(files["long"], Value::Null);
+}
+
+#[test]
+fn hook_describes_skip_non_japanese_in_help_and_usage() {
+    let sandbox = Sandbox::new();
+    let help = sandbox.run(&["hook", "--help"]);
+    assert!(
+        stdout(&help).contains("--skip-non-japanese"),
+        "{}",
+        stdout(&help)
+    );
+
+    let usage = usage(&sandbox);
+    let hook = command(&usage, "hook");
+    let arg = hook["args"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|arg| arg["long"] == "--skip-non-japanese")
+        .unwrap();
+    assert_eq!(arg["takes_value"], false);
+    assert!(arg["help"].as_str().is_some_and(|help| !help.is_empty()));
+    assert!(hook["examples"].as_array().unwrap().iter().any(|example| {
+        example["command"]
+            .as_str()
+            .unwrap()
+            .contains("--skip-non-japanese")
+    }));
+}
+
+/// 文書のhookの登録例にあるコマンドは、どれも実際に受け付けられ、日本語以外を飛ばす引数を付けた例もある
+#[test]
+fn hook_commands_in_the_docs_are_accepted() {
+    let sandbox = Sandbox::new();
+    for page in ["docs/hooks.md", "docs/en/hooks.md"] {
+        let text =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(page)).unwrap();
+        let commands: Vec<&str> = text
+            .lines()
+            .filter_map(|line| line.split_once("\"command\": \""))
+            .filter_map(|(_, rest)| rest.split_once('"'))
+            .map(|(command, _)| command)
+            .filter(|command| command.starts_with("jafix hook "))
+            .collect();
+        assert!(
+            commands
+                .iter()
+                .any(|command| command.contains("--skip-non-japanese")),
+            "{page}: {commands:?}"
+        );
+        for command in commands {
+            let args: Vec<&str> = command.split(' ').skip(1).collect();
+            let output = sandbox.run_with_stdin(&args, br#"{"cwd": "/", "tool_name": "Bash"}"#);
+            assert_eq!(output.status.code(), Some(0), "{page}: {command}");
+        }
+    }
 }
 
 #[test]

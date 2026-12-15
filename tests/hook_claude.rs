@@ -5,11 +5,13 @@ use std::path::Path;
 use common::{
     AI_RULES_CONFIG, AI_RULES_INPUT, AI_WORDS_PATTERN, COLON_CONTINUATION_CONFIG,
     COLON_CONTINUATION_INPUT, ENGLISH_RULES_CONFIG, ENGLISH_RULES_HOOK_FIXED,
-    ENGLISH_RULES_HOOK_INPUT, GENERAL_RULES_AND_FILTERS_CONFIG, GENERAL_RULES_HOOK_INPUT,
-    HIRAGANA_AND_SYNONYMS_HOOK_INPUT, JTF_STYLE_RULES_CONFIG, JTF_STYLE_RULES_HOOK_FIXED,
-    JTF_STYLE_RULES_HOOK_INPUT, SPACING_RULES_CONFIG, SPACING_RULES_FIXED, SPACING_RULES_INPUT,
-    Sandbox, USER_REPLACEMENTS_CONFIG, USER_REPLACEMENTS_FIXED, USER_REPLACEMENTS_INPUT,
-    english_rule_lines, english_rule_reports, general_rule_lines, general_rule_reports,
+    ENGLISH_RULES_HOOK_INPUT, ENGLISH_WORD_PATTERN, GENERAL_RULES_AND_FILTERS_CONFIG,
+    GENERAL_RULES_HOOK_INPUT, HIRAGANA_AND_SYNONYMS_HOOK_INPUT,
+    JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH, JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED,
+    JTF_STYLE_RULES_CONFIG, JTF_STYLE_RULES_HOOK_FIXED, JTF_STYLE_RULES_HOOK_INPUT,
+    SPACING_RULES_CONFIG, SPACING_RULES_FIXED, SPACING_RULES_INPUT, Sandbox,
+    USER_REPLACEMENTS_CONFIG, USER_REPLACEMENTS_FIXED, USER_REPLACEMENTS_INPUT, english_rule_lines,
+    english_rule_reports, general_rule_lines, general_rule_reports,
     hiragana_and_synonyms_rule_lines, hiragana_and_synonyms_rule_reports,
     hiragana_and_synonyms_rules_config, jtf_style_rule_lines, jtf_style_rule_reports, read,
     spacing_rule_lines, spacing_rule_reports, stdout, user_replacement_reports,
@@ -560,4 +562,103 @@ fn reports_english_findings_on_target_lines() {
         "{}",
         stderr(&output)
     );
+}
+
+/// 新規作成したファイルのWriteの入力。全行が対象行になる
+fn new_file_input(path: &Path) -> String {
+    json!({
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Write",
+        "tool_input": {"file_path": path, "content": "..."},
+        "tool_response": {
+            "type": "create",
+            "filePath": path,
+            "content": "...",
+            "structuredPatch": [],
+            "originalFile": null,
+        },
+    })
+    .to_string()
+}
+
+#[test]
+fn skip_non_japanese_leaves_the_english_paragraph_of_an_edit() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
+    let output = sandbox.hook_with_args(
+        "claude",
+        &["--skip-non-japanese"],
+        &edit_changing_lines(&path, &[5, 7]),
+    );
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
+}
+
+#[test]
+fn skip_non_japanese_leaves_the_english_paragraph_of_a_new_file() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
+    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
+}
+
+#[test]
+fn skip_non_japanese_skips_a_file_judged_other_without_output() {
+    let other = "# Guide
+
+This guide explains the tool in English.
+
+It has several paragraphs written in English.
+
+日本語 Rust の説明です。
+";
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", other);
+    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stderr(&output), "");
+    assert_eq!(read(&path), other);
+
+    // 引数が無ければ、同じファイルの日本語の行も直す
+    let output = sandbox.hook("claude", &new_file_input(&path));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), other.replace("日本語 Rust の", "日本語Rustの"));
+}
+
+#[test]
+fn skip_non_japanese_drops_reports_on_the_english_paragraph() {
+    let run = |args: &[&str]| {
+        let sandbox = Sandbox::new();
+        sandbox.write_xdg_config(ENGLISH_WORD_PATTERN);
+        let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
+        let output = sandbox.hook_with_args("claude", args, &edit_changing_lines(&path, &[5]));
+        (path.display().to_string(), output)
+    };
+
+    let (path, output) = run(&[]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output).contains(&format!("{path}:5:")),
+        "{}",
+        stderr(&output)
+    );
+    assert!(stderr(&output).contains("[@textlint-rule/pattern] 「Japanese」: 英語の語"));
+
+    let (_, output) = run(&["--skip-non-japanese"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stderr(&output), "");
+}
+
+#[test]
+fn skip_non_japanese_still_fixes_a_file_judged_unknown() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.write("t.md", "（1）（2）\n");
+    let output = sandbox.hook_with_args(
+        "claude",
+        &["--skip-non-japanese"],
+        &edit_changing_lines(&path, &[1]),
+    );
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), "(1)(2)\n");
 }

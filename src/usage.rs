@@ -204,6 +204,10 @@ pub const GUIDES: &[Guide] = &[
                 command: "jafix hook codex",
                 description: "CodexのPostToolUse hookの入力を標準入力から読む",
             },
+            Example {
+                command: "jafix hook claude --skip-non-japanese",
+                description: "日本語以外と判定した本文を直さず、指摘もしない",
+            },
         ],
         exit_codes: &[
             ExitCodeMeaning {

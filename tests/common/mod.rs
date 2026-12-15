@@ -71,7 +71,12 @@ impl Sandbox {
 
     /// `jafix hook <agent>` を、`input` を標準入力に渡して起動する
     pub fn hook(&self, agent: &str, input: &str) -> Output {
-        self.run_with_stdin(&["hook", agent], input.as_bytes())
+        self.hook_with_args(agent, &[], input)
+    }
+
+    /// `jafix hook <agent> <args>` を、`input` を標準入力に渡して起動する
+    pub fn hook_with_args(&self, agent: &str, args: &[&str], input: &str) -> Output {
+        self.run_with_stdin(&[&["hook", agent], args].concat(), input.as_bytes())
     }
 }
 
@@ -181,6 +186,32 @@ cargo test
 pub const AI_WORDS_PATTERN: &str = "[[builtin.\"@textlint-rule/pattern\".patterns]]
 message = \"AIが多用する語\"
 pattern = \"照合\"
+";
+
+/// 文書全体が日本語で、5行目の段落だけが日本語以外と判定される文書。5行目と7行目に修正ルールが当たる
+pub const JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH: &str = "# 概要
+
+日本語の本文です。
+
+The word 日本語 means Japanese.
+
+日本語 Rust の説明です。
+";
+
+/// `JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH` の7行目だけを直した文書
+pub const JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED: &str = "# 概要
+
+日本語の本文です。
+
+The word 日本語 means Japanese.
+
+日本語Rustの説明です。
+";
+
+/// `@textlint-rule/pattern` に、英語の段落にある「Japanese」を指摘する `replace` の無い要素を1つ書いた設定
+pub const ENGLISH_WORD_PATTERN: &str = "[[builtin.\"@textlint-rule/pattern\".patterns]]
+message = \"英語の語\"
+pattern = \"Japanese\"
 ";
 
 /// `prh` に1ルールの辞書を、`@textlint-rule/pattern` に `replace` のある要素と無い要素を1つずつ書いた設定

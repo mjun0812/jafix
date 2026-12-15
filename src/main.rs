@@ -14,6 +14,7 @@ mod sentence;
 mod text_file;
 mod usage;
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write};
@@ -78,7 +79,12 @@ enum Command {
     Lang(LangArgs),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
-    Hook { agent: Agent },
+    Hook {
+        agent: Agent,
+        /// 日本語以外と判定した本文を直さず、指摘もしない。文書全体が日本語以外ならファイルごと飛ばし、そうでなければ日本語以外と判定したブロックの行を対象行から外す。`unknown` と判定した本文は直して指摘する
+        #[arg(long)]
+        skip_non_japanese: bool,
+    },
     /// 標準入出力を使うMCPサーバーを起動する
     #[command(after_help = usage::after_help(Some("mcp")))]
     Mcp {
@@ -192,7 +198,10 @@ fn main() -> ExitCode {
         Command::Rules(args) => run_rules(&args),
         Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
         Command::Lang(args) => run_lang(&args),
-        Command::Hook { agent } => run_hook(agent),
+        Command::Hook {
+            agent,
+            skip_non_japanese,
+        } => run_hook(agent, skip_non_japanese),
         Command::Mcp { project_dir } => match mcp::serve(&project_dir) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
@@ -977,7 +986,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
 
 /// 標準出力には何も書かない。今回変えた行に指摘があれば、指摘と、決められなかった理由や失敗を標準エラーに書いてexit 2。
 /// 指摘が無く、決められなかった理由や失敗があれば標準エラーに書いてexit 1
-fn run_hook(agent: Agent) -> ExitCode {
+fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
     let mut input = String::new();
     if let Err(e) = std::io::stdin().read_to_string(&mut input) {
         eprintln!("jafix: 標準入力を読めない: {e}");
@@ -1013,13 +1022,19 @@ fn run_hook(agent: Agent) -> ExitCode {
                 continue;
             }
         };
-        let (fixed, _) = match fix_file(
-            &target.path,
-            InputEncoding::Utf8,
-            &target.lines,
-            config,
-            false,
-        ) {
+        let lines = if skip_non_japanese {
+            match lines_in_japanese(&target.path, &target.lines) {
+                Ok(Some(lines)) => Cow::Owned(lines),
+                Ok(None) => continue,
+                Err(e) => {
+                    errors.push(format!("jafix: {}: {e}", target.path.display()));
+                    continue;
+                }
+            }
+        } else {
+            Cow::Borrowed(&target.lines)
+        };
+        let (fixed, _) = match fix_file(&target.path, InputEncoding::Utf8, &lines, config, false) {
             Ok(fixed) => fixed,
             Err(e) => {
                 errors.push(format!("jafix: {}: {e}", target.path.display()));
@@ -1035,7 +1050,7 @@ fn run_hook(agent: Agent) -> ExitCode {
             &fixed.content,
             &fixed.document,
             config.builtin(),
-            &target.lines,
+            &lines,
             (&fixed.fixes, None),
             &fixed.ignored,
             Some(&Links {
@@ -1046,7 +1061,7 @@ fn run_hook(agent: Agent) -> ExitCode {
         reports_in_file.sort_by_key(|report| report.range.start);
         for report in reports_in_file {
             let (line, column) = index.line_col(report.range.start);
-            if !target.lines.contains(line) {
+            if !lines.contains(line) {
                 continue;
             }
             let mut message = String::new();
@@ -1079,6 +1094,33 @@ fn run_hook(agent: Agent) -> ExitCode {
         eprintln!("{line}");
     }
     ExitCode::from(2)
+}
+
+/// 編集後のファイルで本文の言語を判定し、`lines` から日本語以外のブロックの行を外す。
+/// 文書全体が日本語以外なら、直す行が無いので `None` を返す
+fn lines_in_japanese(path: &Path, lines: &TargetLines) -> std::io::Result<Option<TargetLines>> {
+    let file = TextFile::read(path, InputEncoding::Utf8)?;
+    let src = file.content.as_str();
+    let detection = lang::detect(src, &prose::parse(src));
+    if detection.language == lang::Language::Other {
+        return Ok(None);
+    }
+    let index = LineIndex::new(src);
+    let mut kept = match lines {
+        TargetLines::Lines(lines) => lines.clone(),
+        TargetLines::All => (1..=index.line(src.len())).collect(),
+    };
+    for block in detection
+        .blocks
+        .iter()
+        .filter(|block| block.language == lang::Language::Other)
+    {
+        let last = block.range.end.saturating_sub(1).max(block.range.start);
+        for line in index.line(block.range.start)..=index.line(last) {
+            kept.remove(&line);
+        }
+    }
+    Ok(Some(TargetLines::Lines(kept)))
 }
 
 /// `document`・`fixes`・`ignored` は修正後の `content` のものである
