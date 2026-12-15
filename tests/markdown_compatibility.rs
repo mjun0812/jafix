@@ -175,6 +175,34 @@ replace = "magic"
 }
 
 #[test]
+fn a_line_without_quote_markers_after_a_quoted_table_is_checked_as_a_paragraph() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("[builtin]\nja-no-mixed-period = true\n");
+
+    // 表のセルは文末の句点を求めないので、表のセルとして読むと指摘が出ない
+    for (source, line) in [
+        ("> | 日本語です |\n> | --- |\nこれは段落です\n", 3),
+        ("> | 日本語です |\n> | --- |\n\nこれは段落です\n", 4),
+    ] {
+        sandbox.write("note.md", source);
+        let check = sandbox.run(&["check", "--output-format", "json", "note.md"]);
+        assert_eq!(check.status.code(), Some(1), "{source:?}: {check:?}");
+        let report = json_report(&check);
+        let findings: Vec<_> = report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| (&finding["line"], &finding["column"], &finding["rule_ids"]))
+            .collect();
+        assert_eq!(
+            findings,
+            [(&json!(line), &json!(7), &json!(["ja-no-mixed-period"]))],
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
 fn stdin_check_and_fix_keep_complete_markdown_boundaries() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(MARKDOWN_CONFIG);
