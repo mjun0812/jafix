@@ -1023,7 +1023,7 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
             }
         };
         let lines = if skip_non_japanese {
-            match lines_in_japanese(&target.path, &target.lines) {
+            match lines_without_non_japanese(&target.path, &target.lines) {
                 Ok(Some(lines)) => Cow::Owned(lines),
                 Ok(None) => continue,
                 Err(e) => {
@@ -1098,7 +1098,10 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
 
 /// 編集後のファイルで本文の言語を判定し、`lines` から日本語以外のブロックの行を外す。
 /// 文書全体が日本語以外なら、直す行が無いので `None` を返す
-fn lines_in_japanese(path: &Path, lines: &TargetLines) -> std::io::Result<Option<TargetLines>> {
+fn lines_without_non_japanese(
+    path: &Path,
+    lines: &TargetLines,
+) -> std::io::Result<Option<TargetLines>> {
     let file = TextFile::read(path, InputEncoding::Utf8)?;
     let src = file.content.as_str();
     let detection = lang::detect(src, &prose::parse(src));

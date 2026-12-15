@@ -54,7 +54,7 @@ With the option, jafix detects the language of the edited file's prose by the sa
 - If the whole document is `other` (not Japanese), jafix skips the file entirely.
 - Otherwise, jafix removes the lines of paragraphs, headings, and tables detected as `other` from the target lines.
 - jafix fixes and reports the lines of `ja` blocks and of `unknown` blocks (whose language cannot be decided) exactly as it does without the option. It does the same for lines outside the prose, such as code blocks and blank lines.
-- Skipping produces no output. The exit code is 0 and nothing is written to standard error, so editing an English document adds nothing to what the agent receives.
+- Skipped files and lines produce no output. If no other line has findings, the exit code is 0 and nothing is written to standard error, so editing an English document adds nothing to what the agent receives.
 
 For Claude Code, add the option to `command`. For Codex, set the `command` in `hooks.json` to `jafix hook codex --skip-non-japanese`.
 
