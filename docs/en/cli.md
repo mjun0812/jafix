@@ -14,7 +14,7 @@ jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding ut
 
 ## Exit codes {#exit-codes}
 
-`check` exits with 0 for no findings and 1 when it finds any. `fix` and `rules` exit with 0 on success. The commands use exit code 2 for invalid arguments or execution errors. See the [complete exit conditions](../cli.md#exit-codes) for I/O and pipe behavior.
+`check` exits with 0 for no findings and 1 when it finds any. `fix`, `rules`, and `lang` exit with 0 on success. The commands use exit code 2 for invalid arguments or execution errors. See the [complete exit conditions](../cli.md#exit-codes) for I/O and pipe behavior.
 
 ## JSON output {#json}
 
@@ -53,13 +53,19 @@ jafix loads global settings and searches for project settings from the current d
 
 `jafix rules` lists each built-in rule's ID, enabled state, and presets. A file or directory selects its project configuration. `--output-format json` emits the same list as an object. See the [output examples](../cli.md#rules).
 
+## Language detection {#lang}
+
+`jafix lang` classifies each Markdown paragraph, heading, and table as `ja` (Japanese), `other` (not Japanese), or `unknown`, and shows consecutive blocks of the same language as ranges. It is a diagnostic command and does not change what `check` and `fix` target. Blocks that the characters alone cannot classify, such as English headings of three words or fewer, inherit the language of their section. Blockquotes and footnote definitions are classified separately from the body.
+
+The default output prints each line with a language mark (`J`, `O`, or `?`) and a background color, unless `NO_COLOR` is set. `--output-format json` emits the language of each file and the line and byte positions of each range. Byte positions refer to the original file, including Shift_JIS input. `jafix lang` exits with 2 when an input cannot be read or standard output cannot be written. See the [output examples and fields](../cli.md#lang).
+
 ## Command metadata {#usage}
 
 `jafix --usage` returns the command hierarchy, arguments, examples, and exit codes as one JSON object. See the [field definitions](../cli.md#usage).
 
 ## JSON Schema {#schemas}
 
-`jafix check --schema` and `jafix rules --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../cli.md#schemas).
+`jafix check --schema`, `jafix rules --schema`, and `jafix lang --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../cli.md#schemas).
 
 ## MCP {#mcp}
 
