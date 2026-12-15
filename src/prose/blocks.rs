@@ -30,6 +30,7 @@ pub(super) struct Blocks {
     pub list_items: Vec<ListItem>,
     pub references: HashSet<String>,
     pub footnotes: HashSet<String>,
+    pub containers: Vec<Range<usize>>,
     lists: usize,
     last_root_paragraph: Option<usize>,
 }
@@ -275,6 +276,7 @@ impl Blocks {
                 end = inner
                     .last()
                     .map(|line| line.end.max(inner_end.unwrap_or(line.end)));
+                self.push_container(line.source_start(), end, context);
                 continue;
             }
             if let Some(first) = marker(src, line)
@@ -445,6 +447,7 @@ impl Blocks {
                         line.end
                     }
                 });
+                self.push_container(line.source_start(), end, context);
                 continue;
             }
             if !paragraph_continuation
@@ -564,7 +567,6 @@ impl Blocks {
                     range: table_start..table_end,
                     cells: visible,
                     line_breaks: Vec::new(),
-                    blockquote: context.blockquote,
                 });
                 end = Some(table_end);
                 continue;
@@ -611,6 +613,16 @@ impl Blocks {
             list_item: context.list_item,
             next_block: None,
         });
+    }
+
+    /// 引用か脚注の定義の範囲を、ほかの引用・脚注の定義の中になければ記録する
+    fn push_container(&mut self, start: usize, end: Option<usize>, context: Context) {
+        if let Some(end) = end
+            && !context.blockquote
+            && !context.footnote
+        {
+            self.containers.push(start..end);
+        }
     }
 
     fn next_root(&mut self, context: Context, next: Option<BlockKind>) {

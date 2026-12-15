@@ -19,6 +19,8 @@ pub struct Document {
     pub tables: Vec<Table>,
     /// リスト項目。出現順に並び、入れ子の項目は親の項目の後に来る
     pub list_items: Vec<ListItem>,
+    /// 引用と脚注の定義のうち、ほかの引用・脚注の定義の中にないものの元のソース上の範囲。出現順に並ぶ
+    pub containers: Vec<Range<usize>>,
     /// 文書のどこにあるかによらない、すべてのインラインコード・リンク・太字・強調・画像。出現順に並び、
     /// 入れ子のnodeは外側のnodeの後に来る。段落・見出し・表のセル・リンクの文字列・太字の中を含む
     pub inline_nodes: Vec<InlineNode>,
@@ -99,8 +101,6 @@ pub struct Table {
     pub cells: Vec<Range<usize>>,
     /// セルの中で表示上の行を分ける位置 (ハード改行と `<br>` の開始位置)。出現順に並ぶ
     pub line_breaks: Vec<usize>,
-    /// 引用の中
-    pub blockquote: bool,
 }
 
 /// 本文の1つの範囲
@@ -223,6 +223,7 @@ pub fn parse(src: &str) -> Document {
         table_cells: Vec::new(),
         tables: blocks.tables,
         list_items: blocks.list_items,
+        containers: blocks.containers,
         inline_nodes: Vec::new(),
         comments: Vec::new(),
         links: Vec::new(),
@@ -792,6 +793,24 @@ mod tests {
                 ("引", true, false, false),
                 ("文[^1]", false, false, false),
                 ("脚", false, false, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn collects_outermost_blockquotes_and_footnote_definitions_as_containers() {
+        let src = "本文\n\n> 引用\n> > 入れ子\n\n- > リストの中の引用\n\n[^1]: 脚注\n    > 脚注の中の引用\n\n本文\n";
+        let containers: Vec<&str> = parse(src)
+            .containers
+            .into_iter()
+            .map(|range| src[range].trim_end())
+            .collect();
+        assert_eq!(
+            containers,
+            [
+                "> 引用\n> > 入れ子",
+                "> リストの中の引用",
+                "[^1]: 脚注\n    > 脚注の中の引用",
             ]
         );
     }

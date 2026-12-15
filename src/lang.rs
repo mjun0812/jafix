@@ -63,8 +63,8 @@ struct Block {
     raw: Language,
     /// 短い英字の見出し (`## MCP` や `## Agent Skill` など) は、後続の確定ブロックがあればその言語に合わせる
     inherits_heading: bool,
-    /// 引用の中
-    quoted: bool,
+    /// 入っている引用か脚注の定義の、`Document::containers` での番号。本文の流れの中なら `None`
+    container: Option<usize>,
 }
 
 #[derive(Default)]
@@ -131,23 +131,40 @@ pub fn detect(src: &str, document: &Document) -> Detection {
     }
 
     let doc_lang = document_language(&blocks);
-    // 引用は他の文書から引いた文章なので、引用の中と外で別々に文脈をたどる
+    // 引用と脚注の定義は本文の流れの外にあるので、本文とそれぞれの引用・脚注の定義で別々に文脈をたどる。
+    // 本文は、引用と脚注の定義の言語を引き継がない
+    let mut order: Vec<usize> = (0..blocks.len()).collect();
+    order.sort_by_key(|&i| blocks[i].container);
+    let mut headings: Vec<(Option<usize>, usize, usize)> = document
+        .headings
+        .iter()
+        .map(|heading| {
+            let start = heading.range.start;
+            (
+                container_of(&document.containers, start),
+                start,
+                heading_level(src, heading),
+            )
+        })
+        .collect();
+    headings.sort_by_key(|&(container, ..)| container);
     let mut resolved = vec![doc_lang; blocks.len()];
-    for quoted in [false, true] {
-        let (indices, part): (Vec<usize>, Vec<&Block>) = blocks
+    for group in order.chunk_by(|&a, &b| blocks[a].container == blocks[b].container) {
+        let container = blocks[group[0]].container;
+        let part: Vec<&Block> = group.iter().map(|&i| &blocks[i]).collect();
+        let first = headings.partition_point(|&(other, ..)| other < container);
+        let last = headings.partition_point(|&(other, ..)| other <= container);
+        let part_headings: Vec<(usize, usize)> = headings[first..last]
             .iter()
-            .enumerate()
-            .filter(|(_, block)| block.quoted == quoted)
-            .unzip();
-        let headings: Vec<(usize, usize)> = document
-            .headings
-            .iter()
-            .filter(|heading| heading.blockquote == quoted)
-            .map(|heading| (heading.range.start, heading_level(src, heading)))
+            .map(|&(_, start, level)| (start, level))
             .collect();
-        for (i, language) in indices
-            .into_iter()
-            .zip(resolve_blocks(&part, &headings, doc_lang))
+        let fallback = match container {
+            None => document_language(part.iter().copied()),
+            Some(_) => doc_lang,
+        };
+        for (&i, language) in group
+            .iter()
+            .zip(resolve_blocks(&part, &part_headings, fallback))
         {
             resolved[i] = language;
         }
@@ -177,6 +194,14 @@ pub fn detect(src: &str, document: &Document) -> Detection {
         ranges,
         blocks: resolved_blocks,
     }
+}
+
+/// `position` を含む引用か脚注の定義の、`containers` での番号
+fn container_of(containers: &[Range<usize>], position: usize) -> Option<usize> {
+    let index = containers.partition_point(|container| container.start <= position);
+    index
+        .checked_sub(1)
+        .filter(|&index| position < containers[index].end)
 }
 
 const RESET: &str = "\x1b[0m";
@@ -333,7 +358,6 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             p.range.clone(),
             BlockKind::Paragraph,
-            p.blockquote,
             std::slice::from_ref(&p.range),
             p.lines.as_slice(),
         )
@@ -342,7 +366,6 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             h.range.clone(),
             BlockKind::Heading,
-            h.blockquote,
             std::slice::from_ref(&h.range),
             h.lines.as_slice(),
         )
@@ -351,7 +374,6 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
         (
             table.range.clone(),
             BlockKind::Table,
-            table.blockquote,
             table.cells.as_slice(),
             table.cells.as_slice(),
         )
@@ -369,16 +391,16 @@ fn collect_blocks(src: &str, document: &Document) -> Vec<Block> {
 
     raw_blocks
         .into_iter()
-        .filter_map(|(range, kind, quoted, pieces, lines)| {
+        .filter_map(|(range, kind, pieces, lines)| {
             let counts = count_block(src, &document.texts, &line_breaks, pieces, lines)?;
             let (raw, inherits_heading) = classify_block(kind, &counts);
             Some(Block {
+                container: container_of(&document.containers, range.start),
                 range,
                 kind,
                 counts,
                 raw,
                 inherits_heading,
-                quoted,
             })
         })
         .collect()
@@ -502,10 +524,11 @@ impl Counts {
     }
 }
 
-/// 閉じ括弧と閉じ引用符 (Unicodeの一般カテゴリPe・Pf) と、開きと閉じを兼ねるASCIIの引用符
+/// 閉じ括弧 (Unicodeの一般カテゴリPe) と引用符 (Pi・Pf・ASCIIの引用符)。ドイツ語式の `„…“` のように、
+/// Piの引用符で閉じる言語もある
 fn is_closing_punctuation(c: char) -> bool {
     static CLOSING: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r#"^[\p{Pe}\p{Pf}"']$"#).unwrap());
+        LazyLock::new(|| Regex::new(r#"^[\p{Pe}\p{Pi}\p{Pf}"']$"#).unwrap());
     CLOSING.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
@@ -627,7 +650,7 @@ fn classify_block(kind: BlockKind, counts: &Counts) -> (Language, bool) {
     (Language::Unknown, false)
 }
 
-fn document_language(blocks: &[Block]) -> Language {
+fn document_language<'a>(blocks: impl IntoIterator<Item = &'a Block>) -> Language {
     let mut ja_weight = 0usize;
     let mut other_weight = 0usize;
     let mut weak_other_weight = 0usize;
@@ -908,6 +931,8 @@ mod tests {
             "\"Is this safe?\"",
             "「Is this safe?」",
             "〔Is this safe?〕",
+            "„Is this safe?“",
+            "»Is this safe?«",
         ] {
             let src = format!("## {title}\n\n日本語で説明します。\n");
             assert_eq!(
@@ -1224,7 +1249,7 @@ mod tests {
     }
 
     #[test]
-    fn tracks_context_inside_and_outside_blockquotes_separately() {
+    fn tracks_context_separately_per_blockquote_and_footnote() {
         // 引用の中の見出しは引用の外の節を区切らず、引用の中の本文は引用の外の見出しの言語を決めない
         for level in ["###", "#"] {
             let src = format!(
@@ -1247,6 +1272,39 @@ mod tests {
             &src[result.ranges[2].range.clone()],
             "必須項目\n- 推奨項目\n\n順に適用してください。"
         );
+        // 別の引用の言語は引き継がず、同じ引用の中の本文の言語は引き継ぐ
+        let src = "> ## Overview\n\n次に別の引用を示します。\n\n> 次の資料を確認してください。\n";
+        assert_eq!(range_languages(src), [Language::Other, Language::Ja]);
+        assert_eq!(
+            range_languages("> ## Overview\n>\n> 日本語の本文です。\n"),
+            [Language::Ja]
+        );
+        // 脚注の定義の中の見出しも、本文の節を区切らず、本文の見出しの言語を決めない
+        for level in ["###", "#"] {
+            let src = format!(
+                "# Overview\n\n[^foo]: {level} 注記です\n\nThis is the English introduction.[^foo]\n"
+            );
+            assert_eq!(
+                range_languages(&src),
+                [Language::Other, Language::Ja, Language::Other],
+                "{level}"
+            );
+        }
+        // 本文に引き継ぐ言語がなければ、引用があっても本文は未判定のまま
+        for (quote, language) in [
+            (
+                "See the documentation for more information.",
+                Language::Other,
+            ),
+            ("詳しい手順は別の資料にあります。", Language::Ja),
+        ] {
+            let src = format!("## 設定\n\n- 必須項目\n\n> {quote}\n");
+            assert_eq!(
+                range_languages(&src),
+                [Language::Unknown, language],
+                "{quote}"
+            );
+        }
     }
 
     #[test]
