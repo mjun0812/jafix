@@ -106,8 +106,9 @@ fn reads_stdin_and_rejects_stdin_with_other_files() {
     assert_eq!(value["files"][0]["path"], "<stdin>");
     assert_eq!(value["files"][0]["language"], "ja");
 
+    // 引数の誤りでは標準入力を読まずに終えるので、標準入力へ書くと読み手のいないパイプへの書き込みになる。何も渡さずに起動する
     sandbox.write("notes.md", "日本語です。\n");
-    let invalid = sandbox.run_with_stdin(&["lang", "-", "notes.md"], "日本語です。\n".as_bytes());
+    let invalid = sandbox.run(&["lang", "-", "notes.md"]);
     assert_eq!(invalid.status.code(), Some(2));
 }
 
