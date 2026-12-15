@@ -420,7 +420,7 @@ fn visit_lang_inputs(
         if args.files.len() > 1 {
             return Err("標準入力を表す `-` は、ほかのファイルと一緒に指定できない".into());
         }
-        let file = match read_stdin(args.encoding) {
+        let file = match read_stdin(args.encoding, "lang") {
             Ok((_, file)) => file,
             Err(error) => {
                 errors.push(CheckError {
@@ -502,8 +502,9 @@ fn reads_stdin(args: &Files, staged: bool) -> Result<bool, String> {
     Ok(true)
 }
 
-/// 標準入力を最後まで読み、読んだバイト列と、文字コードを判定した内容を返す
-fn read_stdin(encoding: InputEncoding) -> std::io::Result<(Vec<u8>, TextFile)> {
+/// 標準入力を最後まで読み、読んだバイト列と、文字コードを判定した内容を返す。
+/// `command` は、Windowsの端末の入力を判別できないときに案内する実行例のサブコマンド
+fn read_stdin(encoding: InputEncoding, command: &str) -> std::io::Result<(Vec<u8>, TextFile)> {
     let mut bytes = Vec::new();
     let stdin = std::io::stdin();
     // Windowsの端末は `Stdin` で読む。コンソールの入力は、`Stdin` が文字をUTF-8へ変換して渡すので、
@@ -520,7 +521,9 @@ fn read_stdin(encoding: InputEncoding) -> std::io::Result<(Vec<u8>, TextFile)> {
     {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix check --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す",
+            format!(
+                "Windowsの端末から届いた入力が、コンソールの変換したUTF-8か、Shift_JISのバイト列かを判別できない。Shift_JISの本文は、ファイルに置いてファイル名を渡す (例: jafix {command} --encoding shift-jis notes.txt)。コンソールから直接入力するときは --encoding を外す"
+            ),
         ));
     }
     let file = TextFile::decode(bytes.clone(), encoding)?;
@@ -761,7 +764,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
 fn check_stdin(encoding: InputEncoding, output: &mut CheckOutput) -> Result<(), String> {
     let mut configs = Configs::load()?;
     let config = current_dir_config(&mut configs)?;
-    let file = match read_stdin(encoding) {
+    let file = match read_stdin(encoding, "check") {
         Ok((_, file)) => file,
         Err(error) => {
             output.errors.push(CheckError {
@@ -924,7 +927,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     // ファイルを渡したときの「読み込みから保存まで」に合わせて、読み始める前から書き終えた後までを計る
     let started = args.timing.then(Instant::now);
     let (bytes, file) =
-        read_stdin(args.files.encoding).map_err(|error| format!("{STDIN_NAME}: {error}"))?;
+        read_stdin(args.files.encoding, "fix").map_err(|error| format!("{STDIN_NAME}: {error}"))?;
     let fixed = fix_content(&file.content, &TargetLines::All, config);
     let changed = fixed.content != file.content;
     let to_terminal = std::io::stdout().is_terminal();
