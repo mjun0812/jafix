@@ -526,7 +526,9 @@ impl Counts {
                     self.other_words += 1;
                     in_other_word = true;
                 }
-            } else if !matches!(c, '\'' | '’' | '-') {
+            } else if !matches!(c, '\'' | '’' | '-') && !c.is_numeric() {
+                // アポストロフィ・ハイフン・数字は、単語の途中なら単語を続ける (`don't`・`e-mail`・`i18n`)。
+                // 数字だけでは単語にならない
                 in_other_word = false;
             }
         }
@@ -804,6 +806,20 @@ mod tests {
         assert_eq!(result.ranges.len(), 1);
         assert_eq!(result.ranges[0].language, Language::Ja);
         assert_eq!(result.ranges[0].range.start, 0);
+        // 語の途中の数字は語を分けないので、`i18n` も1語と数える
+        for title in [
+            "i18n Quick Start",
+            "Internationalization Quick Start",
+            "Step 2 Overview",
+        ] {
+            let result = run(&format!("## {title}\n\n手順です。\n"));
+            assert_eq!(result.language, Language::Ja, "{title}");
+            assert_eq!(range_languages_of(&result), [Language::Ja], "{title}");
+        }
+        assert_eq!(
+            range_languages("## i18n Quick Start Guide\n\n手順です。\n"),
+            [Language::Other, Language::Ja]
+        );
     }
 
     #[test]
