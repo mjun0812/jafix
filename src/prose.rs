@@ -645,6 +645,190 @@ mod tests {
     }
 
     #[test]
+    fn ends_quotes_and_list_items_at_a_line_without_their_markers_after_a_table() {
+        let quoted = Context {
+            blockquote: true,
+            table: true,
+            ..Context::default()
+        };
+        let listed = Context {
+            list_item: true,
+            table: true,
+            ..Context::default()
+        };
+        let outside = Context {
+            plain: true,
+            paragraph: true,
+            ..Context::default()
+        };
+        for (src, expected) in [
+            (
+                "> | 表 |\n> | - |\n外\n",
+                vec![("表", quoted), ("外", outside)],
+            ),
+            (
+                "> | 表 |\n> | - |\n> | 行 |\n外\n",
+                vec![("表", quoted), ("行", quoted), ("外", outside)],
+            ),
+            (
+                "> | 表 |\n> | - |\n| 外 |\n",
+                vec![("表", quoted), ("| 外 |", outside)],
+            ),
+            (
+                "> > | 表 |\n> > | - |\n外\n",
+                vec![("表", quoted), ("外", outside)],
+            ),
+            (
+                "> - | 表 |\n>   | - |\n外\n",
+                vec![
+                    (
+                        "表",
+                        Context {
+                            list_item: true,
+                            ..quoted
+                        },
+                    ),
+                    ("外", outside),
+                ],
+            ),
+            (
+                "- | 表 |\n  | - |\n外\n",
+                vec![("表", listed), ("外", outside)],
+            ),
+            (
+                "- 項\n  | 表 |\n  | - |\n外\n",
+                vec![
+                    (
+                        "項",
+                        Context {
+                            list_item: true,
+                            ..outside
+                        },
+                    ),
+                    ("表", listed),
+                    ("外", outside),
+                ],
+            ),
+        ] {
+            assert_eq!(contexts(src), expected, "{src:?}");
+        }
+    }
+
+    #[test]
+    fn keeps_a_line_without_container_markers_in_the_paragraph_it_continues() {
+        let quoted = Context {
+            blockquote: true,
+            paragraph: true,
+            ..Context::default()
+        };
+        let listed = Context {
+            list_item: true,
+            plain: true,
+            paragraph: true,
+            ..Context::default()
+        };
+        for (src, expected) in [
+            ("> 段\n外\n", vec![("段\n外", quoted)]),
+            ("- 段\n外\n", vec![("段\n外", listed)]),
+            // 区切り行がリスト項目の字下げを欠くので、表にならず段落が続く
+            (
+                "> - | 表 |\n> | - |\n外\n",
+                vec![(
+                    "| 表 |\n> | - |\n外",
+                    Context {
+                        list_item: true,
+                        ..quoted
+                    },
+                )],
+            ),
+            // 内側のコンテナーの記号を欠く行は段落の続きなので、その後の行は区切り行にならない
+            (
+                "> > > 段\n> > 続\n> > | - |\n外\n",
+                vec![("段\n> > 続\n> > | - |\n外", quoted)],
+            ),
+            (
+                "> > - 段\n> > 続\n> > | - |\n外\n",
+                vec![(
+                    "段\n> > 続\n> > | - |\n外",
+                    Context {
+                        list_item: true,
+                        ..quoted
+                    },
+                )],
+            ),
+            // 段落の続きの行は表の見出し行にならないので、次の行も区切り行にならない
+            (
+                "> 段\n続 | 行\n> | - |\n外\n",
+                vec![("段\n続 | 行\n> | - |\n外", quoted)],
+            ),
+            (
+                "- 段\n続 | 行\n  | - |\n外\n",
+                vec![("段\n続 | 行\n  | - |\n外", listed)],
+            ),
+            // 入れ子のコンテナーの中で表や段落が続いた後でも、記号を省いた段落の続きはその段落と同じコンテナーに入る
+            (
+                "> - 段\n>\n>   | 表 |\n>   | - |\n> 段\n外\n",
+                vec![
+                    (
+                        "段",
+                        Context {
+                            list_item: true,
+                            ..quoted
+                        },
+                    ),
+                    (
+                        "表",
+                        Context {
+                            blockquote: true,
+                            list_item: true,
+                            table: true,
+                            ..Context::default()
+                        },
+                    ),
+                    ("段\n外", quoted),
+                ],
+            ),
+            (
+                "> - 段\n>\n>   段\n> | - |\n外\n",
+                vec![
+                    (
+                        "段",
+                        Context {
+                            list_item: true,
+                            ..quoted
+                        },
+                    ),
+                    (
+                        "段\n> | - |\n外",
+                        Context {
+                            list_item: true,
+                            ..quoted
+                        },
+                    ),
+                ],
+            ),
+            (
+                "- 段\n\n  - 段\n\n    | 表 |\n    | - |\n  段\n外\n",
+                vec![
+                    ("段", listed),
+                    ("段", listed),
+                    (
+                        "表",
+                        Context {
+                            list_item: true,
+                            table: true,
+                            ..Context::default()
+                        },
+                    ),
+                    ("段\n外", listed),
+                ],
+            ),
+        ] {
+            assert_eq!(contexts(src), expected, "{src:?}");
+        }
+    }
+
+    #[test]
     fn treats_text_after_a_bare_url_as_outside_the_link() {
         assert_eq!(
             contexts("公式（https://example.com）を参照"),

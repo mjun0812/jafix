@@ -271,6 +271,52 @@ fn separates_tables_divided_by_code_block_without_blank_line() {
 }
 
 #[test]
+fn separates_a_line_without_container_markers_after_a_table_from_the_table() {
+    let sandbox = Sandbox::new();
+    for (input, expected) in [
+        (
+            "> | 日本語です |\n> | --- |\nThis is an English paragraph.\n",
+            vec![("ja", 1, 2), ("other", 3, 3)],
+        ),
+        (
+            "> | 日本語です |\n> | --- |\n> | 表の本文 |\nThis is an English paragraph.\n",
+            vec![("ja", 1, 3), ("other", 4, 4)],
+        ),
+        (
+            "> > | 日本語です |\n> > | --- |\nThis is an English paragraph.\n",
+            vec![("ja", 1, 2), ("other", 3, 3)],
+        ),
+        (
+            "- | 日本語です |\n  | --- |\nThis is an English paragraph.\n",
+            vec![("ja", 1, 2), ("other", 3, 3)],
+        ),
+        // 段落の続きの行は、引用記号が無くても引用の中に入る
+        (
+            "> 日本語の段落です。\nThis is an English lazy line.\n",
+            vec![("ja", 1, 2)],
+        ),
+    ] {
+        let output =
+            sandbox.run_with_stdin(&["lang", "--output-format", "json", "-"], input.as_bytes());
+        assert_eq!(output.status.code(), Some(0), "{input:?}: {output:?}");
+        let value = json_line(&output);
+        let ranges: Vec<_> = value["files"][0]["ranges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|range| {
+                (
+                    range["language"].as_str().unwrap(),
+                    range["start_line"].as_u64().unwrap(),
+                    range["end_line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(ranges, expected, "{input:?}");
+    }
+}
+
+#[test]
 fn decodes_character_references_and_keeps_original_byte_range() {
     let sandbox = Sandbox::new();
     let encoded_ja = "&#x65E5;&#x672C;&#x8A9E;&#x3067;&#x3059;&#x3002;\n";

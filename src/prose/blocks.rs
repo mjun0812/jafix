@@ -146,7 +146,8 @@ fn frontmatter(src: &str, lines: &[Line]) -> Option<usize> {
 }
 
 impl Blocks {
-    fn scan(&mut self, src: &str, lines: &[Line], context: Context) -> Option<usize> {
+    /// 走査を終えた行の位置も返す。表の後のようにコンテナーの記号を省けない行が来たら、そこで止まる
+    fn scan(&mut self, src: &str, lines: &[Line], context: Context) -> (Option<usize>, usize) {
         let mut offset = 0;
         let mut end = None;
         let mut after_definition = false;
@@ -171,6 +172,10 @@ impl Blocks {
                             && block.footnote == context.footnote
                             && block.list_item == context.list_item
                     }));
+            // コンテナーの記号や字下げを省けるのは段落の続きだけなので、それ以外の位置の行はコンテナーの外にある
+            if line.lazy && !paragraph_continuation && !definition_continuation {
+                break;
+            }
             if indent >= 4
                 && !line.lazy
                 && !definition_continuation
@@ -244,6 +249,7 @@ impl Blocks {
             }
             if quote(src, line).is_some() {
                 self.next_root(context, Some(BlockKind::Blockquote));
+                let first = offset;
                 let mut inner = Vec::new();
                 let mut flow = Flow {
                     paragraph: paragraph_continuation,
@@ -263,7 +269,7 @@ impl Blocks {
                     inner.push(Line { lazy: true, ..next });
                     offset += 1;
                 }
-                let inner_end = self.scan(
+                let (inner_end, consumed) = self.scan(
                     src,
                     &inner,
                     Context {
@@ -273,6 +279,8 @@ impl Blocks {
                         ..context
                     },
                 );
+                inner.truncate(consumed);
+                offset = first + consumed;
                 end = inner
                     .last()
                     .map(|line| line.end.max(inner_end.unwrap_or(line.end)));
@@ -298,6 +306,7 @@ impl Blocks {
                         list,
                         checked: None,
                     });
+                    let item_start = offset;
                     let mut inner = vec![item.content];
                     offset += 1;
                     let paragraph_continuation = std::mem::take(&mut item_continuation);
@@ -337,23 +346,19 @@ impl Blocks {
                         offset += 1;
                     }
                     let first_block = self.blocks.len();
-                    let item_end = self
-                        .scan(
-                            src,
-                            &inner,
-                            Context {
-                                list_item: Some(index),
-                                paragraph_continuation,
-                                end_eol: container_ends_after_eol(
-                                    src,
-                                    lines,
-                                    offset,
-                                    context.end_eol,
-                                ),
-                                ..context
-                            },
-                        )
-                        .unwrap_or(line.end);
+                    let (item_end, consumed) = self.scan(
+                        src,
+                        &inner,
+                        Context {
+                            list_item: Some(index),
+                            paragraph_continuation,
+                            end_eol: container_ends_after_eol(src, lines, offset, context.end_eol),
+                            ..context
+                        },
+                    );
+                    let item_end = item_end.unwrap_or(line.end);
+                    inner.truncate(consumed);
+                    offset = item_start + consumed;
                     if let Some(block) = self.blocks.get_mut(first_block)
                         && matches!(block.kind, Kind::Paragraph)
                         && block.list_item == Some(index)
@@ -399,6 +404,7 @@ impl Blocks {
             if let Some((label, content)) = footnote(src, line) {
                 self.next_root(context, None);
                 self.footnotes.insert(label);
+                let first = offset;
                 let mut inner = vec![content];
                 offset += 1;
                 let mut flow = Flow::default();
@@ -430,7 +436,7 @@ impl Blocks {
                     inner.push(Line { lazy: true, ..next });
                     offset += 1;
                 }
-                self.scan(
+                let (_, consumed) = self.scan(
                     src,
                     &inner,
                     Context {
@@ -440,6 +446,8 @@ impl Blocks {
                         ..context
                     },
                 );
+                inner.truncate(consumed);
+                offset = first + consumed;
                 end = inner.last().map(|line| {
                     if blank(src, *line) {
                         line.start
@@ -555,6 +563,7 @@ impl Blocks {
                 self.table_row(src, line, columns, &mut visible, context);
                 offset += 1;
                 while offset < lines.len()
+                    && !lines[offset].lazy
                     && !blank(src, lines[offset])
                     && !interrupts(src, lines[offset], true)
                     && indentation(src, lines[offset]).1 < 4
@@ -594,7 +603,7 @@ impl Blocks {
             after_setext = heading;
             end = Some(last.end);
         }
-        end
+        (end, offset)
     }
 
     fn push(
