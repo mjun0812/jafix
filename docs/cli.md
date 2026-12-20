@@ -26,7 +26,7 @@ jafix fix t.md
 
 どちらのコマンドにもテキストファイルを複数指定できます。jafixは拡張子を問わずMarkdownの構文に従って本文を判定します。
 
-形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`expression.ai-vocabulary` に追加した利用者の辞書は、設定に従って対象行に適用します。[日本語以外の本文も校正する](#include-non-japanese)
+形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`expression.ai-vocabulary` に追加した利用者の辞書は、設定に従って対象行に適用します。[日本語以外の本文も校正する](#all-languages)
 
 ## 文字コード {#encoding}
 
@@ -193,18 +193,18 @@ sentence.length	無効	standard,technical
 
 設定ファイルが不正なときと、パスが存在しないときは、`jafix: ` で始まる理由を標準エラーに書き、標準出力には何も書かずに終了コード2を返します。`--output-format json` でも同じです。
 
-## 日本語以外の本文も校正する {#include-non-japanese}
+## 日本語以外の本文も校正する {#all-languages}
 
-`check` と `fix` は既定で、日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしても同じです。言語を問わず校正するには `--include-non-japanese` を付けます。
+`check` と `fix` は既定で、日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしても同じです。言語を問わず校正するには `--all-languages` を付けます。
 
 ```console
 $ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix -
 See 日本語 and 英語 docs.
-$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix --include-non-japanese -
+$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix --all-languages -
 See日本語and英語docs.
 ```
 
-既定では、[`jafix lang`](#lang) と同じ規則で言語を判定し、[hook](./hooks.md#include-non-japanese) と同じ規則で対象行を絞ります。
+既定では、[`jafix lang`](#lang) と同じ規則で言語を判定し、[hook](./hooks.md#all-languages) と同じ規則で対象行を絞ります。
 
 - 文書全体が `other` なら、その入力を丸ごと飛ばします。
 - そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
@@ -216,7 +216,7 @@ See日本語and英語docs.
 
 ## 本文の言語の判定 {#lang}
 
-`jafix lang` はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`jafix lang` を実行しても `check` と `fix` の対象は変わりません。複数のファイルと標準入力を表す `-` を受け付け、文字コードの判定と `--encoding` は `check` と同じです。Gitの差分を対象にする `--diff` と `--staged` は使えません。`check` と `fix` で日本語以外の本文も校正するには、`--include-non-japanese` を付けます。 [日本語以外の本文も校正する](#include-non-japanese)
+`jafix lang` はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`jafix lang` を実行しても `check` と `fix` の対象は変わりません。複数のファイルと標準入力を表す `-` を受け付け、文字コードの判定と `--encoding` は `check` と同じです。Gitの差分を対象にする `--diff` と `--staged` は使えません。`check` と `fix` で日本語以外の本文も校正するには、`--all-languages` を付けます。 [日本語以外の本文も校正する](#all-languages)
 
 本文の段落・見出し・表ごとに、含む文字の種類から言語を次の3つのどれかに決めます。コードブロックやfront matterなど、本文でない部分は判定しません。
 

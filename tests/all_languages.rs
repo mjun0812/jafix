@@ -115,7 +115,7 @@ fn check_diff_reports_only_the_japanese_lines_of_the_diff() {
         ]
     );
 
-    let output = sandbox.run(&["check", "--diff", "--include-non-japanese"]);
+    let output = sandbox.run(&["check", "--diff", "--all-languages"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let lines: Vec<_> = findings(&output)
         .into_iter()
@@ -146,7 +146,7 @@ fn fix_diff_fixes_only_the_japanese_lines_of_the_diff() {
     );
     assert_eq!(read(&sandbox.path("doc.md")), expected);
 
-    let output = sandbox.run(&["fix", "--diff", "--include-non-japanese"]);
+    let output = sandbox.run(&["fix", "--diff", "--all-languages"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(
         read(&sandbox.path("doc.md")),
@@ -178,7 +178,7 @@ fn check_staged_judges_the_language_of_the_index_content() {
         ]
     );
 
-    let output = sandbox.run(&["check", "--staged", "--include-non-japanese"]);
+    let output = sandbox.run(&["check", "--staged", "--all-languages"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let line5: Vec<_> = stdout(&output)
         .lines()
@@ -213,13 +213,7 @@ fn check_stdin_does_not_count_input_judged_other() {
     assert_eq!(report["checked_files"], 0, "{report}");
     assert_eq!(report["findings"], serde_json::json!([]), "{report}");
     let output = sandbox.run_with_stdin(
-        &[
-            "check",
-            "--include-non-japanese",
-            "--output-format",
-            "json",
-            "-",
-        ],
+        &["check", "--all-languages", "--output-format", "json", "-"],
         ENGLISH.as_bytes(),
     );
     assert_eq!(output.status.code(), Some(1), "{output:?}");
@@ -235,7 +229,7 @@ fn fix_stdin_writes_input_judged_other_as_is_without_counting_it() {
     assert_eq!(output.stdout, ENGLISH.as_bytes());
     assert_eq!(stderr(&output), "修正: 0ファイル、変更なし: 0ファイル\n");
     let output = sandbox.run_with_stdin(
-        &["fix", "--include-non-japanese", "--summary", "-"],
+        &["fix", "--all-languages", "--summary", "-"],
         ENGLISH.as_bytes(),
     );
     assert_eq!(output.status.code(), Some(0), "{output:?}");
@@ -250,7 +244,7 @@ fn fix_stdin_writes_input_judged_other_as_is_without_counting_it() {
 fn with_the_option_check_and_fix_apply_rules_to_the_english_paragraph() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("mixed.md", MIXED);
-    let output = sandbox.run(&["check", "--include-non-japanese", "mixed.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "mixed.md"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let line5: Vec<_> = findings(&output)
         .into_iter()
@@ -266,7 +260,7 @@ fn with_the_option_check_and_fix_apply_rules_to_the_english_paragraph() {
         ]
     );
 
-    let output = sandbox.run(&["fix", "--include-non-japanese", "mixed.md"]);
+    let output = sandbox.run(&["fix", "--all-languages", "mixed.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(
         read(&path),

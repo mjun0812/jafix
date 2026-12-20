@@ -561,7 +561,7 @@ fn reports_english_findings_on_target_lines() {
     let path = sandbox.write("t.md", ENGLISH_RULES_HOOK_INPUT);
     let output = sandbox.hook_with_args(
         "claude",
-        &["--include-non-japanese"],
+        &["--all-languages"],
         &edit_changing_lines(&path, &[3, 5]),
     );
     assert_eq!(output.status.code(), Some(2));
@@ -624,11 +624,7 @@ See 日本語 and 英語 docs.
     assert_eq!(read(&path), src.replace("（例）", "(例)"));
 
     sandbox.write("t.md", src);
-    let output = sandbox.hook_with_args(
-        "claude",
-        &["--include-non-japanese"],
-        &new_file_input(&path),
-    );
+    let output = sandbox.hook_with_args("claude", &["--all-languages"], &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         read(&path),
@@ -654,11 +650,7 @@ It has several paragraphs written in English.
     assert_eq!(stderr(&output), "");
     assert_eq!(read(&path), other);
 
-    let output = sandbox.hook_with_args(
-        "claude",
-        &["--include-non-japanese"],
-        &new_file_input(&path),
-    );
+    let output = sandbox.hook_with_args("claude", &["--all-languages"], &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), other.replace("日本語 Rust の", "日本語Rustの"));
 }
@@ -673,7 +665,7 @@ fn by_default_drops_reports_on_the_english_paragraph() {
         (path.display().to_string(), output)
     };
 
-    let (path, output) = run(&["--include-non-japanese"]);
+    let (path, output) = run(&["--all-languages"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(
         stderr(&output).contains(&format!("{path}:5:")),

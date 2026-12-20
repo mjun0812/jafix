@@ -173,7 +173,7 @@ fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(stdout(&output).is_empty(), "{output:?}");
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     let findings = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(

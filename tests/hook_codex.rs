@@ -259,7 +259,7 @@ fn by_default_leaves_the_english_paragraph_of_an_update() {
     sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
     let output = sandbox.hook_with_args(
         "codex",
-        &["--include-non-japanese"],
+        &["--all-languages"],
         &apply_patch_input(&sandbox.path(""), &patch),
     );
     assert_eq!(output.status.code(), Some(0));

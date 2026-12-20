@@ -152,18 +152,18 @@ fn usage_describes_arguments() {
 }
 
 #[test]
-fn proofreading_commands_describe_include_non_japanese_in_help_and_usage() {
+fn proofreading_commands_describe_all_languages_in_help_and_usage() {
     let sandbox = Sandbox::new();
     let usage = usage(&sandbox);
     for name in ["check", "fix", "hook"] {
         let help = sandbox.run(&[name, "--help"]);
-        assert!(stdout(&help).contains("--include-non-japanese"), "{help:?}");
+        assert!(stdout(&help).contains("--all-languages"), "{help:?}");
         let cmd = command(&usage, name);
         let arg = cmd["args"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|arg| arg["long"] == "--include-non-japanese")
+            .find(|arg| arg["long"] == "--all-languages")
             .unwrap();
         assert_eq!(arg["takes_value"], false);
         assert!(arg["help"].as_str().unwrap().contains("英語"));
@@ -171,7 +171,7 @@ fn proofreading_commands_describe_include_non_japanese_in_help_and_usage() {
             example["command"]
                 .as_str()
                 .unwrap()
-                .contains("--include-non-japanese")
+                .contains("--all-languages")
         }));
         let rejected = sandbox.run(&[name, "--skip-non-japanese", "--help"]);
         assert!(!rejected.status.success(), "{rejected:?}");
@@ -195,7 +195,7 @@ fn hook_commands_in_the_docs_are_accepted() {
         assert!(
             commands
                 .iter()
-                .any(|command| command.contains("--include-non-japanese")),
+                .any(|command| command.contains("--all-languages")),
             "{page}: {commands:?}"
         );
         for command in commands {

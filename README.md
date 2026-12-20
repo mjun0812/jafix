@@ -59,7 +59,7 @@ jafix rules
 
 1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前の順にタブで区切って出力します。複数のpresetに属する場合は3つ目の欄をカンマで区切り、どのpresetにも属さなければ `-` を出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
 
-`check`、`fix`、`hook` は、既定では日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしていても、英語の本文を校正するには [`--include-non-japanese`](https://mjunya.com/jafix/cli.html#include-non-japanese) を付けます。
+`check`、`fix`、`hook` は、既定では日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしていても、英語の本文を校正するには [`--all-languages`](https://mjunya.com/jafix/cli.html#all-languages) を付けます。
 
 日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかは `jafix lang` で確かめられます。
 

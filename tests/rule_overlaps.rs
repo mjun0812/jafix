@@ -197,7 +197,7 @@ fn check(config: &str, cases: &[Case]) -> Vec<Value> {
 fn run_check(sandbox: &Sandbox, paths: &[String]) -> Vec<Value> {
     let output = sandbox
         .command()
-        .args(["check", "--include-non-japanese", "--output-format", "json"])
+        .args(["check", "--all-languages", "--output-format", "json"])
         .args(paths)
         .output()
         .unwrap();

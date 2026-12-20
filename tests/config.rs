@@ -967,7 +967,7 @@ fn check_with_builtin(builtin: &str, text: &str) -> (Option<i32>, String) {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", text);
     sandbox.write_xdg_config(&format!("[rules]\n{builtin}\n"));
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     (output.status.code(), stdout(&output).to_owned())
 }
 
@@ -1592,7 +1592,7 @@ fn prh_rule_paths(path: &str) -> String {
 /// `content` の `t.md` に `jafix fix` を実行し、直した後の内容を返す
 fn fix_with_config(sandbox: &Sandbox, content: &str) -> String {
     let path = sandbox.write("t.md", content);
-    let output = sandbox.run(&["fix", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["fix", "--all-languages", "t.md"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -1971,7 +1971,7 @@ fn spacing_targets_follow_individual_settings() {
     ] {
         sandbox.write_xdg_config(base);
         sandbox.write(".jafix.toml", &format!("[rules]\n{config}\n"));
-        let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+        let output = sandbox.run(&["check", "--all-languages", "t.md"]);
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let found = stdout(&output);
         for (index, rule) in SPACING_RULES.iter().enumerate() {
@@ -3071,7 +3071,7 @@ fn allowlist_reads_config_paths() {
     sandbox.write_xdg_config(
         "[rules]\nexpression.draft-residue.todo = true\n\n[filters]\nallowlist = { allowlistConfigPaths = [\"a.json\", \"b.yml\"] }\n",
     );
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&output), "expression.draft-residue"),
         ["t.md:5:1: [expression.draft-residue] TODOが残っている: 「TODO: c」"]
@@ -3196,7 +3196,7 @@ It is clearly wrong.
 fn english_rules_are_off_by_default() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", ENGLISH_RULES_INPUT);
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     let found = stdout(&output);
     for rule in ENGLISH_RULES {
         assert!(findings_of(found, rule).is_empty(), "{rule}: {found}");
@@ -3206,7 +3206,7 @@ fn english_rules_are_off_by_default() {
     sandbox.write_xdg_config(
         "[rules]\nenglish.terminology = true\nenglish.spelling.dictionary = true\nenglish.spelling.common = true\nenglish.write-good = true\n",
     );
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     let found = stdout(&output);
     for (rule, line) in [
         ("english.terminology", 1),
@@ -3370,7 +3370,7 @@ english.terminology = { terms = ["GitHub", ["front[- ]end(\\w*)", "frontend$1"]]
     );
     let input = "# Use github\n\nUse github for the front-end.\n";
     sandbox.write("t.md", input);
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&output), "english.terminology"),
         [
@@ -3407,7 +3407,7 @@ fn terminology_default_terms_are_reported() {
     sandbox.write_xdg_config("[rules]\nenglish.terminology = true\n");
     let input = "Use javascript here.\n";
     assert_eq!(fix_with_config(&sandbox, input), input);
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&output), "english.terminology"),
         ["t.md:1:5: [english.terminology] 「javascript」を「JavaScript」にする"]
@@ -3440,7 +3440,7 @@ fn terminology_user_term_same_as_a_default_term_is_one_fix() {
             "[rules]\nenglish.terminology = {{ terms = {terms} }}\n"
         ));
         sandbox.write("t.md", "Use javascript here.\n");
-        let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+        let output = sandbox.run(&["check", "--all-languages", "t.md"]);
         assert_eq!(
             findings_of(stdout(&output), "english.terminology"),
             ["t.md:1:5: [english.terminology] 「javascript」を「JavaScript」にする"],
@@ -3459,7 +3459,7 @@ fn terminology_user_term_same_as_a_default_term_is_one_fix() {
         "[rules]\nenglish.terminology = { terms = [[\"git[ -]?hub\", \"GitHub\"]] }\n",
     );
     sandbox.write("t.md", "Use github here.\n");
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&output), "english.terminology"),
         ["t.md:1:5: [english.terminology] 「github」を「GitHub」にする"]
@@ -3543,8 +3543,8 @@ fn spelling_candidates_are_stable_across_runs() {
         "t.md",
         "Use textlint to seperate the colour of hyperfine untill now.\n",
     );
-    let first = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
-    let second = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let first = sandbox.run(&["check", "--all-languages", "t.md"]);
+    let second = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&first), "english.spelling").len(),
         5,
@@ -3614,7 +3614,7 @@ fn terminology_does_not_fix_inside_character_references() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("[rules]\nenglish.terminology = { terms = [\"Copy\"] }\n");
     sandbox.write("t.md", "&copy; copy\n");
-    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
     assert_eq!(
         findings_of(stdout(&output), "english.terminology"),
         ["t.md:1:8: [english.terminology] 「copy」を「Copy」にする"]
@@ -3658,13 +3658,13 @@ fn user_replacements_leave_text_already_in_the_replaced_form() {
         let path = sandbox.path("t.md");
         assert_eq!(
             sandbox
-                .run(&["fix", "--include-non-japanese", "t.md"])
+                .run(&["fix", "--all-languages", "t.md"])
                 .status
                 .code(),
             Some(0)
         );
         assert_eq!(read(&path), fixed, "{builtin}");
-        let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
+        let output = sandbox.run(&["check", "--all-languages", "t.md"]);
         assert_eq!(
             findings_of(stdout(&output), rule),
             Vec::<&str>::new(),
