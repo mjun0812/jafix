@@ -11,7 +11,7 @@
     "docs:examples": "node scripts/rule-examples.mjs"
   },
   "devDependencies": {
-    "@rspress/core": "2.1.6",
+    "@rspress/core": "^2.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "smol-toml": "1.9.1"

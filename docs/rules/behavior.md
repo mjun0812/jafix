@@ -10,7 +10,7 @@
 
 ### 文字と空白の修正 {#fix-characters-spacing}
 
-日本語と英数字や括弧の間の空白を削除する`typography.spacing.outer`と`typography.brackets.outer`は、漢字、ひらがな、カタカナ、長音符`ー`を日本語の文字として扱います。句読点はこの範囲に入らないため、`です。 Rust`の空白は残ります。空白は半角と全角の両方が対象で、連続して並んでいればまとめて削除します。textlintから移したルールは、元のルールと同じ範囲の文字を日本語として扱います。 [空白と字種の設定](./rule-options.md#spacing) · [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+日本語と英数字や括弧の間の空白を削除する`typography.spacing.outer`と`typography.brackets.outer`は、漢字、ひらがな、カタカナ、長音符`ー`を日本語の文字として扱います。句読点はこの範囲に入らないため、`です。 Rust`の空白は残ります。空白は半角と全角の両方が対象で、連続して並んでいればまとめて削除します。textlintから移したルールは、元のルールと同じ範囲の文字を日本語として扱います。 [空白と字種の設定](./options.md#spacing) · [JTFスタイルガイドのルール一覧](./index.md#jtf-style)
 
 文字を修正する主なルールと修正内容を次の表に示します。
 
@@ -69,7 +69,7 @@
 
 ## 利用者の置き換えの適用順と競合 {#application}
 
-利用者の置き換えは `custom.prh` の辞書、`custom.pattern` の `replace`、`english.terminology` の `terms` で指定します。 [辞書とパターンの設定](./rule-options.md#custom-rules) · [terminologyの設定](./rule-options.md#terminology)
+利用者の置き換えは `custom.prh` の辞書、`custom.pattern` の `replace`、`english.terminology` の `terms` で指定します。 [辞書とパターンの設定](./options.md#custom-rules) · [terminologyの設定](./options.md#terminology)
 
 ### 修正の順序と重なる箇所の選び方 {#replacement-order}
 
@@ -114,7 +114,7 @@
 
 有効な組み込みの修正ルールが置き換え結果の固定部分を書き換える場合、その設定は読み込めません。固定部分は `expected` や `replace` で `$1` などの捕捉参照を除いた箇所です。
 
-たとえば `typography.brackets.prefer = "半角"`を指定すると、置き換え後の全角括弧を半角に戻すため `expected: （$1）` を使えません。エラーに表示されたルールを無効にするか、置き換えを変更してください。 [不正な設定](./configuration.md#errors)
+たとえば `typography.brackets.prefer = "半角"`を指定すると、置き換え後の全角括弧を半角に戻すため `expected: （$1）` を使えません。エラーに表示されたルールを無効にするか、置き換えを変更してください。 [不正な設定](../guides/configuration.md#errors)
 
 ### 太字を含む置き換え {#bold-replacements}
 
@@ -133,7 +133,7 @@
 
 ### 組み込みの辞書との競合 {#conflicting-dictionary-rules}
 
-有効な組み込みの指摘ルールが辞書を使って別の表記を求める場合も、設定は読み込めません。たとえば `typography.katakana.longVowel` を有効にすると、`サーバー` を `サーバ` にする辞書は使えません。 [判定に使うルールと捕捉参照の扱い](./configuration.md#errors)
+有効な組み込みの指摘ルールが辞書を使って別の表記を求める場合も、設定は読み込めません。たとえば `typography.katakana.longVowel` を有効にすると、`サーバー` を `サーバ` にする辞書は使えません。 [判定に使うルールと捕捉参照の扱い](../guides/configuration.md#errors)
 
 ## 指摘ルール {#findings}
 
@@ -145,9 +145,9 @@ jafixは組み込みの指摘ルールに当たる箇所と、修正ルールの
 
 語や記号を見るルールは、Markdownの要素で区切られた本文の範囲ごとに判定します。たとえば `照**合**` を `照合` とは扱いません。インラインコード・強調・リンク・HTMLタグが境目になります。形態素解析を使うルールも、各範囲を個別にトークンに分けます。
 
-引用やリンクの中まで見るかはルールによって異なります。`custom.pattern` は、`allowNodeTypes` で指定した型を除く本文に当たります。 [パターンの設定](./rule-options.md#textlint-rule-pattern)
+引用やリンクの中まで見るかはルールによって異なります。`custom.pattern` は、`allowNodeTypes` で指定した型を除く本文に当たります。 [パターンの設定](./options.md#textlint-rule-pattern)
 
-前後の空白を見る`typography.inline-spacing`で`before`または`after`を`true`にすると、インラインコードや太字などと、日本語の文字が接する箇所を指摘します。 [空白の設定](./rule-options.md#spacing)
+前後の空白を見る`typography.inline-spacing`で`before`または`after`を`true`にすると、インラインコードや太字などと、日本語の文字が接する箇所を指摘します。 [空白の設定](./options.md#spacing)
 
 ### 段落と文の区切り {#report-paragraphs-sentences}
 
@@ -191,7 +191,7 @@ Markdownを解析して得た段落には、リスト項目・引用・脚注の
 
 文書の直下を見る2ルールは、リスト項目・引用・脚注の定義の中の段落を対象から外します。`markdown.colon` は、次がコードブロック・リスト・引用・表の段落を見ます。`wording.technical-style` の構造化は、次がリストの段落を見ます。
 
-JTFスタイルガイドの指摘ルールは、段落の直下の文字列、見出し、リスト、段落、文書全体のいずれかを見ます。辞書の4項目は、`custom.prh` と同じく対象行と重なる本文の範囲だけを見ます。`typography.brackets`の段落単位の判定は、段落のうち本文の記号を数え、インラインコードの中身と画像のaltを外します。 [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+JTFスタイルガイドの指摘ルールは、段落の直下の文字列、見出し、リスト、段落、文書全体のいずれかを見ます。辞書の4項目は、`custom.prh` と同じく対象行と重なる本文の範囲だけを見ます。`typography.brackets`の段落単位の判定は、段落のうち本文の記号を数え、インラインコードの中身と画像のaltを外します。 [JTFスタイルガイドのルール一覧](./index.md#jtf-style)
 
 `wording.synonyms`は文書全体で同義語の見出しを数えてから、指摘する箇所を決めます。`sentence.style.consistency`は、引用の外にある見出し、箇条書きの段落、それ以外の段落のそれぞれで「である」と「ですます」を文書全体で数えます。hookは、リストや文書を数えるルールでも全体を調べてから、対象行にある指摘だけを返します。
 
@@ -199,19 +199,19 @@ JTFスタイルガイドの指摘ルールは、段落の直下の文字列、�
 
 範囲の始まりと終わりが両方とも同じ指摘ルールの指摘は、1件にまとめて出します。ルールの違う指摘が重なると、同じ問題を別々の指摘として読ませてしまうためです。textlintは同じ箇所の指摘もルールごとに出すので、この点が違います。
 
-まとめた指摘のルールIDは、`jafix rules` の出力と同じ順に並べて `, ` でつなぎます。文面もルールIDと同じ順に ` / ` でつなぎ、同じ文面は1回だけ入れます。位置は範囲の始まりで、出力の並びは位置の順のままです。JSONでは、`rule_ids` に同じ順のルールIDが入ります。 [JSON出力](./cli.md#json)
+まとめた指摘のルールIDは、`jafix rules` の出力と同じ順に並べて `, ` でつなぎます。文面もルールIDと同じ順に ` / ` でつなぎ、同じ文面は1回だけ入れます。位置は範囲の始まりで、出力の並びは位置の順のままです。JSONでは、`rule_ids` に同じ順のルールIDが入ります。 [JSON出力](../reference/output.md#json)
 
 まとめるのは、filterで外した後に残った指摘です。一方のルールだけを外した範囲には、残ったルールの指摘だけが出ます。始まりだけが同じ指摘や、一部だけ重なる指摘は、直し方が違うのでまとめません。修正ルールに当たる箇所も、指摘ルールの指摘とはまとめません。
 
 画像のaltの中への指摘のうち、位置が画像の先頭になるものは、まとめません。文や段落の単位で当てるルールでは、altの中の位置がすべて画像の先頭になり、altの中の別々の箇所への指摘が同じ範囲になるためです。`english.spelling.dictionary` のように、altの中の語の位置をそのまま出す指摘は、範囲が同じならまとめます。同じルールの別の判定項目が同じ範囲に当たれば、ルールIDを1回だけ表示します。個別の判定項目を持たないルールは、同じ範囲への指摘を1件ずつ出します。`custom.pattern` の複数の要素が同じ範囲に当たる場合が、これに当たります。
 
-`wording.redundancy` と `wording.technical-style` の指摘の範囲は、一致した表現の最初の文字から最後の文字までです。直後に強調やコメントの記号があっても、範囲には入りません。ただし、文字参照やエスケープを含む強調やリンクの中では、その文字列の終わりを範囲の終わりにします。形態素解析を使うほかのルールの多くは、最初のトークンだけを範囲にします。そのため、同じ表現に当たっても、範囲が違えばまとまりません。この2つのルールの指摘を [`comments` filter](./configuration.md#filters) などで外すには、表現の全体が外す範囲に入っている必要があります。
+`wording.redundancy` と `wording.technical-style` の指摘の範囲は、一致した表現の最初の文字から最後の文字までです。直後に強調やコメントの記号があっても、範囲には入りません。ただし、文字参照やエスケープを含む強調やリンクの中では、その文字列の終わりを範囲の終わりにします。形態素解析を使うほかのルールの多くは、最初のトークンだけを範囲にします。そのため、同じ表現に当たっても、範囲が違えばまとまりません。この2つのルールの指摘を [`comments` filter](../guides/filters.md#filters) などで外すには、表現の全体が外す範囲に入っている必要があります。
 
 ## yomiyasuとの違い {#yomiyasu}
 
-jafixは、文書の種類にかかわらず、yomiyasuで文書の種類を指定しない場合の条件を使います。`.yomiyasu-words/` に相当する例外は [`allowlist` filter](./configuration.md#filters) で指定します。
+jafixは、文書の種類にかかわらず、yomiyasuで文書の種類を指定しない場合の条件を使います。`.yomiyasu-words/` に相当する例外は [`allowlist` filter](../guides/filters.md#filters) で指定します。
 
-yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルールに応じて文ごと、または語や記号ごとに指摘します。ダッシュの指摘も該当する箇所をすべて出します。 [ルール一覧と例文](./rules.md#ai-writing)
+yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルールに応じて文ごと、または語や記号ごとに指摘します。ダッシュの指摘も該当する箇所をすべて出します。 [ルール一覧と例文](./index.md#ai-writing)
 
 ### 太字にならない記号の修正
 
@@ -219,7 +219,7 @@ yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルー
 
 ## textlintとの違い {#textlint}
 
-指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [設定のパターン](./configuration.md#patterns)
+指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [設定のパターン](../guides/filters.md#patterns)
 
 ### 形態素解析を使わない技術文書向けルール {#textlint-technical-non-morph}
 
@@ -233,13 +233,13 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 
 - `punctuation.comma-count.japanese`の`kuten`と`sentence.repetition.particles`の`separatorCharacters`を指定しても、文の区切りは変わりません。`sentence.repetition.ga`の`separatorChars`は使えません。
 - `sentence.style.consistency`は引用を外し、入れ子のリスト項目を1回ずつ数えます。`．`で終わる文も数えます。
-- `wording.misuse` と `wording.redundancy` は指摘だけを出します。`wording.misuse` で範囲を外すには `prh:disable` に代えて [`comments` filter](./configuration.md#filters) を使います。
+- `wording.misuse` と `wording.redundancy` は指摘だけを出します。`wording.misuse` で範囲を外すには `prh:disable` に代えて [`comments` filter](../guides/filters.md#filters) を使います。
 
 ### AIが多用する書き方 {#textlint-ai-writing}
 
 - `markdown.emphasis.list` と `markdown.emphasis.emphasis` は、リスト項目の中でもコードブロックやHTMLブロックを対象から外します。見出しの太字は指摘だけを出します。
 - `markdown.colon` はコロンの直前の空白を除いて判定します。`punctuation.short-topic-comma` は、文頭から読点の手前までを文字単位で数えます。
-- `expression.ai-vocabulary.words` は本文の範囲をまたぐ語の並びを対象から外します。利用者の辞書では `word_id`、`word_type`、`word_position` は使えません。 [辞書の書き方](./rule-options.md#ai-word-dictionary)
+- `expression.ai-vocabulary.words` は本文の範囲をまたぐ語の並びを対象から外します。利用者の辞書では `word_id`、`word_type`、`word_position` は使えません。 [辞書の書き方](./options.md#ai-word-dictionary)
 - `wording.technical-style` の件数の要約は、`enableDocumentAnalysis` を `true` にすると出ます。`severity` は使えません。
 
 ### prhとパターンによる置き換え {#textlint-replacements}
@@ -254,11 +254,11 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 - 括弧と `/` の周りに連続する空白は、行頭の字下げを残してまとめて削除します。`𠮷 A` のように漢字の後ろに空白があっても、漢字を保ちます。
 - `typography.inline-spacing.link`では、裸のURLの前後の空白を外さないため、URLの範囲が変わりません。太字と強調の周りも、空白がないとMarkdownの表示が変わる箇所は残します。
 - `typography.spacing.boundary`では、`allows`に一致した文字列の直後まで除外範囲を広げません。`exceptPunctuation`は使えません。
-- `typography.alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`を指定します。 [空白と字種の設定](./rule-options.md#spacing)
+- `typography.alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`を指定します。 [空白と字種の設定](./options.md#spacing)
 
 ### JTFスタイルガイド {#textlint-jtf-style}
 
-- 語の表記を辞書でそろえるルールは指摘だけを出します。空白の削除や全角英数字の半角化など、自動で直せる範囲はルールによって異なります。 [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+- 語の表記を辞書でそろえるルールは指摘だけを出します。空白の削除や全角英数字の半角化など、自動で直せる範囲はルールによって異なります。 [JTFスタイルガイドのルール一覧](./index.md#jtf-style)
 - 文体は1行に複数の文があっても数えます。リストでは直下の項目だけを数え、入れ子の項目を親のリストで数え直しません。
 - `typography.katakana.spelling`と`characters.hiragana.dictionary` の辞書は、カタカナや漢字が前後に続く一致を外します。`アンティーク` の `アンティ` や `何時間` の `何時` は指摘しません。
 - `typography.brackets.angles` は矢印や比較記号の `<` と `>` を山かっこに数えません。
@@ -267,7 +267,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 
 - ひらがなとさ入れのルールは本文の範囲ごとに判定します。複数の範囲にまたがる語の並びは対象外です。
 - `characters.hiragana.noun`では`detection_hou_kata`と`detection_ue`を個別に設定できます。片方を省いても、そちらの判定は有効です。空の`rulePath`や辞書の未知の項目名は設定の不正になります。
-- `wording.synonyms` は、表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords` で指定した表記への変更も指摘にとどめます。 [同義語の設定](./rule-options.md#ja-synonyms)
+- `wording.synonyms` は、表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords` で指定した表記への変更も指摘にとどめます。 [同義語の設定](./options.md#ja-synonyms)
 
 ### TODO・日付・リンク {#textlint-general}
 
@@ -281,7 +281,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 
 #### リンク先の確認 {#textlint-dead-links}
 
-`markdown.links` は `baseURI` に指定したパスを、末尾の `/` の有無によらずディレクトリとして扱います。`baseURI` がなく `httpOnly` が `true` なら、相対パスと `/` から始まる絶対パスを調べません。外部URLのリダイレクト先は指摘の文面で示します。`dotInIgnore`、`interval`、`intervalCap`、`linkMaxAge` は使えません。 [リンクの設定](./rule-options.md#no-dead-link)
+`markdown.links` は `baseURI` に指定したパスを、末尾の `/` の有無によらずディレクトリとして扱います。`baseURI` がなく `httpOnly` が `true` なら、相対パスと `/` から始まる絶対パスを調べません。外部URLのリダイレクト先は指摘の文面で示します。`dotInIgnore`、`interval`、`intervalCap`、`linkMaxAge` は使えません。 [リンクの設定](./options.md#no-dead-link)
 
 ### 英語の文章 {#textlint-english}
 
@@ -299,8 +299,8 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 
 #### 英語の文体 {#textlint-write-good}
 
-`english.write-good` の `whitelist` は、本文の範囲の先頭を含むすべての出現に当たります。`so` と `thereIs` は、終わりの記号がない最後の文にも当たります。`checks` は使えません。 [write-goodの設定](./rule-options.md#write-good)
+`english.write-good` の `whitelist` は、本文の範囲の先頭を含むすべての出現に当たります。`so` と `thereIs` は、終わりの記号がない最後の文にも当たります。`checks` は使えません。 [write-goodの設定](./options.md#write-good)
 
 ### コメントと許可パターンのfilter {#textlint-filters}
 
-`comments` には、presetに含まれるルールでも `sentence.length` のようにルールIDだけを書きます。`allowlist` のパターンはJavaScriptの正規表現として読み、`u` フラグを付けます。指摘や修正の範囲全体が外す範囲に収まるときだけ除きます。 [filterの設定](./configuration.md#filters)
+`comments` には、presetに含まれるルールでも `sentence.length` のようにルールIDだけを書きます。`allowlist` のパターンはJavaScriptの正規表現として読み、`u` フラグを付けます。指摘や修正の範囲全体が外す範囲に収まるときだけ除きます。 [filterの設定](../guides/filters.md#filters)

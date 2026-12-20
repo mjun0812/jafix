@@ -76,8 +76,8 @@ const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 const LANGS = {
   ja: {
     images: 'docs/rule-examples',
-    page: 'docs/rule-examples.mdx',
-    rules: 'docs/rules.md',
+    page: 'docs/rules/examples.mdx',
+    rules: 'docs/rules/index.md',
     kinds: { fix: '修正', report: '指摘' },
     rows: { before: '修正前', after: '修正後', example: '例文' },
     count: (count) => `${count}か所`,
@@ -85,8 +85,8 @@ const LANGS = {
   },
   en: {
     images: 'docs/en/rule-examples',
-    page: 'docs/en/rule-examples.mdx',
-    rules: 'docs/en/rules.md',
+    page: 'docs/en/rules/examples.mdx',
+    rules: 'docs/en/rules/index.md',
     kinds: { fix: 'Fix', report: 'Report' },
     rows: { before: 'Before', after: 'After', example: 'Example' },
     count: (count) => (count === 1 ? '1 finding' : `${count} findings`),
@@ -97,7 +97,7 @@ const INTRO = {
   ja: [
     '# ルールの例',
     '',
-    '画像には、例文を `jafix` に渡したときの修正や指摘をルールごとに示します。配色はサイトで選んだ外観に合わせて切り替わります。 [ルールの種類と初期状態](./rules.md)',
+    '画像には、例文を `jafix` に渡したときの修正や指摘をルールごとに示します。配色はサイトで選んだ外観に合わせて切り替わります。 [ルールの種類と初期状態](./index.md)',
     '',
     '## 画像の見方 \\{#legend}',
     '',
@@ -113,7 +113,7 @@ const INTRO = {
   en: [
     '# Rule examples',
     '',
-    "This page shows how each rule changes text, with one image per rule. Every image is generated from the output of the real `jafix` binary for the example text. See [Rules](./rules.md) for each rule's kind and default state.",
+    "This page shows how each rule changes text, with one image per rule. Every image is generated from the output of the real `jafix` binary for the example text. See [Rules](./index.md) for each rule's kind and default state.",
     'The images follow the appearance selected on this site.',
     '',
     '## How to read the images \\{#legend}',
@@ -273,7 +273,7 @@ function descriptionsIn(lang) {
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
     const rule = cells[0]?.match(/^\[?`([^`]+)`/)?.[1]
     if (!anchors.has(rule)) continue
-    const link = `[\`${rule}\`](./rule-examples.mdx#${anchors.get(rule)})`
+    const link = `[\`${rule}\`](./examples.mdx#${anchors.get(rule)})`
     if (cells[0] !== link) unlinked.push(link)
     // 画像には文字だけを書くので、Markdownの記号を除く
     descriptions.set(rule, cells.at(-1).replaceAll('`', '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
@@ -456,7 +456,7 @@ function page(lang, heights) {
       // JSXで書いた <img> の画像は、Rspressがビルドの出力に含める
       parts.push('<p>')
       for (const theme of Object.keys(THEMES)) {
-        parts.push(`<img className="rule-example-${theme}" src="./rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy" />`)
+        parts.push(`<img className="rule-example-${theme}" src="../rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy" />`)
       }
       parts.push('</p>')
       if (value) parts.push('', ja ? 'この例の設定は、次のとおりです。' : 'This example uses the following configuration.', '', '```toml', '[rules]', `${key(rule)} = ${value}`, '```')

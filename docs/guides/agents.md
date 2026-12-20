@@ -1,4 +1,6 @@
-# hookへの登録
+# AIエージェント連携
+
+
 
 jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイルを編集したあとに動きます。
 編集で追加・変更した行を自動修正し、対象行から始まる指摘を標準エラー出力でagentに返します。
@@ -6,13 +8,15 @@ jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイル
 校正には `jafix check` と同じ[設定ファイル](./configuration.md)を使います。
 `jafix hook claude` と `jafix hook codex` はPostToolUseの入力JSONを標準入力から読みます。
 
+
+
 ## Claude Code {#claude-code}
 
 `~/.claude/settings.json` またはプロジェクトの `.claude/settings.json` に書きます。
 EditとWriteの結果にある差分の `+` 行が対象です。
-新規作成したファイルでは、全行から[言語の判定](#all-languages)に従って対象行を絞ります。
+新規作成したファイルでは、全行から[言語の判定](../reference/language.md#hooks-all-languages)に従って対象行を絞ります。
 
-```json
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -25,6 +29,8 @@ EditとWriteの結果にある差分の `+` 行が対象です。
 }
 ```
 
+
+
 ## Codex {#codex}
 
 `~/.codex/hooks.json` に書きます。
@@ -32,7 +38,7 @@ matcherは `apply_patch` だけにします。
 jafixはパッチの `+` 行に対応する位置を編集後のファイルで探し、対象行を決めます。
 `tool_name` が `apply_patch` の入力を処理します。`Bash` のコマンドにパッチが含まれていても対象外です。
 
-```json
+```json filename="hooks.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -45,29 +51,9 @@ jafixはパッチの `+` 行に対応する位置を編集後のファイルで�
 }
 ```
 
-## 日本語以外の本文も校正する {#all-languages}
-
-`jafix hook claude`と`jafix hook codex`はオプションを指定しなくても日本語以外と判定した本文を直さず、指摘もしません。たとえば英語の段落の`The word 日本語 means Japanese.`は日本語の前後の空白を残します。編集後のファイルを対象に、[`jafix lang`と同じ規則](./cli.md#lang)で言語を判定します。
-
-- 文書全体が `other`(日本語以外)なら、そのファイルを丸ごと飛ばします。
-- そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
-- 日本語と判定したブロック(`ja`)と言語を判定できないブロック(`unknown`)は校正の対象です。コードブロックや空行のように本文に入らない行も同じです。
-- 飛ばしたファイルや行については何も出力しません。ほかの行に指摘が無ければ終了コードは0で、標準エラーにも何も書かないので、英語の文書を編集してもagentへの出力は増えません。
-
-英語向けルールを有効にしても、日本語以外の本文は既定で対象から外れます。日本語以外の本文も校正するには`--all-languages`を指定します。Codexのコマンドは`jafix hook codex --all-languages`です。Claude Codeでは次のように設定します。
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --all-languages" }]
-      }
-    ]
-  }
-}
-```
+:::tip
+`jafix hook`は日本語以外の本文を自動でスキップします。英語の段落も対象にする場合は`--all-languages`を付けてください。詳しくは[言語判定](../reference/language.md#hooks-all-languages)を参照してください。
+:::
 
 ## agentに返る内容 {#output}
 
@@ -90,11 +76,15 @@ jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を�
 
 対象行を決められないのは、Claude Codeの入力に差分が無いときと、編集後のファイルでCodexのpatchのchunkの位置を1か所に決められないときです。そのファイルは変えずに、他のファイルは直します。
 
+
+
 ## 他のformatterと併用する {#formatters}
 
+:::warning
 jafixは編集直後のファイルを読み、校正の対象行を決めます。
 oxfmtなどが同じファイルを先に書き換えると、対象行の位置を誤って判定することがあります。
 別のformatterと併用する場合は、1つのスクリプトでjafixを先に実行します。
+:::
 
 ```sh
 #!/bin/sh
@@ -102,3 +92,37 @@ input=$(cat)
 printf '%s' "$input" | jafix hook claude
 # この後に他のformatterを呼ぶ
 ```
+
+
+
+## 下書きをMCPで校正する {#mcp}
+
+MCPクライアントにstdioの起動コマンド `jafix mcp` を登録します。Claude CodeまたはCodexでは次のコマンドを使えます。
+
+```sh
+claude mcp add jafix -- jafix mcp
+codex mcp add jafix -- jafix mcp
+```
+
+`check_text` と `fix_text` は `text` 引数にMarkdownの本文を受け取ります。`check_text` は指摘を返します。`fix_text` は自動修正後の本文と、その本文に残った指摘を返します。どちらもファイルを書き換えません。
+
+サーバーは共通設定と、起動ディレクトリから探したプロジェクト設定を使います。別の場所から設定を探すには `jafix mcp --project-dir /path/to/repo` を起動コマンドにします。ファイルを入力とする設定の `exclude` と `report-exclude`、リンク先を調べる `markdown.links` はMCPの本文には適用しません。
+
+
+
+## Agent Skillを導入する {#agent-skill}
+
+Agent Skillを導入すると、Claude CodeやCodexが日本語の文書を編集した後に、今回追加・変更した行と新規ファイルをjafixで校正します。hookを登録していない環境でも、agentが自動修正と手修正を使い分け、指摘が無くなるまで確かめます。
+
+```sh
+npx skills add mjun0812/jafix
+```
+
+手で導入する場合は、リポジトリの[`skills/jafix`](https://github.com/mjun0812/jafix/tree/main/skills/jafix)ディレクトリを次の場所にコピーします。
+
+| 対象        | 置き場所                 |
+| ----------- | ------------------------ |
+| Claude Code | `~/.claude/skills/jafix` |
+| Codex       | `~/.agents/skills/jafix` |
+
+skillは `jafix` コマンドを使うので、先にjafixをインストールします。

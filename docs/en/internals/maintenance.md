@@ -30,4 +30,4 @@ After publishing a stable release, edit `Formula/jafix.rb` in the [Homebrew tap]
 
 ## Licenses {#licenses}
 
-jafix is dual-licensed under the [MIT License](https://github.com/mjun0812/jafix/blob/main/LICENSE-MIT) and [Apache License 2.0](https://github.com/mjun0812/jafix/blob/main/LICENSE-APACHE). See the [third-party notices](https://github.com/mjun0812/jafix/blob/main/THIRD_PARTY_NOTICES.md) for dependency and dictionary licenses. Release archives also include `CRATE_LICENSES.txt`. See the [Japanese licensing reference](../maintenance.md#licenses) for details and the dependency license checks.
+jafix is dual-licensed under the [MIT License](https://github.com/mjun0812/jafix/blob/main/LICENSE-MIT) and [Apache License 2.0](https://github.com/mjun0812/jafix/blob/main/LICENSE-APACHE). See the [third-party notices](https://github.com/mjun0812/jafix/blob/main/THIRD_PARTY_NOTICES.md) for dependency and dictionary licenses. Release archives also include `CRATE_LICENSES.txt`. See the [Japanese licensing reference](../../internals/maintenance.md#licenses) for details and the dependency license checks.
