@@ -2,7 +2,7 @@
 
 
 
-基本操作は[クイックスタート](../getting-started/quick-start.md)にあります。文字コード・終了コード・JSON出力形式は[出力形式・終了コード](./output.md)、Git差分と標準入力は[Git差分と標準入力](../guides/diff-and-stdin.md)を参照してください。
+基本操作は[クイックスタート](../getting-started/quick-start.md)にあります。文字コード・終了コード・JSON出力形式は[出力形式と終了コード](./output.md)、Git差分と標準入力は[Git差分と標準入力](../guides/diff-and-stdin.md)を参照してください。
 
 ## `check` と `fix` {#check-fix}
 

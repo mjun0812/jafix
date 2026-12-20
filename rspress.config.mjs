@@ -68,12 +68,12 @@ export default defineConfig({
               text: 'リファレンス',
               items: [
                 { text: 'CLIコマンド', link: '/reference/cli' },
-                { text: '出力形式・終了コード', link: '/reference/output' },
+                { text: '出力形式と終了コード', link: '/reference/output' },
                 { text: '言語判定', link: '/reference/language' },
               ],
             },
             {
-              text: 'その他・開発',
+              text: '開発と運用',
               items: [
                 { text: 'ベンチマーク', link: '/internals/benchmark' },
                 { text: '保守と配布', link: '/internals/maintenance' },
