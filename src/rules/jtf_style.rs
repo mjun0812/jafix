@@ -145,6 +145,7 @@ pub fn report(
     document: &Document,
     builtin: &Builtin,
     target_texts: &[&Prose],
+    sentence_openings: &HashSet<usize>,
 ) -> Vec<Report> {
     let rules = &builtin.jtf_style;
     if !rules.any_enabled() {
@@ -152,7 +153,12 @@ pub fn report(
     }
     let mut reports = texts::report(src, &document.texts, rules);
     reports.extend(style::report(src, document, rules));
-    reports.extend(pairs::report(src, document, rules));
+    // 文単位の閉じ忘れは開き括弧の直後を指す。括弧自体を指す判定のうち、対応の指摘だけが重複する。
+    reports.extend(
+        pairs::report(src, document, rules)
+            .into_iter()
+            .filter(|report| !sentence_openings.contains(&report.range.end)),
+    );
     reports.extend(dictionaries::report(src, target_texts, rules));
     let mut seen = HashSet::new();
     reports.retain(|report| seen.insert((report.range.start, report.rule, report.message.clone())));

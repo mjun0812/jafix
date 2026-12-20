@@ -430,7 +430,7 @@ pub fn report(
     // 英語の4ルールは、`english.spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
     // ほかのルールと並行に当てる (threadを立てる箇所は `english::report` に書いた)。指摘は、ほかのルールの指摘の後に足すので、
     // 並びは並行にしない場合と同じである
-    let mut reports = thread::scope(|scope| {
+    let reports = thread::scope(|scope| {
         let english = english::enabled(builtin)
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
@@ -468,50 +468,60 @@ pub fn report(
                 )),
             },
         ));
-        let spacing = spacing::report(src, document, builtin);
-        let jtf = jtf_style::report(src, document, builtin, &texts);
-        append_supplementary_reports(&mut reports, spacing, jtf);
-        reports.extend(general::report(src, document, builtin, links, ignored));
+        // 除外した指摘を根拠に、別の範囲に残る指摘を重複として消さない。
+        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
+        reports.retain(visible);
+        let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
+        reports.extend(supplementary.into_iter().filter(visible));
+        reports.extend(
+            general::report(src, document, builtin, links, ignored)
+                .into_iter()
+                .filter(visible),
+        );
         if let Some(english) = english {
-            reports.extend(english.join().unwrap());
+            reports.extend(english.join().unwrap().into_iter().filter(visible));
         }
         reports
     });
-    reports.retain(|report| !ignored.covers(&report.range, report.rule));
     merge_same_range(reports, &image_ranges(document))
 }
 
 // 同じ語には品詞を示す指摘を優先し、使用を禁じた記号には字幅や直後の空白を指示しない。
-// 閉じ忘れは文単位の判定が開き括弧の直後を、JTFが括弧自体を指すため、末尾で照合する。
-fn append_supplementary_reports(reports: &mut Vec<Report>, spacing: Vec<Report>, jtf: Vec<Report>) {
-    if spacing.is_empty() && jtf.is_empty() {
-        return;
+fn supplementary_reports(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    texts: &[&Prose],
+    reports: &[Report],
+) -> Vec<Report> {
+    let mut spacing = spacing::report(src, document, builtin);
+    if spacing.is_empty() && !builtin.jtf_style.any_enabled() {
+        return spacing;
     }
     let mut prohibited = HashSet::new();
     let mut openings = HashSet::new();
     let mut hiragana = HashSet::new();
-    for report in reports.iter() {
+    for report in reports {
         if report.rule == RuleId::NoExclamationQuestionMark.name() {
             prohibited.insert(report.range.end);
-        } else if report.rule == RuleId::NoUnmatchedPair.name() {
+        } else if report.rule == RuleId::NoUnmatchedPair.name() && report.range.is_empty() {
             openings.insert(report.range.end);
         } else if report.rule == RuleId::JaHiraganaHojodoushi.name() {
             hiragana.insert(report.range.clone());
         }
     }
-    reports.extend(spacing.into_iter().filter(|report| {
+    spacing.retain(|report| {
         report.rule != RuleId::JaSpaceAfterQuestion.name()
             || !prohibited.contains(&report.range.start)
-    }));
-    reports.extend(jtf.into_iter().filter(|report| {
+    });
+    let jtf = jtf_style::report(src, document, builtin, texts, &openings);
+    spacing.extend(jtf.into_iter().filter(|report| {
         if report.rule == RuleId::NoExclamationQuestionMark.name() {
             return !prohibited.contains(&report.range.end);
         }
-        if report.rule == RuleId::NoUnmatchedPair.name() {
-            return !openings.contains(&report.range.end);
-        }
         report.rule != RuleId::JaHiraganaHojodoushi.name() || !hiragana.contains(&report.range)
     }));
+    spacing
 }
 
 /// 範囲が同じ指摘ルールの指摘を1件にまとめたもの

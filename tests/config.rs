@@ -2790,6 +2790,51 @@ fn hiragana_rule_path_rejects_invalid_dictionary() {
 }
 
 #[test]
+fn filtered_findings_do_not_hide_other_checks_at_the_same_position() {
+    for enabled in [false, true] {
+        let (code, found) = check_with_builtin(
+            &format!(
+                r#"
+typography.brackets = {{ sentence = {enabled}, quotes = true }}
+punctuation.sentence-marks = {{ prohibit = {enabled}, afterExclamation = true }}
+[filters]
+allowlist = {{ allow = ["jafix", "すごい！"] }}"#
+            ),
+            "これは「jafix の説明です。\n\nすごい！ 次に進む。\n",
+        );
+        assert_eq!(code, Some(1));
+        assert_eq!(
+            findings_of(&found, "typography.brackets"),
+            ["t.md:1:4: [typography.brackets] 「 に対応する 」 が無い"]
+        );
+        assert_eq!(
+            findings_of(&found, "punctuation.sentence-marks"),
+            [
+                "t.md:3:5: [punctuation.sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする"
+            ]
+        );
+    }
+}
+
+#[test]
+fn unmatched_brackets_still_report_width() {
+    let (code, found) = check_with_builtin(
+        r#"typography.brackets = { prefer = "全角", square = true, sentence = true }"#,
+        "日本語(説明が続く。\n\n日本語[説明が続く。\n",
+    );
+    assert_eq!(code, Some(1));
+    assert_eq!(
+        findings_of(&found, "typography.brackets"),
+        [
+            "t.md:1:4: [typography.brackets] 半角の丸括弧「(」を全角の「（」にする",
+            "t.md:1:5: [typography.brackets] ( に対応する ) が無い",
+            "t.md:3:4: [typography.brackets] 半角の大括弧「[」を全角の「［」にする",
+            "t.md:3:5: [typography.brackets] [ に対応する ] が無い",
+        ]
+    );
+}
+
+#[test]
 fn grouped_checks_report_each_unmatched_quote_and_prohibited_mark_once() {
     let (code, found) = check_with_builtin(
         "typography.brackets = true\npunctuation.sentence-marks = true",
