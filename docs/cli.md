@@ -117,7 +117,7 @@ $ printf '%s\n' '本文（補足）です。' | jafix fix -
 
 ### 指摘と修正結果の出力 {#stdin-output}
 
-`check -` は `<stdin>` をパスとして指摘を出します。JSONの場合も `findings` の `path` は `<stdin>` です。空の入力を含め、読み込みに成功すると `checked_files` は1になります。ただし 日本語以外と判定して丸ごと飛ばした入力は0です。読み込みや文字コードの判定に失敗すると `errors` にパスが `<stdin>` の項目が入り、`checked_files` は0になります。 [JSON出力](#json) · [終了コード](#exit-codes)
+`check -` は `<stdin>` をパスとして指摘を出します。JSONの場合も `findings` の `path` は `<stdin>` です。空の入力を含め、読み込みに成功すると `checked_files` は1になります。ただし、日本語以外と判定して丸ごと飛ばした入力は0です。読み込みや文字コードの判定に失敗すると `errors` にパスが `<stdin>` の項目が入り、`checked_files` は0になります。 [JSON出力](#json) · [終了コード](#exit-codes)
 
 `fix -` は修正後の本文を標準出力に書きます。修正箇所がなければ入力した本文がそのまま出ます。`--dry-run` や `--show-diff` を指定した場合は、標準出力に書く内容が変わります。
 
