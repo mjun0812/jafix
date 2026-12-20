@@ -1,15 +1,5 @@
 import { parse, stringify } from 'smol-toml'
-import presetStates from './config-presets.json' with { type: 'json' }
-import levelStates from './config-levels.json' with { type: 'json' }
-
-export const fullwidthParen = 'fullwidth-paren'
-export const jtfParen = '4.3.1.丸かっこ（）'
-export const jtfPreset = 'preset-jtf-style'
-
-export function hasParenConflict(presets, rules) {
-  const useJtf = rules[jtfParen] ?? presets[jtfPreset]
-  return !!useJtf && (rules[fullwidthParen] ?? true)
-}
+import catalog from './config-presets.json' with { type: 'json' }
 
 export function inputLines(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() !== '')
@@ -19,29 +9,56 @@ export function hasRelativeGlob(lines) {
   return lines.some((line) => !/^(?:\/|~\/|\*\*\/|[A-Za-z]:\/)/.test(line.replaceAll('\\', '/')))
 }
 
+const categories = Object.groupBy(catalog.rules, (id) => id.split('.')[0])
+
+export function setRule(current, id, value) {
+  const category = id.split('.')[0]
+  const next = { ...current }
+  if (id === category) {
+    for (const member of categories[category]) delete next[member]
+  } else if (category in current) {
+    // TOMLでは同じ分野に真偽値と表を併記できないので、個別指定に展開する。
+    for (const member of categories[category]) next[member] = current[category]
+    delete next[category]
+  }
+  if (value === undefined) delete next[id]
+  else next[id] = value
+  return next
+}
+
 export function fromToml(source) {
   const original = parse(source)
-  const { level, builtin = {}, filters = {} } = original
-  if (level !== undefined && (typeof level !== 'string' || !Object.hasOwn(levelStates, level))) throw new Error('level')
-  if (!isTable(builtin)) throw new Error('builtin')
+  const { presets = [], rules: settings = {}, filters = {} } = original
+  if ('level' in original || !Array.isArray(presets) ||
+      presets.some((id) => typeof id !== 'string' || !Object.hasOwn(catalog.presets, id))) {
+    throw new Error('presets')
+  }
+  if ('builtin' in original || !isTable(settings)) throw new Error('rules')
   if (!isTable(filters)) throw new Error('filters')
 
-  const presets = {}
   const rules = {}
-  for (const [id, value] of Object.entries(builtin)) {
-    if (Object.hasOwn(presetStates, id)) {
-      if (typeof value !== 'boolean') throw new Error(id)
-      presets[id] = value
+  for (const [id, value] of Object.entries(settings)) {
+    if (!Object.hasOwn(categories, id)) {
+      throw new Error(id)
+    } else if (typeof value === 'boolean') {
+      if (id === 'custom' && value) throw new Error(id)
+      rules[id] = value
+    } else if (isTable(value)) {
+      for (const [name, setting] of Object.entries(value)) {
+        const key = id + '.' + name
+        if (!catalog.rules.includes(key)) throw new Error(key)
+        rules[key] = enabled(setting, key)
+      }
     } else {
-      rules[id] = enabled(value, id)
+      throw new Error(id)
     }
   }
-  const sentenceMax = builtin['sentence-length']?.max
-  if (sentenceMax !== undefined && !Number.isSafeInteger(sentenceMax)) throw new Error('sentence-length.max')
+  const sentenceMax = settings.sentence?.length?.max
+  if (sentenceMax !== undefined && !Number.isSafeInteger(sentenceMax)) throw new Error('sentence.length.max')
   const { comments, allowlist } = filters
   if (allowlist !== undefined) enabled(allowlist, 'allowlist')
   return {
-    original, level: level ?? '', presets, rules, sentenceMax: sentenceMax ?? '',
+    original, presets, rules, sentenceMax: sentenceMax ?? '',
     exclude: lines(original.exclude, 'exclude'),
     reportExclude: lines(original['report-exclude'], 'report-exclude'),
     comments: comments === undefined ? undefined : enabled(comments, 'comments'),
@@ -55,7 +72,7 @@ function isTable(value) {
 
 function enabled(value, id) {
   if (typeof value === 'boolean') return value
-  if (isTable(value)) return true
+  if (isTable(value)) return !catalog.grouped.includes(id) || Object.values(value).some((check) => check !== false)
   throw new Error(id)
 }
 
@@ -67,36 +84,34 @@ function lines(value = [], id) {
 }
 
 export function selectedPresetStates(presets) {
-  const states = {}
-  // 共通のルールには、有効なpresetの指定を優先する
-  for (const enabled of [false, true]) {
-    for (const [id, members] of Object.entries(presetStates)) {
-      if (presets[id] !== enabled) continue
-      for (const [rule, value] of Object.entries(members)) states[rule] = enabled && value
-    }
-  }
-  return states
+  return Object.fromEntries(presets.flatMap((id) => catalog.presets[id]).map((rule) => [rule, true]))
 }
 
-export function toToml({ original = {}, level, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
+export function toToml({ original = {}, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
   const config = { ...original }
-  if (level) config.level = level
-  else delete config.level
+  if (presets.length || original.presets) config.presets = presets
+  else delete config.presets
   if (exclude.length || original.exclude) config.exclude = exclude
   if (reportExclude.length || original['report-exclude']) config['report-exclude'] = reportExclude
 
-  const builtin = { ...presets }
+  const settings = {}
   for (const [id, active] of Object.entries(rules)) {
-    const options = original.builtin?.[id]
-    builtin[id] = active && isTable(options) ? options : active
+    const [category, name] = id.split('.')
+    if (!name) {
+      settings[category] = active
+      continue
+    }
+    const options = original.rules?.[category]?.[name]
+    const group = settings[category] ??= {}
+    group[name] = isTable(options) && enabled(options, id) === active ? options : active
   }
-  if (rules['sentence-length']) {
-    const options = { ...builtin['sentence-length'] }
+  if (rules['sentence.length']) {
+    const options = { ...settings.sentence.length }
     if (sentenceMax === '') delete options.max
     else options.max = sentenceMax
-    builtin['sentence-length'] = Object.keys(options).length ? options : true
+    settings.sentence.length = Object.keys(options).length ? options : true
   }
-  config.builtin = builtin
+  config.rules = settings
 
   const filters = { ...original.filters }
   if (comments === undefined) delete filters.comments

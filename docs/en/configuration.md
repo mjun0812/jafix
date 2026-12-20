@@ -1,11 +1,8 @@
 # Configuration
 
-Use the [configuration builder](./config-builder.md) to select a proofreading level, anti-AI-slop checks, and individual rules, then copy or download the TOML.
-The initial selection leaves both the level and anti-AI-slop checks unspecified.
-Switching levels or returning to Unspecified preserves individual settings and options.
-The rule list can be filtered by the effective state after defaults, the level, presets, and individual settings are applied.
+Use the [configuration builder](./config-builder.md) to select presets and individual rules, then copy or download the TOML. Changing presets preserves individual settings and options.
 
-Without a configuration file, jafix runs the [10 default rules](#defaults).
+Without a configuration file, jafix runs the [7 default rules](#defaults).
 Write TOML to change the rules.
 
 ## Configuration files {#files}
@@ -24,85 +21,83 @@ The search does not go above the directory that contains `.git`.
 
 jafix applies the defaults, then the global file, then the project file.
 A later setting overrides an earlier one for the same item.
-Within each file, jafix applies `level`, then presets under `[builtin]`, then individual rule IDs under `[builtin]`.
-A project level or preset therefore also overrides individual settings in the global file.
+Within each file, jafix applies `presets` from left to right, then categories or individual rules under `[rules]`. A project preset can override individual settings in the global file.
 
 | Item                           | Overridden per                                    |
 | ------------------------------ | ------------------------------------------------- |
-| `level` | The five rules controlled by the level. An omitted level keeps earlier settings |
-| `[builtin]` and `[filters]`    | Rule. Rules you do not mention keep their setting |
+| `presets` | Only checks controlled by the selected presets |
+| `[rules]` and `[filters]`    | Rule. Rules you do not mention keep their setting |
 | Options of a rule              | Table. Options you omit return to their defaults  |
 | `exclude` and `report-exclude` | List                                              |
 
-In this example, the `sentence-length` limit becomes 100 (the default), and `no-unmatched-pair` stays off.
+In this example, the `sentence.length` limit becomes 100 (the default), and `typography.brackets` stays off.
 
 ```toml
 # ~/.config/jafix/config.toml
-[builtin]
-sentence-length = { max = 120 }
-no-unmatched-pair = false
+[rules]
+sentence.length = { max = 120 }
+typography.brackets = false
 ```
 
 ```toml
 # .jafix.toml
-[builtin]
-sentence-length = { countBy = "codepoints" }
+[rules]
+sentence.length = { countBy = "codepoints" }
 ```
 
-## The 10 default rules {#defaults}
+## The 7 default rules {#defaults}
 
 | Rule ID                        | Action         | What it does                                                              |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------- |
-| `fullwidth-paren`              | Fix            | Converts full-width parentheses to half-width                             |
-| `space-between-ja-and-alnum`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
-| `space-between-ja-and-paren`   | Fix            | Removes spaces between Japanese and parentheses                           |
-| `no-kangxi-radicals`           | Fix            | Replaces Kangxi radicals with the corresponding kanji                     |
-| `no-nfd`                       | Fix and report | Composes separate dakuten and handakuten. Reports pairs it cannot compose |
-| `no-invalid-control-character` | Fix            | Removes control characters                                                |
-| `no-zero-width-spaces`         | Fix            | Removes zero-width spaces                                                 |
-| `no-unmatched-pair`            | Report         | Unmatched brackets and quotation marks                                    |
-| `ja-no-successive-word`        | Report         | The same word twice in a row                                              |
-| `date-weekday-mismatch`        | Report         | A date with the wrong weekday                                             |
+| `typography.brackets` | Fix and report | Converts parentheses to half-width, removes adjacent spaces in Japanese and flags unmatched brackets |
+| `typography.spacing`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
+| `characters.kangxi-radicals`           | Fix            | Replaces Kangxi radicals with the corresponding kanji                     |
+| `characters.normalization`                       | Fix and report | Composes separate dakuten and handakuten. Reports pairs it cannot compose |
+| `characters.invisible` | Fix | Removes control characters and zero-width spaces |
+| `sentence.successive-word`        | Report         | The same word twice in a row                                              |
+| `markdown.date-weekday-mismatch`        | Report         | A date with the wrong weekday                                             |
 
 **Fix** rules are applied by `jafix fix` and the hooks. **Report** rules only flag findings.
 
-## Proofreading levels {#levels}
+## Presets {#presets}
 
-We recommend `standard` to check sentence length and writing style alongside the default checks.
-Write `level` at the top level of either configuration file.
-Choose `light` for notation and typos, or `strict` to also check repeated particles and redundant expressions.
+Select presets by purpose in the top-level `presets` array. Each preset enables its checks with default options. Shared checks run once. Omitting the array or writing `[]` preserves previously applied settings.
+
+| Preset | Purpose | Active rules including defaults |
+| --- | --- | ---: |
+| None | Default checks | 7 |
+| `standard` | General Japanese prose. Checks sentence length, style consistency, Japanese comma count and word usage | 11 |
+| `technical` | Includes all general checks and adds checks for numbers, punctuation, repeated particles and redundant expressions | 22 |
+| `anti-ai-slop` | [Draft residue, boilerplate, AI vocabulary and list formatting](./rules.md#anti-ai-slop) | 11 |
+
+With no other settings, the following combination enables 26 rules. The individual setting raises the sentence length limit to 120 characters.
 
 ```toml
-level = "standard"
+presets = ["technical", "anti-ai-slop"]
 
-[builtin]
-preset-anti-ai-slop = true
-sentence-length = { max = 120 }
+[rules]
+sentence.length = { max = 120 }
 ```
 
-A level changes the following five rules, using each rule's default options when enabling it.
+The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](./rule-options.md#groups). For English alone, set `english = true` under `[rules]`.
 
-| Rule ID | light | standard | strict |
-| --- | --- | --- | --- |
-| `sentence-length` | Off | On | On |
-| `no-mix-dearu-desumasu` | Off | On | On |
-| `no-doubled-joshi` | Off | Off | On |
-| `no-doubled-conjunctive-particle-ga` | Off | Off | On |
-| `ja-no-redundant-expression` | Off | Off | On |
+## Configure categories and individual rules {#rules}
 
-With no other settings, `light` enables 10 rules.
-The totals for `standard` and `strict` are 12 and 15 respectively.
-Other rules retain their defaults or global settings, so changing the level keeps a globally disabled `fullwidth-paren` off.
-A project `light` overrides a global `strict` by disabling all five rules.
-Omitting `level` from a file leaves the level-controlled rules unchanged.
+Use the same `category.rule` ID in [the rule list](./rules.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](./rule-options.md#groups).
 
-Add `preset-anti-ai-slop` to any level to enable [ten checks for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
-Use individual rule IDs in the same `[builtin]` table to adjust the checks.
-Use a [filter](#filters) to skip phrases that fit the context.
+A dotted key such as `typography.brackets.prefer` also defines a table. It disables omitted checks even if defaults or presets enabled them. The example keeps spacing and matching checks with `outer` and `sentence`.
 
-## Turn individual rules on or off {#rules}
+```toml
+[rules.typography]
+brackets = { prefer = "全角", outer = true, sentence = true }
+spacing = true
 
-Use a [rule ID](./rules.md) as a key under `[builtin]`.
+[rules.expression]
+ai-vocabulary = true
+boilerplate = true
+```
+
+Under `[rules]`, set `typography = true` to enable the whole category or `typography = false` to disable it. TOML does not allow both a boolean and a table for the same category in one file. Enable `custom.prh` and `custom.pattern` individually with dictionaries or patterns.
 
 | Value           | Meaning                         |
 | --------------- | ------------------------------- |
@@ -111,44 +106,11 @@ Use a [rule ID](./rules.md) as a key under `[builtin]`.
 | `{ max = 120 }` | Enable with the given options   |
 
 ```toml
-[builtin]
-no-unmatched-pair = false # disable a default rule
-common-misspellings = true # add a rule
-sentence-length = { max = 120 } # add a rule with an option
+[rules]
+typography.brackets = false # disable a default rule
+english.spelling.common = true # add a rule
+sentence.length = { max = 120 } # add a rule with an option
 ```
-
-Quote IDs that contain `@`, `/`, or `.`.
-
-```toml
-[builtin]
-"@textlint-ja/no-synonyms" = true
-"1.1.2.見出し" = true
-```
-
-## Enable rules in bulk with presets {#presets}
-
-A preset is a key that groups several rules.
-Its value is `true` or `false`.
-
-| Preset                           | Rules it enables                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | 10 jafix checks covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
-| `preset-ja-technical-writing`    | 23 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
-| `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
-| `preset-ai-words-ja`             | `no-ai-words`                                                                                |
-| `preset-ja-spacing`              | 9 rules for [spacing](./rules.md#spacing)                                                    |
-| `preset-jtf-style`               | 33 rules based on the [Japan Translation Federation (JTF) style guide](./rules.md#jtf-style) |
-
-Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
-For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `no-ai-hype-expressions` and `no-ai-list-formatting`.
-
-```toml
-[builtin]
-preset-ja-technical-writing = true
-ja-no-weak-phrase = false
-```
-
-A preset in the project file also overrides individual rule settings in the global file.
 
 ## Exclude files {#exclude}
 
@@ -170,7 +132,7 @@ In the project file, relative patterns resolve from the directory of `.jafix.tom
 
 ## Patterns {#patterns}
 
-Options such as `sentence-length.skipPatterns` accept literal strings or JavaScript regular expressions in `/source/flags` form. See the [pattern syntax and accepted flags](../configuration.md#patterns) in Japanese.
+Options such as `sentence.length.skipPatterns` accept literal strings or JavaScript regular expressions in `/source/flags` form. See the [pattern syntax and accepted flags](../configuration.md#patterns) in Japanese.
 
 ## Exclude ranges within files {#filters}
 
@@ -182,13 +144,16 @@ comments = true
 allowlist = { allow = ["/TODO: remove after migration/"] }
 ```
 
-Comment rule IDs can include a preset name, such as `anti-ai-slop/yomiyasu-chat-response`.
-This also matches when `yomiyasu-chat-response` was enabled individually.
+Use a two-part rule ID such as `expression.draft-residue`. Adding a check name such as `.todo` matches nothing. A preset prefix matches only if the preset includes at least one check from that rule. The comment then disables the entire rule, including checks enabled separately. This example suppresses both TODOs and chat replies even though `anti-ai-slop` does not include the TODO check.
 
 ```markdown
-<!-- textlint-disable anti-ai-slop/yomiyasu-chat-response -->
+<!-- textlint-disable anti-ai-slop/expression.draft-residue -->
+
+TODO: 直す
+
 ご質問ありがとうございます。
-<!-- textlint-enable anti-ai-slop/yomiyasu-chat-response -->
+
+<!-- textlint-enable anti-ai-slop/expression.draft-residue -->
 ```
 
 See the [filter options and range boundaries](../configuration.md#filters) in Japanese.
@@ -196,13 +161,11 @@ See the [filter options and range boundaries](../configuration.md#filters) in Ja
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
-So does enabling two rules that require opposite styles, such as `fullwidth-paren` and `4.3.1.丸かっこ（）`.
-For `level`, only the strings `light`, `standard`, and `strict` are accepted.
-Other strings or non-string values produce the configuration file path and a reason.
+Use an array of preset names. Unknown names and non-string entries are invalid.
 
 ```console
 $ jafix check example.md
-jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのIDでもpresetの名前でもない
+jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 ```
 
 ## Configuration example {#example}
@@ -215,3 +178,38 @@ The [configuration example](../configuration.md#example) combines rule options a
 - [Rule options and default values](./rule-options.md)
 - [Replacement order and conflicts](./rule-behavior.md#application)
 - [Glob resolution](../configuration.md#exclude) (Japanese)
+
+## Consolidated rule IDs {#consolidated-rules}
+
+Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range.
+
+Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. Preset names `light` and `strict` are no longer accepted. Omit presets for the defaults or choose `technical` for technical documents. The five textlint presets have been removed. Select their checks individually under `[rules]`.
+
+Setting only `typography.brackets.prefer = "全角"` disables the spacing and matching checks. Include the checks you want to keep as in the [configuration example](#rules).
+
+| Previous ID | Current key |
+| --- | --- |
+| `sentence-length` | `sentence.length` |
+| `max-kanji-continuous-len` | `sentence.kanji-run` |
+| `no-nfd` | `characters.normalization` |
+| `ja-unnatural-alphabet` | `characters.unnatural-alphabet` |
+| `no-double-negative-ja` | `sentence.double-negative` |
+| `ja-no-successive-word` | `sentence.successive-word` |
+| `ja-no-abusage` | `wording.misuse` |
+| `ja-no-redundant-expression` | `wording.redundancy` |
+| `no-short-topic-comma` | `punctuation.short-topic-comma` |
+| `no-kangxi-radicals` | `characters.kangxi-radicals` |
+| `date-weekday-mismatch` | `markdown.date-weekday-mismatch` |
+| `no-dead-link` | `markdown.links` |
+| `terminology` | `english.terminology` |
+| `write-good` | `english.write-good` |
+| `prh` | `custom.prh` |
+| `@textlint-rule/pattern` | `custom.pattern` |
+| `ja-hiragana-keishikimeishi` | `characters.hiragana.noun` |
+| `2.2.2.算用数字と漢数字の使い分け` | `characters.number.notation` |
+| `3.1.2.全角文字どうし` | `typography.spacing.fullWidth` |
+| `3.2.カタカナ語間のスペースの有無` | `typography.katakana.spacing` |
+| `4.1.3.ピリオド(.)、カンマ(,)` | `punctuation.marks.japanese` |
+| `4.3.8.一重引用符` | Remove the entry |
+
+`characters.number.notation` reports every match outside an exception. In `一つ返事で三つ`, it reports only `三つ`. Rule `punctuation.marks.japanese` checks both periods and commas adjacent to Japanese characters.

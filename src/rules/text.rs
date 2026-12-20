@@ -225,22 +225,27 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
         }
         if builtin.arabic_kanji_numbers && context.plain {
             for pattern in NUMBER_PATTERNS.iter() {
-                if pattern.ignore.iter().any(|ignore| ignore.is_match(text)) {
-                    continue;
-                }
-                let Some(m) = pattern.regex.find_iter(text).find(|m| {
-                    pattern
+                let ignored: Vec<Range<usize>> = pattern
+                    .ignore
+                    .iter()
+                    .flat_map(|ignore| ignore.find_iter(text).map(|m| m.range()))
+                    .collect();
+                for m in pattern.regex.find_iter(text) {
+                    let followed_by_excluded = pattern
                         .not_followed_by
-                        .is_none_or(|c| !text[m.end()..].starts_with(c))
-                }) else {
-                    continue;
-                };
-                reports.push(at(
-                    m.start(),
-                    m.end(),
-                    RuleId::ArabicKanjiNumbers,
-                    format!("{}: {}", pattern.message, m.as_str()),
-                ));
+                        .is_some_and(|c| text[m.end()..].starts_with(c));
+                    let overlaps_ignored = ignored
+                        .iter()
+                        .any(|ignore| ignore.start < m.end() && m.start() < ignore.end);
+                    if !followed_by_excluded && !overlaps_ignored {
+                        reports.push(at(
+                            m.start(),
+                            m.end(),
+                            RuleId::ArabicKanjiNumbers,
+                            format!("{}: {}", pattern.message, m.as_str()),
+                        ));
+                    }
+                }
             }
         }
         if let Some(rule) = &builtin.no_exclamation_question_mark
@@ -322,19 +327,16 @@ static UNNATURAL_ALPHABET: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-/// `arabic-kanji-numbers` と `2.2.2.算用数字と漢数字の使い分け` の1つのパターン。`arabic-kanji-numbers` は
-/// 範囲ごとに最初の一致だけを、`2.2.2` はすべての一致を指摘する
-pub struct NumberPattern {
-    pub regex: Regex,
-    /// 無視パターン。`arabic-kanji-numbers` は範囲のどこかに一致すればこのパターンを指摘せず、`2.2.2` は
-    /// 一致の範囲と重なる無視パターンの一致があればその一致だけを指摘しない
-    pub ignore: Vec<Regex>,
+struct NumberPattern {
+    regex: Regex,
+    /// 一致と重なる場合にその箇所だけを除く。
+    ignore: Vec<Regex>,
     /// 一致の直後にこの文字があれば、その一致を使わない。`regex` crateが先読みを持たないので分けて持つ
-    pub not_followed_by: Option<char>,
-    pub message: &'static str,
+    not_followed_by: Option<char>,
+    message: &'static str,
 }
 
-pub static NUMBER_PATTERNS: LazyLock<Vec<NumberPattern>> = LazyLock::new(|| {
+static NUMBER_PATTERNS: LazyLock<Vec<NumberPattern>> = LazyLock::new(|| {
     const K: &str = "[一二三四五六七八九十壱弐参拾百〇]+";
     let pattern = |regex: &str, ignore: &[&str], message| NumberPattern {
         regex: Regex::new(regex).unwrap(),

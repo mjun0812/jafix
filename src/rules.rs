@@ -1,11 +1,12 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 use std::thread;
 
 mod ai_writing;
 pub mod builtin;
+mod chars;
 mod english;
 pub mod general;
 mod jtf_style;
@@ -30,10 +31,8 @@ use self::builtin::Builtin;
 use self::general::Links;
 use self::jtf_style::JtfRule;
 
-/// 組み込みのルール。全角括弧と空白の3つ、およびyomiyasu由来のルール以外は、textlintのpreset (`preset-ja-technical-writing`・
-/// `@textlint-ja/preset-ai-writing`・`preset-ai-words-ja`・`preset-ja-spacing`・`preset-jtf-style`) の中の名前か、
-/// textlintの設定に書くルールの名前 (textlintが `textlint-rule-` を除いてruleIdとして出す名前) と同じIDである。宣言の順は `ALL` と同じで、組み込みの修正ルールの箇所の
-/// 範囲が同じときに、前にあるルールの箇所を残すのと、範囲が同じ指摘ルールの指摘のルールIDと文面を並べるのに使う
+/// 組み込みの判定。複数の判定を持つルールでは、presetとオプションが判定ごとに有効・無効を選ぶ。
+/// 宣言順は同じ範囲に当たる修正の優先順位でもある。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RuleId {
     FullwidthParen,
@@ -84,10 +83,9 @@ pub enum RuleId {
     JaSpaceAroundStrong,
     NoMixedZenkakuAndHankakuAlphabet,
     NoKangxiRadicals,
-    /// `preset-jtf-style` の37ルール
+    /// JTFの判定
     JtfStyle(JtfRule),
     JaHiraganaHojodoushi,
-    JaHiraganaKeishikimeishi,
     JaKeishikimeishi,
     JaHiraganaFukushi,
     JaHiraganaDaimeishi,
@@ -125,8 +123,8 @@ pub enum RuleId {
 }
 
 impl RuleId {
-    /// 組み込みのルールのすべて。設定の `[builtin]` のキーをルールのIDとして読むのに使う
-    pub const ALL: [RuleId; 121] = [
+    /// すべての判定を宣言順に並べる
+    pub const ALL: [RuleId; 115] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -188,14 +186,10 @@ impl RuleId {
         RuleId::JtfStyle(JtfRule::R2_1_9),
         RuleId::JtfStyle(JtfRule::R2_1_10),
         RuleId::JtfStyle(JtfRule::R2_2_1),
-        RuleId::JtfStyle(JtfRule::R2_2_2),
         RuleId::JtfStyle(JtfRule::R2_2_3),
         RuleId::JtfStyle(JtfRule::R3_1_1),
-        RuleId::JtfStyle(JtfRule::R3_1_2),
-        RuleId::JtfStyle(JtfRule::R3_2),
         RuleId::JtfStyle(JtfRule::R3_3),
         RuleId::JtfStyle(JtfRule::R4_1_1),
-        RuleId::JtfStyle(JtfRule::R4_1_3),
         RuleId::JtfStyle(JtfRule::R4_2_1),
         RuleId::JtfStyle(JtfRule::R4_2_2),
         RuleId::JtfStyle(JtfRule::R4_2_4),
@@ -211,9 +205,7 @@ impl RuleId {
         RuleId::JtfStyle(JtfRule::R4_3_5),
         RuleId::JtfStyle(JtfRule::R4_3_6),
         RuleId::JtfStyle(JtfRule::R4_3_7),
-        RuleId::JtfStyle(JtfRule::R4_3_8),
         RuleId::JaHiraganaHojodoushi,
-        RuleId::JaHiraganaKeishikimeishi,
         RuleId::JaKeishikimeishi,
         RuleId::JaHiraganaFukushi,
         RuleId::JaHiraganaDaimeishi,
@@ -252,94 +244,109 @@ impl RuleId {
 
     /// `check` の出力の `[<rule-id>]` に使う名前
     pub fn name(self) -> &'static str {
+        self.parts().0
+    }
+
+    pub fn option(self) -> Option<&'static str> {
+        self.parts().1
+    }
+
+    fn parts(self) -> (&'static str, Option<&'static str>) {
+        let path = self.path();
+        let (prefix, last) = path.rsplit_once('.').unwrap();
+        if prefix.contains('.') {
+            (prefix, Some(last))
+        } else {
+            (path, None)
+        }
+    }
+
+    pub fn path(self) -> &'static str {
         match self {
-            RuleId::FullwidthParen => "fullwidth-paren",
-            RuleId::SpaceBetweenJaAndAlnum => "space-between-ja-and-alnum",
-            RuleId::SpaceBetweenJaAndParen => "space-between-ja-and-paren",
-            RuleId::SentenceLength => "sentence-length",
-            RuleId::MaxComma => "max-comma",
-            RuleId::MaxKanjiContinuousLen => "max-kanji-continuous-len",
-            RuleId::ArabicKanjiNumbers => "arabic-kanji-numbers",
-            RuleId::JaNoMixedPeriod => "ja-no-mixed-period",
-            RuleId::NoNfd => "no-nfd",
-            RuleId::NoInvalidControlCharacter => "no-invalid-control-character",
-            RuleId::NoZeroWidthSpaces => "no-zero-width-spaces",
-            RuleId::NoExclamationQuestionMark => "no-exclamation-question-mark",
-            RuleId::NoHankakuKana => "no-hankaku-kana",
-            RuleId::JaUnnaturalAlphabet => "ja-unnatural-alphabet",
-            RuleId::NoUnmatchedPair => "no-unmatched-pair",
-            RuleId::MaxTen => "max-ten",
-            RuleId::NoMixDearuDesumasu => "no-mix-dearu-desumasu",
-            RuleId::NoDoubledConjunction => "no-doubled-conjunction",
-            RuleId::NoDoubledConjunctiveParticleGa => "no-doubled-conjunctive-particle-ga",
-            RuleId::NoDoubleNegativeJa => "no-double-negative-ja",
-            RuleId::NoDoubledJoshi => "no-doubled-joshi",
-            RuleId::NoDroppingTheRa => "no-dropping-the-ra",
-            RuleId::JaNoWeakPhrase => "ja-no-weak-phrase",
-            RuleId::JaNoSuccessiveWord => "ja-no-successive-word",
-            RuleId::JaNoAbusage => "ja-no-abusage",
-            RuleId::JaNoRedundantExpression => "ja-no-redundant-expression",
-            RuleId::NoAiListFormatting => "no-ai-list-formatting",
-            RuleId::NoAiHypeExpressions => "no-ai-hype-expressions",
-            RuleId::NoAiEmphasisPatterns => "no-ai-emphasis-patterns",
-            RuleId::NoAiColonContinuation => "no-ai-colon-continuation",
-            RuleId::AiTechWritingGuideline => "ai-tech-writing-guideline",
-            RuleId::NoAiWords => "no-ai-words",
-            RuleId::NoShortTopicComma => "no-short-topic-comma",
-            RuleId::Prh => "prh",
-            RuleId::TextlintRulePattern => "@textlint-rule/pattern",
-            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => {
-                "ja-nakaguro-or-halfwidth-space-between-katakana"
-            }
-            RuleId::JaNoSpaceAroundParentheses => "ja-no-space-around-parentheses",
-            RuleId::JaNoSpaceAroundSlash => "ja-no-space-around-slash",
-            RuleId::JaNoSpaceBetweenFullWidth => "ja-no-space-between-full-width",
-            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-space-between-half-and-full-width",
-            RuleId::JaSpaceAfterExclamation => "ja-space-after-exclamation",
-            RuleId::JaSpaceAfterQuestion => "ja-space-after-question",
-            RuleId::JaSpaceAroundCode => "ja-space-around-code",
-            RuleId::JaSpaceAroundEmphasis => "ja-space-around-emphasis",
-            RuleId::JaSpaceAroundLink => "ja-space-around-link",
-            RuleId::JaSpaceAroundStrong => "ja-space-around-strong",
-            RuleId::NoMixedZenkakuAndHankakuAlphabet => "no-mixed-zenkaku-and-hankaku-alphabet",
-            RuleId::NoKangxiRadicals => "no-kangxi-radicals",
-            RuleId::JtfStyle(rule) => rule.name(),
-            RuleId::JaHiraganaHojodoushi => "ja-hiragana-hojodoushi",
-            RuleId::JaHiraganaKeishikimeishi => "ja-hiragana-keishikimeishi",
-            RuleId::JaKeishikimeishi => "ja-keishikimeishi",
-            RuleId::JaHiraganaFukushi => "ja-hiragana-fukushi",
-            RuleId::JaHiraganaDaimeishi => "ja-hiragana-daimeishi",
-            RuleId::NoInsertDroppingSa => "@textlint-ja/no-insert-dropping-sa",
-            RuleId::NoSynonyms => "@textlint-ja/no-synonyms",
-            RuleId::NoTodo => "no-todo",
-            RuleId::DateWeekdayMismatch => "date-weekday-mismatch",
-            RuleId::NoDeadLink => "no-dead-link",
-            RuleId::Terminology => "terminology",
-            RuleId::Spelling => "spelling",
-            RuleId::CommonMisspellings => "common-misspellings",
-            RuleId::WriteGood => "write-good",
-            RuleId::YomiyasuBoldNotRendered => "yomiyasu-bold-not-rendered",
-            RuleId::YomiyasuInstructionResidue => "yomiyasu-instruction-residue",
-            RuleId::YomiyasuChatResponse => "yomiyasu-chat-response",
-            RuleId::YomiyasuMetaFiller => "yomiyasu-meta-filler",
-            RuleId::YomiyasuSummaryRestatement => "yomiyasu-summary-restatement",
-            RuleId::YomiyasuMetaIntro => "yomiyasu-meta-intro",
-            RuleId::YomiyasuCountDeclaration => "yomiyasu-count-declaration",
-            RuleId::YomiyasuAiPhrase => "yomiyasu-ai-phrase",
-            RuleId::YomiyasuPlaceholderResidue => "yomiyasu-placeholder-residue",
-            RuleId::YomiyasuShortMochiron => "yomiyasu-short-mochiron",
-            RuleId::YomiyasuSayHedge => "yomiyasu-say-hedge",
-            RuleId::YomiyasuFragmentRun => "yomiyasu-fragment-run",
-            RuleId::YomiyasuCleftListEnding => "yomiyasu-cleft-list-ending",
-            RuleId::YomiyasuCopyCommaNoun => "yomiyasu-copy-comma-noun",
-            RuleId::YomiyasuBareVerbChain => "yomiyasu-bare-verb-chain",
-            RuleId::YomiyasuDashDecoration => "yomiyasu-dash-decoration",
-            RuleId::YomiyasuDashInsertion => "yomiyasu-dash-insertion",
-            RuleId::YomiyasuDashListEnding => "yomiyasu-dash-list-ending",
-            RuleId::YomiyasuEmojiProhibited => "yomiyasu-emoji-prohibited",
-            RuleId::YomiyasuRenyoNoun => "yomiyasu-renyo-noun",
-            RuleId::YomiyasuSlopVocabulary => "yomiyasu-slop-vocabulary",
-            RuleId::YomiyasuKatakanaTerm => "yomiyasu-katakana-term",
+            RuleId::FullwidthParen => "typography.brackets.prefer",
+            RuleId::SpaceBetweenJaAndAlnum => "typography.spacing.outer",
+            RuleId::SpaceBetweenJaAndParen => "typography.brackets.outer",
+            RuleId::SentenceLength => "sentence.length",
+            RuleId::MaxComma => "punctuation.comma-count.ascii",
+            RuleId::MaxKanjiContinuousLen => "sentence.kanji-run",
+            RuleId::ArabicKanjiNumbers => "characters.number.notation",
+            RuleId::JaNoMixedPeriod => "punctuation.period.paragraph",
+            RuleId::NoNfd => "characters.normalization",
+            RuleId::NoInvalidControlCharacter => "characters.invisible.control",
+            RuleId::NoZeroWidthSpaces => "characters.invisible.zeroWidth",
+            RuleId::NoExclamationQuestionMark => "punctuation.sentence-marks.prohibit",
+            RuleId::NoHankakuKana => "typography.katakana.width",
+            RuleId::JaUnnaturalAlphabet => "characters.unnatural-alphabet",
+            RuleId::NoUnmatchedPair => "typography.brackets.sentence",
+            RuleId::MaxTen => "punctuation.comma-count.japanese",
+            RuleId::NoMixDearuDesumasu => "sentence.style.consistency",
+            RuleId::NoDoubledConjunction => "sentence.repetition.conjunctions",
+            RuleId::NoDoubledConjunctiveParticleGa => "sentence.repetition.ga",
+            RuleId::NoDoubleNegativeJa => "sentence.double-negative",
+            RuleId::NoDoubledJoshi => "sentence.repetition.particles",
+            RuleId::NoDroppingTheRa => "sentence.inflection.ra",
+            RuleId::JaNoWeakPhrase => "wording.hedging.weak",
+            RuleId::JaNoSuccessiveWord => "sentence.successive-word",
+            RuleId::JaNoAbusage => "wording.misuse",
+            RuleId::JaNoRedundantExpression => "wording.redundancy",
+            RuleId::NoAiListFormatting => "markdown.emphasis.list",
+            RuleId::NoAiHypeExpressions => "expression.ai-vocabulary.hype",
+            RuleId::NoAiEmphasisPatterns => "markdown.emphasis.emphasis",
+            RuleId::NoAiColonContinuation => "markdown.colon",
+            RuleId::AiTechWritingGuideline => "wording.technical-style",
+            RuleId::NoAiWords => "expression.ai-vocabulary.words",
+            RuleId::NoShortTopicComma => "punctuation.short-topic-comma",
+            RuleId::Prh => "custom.prh",
+            RuleId::TextlintRulePattern => "custom.pattern",
+            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => "typography.katakana.spacing",
+            RuleId::JaNoSpaceAroundParentheses => "typography.brackets.spacing",
+            RuleId::JaNoSpaceAroundSlash => "typography.spacing.slash",
+            RuleId::JaNoSpaceBetweenFullWidth => "typography.spacing.fullWidth",
+            RuleId::JaSpaceBetweenHalfAndFullWidth => "typography.spacing.boundary",
+            RuleId::JaSpaceAfterExclamation => "punctuation.sentence-marks.afterExclamation",
+            RuleId::JaSpaceAfterQuestion => "punctuation.sentence-marks.afterQuestion",
+            RuleId::JaSpaceAroundCode => "typography.inline-spacing.code",
+            RuleId::JaSpaceAroundEmphasis => "typography.inline-spacing.emphasis",
+            RuleId::JaSpaceAroundLink => "typography.inline-spacing.link",
+            RuleId::JaSpaceAroundStrong => "typography.inline-spacing.strong",
+            RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width.preferWidth",
+            RuleId::NoKangxiRadicals => "characters.kangxi-radicals",
+            RuleId::JtfStyle(rule) => rule.path(),
+            RuleId::JaHiraganaHojodoushi => "characters.hiragana.auxiliary",
+            RuleId::JaKeishikimeishi => "characters.hiragana.noun",
+            RuleId::JaHiraganaFukushi => "characters.hiragana.adverb",
+            RuleId::JaHiraganaDaimeishi => "characters.hiragana.pronoun",
+            RuleId::NoInsertDroppingSa => "sentence.inflection.sa",
+            RuleId::NoSynonyms => "wording.synonyms",
+            RuleId::NoTodo => "expression.draft-residue.todo",
+            RuleId::DateWeekdayMismatch => "markdown.date-weekday-mismatch",
+            RuleId::NoDeadLink => "markdown.links",
+            RuleId::Terminology => "english.terminology",
+            RuleId::Spelling => "english.spelling.dictionary",
+            RuleId::CommonMisspellings => "english.spelling.common",
+            RuleId::WriteGood => "english.write-good",
+            RuleId::YomiyasuBoldNotRendered => "markdown.emphasis.bold",
+            RuleId::YomiyasuInstructionResidue => "expression.draft-residue.instruction",
+            RuleId::YomiyasuChatResponse => "expression.draft-residue.chat",
+            RuleId::YomiyasuMetaFiller => "expression.boilerplate.filler",
+            RuleId::YomiyasuSummaryRestatement => "expression.boilerplate.summary",
+            RuleId::YomiyasuMetaIntro => "expression.boilerplate.intro",
+            RuleId::YomiyasuCountDeclaration => "expression.boilerplate.count",
+            RuleId::YomiyasuAiPhrase => "expression.ai-vocabulary.phrases",
+            RuleId::YomiyasuPlaceholderResidue => "expression.draft-residue.placeholder",
+            RuleId::YomiyasuShortMochiron => "expression.boilerplate.ofCourse",
+            RuleId::YomiyasuSayHedge => "wording.hedging.ending",
+            RuleId::YomiyasuFragmentRun => "sentence.enumeration.fragments",
+            RuleId::YomiyasuCleftListEnding => "sentence.enumeration.nouns",
+            RuleId::YomiyasuCopyCommaNoun => "sentence.enumeration.commaNoun",
+            RuleId::YomiyasuBareVerbChain => "sentence.enumeration.verbs",
+            RuleId::YomiyasuDashDecoration => "punctuation.dash.decoration",
+            RuleId::YomiyasuDashInsertion => "punctuation.dash.insertion",
+            RuleId::YomiyasuDashListEnding => "punctuation.dash.listEnding",
+            RuleId::YomiyasuEmojiProhibited => "markdown.emphasis.emoji",
+            RuleId::YomiyasuRenyoNoun => "wording.verbal-noun",
+            RuleId::YomiyasuSlopVocabulary => "expression.ai-vocabulary.metaphors",
+            RuleId::YomiyasuKatakanaTerm => "expression.ai-vocabulary.loanwords",
         }
     }
 }
@@ -380,7 +387,7 @@ pub struct Finding {
     pub range: Range<usize>,
     pub replacement: Cow<'static, str>,
     pub rule: RuleId,
-    /// `check` の出力に使う位置。置き換える範囲の先頭とは限らない (`no-nfd` は濁点の位置に出す)
+    /// `check` の出力に使う位置。置き換える範囲の先頭とは限らない (`characters.normalization` は濁点の位置に出す)
     pub position: usize,
     /// `check` の出力に使う文面
     pub message: Cow<'static, str>,
@@ -390,7 +397,7 @@ pub struct Finding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FixRuleFinding {
     pub finding: Finding,
-    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `fullwidth-paren` の箇所は含めない
+    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `typography.brackets.prefer` の箇所は含めない
     pub heading: bool,
 }
 
@@ -404,11 +411,11 @@ pub struct Report {
 }
 
 /// 指摘ルール (組み込みの指摘ルール、見出しの中で直さない修正ルール、直さない利用者の置き換え、`replace` の無い
-/// `@textlint-rule/pattern` の要素) に当たる箇所を返す。`prh` と `@textlint-rule/pattern` と
-/// `preset-jtf-style` の辞書の4ルールと `terminology` と `spelling` は、`targets` と重なる本文の範囲 (`spelling` は画像のaltも)
+/// `custom.pattern` の要素) に当たる箇所を返す。`custom.prh` と `custom.pattern` と
+/// JTFの辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
-/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`no-dead-link` が宛先を確かめる文脈である
+/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`markdown.links` が宛先を確かめる文脈である
 pub fn report(
     src: &str,
     document: &Document,
@@ -420,10 +427,10 @@ pub fn report(
 ) -> Vec<MergedReport> {
     let (fixes, replacements) = fixes;
     let (texts, alts) = target_texts(src, document, builtin, targets);
-    // 英語の4ルールは、`spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
+    // 英語の4ルールは、`english.spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
     // ほかのルールと並行に当てる (threadを立てる箇所は `english::report` に書いた)。指摘は、ほかのルールの指摘の後に足すので、
     // 並びは並行にしない場合と同じである
-    let mut reports = thread::scope(|scope| {
+    let reports = thread::scope(|scope| {
         let english = english::enabled(builtin)
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
@@ -461,16 +468,60 @@ pub fn report(
                 )),
             },
         ));
-        reports.extend(spacing::report(src, document, builtin));
-        reports.extend(jtf_style::report(src, document, builtin, &texts));
-        reports.extend(general::report(src, document, builtin, links, ignored));
+        // 除外した指摘を根拠に、別の範囲に残る指摘を重複として消さない。
+        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
+        reports.retain(visible);
+        let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
+        reports.extend(supplementary.into_iter().filter(visible));
+        reports.extend(
+            general::report(src, document, builtin, links, ignored)
+                .into_iter()
+                .filter(visible),
+        );
         if let Some(english) = english {
-            reports.extend(english.join().unwrap());
+            reports.extend(english.join().unwrap().into_iter().filter(visible));
         }
         reports
     });
-    reports.retain(|report| !ignored.covers(&report.range, report.rule));
     merge_same_range(reports, &image_ranges(document))
+}
+
+// 同じ語には品詞を示す指摘を優先し、使用を禁じた記号には字幅や直後の空白を指示しない。
+fn supplementary_reports(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    texts: &[&Prose],
+    reports: &[Report],
+) -> Vec<Report> {
+    let mut spacing = spacing::report(src, document, builtin);
+    if spacing.is_empty() && !builtin.jtf_style.any_enabled() {
+        return spacing;
+    }
+    let mut prohibited = HashSet::new();
+    let mut openings = HashSet::new();
+    let mut hiragana = HashSet::new();
+    for report in reports {
+        if report.rule == RuleId::NoExclamationQuestionMark.name() {
+            prohibited.insert(report.range.end);
+        } else if report.rule == RuleId::NoUnmatchedPair.name() && report.range.is_empty() {
+            openings.insert(report.range.end);
+        } else if report.rule == RuleId::JaHiraganaHojodoushi.name() {
+            hiragana.insert(report.range.clone());
+        }
+    }
+    spacing.retain(|report| {
+        report.rule != RuleId::JaSpaceAfterQuestion.name()
+            || !prohibited.contains(&report.range.start)
+    });
+    let jtf = jtf_style::report(src, document, builtin, texts, &openings);
+    spacing.extend(jtf.into_iter().filter(|report| {
+        if report.rule == RuleId::NoExclamationQuestionMark.name() {
+            return !prohibited.contains(&report.range.end);
+        }
+        report.rule != RuleId::JaHiraganaHojodoushi.name() || !hiragana.contains(&report.range)
+    }));
+    spacing
 }
 
 /// 範囲が同じ指摘ルールの指摘を1件にまとめたもの
@@ -505,7 +556,7 @@ fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<Merged
             groups.push(vec![i]);
         }
     }
-    // 同じルールの指摘が2件ある範囲も、まとめない。`@textlint-rule/pattern` の複数の要素が同じ範囲に当たると、
+    // 個別の判定項目を持たないルールの指摘が2件ある範囲はまとめない。`custom.pattern` の複数の要素が同じ範囲に当たると、
     // 要素ごとの指摘になる
     let mut groups: Vec<Vec<usize>> = groups
         .into_iter()
@@ -514,6 +565,9 @@ fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<Merged
                 group[..n]
                     .iter()
                     .any(|&other| reports[other].rule == reports[i].rule)
+                    && !RuleId::ALL
+                        .iter()
+                        .any(|id| id.name() == reports[i].rule && id.option().is_some())
             });
             if repeated {
                 group.into_iter().map(|i| vec![i]).collect()
@@ -558,7 +612,8 @@ fn image_ranges(document: &Document) -> Vec<Range<usize>> {
 fn merge_group(mut group: Vec<Report>) -> MergedReport {
     group.sort_by_key(|report| RuleId::ALL.iter().position(|id| id.name() == report.rule));
     let range = group[0].range.clone();
-    let rules = group.iter().map(|report| report.rule).collect();
+    let mut rules: Vec<_> = group.iter().map(|report| report.rule).collect();
+    rules.dedup();
     let mut messages: Vec<&str> = Vec::new();
     for report in &group {
         if !messages.contains(&report.message.as_ref()) {
@@ -572,7 +627,7 @@ fn merge_group(mut group: Vec<Report>) -> MergedReport {
     }
 }
 
-/// 利用者の置き換え (`prh` の箇所と、`replace` のある `@textlint-rule/pattern` の要素の箇所と、`terminology` の利用者の
+/// 利用者の置き換え (`custom.prh` の箇所と、`replace` のある `custom.pattern` の要素の箇所と、`english.terminology` の利用者の
 /// `terms` の項目の箇所) の1箇所
 pub struct UserReplacement {
     pub finding: Finding,
@@ -611,7 +666,7 @@ pub fn user_replacements(
 }
 
 /// 利用者の置き換えの箇所を、`ignored` に含まれるものと、すでに置き換え後の形になっているものを除き、重なりを解いて
-/// 位置の順に返す。範囲が同じ箇所は、`prh`、`patterns` の前の要素、`terminology` の順に残す
+/// 位置の順に返す。範囲が同じ箇所は、`custom.prh`、`patterns` の前の要素、`english.terminology` の順に残す
 fn user_replacements_in(
     src: &str,
     texts: &[&Prose],
@@ -785,13 +840,12 @@ fn bold_fix_hits(parts: &[FixedPart], builtin: &Builtin) -> bool {
 
 /// 辞書で語を別の書き方にするよう求める組み込みの指摘ルール。利用者の置き換えの結果をこれらが指摘すると、hookが直した語を
 /// agentが指摘に従って戻し、次の編集でhookがまた直す往復になる。ほかの指摘ルールは、別の言い方で両方を満たせる
-pub const DICTIONARY_REPORT_RULES: [RuleId; 13] = [
+pub const DICTIONARY_REPORT_RULES: [RuleId; 12] = [
     RuleId::JtfStyle(JtfRule::R2_1_5),
     RuleId::JtfStyle(JtfRule::R2_1_6),
     RuleId::JtfStyle(JtfRule::R2_2_1),
     RuleId::JtfStyle(JtfRule::R2_2_3),
     RuleId::JaHiraganaHojodoushi,
-    RuleId::JaHiraganaKeishikimeishi,
     RuleId::JaKeishikimeishi,
     RuleId::JaHiraganaFukushi,
     RuleId::JaHiraganaDaimeishi,
@@ -917,10 +971,10 @@ impl Joined {
     }
 }
 
-/// 利用者の置き換えと辞書の4ルールと `spelling` を当てる本文の範囲と、`spelling` が語を取り出すインラインの画像のaltの、
+/// 利用者の置き換えと辞書の4ルールと `english.spelling` を当てる本文の範囲と、`english.spelling` が語を取り出すインラインの画像のaltの、
 /// 元のソース上のバイト範囲。どちらも、最初の行から最後の行までのどれかが `targets` の対象行であるもの。行の索引を1回で
-/// 作るために、`prh` と `@textlint-rule/pattern` と `terminology` と辞書の4ルールと `spelling` で共有する。
-/// 本文の範囲は、どれも無効なら空で、altは `spelling` が無効なら空
+/// 作るために、`custom.prh` と `custom.pattern` と `english.terminology` と辞書の4ルールと `english.spelling` で共有する。
+/// 本文の範囲は、どれも無効なら空で、altは `english.spelling` が無効なら空
 fn target_texts<'a>(
     src: &str,
     document: &'a Document,
@@ -1005,7 +1059,7 @@ pub fn fix_findings(
 }
 
 /// 有効な組み込みの修正ルールの箇所を、見出しの中のものも含めて、重なりを解かずに返す。
-/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`fullwidth-paren` 以外の見出しの中の
+/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`typography.brackets.prefer` 以外の見出しの中の
 /// 箇所は直さずに `report` で指摘にする。全角括弧は、置き換えてもアンカーが変わらないので、見出しの中でも直す
 fn fix_rule_findings(
     src: &str,
@@ -1307,7 +1361,7 @@ mod tests {
             merged,
             vec![MergedReport {
                 range: 0..3,
-                rules: vec!["ja-no-mixed-period", "no-ai-colon-continuation"],
+                rules: vec!["punctuation.period", "markdown.colon"],
                 message: "句点 / コロン".to_owned(),
             }]
         );
@@ -1324,8 +1378,8 @@ mod tests {
         );
         let ranges: Vec<_> = merged.iter().map(|report| report.range.clone()).collect();
         assert_eq!(ranges, [0..3, 0..6]);
-        assert_eq!(merged[0].rules, ["ja-no-mixed-period"]);
-        assert_eq!(merged[1].rules, ["no-ai-colon-continuation"]);
+        assert_eq!(merged[0].rules, ["punctuation.period"]);
+        assert_eq!(merged[1].rules, ["markdown.colon"]);
     }
 
     #[test]
@@ -1345,8 +1399,8 @@ mod tests {
         assert_eq!(
             found,
             [
-                (0..3, vec!["ja-no-mixed-period", "no-ai-colon-continuation"]),
-                (0..6, vec!["sentence-length"]),
+                (0..3, vec!["punctuation.period", "markdown.colon"]),
+                (0..6, vec!["sentence.length"]),
             ]
         );
     }
@@ -1370,10 +1424,10 @@ mod tests {
         assert_eq!(
             found,
             [
-                (vec!["@textlint-rule/pattern"], "要素1"),
-                (vec!["@textlint-rule/pattern"], "要素2"),
-                (vec!["ja-no-mixed-period"], "文末"),
-                (vec!["@textlint-rule/pattern"], "要素3"),
+                (vec!["custom.pattern"], "要素1"),
+                (vec!["custom.pattern"], "要素2"),
+                (vec!["punctuation.period"], "文末"),
+                (vec!["custom.pattern"], "要素3"),
             ]
         );
     }
@@ -1394,9 +1448,9 @@ mod tests {
         assert_eq!(
             rules,
             [
-                vec!["ja-no-mixed-period"],
-                vec!["no-ai-colon-continuation"],
-                vec!["sentence-length", "ai-tech-writing-guideline"],
+                vec!["punctuation.period"],
+                vec!["markdown.colon"],
+                vec!["sentence.length", "wording.technical-style"],
             ]
         );
     }

@@ -84,8 +84,8 @@ fn check_and_fix_detect_shift_jis_and_fix_preserves_the_encoding_and_crlf() {
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.txt:1:4: [fullwidth-paren] 全角括弧を半角にする\n\
-         t.txt:1:7: [fullwidth-paren] 全角括弧を半角にする\n"
+        "t.txt:1:4: [typography.brackets] 全角括弧を半角にする\n\
+         t.txt:1:7: [typography.brackets] 全角括弧を半角にする\n"
     );
     assert_eq!(std::fs::read(&path).unwrap(), original);
     let utf8 = sandbox.write("u.txt", "表記を（確認）します。\n");
@@ -101,7 +101,7 @@ fn check_and_fix_detect_shift_jis_and_fix_preserves_the_encoding_and_crlf() {
 #[test]
 fn explicit_shift_jis_overrides_valid_utf8() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-hankaku-kana = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.katakana.width = true\n");
     // UTF-8では「¶」、CP932では「ﾂｶ」になる。
     std::fs::write(sandbox.path("t.txt"), b"\xc2\xb6\n").unwrap();
     let auto = sandbox.run(&["check", "t.txt"]);
@@ -112,7 +112,7 @@ fn explicit_shift_jis_overrides_valid_utf8() {
     assert_eq!(explicit.status.code(), Some(1), "{explicit:?}");
     assert_eq!(
         stdout(&explicit),
-        "t.txt:1:1: [no-hankaku-kana] 半角カナを全角にする\n"
+        "t.txt:1:1: [typography.katakana] 半角カナを全角にする\n"
     );
 }
 
@@ -124,7 +124,7 @@ fn fix_keeps_shift_jis_source_when_replacement_cannot_be_read_back() {
     std::fs::write(&path, original).unwrap();
     for replacement in ["¥", "😀"] {
         sandbox.write_xdg_config(&format!(
-            "[[builtin.\"@textlint-rule/pattern\".patterns]]\npattern = \"校正\"\nreplace = \"{replacement}\"\nmessage = \"置き換える\"\n"
+            "[[rules.custom.pattern.patterns]]\npattern = \"校正\"\nreplace = \"{replacement}\"\nmessage = \"置き換える\"\n"
         ));
         let preview = sandbox.run(&[
             "fix",
@@ -164,7 +164,7 @@ fn fix_does_not_rewrite_unsupported_encodings() {
 fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nmax-ten = { max = 0, strict = true, touten = \",\" }\ncommon-misspellings = true\n",
+        "[rules]\npunctuation.comma-count.japanese = { max = 0, strict = true, touten = \",\" }\nenglish.spelling.common = true\n",
     );
     sandbox.write(
         "t.md",
@@ -177,26 +177,25 @@ fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
         findings
             .lines()
             .any(|line| line.starts_with("t.md:1:")
-                && finding_rule(line) == Some("common-misspellings")),
+                && finding_rule(line) == Some("english.spelling")),
         "{findings}"
     );
     assert_eq!(
         findings
             .lines()
-            .filter(|line| finding_rule(line) == Some("max-ten"))
+            .filter(|line| finding_rule(line) == Some("punctuation.comma-count"))
             .count(),
         1,
         "{findings}"
     );
     assert!(
-        findings
-            .lines()
-            .any(|line| line.starts_with("t.md:3:") && finding_rule(line) == Some("max-ten")),
+        findings.lines().any(|line| line.starts_with("t.md:3:")
+            && finding_rule(line) == Some("punctuation.comma-count")),
         "{findings}"
     );
     assert!(
         findings.lines().any(|line| line.starts_with("t.md:5:")
-            && finding_rule(line) == Some("ja-no-successive-word")),
+            && finding_rule(line) == Some("sentence.successive-word")),
         "{findings}"
     );
 }
@@ -281,11 +280,11 @@ fn check_json_reports_findings_and_operational_errors_separately() {
         serde_json::json!([
             {
                 "path": "t.md", "line": 1, "column": 4,
-                "rule_ids": ["space-between-ja-and-alnum"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
+                "rule_ids": ["typography.spacing"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
             },
             {
                 "path": "t.md", "line": 2, "column": 4,
-                "rule_ids": ["ja-no-successive-word"], "message": "「を」が2回続いている", "fixable": false
+                "rule_ids": ["sentence.successive-word"], "message": "「を」が2回続いている", "fixable": false
             }
         ])
     );
@@ -318,7 +317,7 @@ fn check_prints_findings_without_changing_the_file() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n"
+        "t.md:1:4: [typography.spacing] 日本語と英数字の間の空白を削除する\n"
     );
     assert_eq!(read(&path), "日本語 Rustです。");
 }
@@ -331,9 +330,9 @@ fn check_prints_each_rule_with_line_and_character_column() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:3:8: [space-between-ja-and-paren] 日本語と括弧の間の空白を削除する\n\
-         t.md:3:9: [fullwidth-paren] 全角括弧を半角にする\n\
-         t.md:3:12: [fullwidth-paren] 全角括弧を半角にする\n"
+        "t.md:3:8: [typography.brackets] 日本語と括弧の間の空白を削除する\n\
+         t.md:3:9: [typography.brackets] 全角括弧を半角にする\n\
+         t.md:3:12: [typography.brackets] 全角括弧を半角にする\n"
     );
 }
 
@@ -364,7 +363,7 @@ fn check_exits_2_when_a_file_cannot_be_read_even_with_findings() {
     assert!(stdout(&output).starts_with("t.md:1:4: "));
 }
 
-/// `@textlint-rule/pattern` に、`patterns` の各要素を `message = "AIが多用する語"` と `pattern` で書いた設定で、
+/// `custom.pattern` に、`patterns` の各要素を `message = "AIが多用する語"` と `pattern` で書いた設定で、
 /// `content` の `t.md` に `jafix check t.md` を実行する
 fn check_with_patterns(patterns: &[&str], content: &str) -> std::process::Output {
     let sandbox = Sandbox::new();
@@ -373,7 +372,7 @@ fn check_with_patterns(patterns: &[&str], content: &str) -> std::process::Output
         .iter()
         .map(|pattern| {
             format!(
-                "[[builtin.\"@textlint-rule/pattern\".patterns]]\nmessage = \"AIが多用する語\"\npattern = '{pattern}'\n"
+                "[[rules.custom.pattern.patterns]]\nmessage = \"AIが多用する語\"\npattern = '{pattern}'\n"
             )
         })
         .collect();
@@ -387,7 +386,7 @@ fn check_reports_a_regex_pattern_element_with_the_matched_text() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [@textlint-rule/pattern] 「〜」: AIが多用する語\n"
+        "t.md:1:4: [custom.pattern] 「〜」: AIが多用する語\n"
     );
 }
 
@@ -396,8 +395,8 @@ fn check_does_not_match_pattern_elements_across_an_emphasis_boundary() {
     let output = check_with_patterns(&["照", "合", "照合"], "照**合**\n");
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [@textlint-rule/pattern] 「照」: AIが多用する語\n\
-         t.md:1:4: [@textlint-rule/pattern] 「合」: AIが多用する語\n"
+        "t.md:1:1: [custom.pattern] 「照」: AIが多用する語\n\
+         t.md:1:4: [custom.pattern] 「合」: AIが多用する語\n"
     );
 }
 
@@ -410,7 +409,24 @@ fn check_merges_findings_with_the_same_range() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている\n"
+        "t.md:1:8: [punctuation.period, markdown.colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている\n"
+    );
+}
+
+#[test]
+fn explicit_number_and_spacing_checks_run_once() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("[rules]\ncharacters.number.notation = true\ntypography.katakana.spacing = true\ntypography.spacing.fullWidth = true\ntypography.brackets = false\n");
+    sandbox.write("t.md", "三回と二回。テスト　ケース。日本 語。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        concat!(
+            "t.md:1:1: [characters.number] 算用数字で書く: 三回\n",
+            "t.md:1:4: [characters.number] 算用数字で書く: 二回\n",
+            "t.md:1:10: [typography.katakana] カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る\n",
+            "t.md:1:17: [typography.spacing] 全角文字どうしの間の空白を削除する\n",
+        )
     );
 }
 
@@ -418,22 +434,21 @@ fn check_merges_findings_with_the_same_range() {
 fn check_merges_identical_messages_once() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = true\n\"2.2.2.算用数字と漢数字の使い分け\" = true\n",
+        "[rules]\npunctuation.sentence-marks.afterExclamation = true\npunctuation.sentence-marks.exclamation = true\n",
     );
-    sandbox.write("t.md", "三回やる。\n");
+    sandbox.write("t.md", "開始！ 次です。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [arabic-kanji-numbers, 2.2.2.算用数字と漢数字の使い分け] 算用数字で書く: 三回\n"
+        "t.md:1:4: [punctuation.sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする\n"
     );
 }
 
 #[test]
 fn check_merges_redundant_expression_with_ai_guideline() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "この仕組みはシームレスな体験を実現することができます。\n",
@@ -441,7 +456,7 @@ fn check_merges_redundant_expression_with_ai_guideline() {
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:18: [ja-no-redundant-expression, ai-tech-writing-guideline] 冗長な表現「することができます」(dict2): 「することが」を省ける / 簡潔性: 「することができます」は「できます」か「します」にできる\n"
+        "t.md:1:18: [wording.redundancy, wording.technical-style] 冗長な表現「することができます」(dict2): 「することが」を省ける / 簡潔性: 「することができます」は「できます」か「します」にできる\n"
     );
 }
 
@@ -458,7 +473,7 @@ fn check_json_merges_findings_with_the_same_range() {
         report["findings"],
         serde_json::json!([{
             "path": "t.md", "line": 1, "column": 8,
-            "rule_ids": ["ja-no-mixed-period", "no-ai-colon-continuation"],
+            "rule_ids": ["punctuation.period", "markdown.colon"],
             "message": "文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
             "fixable": false
         }])
@@ -474,25 +489,25 @@ fn check_merges_after_filters() {
     sandbox.write(
         "t.md",
         &format!(
-            "<!-- textlint-disable ja-no-mixed-period -->\n\n{COLON_CONTINUATION_INPUT}\n<!-- textlint-enable ja-no-mixed-period -->\n"
+            "<!-- textlint-disable punctuation.period -->\n\n{COLON_CONTINUATION_INPUT}\n<!-- textlint-enable punctuation.period -->\n"
         ),
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:3:8: [no-ai-colon-continuation] 述語の後のコロンでコードブロックを続けている\n"
+        "t.md:3:8: [markdown.colon] 述語の後のコロンでコードブロックを続けている\n"
     );
 }
 
-/// `ja-no-redundant-expression` の範囲は、表現の最後の文字で終わる。直後のコメントや強調の記号まで伸びると、
+/// `wording.redundancy` の範囲は、表現の最後の文字で終わる。直後のコメントや強調の記号まで伸びると、
 /// 表現の全体を外す範囲に入れたfilterが、指摘を外さなくなる
 #[test]
 fn filters_drop_a_redundant_expression_followed_by_markup() {
     for (filters, text) in [
         (
             "comments = true",
-            "<!-- textlint-disable ja-no-redundant-expression -->\n\n検索することができます<!-- textlint-enable ja-no-redundant-expression -->。\n",
+            "<!-- textlint-disable wording.redundancy -->\n\n検索することができます<!-- textlint-enable wording.redundancy -->。\n",
         ),
         (
             r#"allowlist = { allow = ["することができます"] }"#,
@@ -501,7 +516,7 @@ fn filters_drop_a_redundant_expression_followed_by_markup() {
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(&format!(
-            "[builtin]\npreset-ja-technical-writing = true\n\n[filters]\n{filters}\n"
+            "[rules]\nwording.redundancy = true\n\n[filters]\n{filters}\n"
         ));
         sandbox.write("t.md", text);
         let output = sandbox.run(&["check", "t.md"]);
@@ -519,14 +534,14 @@ fn check_merges_a_redundant_expression_followed_by_markup() {
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(
-            "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
+            "[rules]\nwording.redundancy = true\nwording.technical-style = true\n",
         );
         sandbox.write("t.md", text);
         let output = sandbox.run(&["check", "t.md"]);
         let found = stdout(&output);
         assert_eq!(found.lines().count(), 1, "{text}: {found}");
         assert!(
-            found.contains(": [ja-no-redundant-expression, ai-tech-writing-guideline] "),
+            found.contains(": [wording.redundancy, wording.technical-style] "),
             "{text}: {found}"
         );
     }
@@ -537,16 +552,15 @@ fn check_merges_a_redundant_expression_followed_by_markup() {
 #[test]
 fn check_keeps_repeated_findings_in_an_image_alt() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "![検索することができます。保存することができます。](image.png)\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
-    let redundant = "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することができます」(dict2): 「することが」を省ける\n";
-    let guideline = "t.md:1:1: [ai-tech-writing-guideline] 簡潔性: 「することができます」は「できます」か「します」にできる\n";
+    let redundant = "t.md:1:1: [wording.redundancy] 冗長な表現「することができます」(dict2): 「することが」を省ける\n";
+    let guideline = "t.md:1:1: [wording.technical-style] 簡潔性: 「することができます」は「できます」か「します」にできる\n";
     assert_eq!(
         stdout(&output),
         format!("{redundant}{redundant}{guideline}{guideline}")
@@ -557,9 +571,8 @@ fn check_keeps_repeated_findings_in_an_image_alt() {
 #[test]
 fn check_keeps_findings_of_different_rules_in_an_image_alt() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = true\nai-tech-writing-guideline = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "![適切な方法で検索することが可能です。](image.png)\n",
@@ -567,8 +580,8 @@ fn check_keeps_findings_of_different_rules_in_an_image_alt() {
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [ja-no-redundant-expression] 冗長な表現「することが可能です」(dict1): 「することが」を省ける\n\
-         t.md:1:1: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+        "t.md:1:1: [wording.redundancy] 冗長な表現「することが可能です」(dict1): 「することが」を省ける\n\
+         t.md:1:1: [wording.technical-style] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
     );
 }
 
@@ -577,13 +590,13 @@ fn check_keeps_findings_of_different_rules_in_an_image_alt() {
 fn check_merges_findings_on_a_sentence_that_starts_with_an_image() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nsentence-length = { max = 2 }\nai-tech-writing-guideline = true\n",
+        "[rules]\nsentence.length = { max = 2 }\nwording.technical-style = true\n",
     );
     sandbox.write("t.md", "![](image.png)詳細は以下。\n\n- 項目1\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert!(
-        found.starts_with("t.md:1:1: [sentence-length, ai-tech-writing-guideline] "),
+        found.starts_with("t.md:1:1: [sentence.length, wording.technical-style] "),
         "{found}"
     );
 }
@@ -593,14 +606,14 @@ fn check_merges_findings_on_a_sentence_that_starts_with_an_image() {
 fn check_keeps_an_alt_finding_apart_from_a_sentence_finding() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nno-doubled-joshi = { strict = true, min_interval = 10 }\nsentence-length = { max = 5 }\n",
+        "[rules]\nsentence.repetition.particles = { strict = true, min_interval = 10 }\nsentence.length = { max = 5 }\n",
     );
     sandbox.write("t.md", "![検索して必要に応じて](i.png)<!-- 注記 -->\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [sentence-length] 1文が5文字を超えている (10文字)\n\
-         t.md:1:1: [no-doubled-joshi] 同じ助詞「て」が続いている\n"
+        "t.md:1:1: [sentence.length] 1文が5文字を超えている (10文字)\n\
+         t.md:1:1: [sentence.repetition] 同じ助詞「て」が続いている\n"
     );
 }
 
@@ -609,9 +622,7 @@ fn check_keeps_an_alt_finding_apart_from_a_sentence_finding() {
 #[test]
 fn comments_filter_drops_a_redundant_expression_ending_with_a_character_reference() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[builtin]\nja-no-redundant-expression = true\n\n[filters]\ncomments = true\n",
-    );
+    sandbox.write_xdg_config("[rules]\nwording.redundancy = true\n\n[filters]\ncomments = true\n");
     sandbox.write(
         "t.md",
         "<!-- textlint-disable -->\n\n**検索することができま&#12377;**<!-- textlint-enable -->。\n",
@@ -627,14 +638,14 @@ fn comments_filter_drops_a_redundant_expression_ending_with_a_character_referenc
 fn allowlist_on_a_character_reference_keeps_the_finding_after_it() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nai-tech-writing-guideline = true\n\n[filters]\nallowlist = { allow = [\"&VeryThinSpace;\"] }\n",
+        "[rules]\nwording.technical-style = true\n\n[filters]\nallowlist = { allow = [\"&VeryThinSpace;\"] }\n",
     );
     sandbox.write("t.md", "**&VeryThinSpace;適切な**方法を示します。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:6: [ai-tech-writing-guideline] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
+        "t.md:1:6: [wording.technical-style] 具体性: 「適切な」は、何を基準に適切かの条件を具体的に書ける\n"
     );
 }
 
@@ -643,8 +654,8 @@ fn allowlist_on_a_character_reference_keeps_the_finding_after_it() {
 fn check_keeps_the_order_of_findings_it_does_not_merge() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        r#"[builtin]
-"@textlint-rule/pattern" = { patterns = [
+        r#"[rules]
+custom.pattern = { patterns = [
     { pattern = "確認", message = "1番目" },
     { pattern = "確認する", message = "2番目" },
     { pattern = "確認", message = "3番目" },
@@ -655,9 +666,9 @@ fn check_keeps_the_order_of_findings_it_does_not_merge() {
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [@textlint-rule/pattern] 「確認」: 1番目\n\
-         t.md:1:1: [@textlint-rule/pattern] 「確認する」: 2番目\n\
-         t.md:1:1: [@textlint-rule/pattern] 「確認」: 3番目\n"
+        "t.md:1:1: [custom.pattern] 「確認」: 1番目\n\
+         t.md:1:1: [custom.pattern] 「確認する」: 2番目\n\
+         t.md:1:1: [custom.pattern] 「確認」: 3番目\n"
     );
 }
 
@@ -665,25 +676,25 @@ fn check_keeps_the_order_of_findings_it_does_not_merge() {
 fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nno-exclamation-question-mark = true\n{AI_WORDS_PATTERN}"
+        "[rules]\npunctuation.sentence-marks.prohibit = true\n{AI_WORDS_PATTERN}"
     ));
     sandbox.write("t.md", "照合 Rust！再び照合 Python。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語\n\
-         t.md:1:3: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n\
-         t.md:1:8: [no-exclamation-question-mark] 「！」を使わない\n\
-         t.md:1:11: [@textlint-rule/pattern] 「照合」: AIが多用する語\n\
-         t.md:1:13: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n"
+        "t.md:1:1: [custom.pattern] 「照合」: AIが多用する語\n\
+         t.md:1:3: [typography.spacing] 日本語と英数字の間の空白を削除する\n\
+         t.md:1:8: [punctuation.sentence-marks] 「！」を使わない\n\
+         t.md:1:11: [custom.pattern] 「照合」: AIが多用する語\n\
+         t.md:1:13: [typography.spacing] 日本語と英数字の間の空白を削除する\n"
     );
 }
 
 #[test]
 fn fix_leaves_builtin_reports_unchanged_and_prints_nothing() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-exclamation-question-mark = true\n");
+    sandbox.write_xdg_config("[rules]\npunctuation.sentence-marks.prohibit = true\n");
     let path = sandbox.write("t.md", "すごい！\n");
     assert_eq!(sandbox.run(&["check", "t.md"]).status.code(), Some(1));
     let output = sandbox.run(&["fix", "t.md"]);
@@ -707,9 +718,9 @@ fn check_reports_spaces_in_headings_with_a_message_about_links() {
     assert_eq!(output.status.code(), Some(1));
     let lines: Vec<&str> = stdout(&output).lines().collect();
     let expected = [
-        "t.md:1:6: [space-between-ja-and-alnum] ",
-        "t.md:3:6: [space-between-ja-and-paren] ",
-        "t.md:3:11: [space-between-ja-and-paren] ",
+        "t.md:1:6: [typography.spacing] ",
+        "t.md:3:6: [typography.brackets] ",
+        "t.md:3:11: [typography.brackets] ",
     ];
     assert_eq!(lines.len(), expected.len(), "{lines:?}");
     for (line, prefix) in lines.into_iter().zip(expected) {

@@ -1,7 +1,5 @@
 //! コメントに書いたルールのIDを、jafixのルールに読み替える。textlintの `normalizeTextlintKeyPath` と同じく
 //! presetの部分とルールの部分に分け、`textlint-rule-`・`textlint-rule-preset-`・`preset-` の前置きを除いて比べる。
-//! presetの部分は、`Preset::ALL` の名前から同じく前置きを除いたもの (`ja-technical-writing`・`@textlint-ja/ai-writing`・
-//! `ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`) と比べる
 
 use std::borrow::Cow;
 use std::sync::LazyLock;
@@ -24,9 +22,8 @@ pub(super) fn rules(id: &str) -> Vec<RuleId> {
     let preset = preset_key(preset);
     Preset::ALL
         .into_iter()
-        .filter(|candidate| preset_key(candidate.name()) == preset)
-        .flat_map(|candidate| candidate.rules())
-        .map(|&(id, _)| id)
+        .filter(|candidate| candidate.name() == preset)
+        .flat_map(Preset::enabled_checks)
         .filter(|id| id.name() == rule)
         .collect()
 }

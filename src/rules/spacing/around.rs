@@ -7,8 +7,8 @@ use std::ops::Range;
 use crate::prose::{self, InlineNode, InlineNodeKind};
 
 use super::super::builtin::{Builtin, JaSpaceAround};
+use super::super::chars::{self, JAPANESE_WITHOUT_MARKS};
 use super::super::{Finding, FixRuleFinding, Report, RuleId};
-use super::chars::{self, AROUND_NODE};
 
 /// `before`・`after` が `false` の側の修正の箇所。nodeの前か後ろに文字が無い側は判定しない
 pub fn find(src: &str, nodes: &[InlineNode], builtin: &Builtin) -> Vec<FixRuleFinding> {
@@ -112,7 +112,7 @@ fn rule_of<'a>(
 }
 
 fn is_japanese(c: char) -> bool {
-    chars::contains(AROUND_NODE, c)
+    chars::contains(JAPANESE_WITHOUT_MARKS, c)
 }
 
 /// 太字か強調の `node` の前か後ろの空白 (`space`、元のソース上のバイト範囲) を消しても、消した後の文字列を

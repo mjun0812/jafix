@@ -1,4 +1,4 @@
-//! ひらがな系の5ルールの組み込みの辞書と、`@textlint-ja/no-insert-dropping-sa` のさ入れ・さ抜きのパターン。
+//! ひらがな系の4ルールの組み込みの辞書と、`@textlint-ja/no-insert-dropping-sa` のさ入れ・さ抜きのパターン。
 //! textlintのpackageの辞書からscriptで作った。textlint-rule-ja-hiragana-hojodoushi 1.1.0 の `dict/hojodoushi.yml`、
 //! textlint-rule-ja-hiragana-fukushi 1.3.0 の `dict/fukushi.yml`、textlint-rule-ja-hiragana-daimeishi 1.0.0 の
 //! `dict/daimeishi.yml`、textlint-rule-ja-hiragana-keishikimeishi 1.1.0 と textlint-rule-ja-keishikimeishi 1.0.5 の

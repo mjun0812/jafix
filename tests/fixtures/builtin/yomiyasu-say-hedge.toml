@@ -1,13 +1,14 @@
 # yomiyasu-say-hedge の例。期待値は、yomiyasu 3.4.1 の `yomiyasu_lint.py` を文書の種類を指定せずに実行した結果から作った。
 # yomiyasuは指摘を行ごとに1件出す。jafixは文に1件を出すので、列と文面はjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容
+# builtin:  設定ファイルの [rules] の表に書く内容
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = 'yomiyasu-say-hedge = true'
+rule = "wording.hedging"
+builtin = 'wording.hedging.ending = true'
 
 [[cases]]
 name = "当たる-品質が高いと言えるでしょう。"

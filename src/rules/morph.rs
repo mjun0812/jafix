@@ -120,7 +120,6 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         reports.extend(styles.reports(rule));
     }
     let hiragana = (builtin.ja_hiragana_hojodoushi.is_some()
-        || builtin.ja_hiragana_keishikimeishi
         || builtin.ja_keishikimeishi.is_some()
         || builtin.ja_hiragana_fukushi.is_some()
         || builtin.ja_hiragana_daimeishi)
@@ -234,7 +233,7 @@ fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
     ranges
 }
 
-/// 辞書で語を別の書き方にするよう求める7つ (ひらがな系の5ルール・`ja-no-abusage`・`@textlint-ja/no-synonyms`) のうち、
+/// 辞書で語を別の書き方にするよう求める6つ (ひらがな系の4ルール・`ja-no-abusage`・`@textlint-ja/no-synonyms`) のうち、
 /// 有効なものの、`src` の中の `parts` (バイト範囲) それぞれを段落の直下にある本文の範囲1つだけの文書とみなした指摘。
 /// `@textlint-ja/no-synonyms` は、`preferWords` の語にするよう求めるときだけ当てる。`preferWords` が無ければ、文書の中の
 /// 表記の混ざりを指摘するだけで、ほかの表記を揃えれば両方を満たせるためである
@@ -254,7 +253,6 @@ pub fn dictionary_report(src: &str, parts: &[Range<usize>], builtin: &Builtin) -
         }));
     }
     let hiragana = (builtin.ja_hiragana_hojodoushi.is_some()
-        || builtin.ja_hiragana_keishikimeishi
         || builtin.ja_keishikimeishi.is_some()
         || builtin.ja_hiragana_fukushi.is_some()
         || builtin.ja_hiragana_daimeishi)

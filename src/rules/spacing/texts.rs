@@ -1,7 +1,5 @@
-//! 本文の範囲に当てる7ルール。`ja-space-between-half-and-full-width` (`lintStyledNode` が真ならすべての本文の範囲、
-//! 偽なら `Context::plain` の本文の範囲)、`ja-no-space-around-parentheses`、`ja-no-space-around-slash`、
-//! `ja-no-space-between-full-width`、`ja-nakaguro-or-halfwidth-space-between-katakana`、
-//! `ja-space-after-exclamation`、`ja-space-after-question` (どれも `Context::plain` の本文の範囲)
+//! 本文の範囲ごとに、ja-spacingとJTFの空白を判定する。段落の直下以外も見るのは
+//! `ja-space-between-half-and-full-width` で `lintStyledNode` が真のときだけである。
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -12,14 +10,15 @@ use regex::Regex;
 use crate::prose::Prose;
 
 use super::super::builtin::{Builtin, JaSpaceBetweenHalfAndFullWidth};
+use super::super::chars::{self, JAPANESE, JAPANESE_WITHOUT_MARKS, KATAKANA, KATAKANA_WORD};
+use super::super::jtf_style::JtfRule;
 use super::super::{Finding, FixRuleFinding, Report, RuleId, SPACES};
-use super::chars::{self, BETWEEN_FULL_WIDTH, HALF_AND_FULL_WIDTH, KATAKANA, KATAKANA_WORD};
 
 static SLASH: LazyLock<Regex> = LazyLock::new(|| Regex::new("[ \u{3000}]*/[ \u{3000}]*").unwrap());
 
 const PARENTHESES: [char; 10] = ['[', ']', '（', '）', '［', '］', '「', '」', '『', '』'];
 
-/// 7ルールの修正の箇所。空白を消す箇所の位置は、消す空白の並びの先頭である
+/// 空白の修正箇所。空白を消す箇所の位置は、消す空白の並びの先頭である
 pub fn find(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<FixRuleFinding> {
     let mut findings = Vec::new();
     for Prose { range, context } in texts {
@@ -38,52 +37,83 @@ pub fn find(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<FixRuleFinding
             },
             heading: context.heading,
         };
-        if let Some(rule) = &builtin.ja_space_between_half_and_full_width
-            && !rule.space.demands_space()
-            && (rule.lint_styled_node || context.plain)
-        {
-            for (i, space) in text
-                .char_indices()
-                .filter(|&(_, c)| matches!(c, ' ' | '\u{3000}'))
-            {
-                let end = i + space.len_utf8();
+        let spacing = builtin
+            .ja_space_between_half_and_full_width
+            .as_ref()
+            .filter(|rule| !rule.space.demands_space() && (rule.lint_styled_node || context.plain));
+        let jtf_alnum = context.plain && builtin.jtf_style.enabled(JtfRule::R3_1_1);
+        if spacing.is_some() || jtf_alnum {
+            for (i, space) in text.match_indices([' ', '\u{3000}']) {
+                let end = i + space.len();
                 let (Some(prev), Some(next)) =
                     (text[..i].chars().next_back(), text[end..].chars().next())
                 else {
                     continue;
                 };
-                let between = (prev.is_ascii_alphanumeric() && is_full_width(rule, next))
-                    || (is_full_width(rule, prev) && next.is_ascii_alphanumeric());
-                if between && !is_allowed(rule, text, i - prev.len_utf8()) {
+                let full = if prev.is_ascii_alphanumeric() {
+                    next
+                } else if next.is_ascii_alphanumeric() {
+                    prev
+                } else {
+                    continue;
+                };
+                let mut remove = |rule| {
                     findings.push(at(
                         i..end,
                         "",
-                        RuleId::JaSpaceBetweenHalfAndFullWidth,
+                        rule,
                         i,
                         "全角文字と半角文字の間の空白を削除する",
-                    ));
+                    ))
+                };
+                if let Some(rule) = spacing
+                    && is_full_width(rule, full)
+                    && !is_allowed(rule, text, i - prev.len_utf8())
+                {
+                    remove(RuleId::JaSpaceBetweenHalfAndFullWidth);
+                }
+                if jtf_alnum && space == " " && chars::contains(JAPANESE_WITHOUT_MARKS, full) {
+                    remove(RuleId::JtfStyle(JtfRule::R3_1_1));
                 }
             }
         }
         if !context.plain {
             continue;
         }
-        if builtin.ja_no_space_around_parentheses {
+        let jtf_parens = builtin.jtf_style.enabled(JtfRule::R3_3);
+        if builtin.ja_no_space_around_parentheses || jtf_parens {
             for spaces in SPACES.find_iter(text) {
+                if is_indentation(text, spaces.start()) {
+                    continue;
+                }
                 let prev = text[..spaces.start()].chars().next_back();
                 let next = text[spaces.end()..].chars().next();
                 let around = [prev, next]
                     .into_iter()
                     .flatten()
                     .any(|c| PARENTHESES.contains(&c));
-                if around && !is_indentation(text, spaces.start()) {
+                let mut remove = |rule| {
                     findings.push(at(
                         spaces.range(),
                         "",
-                        RuleId::JaNoSpaceAroundParentheses,
+                        rule,
                         spaces.start(),
                         "括弧の外側と内側の空白を削除する",
-                    ));
+                    ))
+                };
+                if builtin.ja_no_space_around_parentheses && around {
+                    remove(RuleId::JaNoSpaceAroundParentheses);
+                }
+                // JTFだけが半角丸括弧も扱う。外側の空白を許す場合、括弧に接する文字が半角空白かを調べる。
+                let allow = builtin.jtf_style.parentheses.allow_outside_half_parentheses;
+                if jtf_parens
+                    && (around
+                        || prev == Some('(')
+                        || next == Some(')')
+                        || (prev == Some(')') && !(allow && spaces.as_str().starts_with(' ')))
+                        || (next == Some('(') && !(allow && spaces.as_str().ends_with(' '))))
+                {
+                    remove(RuleId::JtfStyle(JtfRule::R3_3));
                 }
             }
         }
@@ -120,8 +150,7 @@ pub fn find(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<FixRuleFinding
                 else {
                     continue;
                 };
-                let full_width = chars::contains(BETWEEN_FULL_WIDTH, prev)
-                    && chars::contains(BETWEEN_FULL_WIDTH, next);
+                let full_width = chars::contains(JAPANESE, prev) && chars::contains(JAPANESE, next);
                 if full_width && !(KATAKANA.contains(&prev) && KATAKANA.contains(&next)) {
                     findings.push(at(
                         i..i + 1,
@@ -139,7 +168,8 @@ pub fn find(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<FixRuleFinding
 
 /// `ja-space-between-half-and-full-width` の全角文字か。`、` `。` は `punctuation` が真のときだけ数える
 fn is_full_width(rule: &JaSpaceBetweenHalfAndFullWidth, c: char) -> bool {
-    chars::contains(HALF_AND_FULL_WIDTH, c) && (rule.space.punctuation || !matches!(c, '、' | '。'))
+    chars::contains(JAPANESE_WITHOUT_MARKS, c)
+        || (rule.space.punctuation && matches!(c, '、' | '。'))
 }
 
 /// 判定に使った並びの先頭 `start` が、`allows` のどれかの一致の範囲の中 (終わりの位置を含まない) にあるか
@@ -149,7 +179,7 @@ fn is_allowed(rule: &JaSpaceBetweenHalfAndFullWidth, text: &str, start: usize) -
         .any(|regex| regex.find_iter(text).any(|m| m.range().contains(&start)))
 }
 
-/// 7ルールの指摘
+/// 空白を求める設定と、空白の種類に対する指摘
 pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
     let mut reports = Vec::new();
     for Prose { range, context } in texts {
@@ -204,28 +234,28 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
                 }
             }
         }
-        for (enabled, mark, rule, message) in [
+        for (mark, spacing, jtf, message) in [
             (
-                builtin.ja_space_after_exclamation,
                 '！',
                 RuleId::JaSpaceAfterExclamation,
+                RuleId::JtfStyle(JtfRule::R4_2_1),
                 "文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする",
             ),
             (
-                builtin.ja_space_after_question,
                 '？',
                 RuleId::JaSpaceAfterQuestion,
+                RuleId::JtfStyle(JtfRule::R4_2_2),
                 "文末の「？」の後に別の文が続くので、直後の半角空白を全角空白にする",
             ),
         ] {
-            if !enabled {
+            if !builtin.is_enabled(spacing) && !builtin.is_enabled(jtf) {
                 continue;
             }
             for (i, _) in text.match_indices(mark) {
                 let space = i + mark.len_utf8();
                 let mut after = text[space..].chars();
                 if after.next() == Some(' ') && after.next().is_some_and(|c| c != '\n') {
-                    reports.push(at(space, ' ', rule, message));
+                    reports.push(at(space, ' ', spacing, message));
                 }
             }
         }
@@ -235,7 +265,7 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
 
 /// `text` の `start` (空白の並びの先頭) が行頭の字下げか。本文の範囲の中の直前の改行から `start` までが、
 /// 半角空白とタブだけなら字下げである。本文の範囲が改行を含まなければ字下げは無い
-pub fn is_indentation(text: &str, start: usize) -> bool {
+fn is_indentation(text: &str, start: usize) -> bool {
     text[..start].rfind('\n').is_some_and(|newline| {
         text[newline + 1..start]
             .bytes()

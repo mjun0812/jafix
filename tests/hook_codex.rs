@@ -185,7 +185,7 @@ fn apply_patch_reports_the_plus_line_to_stderr_and_exits_2() {
     assert_eq!(read(&path), "語 A\n照合B\n");
     let stderr = String::from_utf8(output.stderr).unwrap();
     let expected = format!(
-        "{}:2:1: [@textlint-rule/pattern] 「照合」: AIが多用する語",
+        "{}:2:1: [custom.pattern] 「照合」: AIが多用する語",
         path.display()
     );
     assert!(stderr.lines().any(|line| line == expected), "{stderr}");
@@ -223,7 +223,7 @@ fn reports_and_unlocated_chunks_are_both_written_with_exit_2() {
         "{stderr}"
     );
     let report = format!(
-        "{}:2:1: [@textlint-rule/pattern] 「照合」: AIが多用する語",
+        "{}:2:1: [custom.pattern] 「照合」: AIが多用する語",
         reported.display()
     );
     assert!(stderr.lines().any(|line| line == report), "{stderr}");
@@ -240,7 +240,7 @@ fn apply_patch_reports_a_builtin_report_rule_on_the_plus_line() {
     assert!(
         stderr
             .lines()
-            .any(|line| finding_rule(line) == Some("no-unmatched-pair")),
+            .any(|line| finding_rule(line) == Some("typography.brackets")),
         "{stderr}"
     );
 }

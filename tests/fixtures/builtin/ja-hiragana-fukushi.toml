@@ -6,12 +6,13 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'ja-hiragana-fukushi = true'
+rule = "characters.hiragana"
+builtin = 'characters.hiragana.adverb = true'
 
 [[cases]]
 name = "entry-00"

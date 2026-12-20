@@ -4,16 +4,16 @@
 # rule:     指摘の行の `[<rule-id>]` のID (fixtureのファイル名はIDを使えないので、ここに書く)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "4.2.4.中黒(・)"
+rule = "typography.katakana"
 builtin = '''
-"4.2.4.中黒(・)" = true
-no-hankaku-kana = false
+typography.katakana.middleDot = true
+typography.katakana.width = false
 '''
 
 [[cases]]
@@ -144,13 +144,14 @@ messages = ["半角の中黒「\uff65」を全角の「・」にする", "半角
 fixed = "a・b・c・d"
 
 [[cases]]
-name = "nk-overlaps-no-hankaku-kana"
-note = "`no-hankaku-kana` が有効なら、同じ範囲の箇所はルールの一覧で前にある `no-hankaku-kana` の箇所が残り、`4.2.4` の箇所は出ない。結果は同じである"
+name = "nk-overlaps-ja-katakana"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"4.2.4.中黒(・)" = true
+typography.katakana.width = true
+typography.katakana.middleDot = true
 '''
 text = "サーバ\uff65クライアント"
-findings = []
+findings = ["1:4"]
 fixed = "サーバ・クライアント"
 
 [[cases]]

@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 #[test]
 fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nja-no-successive-word = false\n");
+    sandbox.write_xdg_config("[rules]\nsentence.successive-word = false\n");
     sandbox.write(
         "project/.jafix.toml",
-        "[builtin]\nja-no-successive-word = true\n",
+        "[rules]\nsentence.successive-word = true\n",
     );
     let original = "日本語 Rustです。\n結果をを確認します。\n";
     let path = sandbox.write("project/note.md", original);
@@ -39,12 +39,9 @@ fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
         }),
     );
     let findings = &checked["structuredContent"]["findings"];
-    assert_eq!(
-        findings[0]["rule_ids"],
-        json!(["space-between-ja-and-alnum"])
-    );
+    assert_eq!(findings[0]["rule_ids"], json!(["typography.spacing"]));
     assert_eq!(findings[0]["fixable"], true);
-    assert_eq!(findings[1]["rule_ids"], json!(["ja-no-successive-word"]));
+    assert_eq!(findings[1]["rule_ids"], json!(["sentence.successive-word"]));
     assert_eq!(findings[1]["fixable"], false);
 
     let fixed = request(
@@ -84,7 +81,7 @@ fn check_text_merges_findings_with_the_same_range() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(
         findings[0]["rule_ids"],
-        json!(["ja-no-mixed-period", "no-ai-colon-continuation"])
+        json!(["punctuation.period", "markdown.colon"])
     );
     drop(input);
     assert!(process.wait().unwrap().success());

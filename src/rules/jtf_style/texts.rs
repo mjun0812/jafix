@@ -1,5 +1,5 @@
-//! 段落の直下の本文の範囲 (`Context::plain`) に当てる24ルール。`1.2.1`・`1.2.2`・`2.1.2`・`2.1.5` (半角カナの部分)・
-//! `2.1.8`・`2.1.9`・`2.1.10`・`2.2.2`・`3.1.1`・`3.1.2`・`3.2`・`3.3`・`4.1.1`・`4.1.3`・`4.2.1`・`4.2.2`・`4.2.4`〜`4.2.9`・
+//! 段落の直下の本文の範囲 (`Context::plain`) に当てる19ルール。`1.2.1`・`1.2.2`・`2.1.2`・`2.1.5` (半角カナの部分)・
+//! `2.1.8`・`2.1.9`・`2.1.10`・`3.3`・`4.1.1`・`4.2.1`・`4.2.2`・`4.2.4`〜`4.2.9`・
 //! `4.3.1`・`4.3.2`。前後の文字は同じ本文の範囲の中の文字で、すべての位置で判定する
 
 use std::borrow::Cow;
@@ -11,19 +11,10 @@ use regex::Regex;
 use crate::prose::Prose;
 
 use super::super::builtin::JtfStyle;
-use super::super::spacing::is_indentation;
-use super::super::text::NUMBER_PATTERNS;
-use super::super::{Finding, FixRuleFinding, Report, RuleId, SPACES};
-use super::{
-    HANKAKU_KANA, JAPANESE, JAPANESE_WITHOUT_MARKS, JtfRule, KANJI, KATAKANA_WORD, contains,
-};
+use super::super::chars::{JAPANESE, JAPANESE_WITHOUT_MARKS, contains};
+use super::super::{Finding, FixRuleFinding, Report, RuleId};
+use super::{HANKAKU_KANA, JtfRule, KANJI};
 
-/// `3.3` の括弧
-const PARENTHESES: [char; 12] = [
-    '(', ')', '[', ']', '（', '）', '［', '］', '「', '」', '『', '』',
-];
-
-/// 修正ルールになる7ルールの箇所。空白を消す箇所の位置は、消す空白の並びの先頭である
 pub fn find(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<FixRuleFinding> {
     let mut findings = Vec::new();
     for Prose { range, context } in texts {
@@ -86,59 +77,6 @@ pub fn find(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<FixRuleFinding>
                 );
             }
         }
-        for (i, _) in text.match_indices(' ') {
-            let (Some(prev), Some(next)) =
-                (text[..i].chars().next_back(), text[i + 1..].chars().next())
-            else {
-                continue;
-            };
-            let alnum = |c: char| c.is_ascii_alphanumeric();
-            let japanese = |c| contains(JAPANESE_WITHOUT_MARKS, c);
-            if rules.enabled(JtfRule::R3_1_1)
-                && (alnum(prev) && japanese(next) || japanese(prev) && alnum(next))
-            {
-                push(
-                    i..i + 1,
-                    Cow::Borrowed(""),
-                    JtfRule::R3_1_1,
-                    Cow::Borrowed("全角文字と半角文字の間の空白を削除する"),
-                );
-            }
-            let katakana = |c| matches!(c, 'ァ'..='ヶ');
-            if rules.enabled(JtfRule::R3_1_2)
-                && contains(JAPANESE, prev)
-                && contains(JAPANESE, next)
-                && !(katakana(prev) && katakana(next))
-            {
-                push(
-                    i..i + 1,
-                    Cow::Borrowed(""),
-                    JtfRule::R3_1_2,
-                    Cow::Borrowed("全角文字どうしの間の空白を削除する"),
-                );
-            }
-        }
-        if rules.enabled(JtfRule::R3_3) {
-            let allow = rules.parentheses.allow_outside_half_parentheses;
-            for spaces in SPACES.find_iter(text) {
-                let run = spaces.as_str();
-                // `allowOutsideHalfParentheses` が許すのは、半角の括弧の外側に接する文字が半角空白の並びである
-                let removes_before = text[..spaces.start()].chars().next_back().is_some_and(|c| {
-                    PARENTHESES.contains(&c) && !(allow && c == ')' && run.starts_with(' '))
-                });
-                let removes_after = text[spaces.end()..].chars().next().is_some_and(|c| {
-                    PARENTHESES.contains(&c) && !(allow && c == '(' && run.ends_with(' '))
-                });
-                if (removes_before || removes_after) && !is_indentation(text, spaces.start()) {
-                    push(
-                        spaces.range(),
-                        Cow::Borrowed(""),
-                        JtfRule::R3_3,
-                        Cow::Borrowed("括弧の外側と内側の空白を削除する"),
-                    );
-                }
-            }
-        }
         if rules.enabled(JtfRule::R4_2_4) {
             for (i, dot) in text.match_indices('･') {
                 let neighbour = |c: Option<char>| {
@@ -177,7 +115,7 @@ fn runs(text: &str, belongs: impl Fn(char) -> bool) -> impl Iterator<Item = Rang
     })
 }
 
-/// 指摘ルールになる側の指摘。`3.3` は `requireOutsideHalfParentheses = true` の側、`4.2.1`・`4.2.2` は両方の部分である。
+/// 指摘ルールになる側の指摘。`3.3` は `requireOutsideHalfParentheses = true` の側、`4.2.1`・`4.2.2` は半角記号を調べる。
 /// `4.3.1` の括弧は複数の条件に当たることがあり、同じ括弧の指摘は呼び出し側が1件にまとめる
 pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
     let mut reports = Vec::new();
@@ -196,7 +134,6 @@ pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
         let japanese = |c: Option<char>| c.is_some_and(|c| contains(JAPANESE, c));
         let japanese_without_marks =
             |c: Option<char>| c.is_some_and(|c| contains(JAPANESE_WITHOUT_MARKS, c));
-        let katakana_word = |c: Option<char>| c.is_some_and(|c| contains(KATAKANA_WORD, c));
         let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
         for (i, c) in text.char_indices() {
             let here = i..i + c.len_utf8();
@@ -207,18 +144,11 @@ pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
                     if rules.enabled(JtfRule::R1_2_1) && (japanese(prev) || japanese(next)) {
                         let japanese_mark = if c == ',' { '、' } else { '。' };
                         push(
-                            here.clone(),
+                            here,
                             JtfRule::R1_2_1,
                             Cow::Owned(format!(
                                 "和文の句読点に「{c}」を使わず「{japanese_mark}」にする"
                             )),
-                        );
-                    }
-                    if c == '.' && rules.enabled(JtfRule::R4_1_3) && japanese_without_marks(prev) {
-                        push(
-                            here,
-                            JtfRule::R4_1_3,
-                            Cow::Borrowed("和文の句点に「.」を使わず「。」にする"),
                         );
                     }
                 }
@@ -228,17 +158,6 @@ pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
                         here,
                         JtfRule::R1_2_2,
                         Cow::Owned(format!("全角の「{c}」を使わず半角の「{half_width}」にする")),
-                    );
-                }
-                '\u{3000}'
-                    if rules.enabled(JtfRule::R3_2)
-                        && katakana_word(prev)
-                        && katakana_word(next) =>
-                {
-                    push(
-                        here,
-                        JtfRule::R3_2,
-                        Cow::Borrowed("カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"),
                     );
                 }
                 '。' if rules.enabled(JtfRule::R4_1_1)
@@ -263,22 +182,6 @@ pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
                         JtfRule::R4_2_2,
                         Cow::Borrowed("疑問符は全角の「？」にする"),
                     );
-                }
-                ' ' if next.is_some_and(|c| c != '\n') => {
-                    let (rule, mark) = match prev {
-                        Some('！') => (JtfRule::R4_2_1, '！'),
-                        Some('？') => (JtfRule::R4_2_2, '？'),
-                        _ => continue,
-                    };
-                    if rules.enabled(rule) {
-                        push(
-                            here,
-                            rule,
-                            Cow::Owned(format!(
-                                "文末の「{mark}」の後に別の文が続くので、直後の半角空白を全角空白にする"
-                            )),
-                        );
-                    }
                 }
                 '~' if rules.enabled(JtfRule::R4_2_5) && digit(prev) && digit(next) => {
                     push(
@@ -373,30 +276,6 @@ pub fn report(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<Report> {
                         JtfRule::R2_1_10,
                         Cow::Borrowed("小数点に「,」を使わず「.」にする"),
                     );
-                }
-            }
-        }
-        if rules.enabled(JtfRule::R2_2_2) {
-            for pattern in NUMBER_PATTERNS.iter() {
-                let ignored: Vec<Range<usize>> = pattern
-                    .ignore
-                    .iter()
-                    .flat_map(|ignore| ignore.find_iter(text).map(|m| m.range()))
-                    .collect();
-                for m in pattern.regex.find_iter(text) {
-                    let followed_by_excluded = pattern
-                        .not_followed_by
-                        .is_some_and(|c| text[m.end()..].starts_with(c));
-                    let overlaps_ignored = ignored
-                        .iter()
-                        .any(|ignore| ignore.start < m.end() && m.start() < ignore.end);
-                    if !followed_by_excluded && !overlaps_ignored {
-                        push(
-                            m.range(),
-                            JtfRule::R2_2_2,
-                            Cow::Owned(format!("{}: {}", pattern.message, m.as_str())),
-                        );
-                    }
                 }
             }
         }

@@ -4,16 +4,16 @@
 # rule:     指摘の行の `[<rule-id>]` のID (fixtureのファイル名はIDを使えないので、ここに書く)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "3.1.1.全角文字と半角文字の間"
+rule = "typography.spacing"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
-space-between-ja-and-alnum = false
+typography.spacing.ascii = true
+typography.spacing.outer = false
 '''
 
 [[cases]]
@@ -114,9 +114,9 @@ fixed = "日本語 + Englishと日本語 - 1"
 [[cases]]
 name = "sp-halfwidth-katakana-is-not-japanese"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
-space-between-ja-and-alnum = false
-no-hankaku-kana = false
+typography.spacing.ascii = true
+typography.spacing.outer = false
+typography.katakana.width = false
 '''
 text = "\uff71\uff72\uff73 abc"
 findings = []
@@ -181,23 +181,25 @@ messages = ["全角文字と半角文字の間の空白を削除する", "全角
 fixed = "これはRustのコードです。次はGoのコードです"
 
 [[cases]]
-name = "sp-overlaps-space-between-ja-and-alnum"
-note = "`space-between-ja-and-alnum` が有効なら、同じ範囲の箇所はルールの一覧で前にある `space-between-ja-and-alnum` の箇所が残り、`3.1.1` の箇所は出ない。結果は同じである"
+name = "sp-overlaps-ja-alnum-spacing"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
+typography.spacing.outer = true
+typography.spacing.ascii = true
 '''
 text = "日本語 Rust と Go です"
-findings = []
+findings = ["1:4", "1:9", "1:11", "1:14"]
 fixed = "日本語RustとGoです"
 
 [[cases]]
-name = "sp-long-vowel-is-removed-only-by-space-between-ja-and-alnum"
-note = "`ー` は `3.1.1` の日本語に含まれないので当たらない。`space-between-ja-and-alnum` の日本語には含まれるので、有効なら空白を消す。`3.1.1` の箇所は出ない"
+name = "sp-long-vowel-is-removed-only-by-ja-alnum-spacing"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
+typography.spacing.outer = true
+typography.spacing.ascii = true
 '''
 text = "サーバー Linux"
-findings = []
+findings = ["1:5"]
 fixed = "サーバーLinux"
 
 [[cases]]

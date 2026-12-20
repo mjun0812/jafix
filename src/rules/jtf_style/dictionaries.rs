@@ -8,10 +8,11 @@ use std::sync::LazyLock;
 use crate::prose::Prose;
 
 use super::super::builtin::JtfStyle;
+use super::super::chars::{KATAKANA_WORD, contains};
 use super::super::prh::Checks;
 use super::super::prh::dictionary::{Dictionary, Replacement, Source};
 use super::super::{Report, one_line};
-use super::{JtfRule, KANJI, KATAKANA_WORD, contains};
+use super::{JtfRule, KANJI};
 
 /// 辞書を持つルールと、その辞書のYAML
 const DICTIONARIES: [(JtfRule, &str); 4] = [
@@ -128,7 +129,8 @@ mod tests {
             ),
             (JtfRule::R2_2_1, vec!["何時間", "何時代", "最早期"]),
         ] {
-            let table = Table::from_iter([(rule.name().to_owned(), Value::Boolean(true))]);
+            let mut table = Table::new();
+            insert(&mut table, rule.name(), Value::Boolean(true));
             let mut builtin = Builtin::default();
             builtin.apply_table(&table, Path::new(".")).unwrap();
             builtin.validate().unwrap();
@@ -149,15 +151,13 @@ mod tests {
         for (rule, yaml) in DICTIONARIES {
             let mut table = Table::new();
             for id in RuleId::ALL {
-                // `4.3.1` は既定で有効な `fullwidth-paren` と組になって設定の不正になる。辞書の指摘ルールは、
+                // 辞書の指摘ルールは、
                 // `2.2.1` の `致す` とひらがな系のルールのように、辞書どうしで逆の語を求めることがある。どちらも指摘ルールなので、
                 // 外しても判定に入る修正ルールは変わらない
-                if !matches!(
-                    id,
-                    RuleId::Prh | RuleId::TextlintRulePattern | RuleId::JtfStyle(JtfRule::R4_3_1)
-                ) && !DICTIONARY_REPORT_RULES.contains(&id)
+                if !matches!(id, RuleId::Prh | RuleId::TextlintRulePattern)
+                    && !DICTIONARY_REPORT_RULES.contains(&id)
                 {
-                    table.insert(id.name().to_owned(), Value::Boolean(true));
+                    insert(&mut table, id.name(), Value::Boolean(true));
                 }
             }
             let mut prh = Table::new();
@@ -165,7 +165,7 @@ mod tests {
                 "ruleContents".to_owned(),
                 Value::Array(vec![Value::String(yaml.to_owned())]),
             );
-            table.insert(RuleId::Prh.name().to_owned(), Value::Table(prh));
+            insert(&mut table, RuleId::Prh.name(), Value::Table(prh));
             let mut builtin = Builtin::default();
             if let Err(reason) = builtin
                 .apply_table(&table, Path::new("."))
@@ -174,5 +174,15 @@ mod tests {
                 panic!("{}: {reason}", rule.name());
             }
         }
+    }
+
+    fn insert(table: &mut Table, id: &str, value: Value) {
+        let (category, rule) = id.split_once('.').unwrap();
+        table
+            .entry(category.to_owned())
+            .or_insert_with(|| Value::Table(Table::new()))
+            .as_table_mut()
+            .unwrap()
+            .insert(rule.to_owned(), value);
     }
 }

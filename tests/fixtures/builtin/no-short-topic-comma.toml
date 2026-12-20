@@ -3,17 +3,18 @@
 # kuromojinとlinderaのトークンが同じ入力のものから作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'no-short-topic-comma = true'
+rule = "punctuation.short-topic-comma"
+builtin = 'punctuation.short-topic-comma = true'
 
 [[cases]]
 name = "basic-3chars"
-note = "textlint 15.8.0は `true` ではルールを有効にしない (`{}` か `maxLength` を渡すと有効になる)が、jafixは `no-short-topic-comma = true` で有効にし、`maxLength` は既定の5である"
+note = "textlint 15.8.0は `true` ではルールを有効にしない (`{}` か `maxLength` を渡すと有効になる)が、jafixは `punctuation.short-topic-comma = true` で有効にし、`maxLength` は既定の5である"
 text = "今日は、晴れです。"
 findings = ["1:4"]
 messages = ["主題を3文字示しただけで読点を打っている"]
@@ -470,105 +471,105 @@ messages = []
 
 [[cases]]
 name = "max-3-hit"
-builtin = 'no-short-topic-comma = { maxLength = 3 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 3 }'
 text = "今日は、晴れです。"
 findings = ["1:4"]
 messages = ["主題を3文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-3-boundary-over"
-builtin = 'no-short-topic-comma = { maxLength = 3 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 3 }'
 text = "本日は、晴れです。"
 findings = ["1:4"]
 messages = ["主題を3文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-2-miss"
-builtin = 'no-short-topic-comma = { maxLength = 2 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 2 }'
 text = "今日は、晴れです。"
 findings = []
 messages = []
 
 [[cases]]
 name = "max-2-hit"
-builtin = 'no-short-topic-comma = { maxLength = 2 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 2 }'
 text = "私は、晴れです。"
 findings = ["1:3"]
 messages = ["主題を2文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-1-hit"
-builtin = 'no-short-topic-comma = { maxLength = 1 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 1 }'
 text = "は、晴れです。"
 findings = ["1:2"]
 messages = ["主題を1文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-1-miss"
-builtin = 'no-short-topic-comma = { maxLength = 1 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 1 }'
 text = "私は、晴れです。"
 findings = []
 messages = []
 
 [[cases]]
 name = "max-5-explicit"
-builtin = 'no-short-topic-comma = { maxLength = 5 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 5 }'
 text = "ポイントは、次です。"
 findings = ["1:6"]
 messages = ["主題を5文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-6"
-builtin = 'no-short-topic-comma = { maxLength = 6 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 6 }'
 text = "重要な点は、次の3つです。"
 findings = ["1:6"]
 messages = ["主題を5文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-6-miss-7chars"
-builtin = 'no-short-topic-comma = { maxLength = 6 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 6 }'
 text = "最も重要な点は、次です。"
 findings = []
 messages = []
 
 [[cases]]
 name = "max-10"
-builtin = 'no-short-topic-comma = { maxLength = 10 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 10 }'
 text = "今回の結果は、良好です。"
 findings = ["1:7"]
 messages = ["主題を6文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-10-sentence-start"
-builtin = 'no-short-topic-comma = { maxLength = 10 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 10 }'
 text = "晴れです。今回の結果は、良好です。"
 findings = ["1:12"]
 messages = ["主題を6文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-20"
-builtin = 'no-short-topic-comma = { maxLength = 20 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 20 }'
 text = "長い長い長い話をしますのは、晴れです。"
 findings = ["1:14"]
 messages = ["主題を13文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-3-two"
-builtin = 'no-short-topic-comma = { maxLength = 3 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 3 }'
 text = "今日は、雨です。明日は、晴れです。"
 findings = ["1:4", "1:12"]
 messages = ["主題を3文字示しただけで読点を打っている", "主題を3文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-3-mixed"
-builtin = 'no-short-topic-comma = { maxLength = 3 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 3 }'
 text = "今日は、雨です。来週の月曜日は、晴れです。"
 findings = ["1:4"]
 messages = ["主題を3文字示しただけで読点を打っている"]
 
 [[cases]]
 name = "max-2-mixed"
-builtin = 'no-short-topic-comma = { maxLength = 2 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 2 }'
 text = "今日は、雨です。私は、晴れです。"
 findings = ["1:11"]
 messages = ["主題を2文字示しただけで読点を打っている"]
@@ -576,7 +577,7 @@ messages = ["主題を2文字示しただけで読点を打っている"]
 [[cases]]
 name = "surrogate-counts-chars"
 note = "textlintは文頭から読点までの長さをUTF-16の単位で数え(サロゲートペアの文字は2、`は` は1で合わせて3)、`maxLength = 2` では指摘しないが、jafixは文字で数える(サロゲートペアの文字は1、合わせて2)ので指摘する"
-builtin = 'no-short-topic-comma = { maxLength = 2 }'
+builtin = 'punctuation.short-topic-comma = { maxLength = 2 }'
 text = "\U00020bb7は、晴れです。"
 findings = ["1:3"]
 messages = ["主題を2文字示しただけで読点を打っている"]

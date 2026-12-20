@@ -71,7 +71,7 @@ jafix lang example.md
 
 ## 設定ファイル
 
-[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)で校正のレベル、AI slop対策、個別のルールを選び、TOMLをコピーまたはダウンロードできます。
+[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)でプリセットと個別のルールを選び、TOMLをコピーまたはダウンロードできます。
 ルールの一覧は、有効・無効で絞り込めます。
 
 共通設定は `~/.config/jafix/config.toml` に書きます。
@@ -79,33 +79,25 @@ jafix lang example.md
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
 
-校正のレベルは、文の長さと文体も確認する `standard` がおすすめです。
-表記と書き間違いを中心に見る `light`、助詞の重複と冗長な表現も見る `strict` を選べます。
-AI slop対策は、下書きの残り、チャット応答の定型句、誇張表現、箇条書きの装飾などを指摘する10ルールです。
-どのレベルにも追加できます。
+一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。
 
 ```toml
-level = "standard"
-
-[builtin]
-preset-anti-ai-slop = true
+presets = ["technical", "anti-ai-slop"]
 ```
 
-各設定ファイルでは、`level`、`[builtin]` のpreset、ルールIDの順に適用します。
-共通設定を適用してからプロジェクト設定を適用するため、プロジェクト設定のレベルやpresetは共通設定の個別指定も上書きします。
+共通設定の後にプロジェクト設定を適用します。各ファイルでは`presets`を左から順に適用し、最後に`[rules]`を適用します。
 
-使うルールは `[builtin]` で選べます。
-ルールのIDに `true` を指定すると有効になり、`false` を指定すると無効になります。
+`[rules]`では分野とルール名をドットでつなぎます。たとえば`typography = false`は分野全体を、`typography.brackets = false`は括弧のルールだけを無効にします。
 文の長さの上限などはオプションで指定できます。
 
 ```toml
-[builtin]
-sentence-length = { max = 120 }
-no-unmatched-pair = false
-common-misspellings = true
+[rules]
+sentence.length = { max = 120 }
+typography.brackets = false
+english.spelling.common = true
 ```
 
-設定ファイルがなくても10ルールが有効です。
+設定ファイルがなくても7ルールが有効です。
 [初期設定のルール一覧](https://mjunya.com/jafix/configuration.html#defaults)
 
 ## hookへの登録

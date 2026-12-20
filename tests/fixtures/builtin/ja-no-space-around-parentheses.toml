@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "typography.brackets"
 builtin = '''
-ja-no-space-around-parentheses = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
-fullwidth-paren = false
+typography.brackets.spacing = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -209,34 +209,37 @@ fixed = "`「 x 」` と「y」"
 
 [[cases]]
 name = "np-overlap-fullwidth-paren"
-note = "重なり: 日本語と全角括弧の間の空白は `space-between-ja-and-paren` の箇所が残るので、このルールの箇所は出ない。全角括弧は `fullwidth-paren` が半角にする"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-no-space-around-parentheses = true
+typography.brackets.prefer = "半角"
+typography.brackets.outer = true
+typography.brackets.spacing = true
 '''
 text = "日本語 （補足） です"
-findings = []
+findings = ["1:4","1:5","1:8","1:9"]
 fixed = "日本語(補足)です"
 
 [[cases]]
 name = "np-overlap-inside-remains"
-note = "重なり: 括弧の外側の空白は `space-between-ja-and-paren` の箇所が残り、内側の空白はこのルールの箇所が残る"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-no-space-around-parentheses = true
+typography.brackets.prefer = "半角"
+typography.brackets.outer = true
+typography.brackets.spacing = true
 '''
 text = "日本語 （ 補足 ） です"
-findings = ["1:6", "1:9"]
-messages = ["括弧の外側と内側の空白を削除する", "括弧の外側と内側の空白を削除する"]
+findings = ["1:4","1:5","1:6","1:9","1:10","1:11"]
+messages = ["日本語と括弧の間の空白を削除する", "全角括弧を半角にする", "括弧の外側と内側の空白を削除する", "括弧の外側と内側の空白を削除する", "全角括弧を半角にする", "日本語と括弧の間の空白を削除する"]
 fixed = "日本語(補足)です"
 
 [[cases]]
 name = "np-overlap-slash"
-note = "重なり: `ja-no-space-around-slash` の一致が括弧の隣の空白を含み、先に始まって長いので、このルールの箇所は出ない"
+note = "重なり: `typography.spacing` の一致が括弧の隣の空白を含み、先に始まって長いので、このルールの箇所は出ない"
 builtin = '''
-ja-no-space-around-parentheses = true
-ja-no-space-around-slash = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
-fullwidth-paren = false
+typography.brackets.spacing = true
+typography.spacing.slash = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "「 / 」"
 findings = []

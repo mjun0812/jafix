@@ -2,12 +2,13 @@
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所である。
 #
 # name:     caseの名前
-# builtin:  設定ファイルの [builtin] の表に書く内容 (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容 (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "characters.unnatural-alphabet"
 [[cases]]
 name = "ua-basic"
 text = "あgい"
@@ -56,13 +57,13 @@ findings = []
 
 [[cases]]
 name = "ua-allow-opt"
-builtin = 'ja-unnatural-alphabet = { allow = ["g"] }'
+builtin = 'characters.unnatural-alphabet = { allow = ["g"] }'
 text = "あgいとあaい"
 findings = ["1:6"]
 
 [[cases]]
 name = "ua-common-off"
-builtin = 'ja-unnatural-alphabet = { allowCommonCase = false }'
+builtin = 'characters.unnatural-alphabet = { allowCommonCase = false }'
 text = "のx軸です。"
 findings = ["1:2"]
 

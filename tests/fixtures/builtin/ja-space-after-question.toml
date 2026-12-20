@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "punctuation.sentence-marks"
 builtin = '''
-ja-space-after-question = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
-fullwidth-paren = false
+punctuation.sentence-marks.afterQuestion = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]

@@ -2,12 +2,13 @@
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所である。
 #
 # name:     caseの名前
-# builtin:  設定ファイルの [builtin] の表に書く内容 (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容 (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "characters.invisible"
 [[cases]]
 name = "cc-fix"
 text = "あ\u0001い"
@@ -23,7 +24,7 @@ fixed = "あ\tい"
 
 [[cases]]
 name = "cc-allow"
-builtin = 'no-invalid-control-character = { allow = ["\u0001"] }'
+builtin = 'characters.invisible.control = { allow = ["\u0001"] }'
 text = "あ\u0001い"
 findings = []
 fixed = "あ\u0001い"

@@ -1,17 +1,17 @@
 # no-dead-link の例。期待値は、textlint 15.8.0 と textlint-rule-no-dead-link 6.2.3 の実行結果から作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値は設計の規則から決めた。
 # `jafix check` は外部のURLに接続するので、`http:`・`https:` の宛先は `ignore` に当たるものだけを書く。外部のURLの確かめ方は `tests/no_dead_link.rs` で確かめる。
-# 設定ファイルは `<一時ディレクトリ>/xdg/jafix/config.toml` にあるので、`baseURI` のパスはそこからの相対で書く (`../..` が入力のあるディレクトリ)。
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
 # files:    入力 (t.md) と同じディレクトリを根にして置くファイル。キーがパス、値が中身である (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'no-dead-link = true'
+rule = "markdown.links"
+builtin = 'markdown.links = true'
 
 [[cases]]
 name = "rel-missing"
@@ -139,7 +139,7 @@ findings = []
 
 [[cases]]
 name = "check-relative-false"
-builtin = 'no-dead-link = { checkRelative = false }'
+builtin = 'markdown.links = { checkRelative = false }'
 text = "[a](missing.md) と [b](/nonexistent-jafix-dead-link)"
 findings = ["1:23"]
 messages = ["リンク先のファイルが無い: /nonexistent-jafix-dead-link"]
@@ -147,7 +147,7 @@ messages = ["リンク先のファイルが無い: /nonexistent-jafix-dead-link"
 [[cases]]
 name = "base-uri-dir"
 note = "jafixは `baseURI` のパスをディレクトリとして扱い、その中で解決する。textlintは `file://<baseURI>` を基準のURLにするので、末尾に `/` が無いと1つ上のディレクトリで解決する"
-builtin = 'no-dead-link = { baseURI = "../../docs" }'
+builtin = 'markdown.links = { baseURI = "docs" }'
 files = { "docs/a.md" = "" }
 text = "[a](a.md) と [b](b.md)"
 findings = ["1:17"]
@@ -155,7 +155,7 @@ messages = ["リンク先のファイルが無い: b.md"]
 
 [[cases]]
 name = "base-uri-dir-slash"
-builtin = 'no-dead-link = { baseURI = "../../docs/" }'
+builtin = 'markdown.links = { baseURI = "docs/" }'
 files = { "docs/a.md" = "" }
 text = "[a](a.md) と [b](b.md)"
 findings = ["1:17"]
@@ -163,7 +163,7 @@ messages = ["リンク先のファイルが無い: b.md"]
 
 [[cases]]
 name = "base-uri-home"
-builtin = 'no-dead-link = { baseURI = "~/docs/" }'
+builtin = 'markdown.links = { baseURI = "~/docs/" }'
 files = { "home/docs/a.md" = "" }
 text = "[a](a.md) と [b](b.md)"
 findings = ["1:17"]
@@ -191,21 +191,21 @@ findings = []
 
 [[cases]]
 name = "ignore-star"
-builtin = 'no-dead-link = { ignore = ["*.md"] }'
+builtin = 'markdown.links = { ignore = ["*.md"] }'
 text = "[a](missing-a.md) と [b](missing-b.md) と [c](sub/missing-c.md)"
 findings = ["1:45"]
 messages = ["リンク先のファイルが無い: sub/missing-c.md"]
 
 [[cases]]
 name = "ignore-double-star"
-builtin = 'no-dead-link = { ignore = ["**/missing-*.md"] }'
+builtin = 'markdown.links = { ignore = ["**/missing-*.md"] }'
 text = "[a](missing-a.md) と [c](sub/missing-c.md) と [d](missing-d.txt)"
 findings = ["1:49"]
 messages = ["リンク先のファイルが無い: missing-d.txt"]
 
 [[cases]]
 name = "ignore-question"
-builtin = 'no-dead-link = { ignore = ["missing-?.md"] }'
+builtin = 'markdown.links = { ignore = ["missing-?.md"] }'
 text = "[a](missing-a.md) と [b](missing-bb.md)"
 findings = ["1:25"]
 messages = ["リンク先のファイルが無い: missing-bb.md"]
@@ -213,33 +213,33 @@ messages = ["リンク先のファイルが無い: missing-bb.md"]
 [[cases]]
 name = "ignore-dotfile"
 note = "jafixの `ignore` は `globset` で読み、`.` で始まる要素にも `*` が当たる。textlintの `dotInIgnore` の既定 (false) では当たらない"
-builtin = 'no-dead-link = { ignore = ["*.md"] }'
+builtin = 'markdown.links = { ignore = ["*.md"] }'
 text = "[a](.missing.md)"
 findings = []
 
 [[cases]]
 name = "ignore-before-resolve"
-builtin = 'no-dead-link = { ignore = ["missing.md"] }'
+builtin = 'markdown.links = { ignore = ["missing.md"] }'
 text = "[a](./missing.md)"
 findings = ["1:5"]
 messages = ["リンク先のファイルが無い: ./missing.md"]
 
 [[cases]]
 name = "ignore-http"
-builtin = 'no-dead-link = { ignore = ["https://example.com/**"] }'
+builtin = 'markdown.links = { ignore = ["https://example.com/**"] }'
 text = "[a](https://example.com/x) と https://example.com/y と <https://example.com/z>\n\n[r]: https://example.com/w"
 findings = []
 
 [[cases]]
 name = "ignore-www"
-builtin = 'no-dead-link = { ignore = ["http://www.example.com"] }'
+builtin = 'markdown.links = { ignore = ["http://www.example.com"] }'
 text = "www.example.com を見る"
 findings = []
 
 [[cases]]
 name = "ignore-bare-url-before-fullwidth-paren"
 note = "裸のURLの宛先は、対にならない `）` の手前で終える。textlintは `）を参照。` までを宛先にするので、`ignore` に当たらない"
-builtin = 'no-dead-link = { ignore = ["https://example.com/a"] }'
+builtin = 'markdown.links = { ignore = ["https://example.com/a"] }'
 text = "公式（https://example.com/a）を参照。"
 findings = []
 

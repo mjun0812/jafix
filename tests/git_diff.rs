@@ -20,7 +20,7 @@ fn worktree_diff_limits_findings_and_fixes_to_added_lines_with_markdown_context(
     assert_eq!(clean.status.code(), Some(0), "{clean:?}");
     let report: serde_json::Value = serde_json::from_slice(&clean.stdout).unwrap();
     assert_eq!(report["checked_files"], 0);
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-chat-response = true\n");
+    sandbox.write_xdg_config("[rules]\nexpression.draft-residue.chat = true\n");
     fs::write(
         &path,
         concat!(
@@ -36,7 +36,7 @@ fn worktree_diff_limits_findings_and_fixes_to_added_lines_with_markdown_context(
     assert_eq!(lines.len(), 4, "{lines:?}");
     assert!(lines[..3].iter().all(|line| line.starts_with("t.txt:3:")));
     assert!(
-        lines[3].starts_with("t.txt:13:1: [yomiyasu-chat-response] "),
+        lines[3].starts_with("t.txt:13:1: [expression.draft-residue] "),
         "{lines:?}"
     );
 
@@ -99,7 +99,7 @@ fn staged_check_reads_the_index_even_when_the_worktree_content_differs() {
     );
 
     fs::remove_file(&path).unwrap();
-    sandbox.write("sub/.jafix.toml", "[builtin]\nfullwidth-paren = false\n");
+    sandbox.write("sub/.jafix.toml", "[rules]\ntypography.brackets = false\n");
     let output = sandbox.run(&["check", "--staged"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(stdout(&output).is_empty());

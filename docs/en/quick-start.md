@@ -82,10 +82,10 @@ The format is `path:line:column: [rule-id] message`. Messages are in Japanese. F
 
 ```console
 $ jafix check example.md
-example.md:3:6: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する
-example.md:3:12: [fullwidth-paren] 全角括弧を半角にする
-example.md:3:16: [fullwidth-paren] 全角括弧を半角にする
-example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
+example.md:3:6: [typography.spacing] 日本語と英数字の間の空白を削除する
+example.md:3:12: [typography.brackets] 全角括弧を半角にする
+example.md:3:16: [typography.brackets] 全角括弧を半角にする
+example.md:4:4: [sentence.successive-word] 「を」が2回続いている
 ```
 
 | Exit code | Meaning                                                   |
@@ -123,7 +123,7 @@ Run `check` again to see what is left to fix by hand.
 
 ```console
 $ jafix check example.md
-example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
+example.md:4:4: [sentence.successive-word] 「を」が2回続いている
 ```
 
 You can pass several files.
@@ -177,7 +177,7 @@ codex mcp add jafix -- jafix mcp
 
 Both `check_text` and `fix_text` accept Markdown in a `text` argument. `check_text` returns findings. `fix_text` returns the corrected text and any remaining findings. The tools do not write files.
 
-The server uses global settings and looks for project settings from its working directory. To use a different directory, launch it with `jafix mcp --project-dir /path/to/repo`. File exclusions (`exclude` and `report-exclude`) and `no-dead-link` do not apply to MCP text input.
+The server uses global settings and looks for project settings from its working directory. To use a different directory, launch it with `jafix mcp --project-dir /path/to/repo`. File exclusions (`exclude` and `report-exclude`) and `markdown.links` do not apply to MCP text input.
 
 ## Install the Agent Skill {#agent-skill}
 

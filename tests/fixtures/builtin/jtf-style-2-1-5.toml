@@ -4,16 +4,16 @@
 # rule:     指摘の行の `[<rule-id>]` のID (fixtureのファイル名はIDを使えないので、ここに書く)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "2.1.5.カタカナ"
+rule = "typography.katakana"
 builtin = '''
-"2.1.5.カタカナ" = true
-no-hankaku-kana = false
+typography.katakana.spelling = true
+typography.katakana.width = false
 '''
 
 [[cases]]
@@ -283,33 +283,35 @@ messages = ["半角カナ「\uff71\uff72\uff73」を全角にする"]
 fixed = "<span>アイウ</span>"
 
 [[cases]]
-name = "kn-overlaps-no-hankaku-kana"
-note = "`no-hankaku-kana` が有効なら、同じ範囲の箇所はルールの一覧で前にある `no-hankaku-kana` の箇所が残り、`2.1.5` の箇所は出ない。結果は `no-hankaku-kana` のNFKCで、全角カナになる。辞書の部分の指摘は残る"
+name = "kn-overlaps-ja-katakana"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"2.1.5.カタカナ" = true
+typography.katakana.width = true
+typography.katakana.spelling = true
 '''
 text = "\uff71\uff72\uff73とイタリヤ"
-findings = ["1:5"]
-messages = ["「イタリヤ」を「イタリア」にする"]
+findings = ["1:1", "1:5"]
+messages = ["半角カナを全角にする", "「イタリヤ」を「イタリア」にする"]
 fixed = "アイウとイタリヤ"
 
 [[cases]]
-name = "kn-overlaps-no-hankaku-kana-longer-run"
-note = "`no-hankaku-kana` の続きは U+FF61 から始まり、`2.1.5` の続きより長い。先に始まる `no-hankaku-kana` の箇所が残り、`2.1.5` の箇所は出ない"
+name = "kn-overlaps-ja-katakana-longer-run"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"2.1.5.カタカナ" = true
+typography.katakana.width = true
+typography.katakana.spelling = true
 '''
 text = "\uff61\uff71\uff72\uff62\uff73\uff63\uff64"
-findings = []
+findings = ["1:1"]
 fixed = "。アイ「ウ」、"
 
 [[cases]]
 name = "kn-repeats-with-3-1-2"
-note = "`2.1.5` が `\uff7b` を `サ` にした後、`3.1.2` が `と サ` の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+note = "`2.1.5` が `\uff7b` を `サ` にした後、`typography.spacing` が `と サ` の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
-"2.1.5.カタカナ" = true
-"3.1.2.全角文字どうし" = true
-no-hankaku-kana = false
+typography.katakana.spelling = true
+typography.spacing.fullWidth = true
+typography.katakana.width = false
 '''
 text = "と \uff7b"
 findings = ["1:3"]

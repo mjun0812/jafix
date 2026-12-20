@@ -46,7 +46,7 @@ fn edit_uses_the_targets_project_settings_and_global_filters() {
     sandbox.write_xdg_config("[filters]\ncomments = true\n");
     sandbox.write(
         "project/.jafix.toml",
-        "[builtin]\nfullwidth-paren = false\n",
+        "[rules]\ntypography.brackets = false\n",
     );
     let path = sandbox.write(
         "project/docs/t.md",
@@ -214,7 +214,7 @@ fn edit_reports_only_on_the_changed_line_to_stderr_and_exits_2() {
     assert_eq!(
         lines[1],
         format!(
-            "{}:2:1: [@textlint-rule/pattern] 「照合」: AIが多用する語",
+            "{}:2:1: [custom.pattern] 「照合」: AIが多用する語",
             path.display()
         )
     );
@@ -243,7 +243,7 @@ fn write_of_a_new_heading_reports_the_space_and_leaves_the_file() {
     assert!(
         stderr(&output)
             .lines()
-            .any(|line| line.contains(":1:6: [space-between-ja-and-alnum] ")),
+            .any(|line| line.contains(":1:6: [typography.spacing] ")),
         "{}",
         stderr(&output)
     );
@@ -259,7 +259,7 @@ fn report_column_is_counted_on_the_fixed_line() {
     assert_eq!(read(&path), "語A、照合\n");
     assert!(
         stderr(&output).contains(&format!(
-            "{}:1:4: [@textlint-rule/pattern] 「照合」",
+            "{}:1:4: [custom.pattern] 「照合」",
             path.display()
         )),
         "{}",
@@ -281,7 +281,7 @@ fn report_outside_the_changed_lines_is_not_returned() {
 #[test]
 fn edit_fixes_halfwidth_kana_only_on_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-hankaku-kana = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.katakana.width = true\n");
     let path = sandbox.write("t.md", "最初はﾊﾝｶｸです。\n\n次もﾊﾝｶｸです。\n");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
     assert_eq!(output.status.code(), Some(0));
@@ -306,7 +306,7 @@ fn edit_keeps_multiline_heading_spaces_and_fixes_only_targeted_brackets() {
     assert_eq!(
         stderr(&output).lines().skip(1).collect::<Vec<_>>(),
         [format!(
-            "{}:2:2: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
+            "{}:2:2: [typography.spacing] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
             path.display()
         )]
     );
@@ -326,7 +326,7 @@ fn write_long_sentence_file(sandbox: &Sandbox, third_line_prefix: &str) -> std::
 #[test]
 fn edit_reports_a_long_sentence_on_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nsentence-length = true\n");
+    sandbox.write_xdg_config("[rules]\nsentence.length = true\n");
     let path = write_long_sentence_file(&sandbox, "");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
     assert_eq!(output.status.code(), Some(2));
@@ -335,7 +335,7 @@ fn edit_reports_a_long_sentence_on_the_changed_line() {
         lines.get(1).copied(),
         Some(
             format!(
-                "{}:3:1: [sentence-length] 1文が100文字を超えている (101文字)",
+                "{}:3:1: [sentence.length] 1文が100文字を超えている (101文字)",
                 path.display()
             )
             .as_str()
@@ -347,7 +347,7 @@ fn edit_reports_a_long_sentence_on_the_changed_line() {
 #[test]
 fn edit_does_not_report_a_long_sentence_outside_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nsentence-length = true\n");
+    sandbox.write_xdg_config("[rules]\nsentence.length = true\n");
     let path = write_long_sentence_file(&sandbox, "");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[1]));
     assert_eq!(output.status.code(), Some(0));
@@ -367,7 +367,7 @@ fn edit_does_not_report_a_long_sentence_by_default() {
 fn edit_of_a_report_excluded_file_fixes_but_does_not_report_builtin_rules() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "report-exclude = [\"**/t.md\"]\n[builtin]\nno-hankaku-kana = true\nsentence-length = true\n",
+        "report-exclude = [\"**/t.md\"]\n[rules]\ntypography.katakana.width = true\nsentence.length = true\n",
     );
     let path = write_long_sentence_file(&sandbox, "ﾊﾝｶｸと");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
@@ -382,7 +382,7 @@ fn edit_of_a_report_excluded_file_fixes_but_does_not_report_builtin_rules() {
 #[test]
 fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-doubled-joshi = true\n");
+    sandbox.write_xdg_config("[rules]\nsentence.repetition.particles = true\n");
     let path = sandbox.write("t.md", "私は本は読む。\n\n彼は本は読む。\n");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
     assert_eq!(output.status.code(), Some(2));
@@ -390,7 +390,7 @@ fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:3:4: [no-doubled-joshi] 同じ助詞「は」が続いている",
+            "{}:3:4: [sentence.repetition] 同じ助詞「は」が続いている",
             path.display()
         )],
         "{lines:?}"
@@ -399,7 +399,7 @@ fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
 
 /// 1行目と3行目が「ですます」、5行目が「である」の文のファイル。本文で多いほうの文体を優先する設定で使う
 fn write_mixed_style_file(sandbox: &Sandbox) -> std::path::PathBuf {
-    sandbox.write_xdg_config("[builtin]\nno-mix-dearu-desumasu = { preferInBody = \"\" }\n");
+    sandbox.write_xdg_config("[rules]\nsentence.style.consistency = { preferInBody = \"\" }\n");
     sandbox.write(
         "t.md",
         "これは本です。\n\nそれも本です。\n\nあれは本である。\n",
@@ -417,7 +417,7 @@ fn edit_reports_a_mixed_style_counted_over_the_whole_file_on_the_changed_line() 
         lines.get(1).copied(),
         Some(
             format!(
-                "{}:5:5: [no-mix-dearu-desumasu] 本文に「である」調が混ざっている",
+                "{}:5:5: [sentence.style] 本文に「である」調が混ざっている",
                 path.display()
             )
             .as_str()
@@ -446,7 +446,7 @@ fn reports_ai_writing_findings_on_target_lines() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:3:4: [no-ai-hype-expressions] 誇張した表現「革命的な」を使っている",
+            "{}:3:4: [expression.ai-vocabulary] 誇張した表現「革命的な」を使っている",
             path.display()
         )],
         "{lines:?}"
@@ -464,7 +464,7 @@ fn reports_merged_findings_with_the_same_range() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
+            "{}:1:8: [punctuation.period, markdown.colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
             path.display()
         )],
         "{lines:?}"
@@ -668,7 +668,7 @@ fn skip_non_japanese_drops_reports_on_the_english_paragraph() {
         "{}",
         stderr(&output)
     );
-    assert!(stderr(&output).contains("[@textlint-rule/pattern] 「Japanese」: 英語の語"));
+    assert!(stderr(&output).contains("[custom.pattern] 「Japanese」: 英語の語"));
 
     let (_, output) = run(&["--skip-non-japanese"]);
     assert_eq!(output.status.code(), Some(0));

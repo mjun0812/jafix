@@ -242,7 +242,7 @@ struct RulesOutput {
 
 #[derive(Serialize, JsonSchema)]
 struct RuleStatus {
-    /// 設定の `[builtin]` のキーと、指摘の `[<rule-id>]` に使うID
+    /// 設定の `[rules]` のキーと、指摘の `[<rule-id>]` に使うID
     id: &'static str,
     /// 共通設定とプロジェクト設定を当てた後に有効か
     enabled: bool,
@@ -279,20 +279,25 @@ fn run_rules(args: &RulesArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    let mut rules: Vec<RuleStatus> = Vec::new();
+    for id in RuleId::ALL {
+        if let Some(rule) = rules.iter_mut().find(|rule| rule.id == id.name()) {
+            rule.enabled |= builtin.is_enabled(id);
+            continue;
+        }
+        rules.push(RuleStatus {
+            id: id.name(),
+            enabled: builtin.is_enabled(id),
+            presets: Preset::ALL
+                .into_iter()
+                .filter(|preset| preset.enabled_checks().any(|rule| rule.name() == id.name()))
+                .map(Preset::name)
+                .collect(),
+        });
+    }
     let output = RulesOutput {
         schema_version: 1,
-        rules: RuleId::ALL
-            .into_iter()
-            .map(|id| RuleStatus {
-                id: id.name(),
-                enabled: builtin.is_enabled(id),
-                presets: Preset::ALL
-                    .into_iter()
-                    .filter(|preset| preset.rules().iter().any(|&(rule, _)| rule == id))
-                    .map(Preset::name)
-                    .collect(),
-            })
-            .collect(),
+        rules,
     };
     if let OutputFormat::Json = args.output_format {
         return print_json(&output);

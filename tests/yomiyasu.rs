@@ -2,16 +2,12 @@ mod common;
 
 use common::{Sandbox, read, stdout};
 
-const RULES: &str = "[builtin]\nyomiyasu-bold-not-rendered = true\nyomiyasu-instruction-residue = true\nyomiyasu-chat-response = true\n";
-const ANTI_AI_SLOP_RULES: [&str; 8] = [
-    "yomiyasu-instruction-residue",
-    "yomiyasu-placeholder-residue",
-    "yomiyasu-chat-response",
-    "yomiyasu-meta-filler",
-    "yomiyasu-summary-restatement",
-    "yomiyasu-count-declaration",
-    "yomiyasu-ai-phrase",
-    "yomiyasu-slop-vocabulary",
+const RULES: &str = "[rules]\nmarkdown.emphasis.bold = true\nexpression.draft-residue.instruction = true\nexpression.draft-residue.chat = true\n";
+const ANTI_AI_SLOP_RULES: [&str; 4] = [
+    "markdown.emphasis",
+    "expression.draft-residue",
+    "expression.boilerplate",
+    "expression.ai-vocabulary",
 ];
 
 #[test]
@@ -27,9 +23,9 @@ fn yomiyasu_rules_are_opt_in_and_only_the_bold_rule_rewrites() {
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.md:1:5: [yomiyasu-bold-not-rendered] 太字の記号を括弧の内側に移す\n\
-         t.md:3:1: [yomiyasu-instruction-residue] 執筆時の指示が本文に残っていないか確認する\n\
-         t.md:5:1: [yomiyasu-chat-response] チャット応答の定型句が本文に残っていないか確認する\n"
+        "t.md:1:5: [markdown.emphasis] 太字の記号を括弧の内側に移す\n\
+         t.md:3:1: [expression.draft-residue] 執筆時の指示が本文に残っていないか確認する\n\
+         t.md:5:1: [expression.draft-residue] チャット応答の定型句が本文に残っていないか確認する\n"
     );
     let fix = sandbox.run(&["fix", "t.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
@@ -40,7 +36,7 @@ fn yomiyasu_rules_are_opt_in_and_only_the_bold_rule_rewrites() {
     );
 }
 
-/// `yomiyasu-bold-not-rendered` だけを足した設定 (ほかは既定) で、`input` を `jafix fix -` に渡した出力
+/// `markdown.emphasis` だけを足した設定 (ほかは既定) で、`input` を `jafix fix -` に渡した出力
 fn fix_bold(sandbox: &Sandbox, input: &str) -> String {
     let output = sandbox.run_with_stdin(&["fix", "-"], input.as_bytes());
     assert_eq!(output.status.code(), Some(0), "{output:?}");
@@ -50,7 +46,7 @@ fn fix_bold(sandbox: &Sandbox, input: &str) -> String {
 #[test]
 fn bold_fix_lets_the_default_fix_rules_fix_the_brackets_it_moved() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-bold-not-rendered = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.emphasis.bold = true\n");
     assert_eq!(
         fix_bold(&sandbox, "これは**（重要）**です。\n"),
         "これは(**重要**)です。\n"
@@ -60,7 +56,7 @@ fn bold_fix_lets_the_default_fix_rules_fix_the_brackets_it_moved() {
 #[test]
 fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-bold-not-rendered = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.emphasis.bold = true\n");
     sandbox.write(
         "t.md",
         "これは**「重要」**です。\n\nこれは**重要**です**「A」**と**B**です。\n",
@@ -83,12 +79,8 @@ fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
     assert_eq!(
         findings,
         [
-            (1.into(), ["yomiyasu-bold-not-rendered"].into(), true.into()),
-            (
-                3.into(),
-                ["yomiyasu-bold-not-rendered"].into(),
-                false.into()
-            ),
+            (1.into(), ["markdown.emphasis"].into(), true.into()),
+            (3.into(), ["markdown.emphasis"].into(), false.into()),
         ]
     );
 }
@@ -97,10 +89,10 @@ fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
 fn bold_fix_and_space_around_strong_do_not_undo_each_other() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(concat!(
-        "[builtin]\nyomiyasu-bold-not-rendered = true\nja-space-around-strong = true\n",
-        "fullwidth-paren = false\nspace-between-ja-and-alnum = false\nspace-between-ja-and-paren = false\n",
-        "no-nfd = false\nno-invalid-control-character = false\nno-zero-width-spaces = false\n",
-        "no-kangxi-radicals = false\n",
+        "[rules]\nmarkdown.emphasis.bold = true\ntypography.inline-spacing.strong = true\n",
+        "typography.brackets = false\ntypography.spacing.outer = false\n",
+        "characters.normalization = false\ncharacters.invisible.control = false\ncharacters.invisible.zeroWidth = false\n",
+        "characters.kangxi-radicals = false\n",
     ));
     let fixed = fix_bold(&sandbox, "**注意：**ここです。\n");
     assert_eq!(fixed, "**注意：** ここです。\n");
@@ -110,7 +102,7 @@ fn bold_fix_and_space_around_strong_do_not_undo_each_other() {
 #[test]
 fn broken_bold_checks_blocks_and_skips_markers_in_code_and_escaped_text() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-bold-not-rendered = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.emphasis.bold = true\n");
     sandbox.write(
         "t.md",
         concat!(
@@ -135,7 +127,7 @@ fn broken_bold_checks_blocks_and_skips_markers_in_code_and_escaped_text() {
 #[test]
 fn instruction_residue_keeps_reader_scope_and_adjacent_references() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-instruction-residue = true\n");
+    sandbox.write_xdg_config("[rules]\nexpression.draft-residue.instruction = true\n");
     sandbox.write(
         "t.md",
         concat!(
@@ -155,7 +147,7 @@ fn instruction_residue_keeps_reader_scope_and_adjacent_references() {
 #[test]
 fn chat_response_detects_chat_formulas_without_flagging_regular_instructions() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-chat-response = true\n");
+    sandbox.write_xdg_config("[rules]\nexpression.draft-residue.chat = true\n");
     sandbox.write(
         "t.md",
         concat!(
@@ -183,13 +175,10 @@ fn chat_response_detects_chat_formulas_without_flagging_regular_instructions() {
 
 #[test]
 fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
-    const IDS: [&str; 6] = [
-        "yomiyasu-meta-filler",
-        "yomiyasu-summary-restatement",
-        "yomiyasu-meta-intro",
-        "yomiyasu-count-declaration",
-        "yomiyasu-ai-phrase",
-        "yomiyasu-placeholder-residue",
+    const IDS: [&str; 3] = [
+        "expression.boilerplate",
+        "expression.ai-vocabulary",
+        "expression.draft-residue",
     ];
     let sandbox = Sandbox::new();
     let states = |sandbox: &Sandbox| -> Vec<String> {
@@ -208,7 +197,7 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
     let expected = |state: &str| {
         IDS.map(|id| {
             let preset = if ANTI_AI_SLOP_RULES.contains(&id) {
-                "preset-anti-ai-slop"
+                "anti-ai-slop"
             } else {
                 "-"
             };
@@ -218,31 +207,28 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
     assert_eq!(states(&sandbox), expected("無効"));
 
     let config: String = IDS.iter().map(|id| format!("{id} = true\n")).collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{config}"));
     assert_eq!(states(&sandbox), expected("有効"));
     sandbox.write("t.md", "重要なのは、継続です。担当は〇〇です。\n");
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.md:1:1: [yomiyasu-meta-filler] 定型の前置きや結び「重要なのは」が本文に残っていないか確認する\n\
-         t.md:1:15: [yomiyasu-placeholder-residue] 仮置きの文字「〇〇」が本文に残っていないか確認する\n"
+        "t.md:1:1: [expression.boilerplate] 定型の前置きや結び「重要なのは」が本文に残っていないか確認する\n\
+         t.md:1:15: [expression.draft-residue] 仮置きの文字「〇〇」が本文に残っていないか確認する\n"
     );
 
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-ai-phrase = { strict = true }\n");
+    sandbox.write_xdg_config("[rules]\nexpression.ai-vocabulary.phrases = { strict = true }\n");
     let invalid = sandbox.run(&["rules"]);
     assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
 }
 
 #[test]
 fn sentence_shape_rules_are_off_until_listed_in_builtin() {
-    const IDS: [&str; 6] = [
-        "yomiyasu-short-mochiron",
-        "yomiyasu-say-hedge",
-        "yomiyasu-fragment-run",
-        "yomiyasu-cleft-list-ending",
-        "yomiyasu-copy-comma-noun",
-        "yomiyasu-bare-verb-chain",
+    const IDS: [&str; 3] = [
+        "expression.boilerplate",
+        "wording.hedging",
+        "sentence.enumeration",
     ];
     let sandbox = Sandbox::new();
     let states = |sandbox: &Sandbox| -> Vec<String> {
@@ -260,47 +246,42 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
     };
     let text = "効く。重い。安い。\n\n品質が高いと言えるでしょう。\n";
     sandbox.write("t.md", text);
-    assert_eq!(states(&sandbox), ["無効\t-"; 6]);
+    assert_eq!(
+        states(&sandbox),
+        ["無効\tanti-ai-slop", "無効\ttechnical", "無効\t-"]
+    );
     let quiet = sandbox.run(&["check", "t.md"]);
     assert_eq!(quiet.status.code(), Some(0), "{quiet:?}");
 
     let config: String = IDS.iter().map(|id| format!("{id} = true\n")).collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
-    assert_eq!(states(&sandbox), ["有効\t-"; 6]);
+    sandbox.write_xdg_config(&format!("[rules]\n{config}"));
+    assert_eq!(
+        states(&sandbox),
+        ["有効\tanti-ai-slop", "有効\ttechnical", "有効\t-"]
+    );
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.md:1:1: [yomiyasu-fragment-run] 短い文を3つ以上続けている\n\
-         t.md:3:1: [yomiyasu-say-hedge] 文末の「と言えるでしょう」を使っている\n"
+        "t.md:1:1: [sentence.enumeration] 短い文を3つ以上続けている\n\
+         t.md:3:1: [wording.hedging] 文末の「と言えるでしょう」を使っている\n"
     );
 
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-say-hedge = { strict = true }\n");
+    sandbox.write_xdg_config("[rules]\nwording.hedging.ending = { strict = true }\n");
     let invalid = sandbox.run(&["rules"]);
     assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
 }
 
 /// yomiyasu由来の指摘ルールのうち、太字、執筆時の指示、チャット応答の3つを除く19個
-const PORTED: [&str; 19] = [
-    "yomiyasu-meta-filler",
-    "yomiyasu-summary-restatement",
-    "yomiyasu-meta-intro",
-    "yomiyasu-count-declaration",
-    "yomiyasu-ai-phrase",
-    "yomiyasu-placeholder-residue",
-    "yomiyasu-short-mochiron",
-    "yomiyasu-say-hedge",
-    "yomiyasu-fragment-run",
-    "yomiyasu-cleft-list-ending",
-    "yomiyasu-copy-comma-noun",
-    "yomiyasu-bare-verb-chain",
-    "yomiyasu-dash-decoration",
-    "yomiyasu-dash-insertion",
-    "yomiyasu-dash-list-ending",
-    "yomiyasu-emoji-prohibited",
-    "yomiyasu-renyo-noun",
-    "yomiyasu-slop-vocabulary",
-    "yomiyasu-katakana-term",
+const PORTED: [&str; 8] = [
+    "expression.boilerplate",
+    "expression.ai-vocabulary",
+    "expression.draft-residue",
+    "wording.hedging",
+    "sentence.enumeration",
+    "punctuation.dash",
+    "markdown.emphasis",
+    "wording.verbal-noun",
 ];
 
 #[test]
@@ -326,7 +307,9 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
     for rule in rules(&sandbox) {
         assert_eq!(rule["enabled"], false, "{rule}");
         let presets = if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
-            serde_json::json!(["preset-anti-ai-slop"])
+            serde_json::json!(["anti-ai-slop"])
+        } else if rule["id"] == "wording.hedging" {
+            serde_json::json!(["technical"])
         } else {
             serde_json::json!([])
         };
@@ -334,7 +317,7 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
     }
 
     let config: String = PORTED.iter().map(|id| format!("{id} = true\n")).collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{config}"));
     for rule in rules(&sandbox) {
         assert_eq!(rule["enabled"], true, "{rule}");
     }
@@ -342,14 +325,11 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
 
 #[test]
 fn symbol_and_word_rules_report_without_rewriting_once_listed_in_builtin() {
-    const IDS: [&str; 7] = [
-        "yomiyasu-dash-decoration",
-        "yomiyasu-dash-insertion",
-        "yomiyasu-dash-list-ending",
-        "yomiyasu-emoji-prohibited",
-        "yomiyasu-renyo-noun",
-        "yomiyasu-slop-vocabulary",
-        "yomiyasu-katakana-term",
+    const IDS: [&str; 4] = [
+        "punctuation.dash",
+        "markdown.emphasis",
+        "wording.verbal-noun",
+        "expression.ai-vocabulary",
     ];
     let sandbox = Sandbox::new();
     let text = "これが答えだ——それだけだ。\n\n今日——正確には昨日——連絡しました。\n\n速さ、軽さ、静けさ──。\n\n\
@@ -358,25 +338,35 @@ fn symbol_and_word_rules_report_without_rewriting_once_listed_in_builtin() {
     let quiet = sandbox.run(&["check", "t.md"]);
     assert_eq!(quiet.status.code(), Some(0), "{quiet:?}");
 
-    let config: String = IDS.iter().map(|id| format!("{id} = true\n")).collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
+    let config: String = IDS
+        .iter()
+        .map(|id| {
+            if *id == "punctuation.dash" {
+                "punctuation.dash = { decoration=true, insertion=true, listEnding=true }\n"
+                    .to_owned()
+            } else {
+                format!("{id} = true\n")
+            }
+        })
+        .collect();
+    sandbox.write_xdg_config(&format!("[rules]\n{config}"));
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.md:1:7: [yomiyasu-dash-decoration] ダッシュ「——」を使っている\n\
-         t.md:3:3: [yomiyasu-dash-insertion] ダッシュで挟んだ挿入句を使っている\n\
-         t.md:5:10: [yomiyasu-dash-list-ending] 名詞の並びをダッシュで終えている\n\
-         t.md:7:7: [yomiyasu-emoji-prohibited] 絵文字「🚀」を使っている\n\
-         t.md:9:3: [yomiyasu-renyo-noun] 動詞の連用形を名詞にした「の確かめ」を使っている\n\
-         t.md:11:1: [yomiyasu-slop-vocabulary] AIが多用する語「解像度」を使っている\n\
-         t.md:13:1: [yomiyasu-katakana-term] 意味の薄くなりやすいカタカナ語「シナジー」を使っている\n"
+        "t.md:1:7: [punctuation.dash] ダッシュ「——」を使っている\n\
+         t.md:3:3: [punctuation.dash] ダッシュで挟んだ挿入句を使っている\n\
+         t.md:5:10: [punctuation.dash] 名詞の並びをダッシュで終えている\n\
+         t.md:7:7: [markdown.emphasis] 絵文字「🚀」を使っている\n\
+         t.md:9:3: [wording.verbal-noun] 動詞の連用形を名詞にした「の確かめ」を使っている\n\
+         t.md:11:1: [expression.ai-vocabulary] AIが多用する語「解像度」を使っている\n\
+         t.md:13:1: [expression.ai-vocabulary] 意味の薄くなりやすいカタカナ語「シナジー」を使っている\n"
     );
     let fix = sandbox.run(&["fix", "t.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
     assert_eq!(read(&path), text);
 
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-emoji-prohibited = { strict = true }\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.emphasis.emoji = { strict = true }\n");
     let invalid = sandbox.run(&["rules"]);
     assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
 }

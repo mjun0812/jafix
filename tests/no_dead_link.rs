@@ -75,11 +75,11 @@ fn request(method: &str, path: &str) -> (String, String) {
     (method.to_owned(), path.to_owned())
 }
 
-/// `jafix check` の標準出力のうち、`no-dead-link` の指摘の行
+/// `jafix check` の標準出力のうち、`markdown.links` の指摘の行
 fn dead_link_lines(stdout: &str) -> Vec<&str> {
     stdout
         .lines()
-        .filter(|line| finding_rule(line) == Some("no-dead-link"))
+        .filter(|line| finding_rule(line) == Some("markdown.links"))
         .collect()
 }
 
@@ -97,7 +97,7 @@ fn check_reports_dead_and_redirected_urls() {
             server.url("/head-not-allowed"),
         ),
     );
-    sandbox.write_xdg_config("[builtin]\nno-dead-link = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     let ok = server.url("/ok");
@@ -105,11 +105,11 @@ fn check_reports_dead_and_redirected_urls() {
         dead_link_lines(stdout(&output)),
         [
             format!(
-                "t.md:1:5: [no-dead-link] リンク先に届かない: {} (404 Not Found)",
+                "t.md:1:5: [markdown.links] リンク先に届かない: {} (404 Not Found)",
                 server.url("/dead")
             ),
             format!(
-                "t.md:5:5: [no-dead-link] リンク先が {ok} へリダイレクトする (301 Moved Permanently)。宛先を {ok} にする"
+                "t.md:5:5: [markdown.links] リンク先が {ok} へリダイレクトする (301 Moved Permanently)。宛先を {ok} にする"
             ),
         ]
     );
@@ -125,7 +125,7 @@ fn only_check_requests_external_urls() {
         server.url("/moved"),
     );
     let path = sandbox.write("t.md", &content);
-    sandbox.write_xdg_config("[builtin]\nno-dead-link = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
     let input = json!({
         "hook_event_name": "PostToolUse",
         "tool_name": "Write",
@@ -147,7 +147,7 @@ fn only_check_requests_external_urls() {
     assert_eq!(
         dead_link_lines(&stderr),
         [format!(
-            "{}:5:5: [no-dead-link] リンク先のファイルが無い: missing.md",
+            "{}:5:5: [markdown.links] リンク先のファイルが無い: missing.md",
             path.display()
         )],
     );
@@ -167,7 +167,7 @@ fn retry_and_prefer_get_change_requests() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", &format!("[a]({})\n", server.url("/dead")));
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nno-dead-link = {{ retry = 1, preferGET = [\"{}\"] }}\n",
+        "[rules]\nmarkdown.links = {{ retry = 1, preferGET = [\"{}\"] }}\n",
         server.url("")
     ));
     let output = sandbox.run(&["check", "t.md"]);
@@ -190,20 +190,20 @@ fn check_caches_urls_across_files_and_fragments() {
         &format!("[a]({dead})\n\n[b]({moved}#sec)\n\n[c]({moved})\n"),
     );
     sandbox.write("b.md", &format!("[a]({dead})\n"));
-    sandbox.write_xdg_config("[builtin]\nno-dead-link = { retry = 1 }\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.links = { retry = 1 }\n");
     let output = sandbox.run(&["check", "a.md", "b.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         dead_link_lines(stdout(&output)),
         [
-            format!("a.md:1:5: [no-dead-link] リンク先に届かない: {dead} (404 Not Found)"),
+            format!("a.md:1:5: [markdown.links] リンク先に届かない: {dead} (404 Not Found)"),
             format!(
-                "a.md:3:5: [no-dead-link] リンク先が {ok}#sec へリダイレクトする (301 Moved Permanently)。宛先を {ok}#sec にする"
+                "a.md:3:5: [markdown.links] リンク先が {ok}#sec へリダイレクトする (301 Moved Permanently)。宛先を {ok}#sec にする"
             ),
             format!(
-                "a.md:5:5: [no-dead-link] リンク先が {ok} へリダイレクトする (301 Moved Permanently)。宛先を {ok} にする"
+                "a.md:5:5: [markdown.links] リンク先が {ok} へリダイレクトする (301 Moved Permanently)。宛先を {ok} にする"
             ),
-            format!("b.md:1:5: [no-dead-link] リンク先に届かない: {dead} (404 Not Found)"),
+            format!("b.md:1:5: [markdown.links] リンク先に届かない: {dead} (404 Not Found)"),
         ]
     );
     let (dead_requests, redirect_requests): (Vec<_>, Vec<_>) = server
@@ -232,7 +232,7 @@ fn bare_url_ends_before_unmatched_fullwidth_paren() {
             server.url("/skip"),
         ),
     );
-    sandbox.write_xdg_config("[builtin]\nno-dead-link = { ignore = [\"**/skip\"] }\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.links = { ignore = [\"**/skip\"] }\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(dead_link_lines(stdout(&output)), Vec::<&str>::new());
     assert_eq!(server.requests(), [request("HEAD", "/ok")]);
@@ -243,16 +243,16 @@ fn definition_label_with_a_backtick_reports_at_the_destination() {
     for (content, expected) in [
         (
             "[a`b]: /x`\n\nfoo bar baz\n",
-            "t.md:1:8: [no-dead-link] リンク先のファイルが無い: /x`",
+            "t.md:1:8: [markdown.links] リンク先のファイルが無い: /x`",
         ),
         (
             "[`a]: /y`\n",
-            "t.md:1:7: [no-dead-link] リンク先のファイルが無い: /y`",
+            "t.md:1:7: [markdown.links] リンク先のファイルが無い: /y`",
         ),
     ] {
         let sandbox = Sandbox::new();
         sandbox.write("t.md", content);
-        sandbox.write_xdg_config("[builtin]\nno-dead-link = true\n");
+        sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(1), "{content:?}");
         assert_eq!(dead_link_lines(stdout(&output)), [expected], "{content:?}");
@@ -267,13 +267,13 @@ fn location_fragment_wins_over_the_original_fragment() {
         "t.md",
         &format!("[a]({}#sec)\n", server.url("/moved-to-fragment")),
     );
-    sandbox.write_xdg_config("[builtin]\nno-dead-link = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let to = server.url("/ok#loc");
     assert_eq!(
         dead_link_lines(stdout(&output)),
         [format!(
-            "t.md:1:5: [no-dead-link] リンク先が {to} へリダイレクトする (301 Moved Permanently)。宛先を {to} にする"
+            "t.md:1:5: [markdown.links] リンク先が {to} へリダイレクトする (301 Moved Permanently)。宛先を {to} にする"
         )]
     );
 }

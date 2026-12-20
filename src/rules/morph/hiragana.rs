@@ -1,4 +1,4 @@
-//! ひらがな系の5ルール (`ja-hiragana-hojodoushi`・`ja-hiragana-keishikimeishi`・`ja-keishikimeishi`・
+//! ひらがな系の4ルール (`ja-hiragana-hojodoushi`・`ja-keishikimeishi`・
 //! `ja-hiragana-fukushi`・`ja-hiragana-daimeishi`)。本文の範囲のすべてに、辞書のトークンの並びを当てる。
 //! 照合の状態は、本文の範囲をまたいで持ち越さない
 
@@ -55,13 +55,6 @@ impl<'a> Matcher<'a> {
                 ),
                 None => builtin_entries.extend(entries.iter().map(|entry| (rule, kind, entry))),
             }
-        }
-        if builtin.ja_hiragana_keishikimeishi {
-            builtin_entries.extend(
-                KEISHIKIMEISHI
-                    .iter()
-                    .map(|entry| (RuleId::JaHiraganaKeishikimeishi, "形式名詞", entry)),
-            );
         }
         if let Some(rule) = &builtin.ja_keishikimeishi {
             builtin_entries.extend(

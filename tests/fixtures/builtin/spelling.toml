@@ -6,12 +6,13 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を、builtin を持たない全caseに当てる
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を、builtin を持たない全caseに当てる
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'spelling = { suggestCorrections = false }'
+rule = "english.spelling"
+builtin = 'english.spelling.dictionary = { suggestCorrections = false }'
 
 [[cases]]
 name = "b-basic"
@@ -184,83 +185,83 @@ messages = ["英語の辞書に無い語「Pacakge」を使っている"]
 [[cases]]
 name = "ex-custom-word-definition"
 note = "jafixは、ASCIIの数字・`_`・2文字目以降の大文字を含む語を辞書に当てない (既定の除外)。textlintは指摘する。`wordDefinitionRegexp` で取り出した語にも当てるので、`teh` は指摘し、`README` は指摘しない"
-builtin = 'spelling = { suggestCorrections = false, wordDefinitionRegexp = "/[A-Za-z]+/g" }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/[A-Za-z]+/g" }'
 text = "Use teh2 and README here."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-string"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["jafix"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["jafix"] }'
 text = "Run jafix with a pacakge."
 findings = ["1:18"]
 messages = ["英語の辞書に無い語「pacakge」を使っている"]
 
 [[cases]]
 name = "opt-skip-string-case-sensitive"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["jafix"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["jafix"] }'
 text = "Run Jafix and jafix."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「Jafix」を使っている"]
 
 [[cases]]
 name = "opt-skip-string-special-chars"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["jafix.rs"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["jafix.rs"] }'
 text = "Run jafix.rs and teh."
 findings = ["1:18"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-regexp"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["/\\bnp[a-z]\\b/"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["/\\bnp[a-z]\\b/"] }'
 text = "Run npm and npx and teh."
 findings = ["1:21"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-regexp-flag-i"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["/jafix/i"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["/jafix/i"] }'
 text = "Run Jafix and JAFIX and teh."
 findings = ["1:25"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-multiple"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["jafix", "/lind\\w+/"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["jafix", "/lind\\w+/"] }'
 text = "Run jafix and lindera and teh."
 findings = ["1:27"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-partial-overlap"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["eh"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["eh"] }'
 text = "Use teh here."
 findings = []
 
 [[cases]]
 name = "opt-skip-touching"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["-"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["-"] }'
 text = "Use teh-x and teh here."
 findings = ["1:15"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-not-touching"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["-"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["-"] }'
 text = "Use teh -x and teh here."
 findings = ["1:5", "1:16"]
 messages = ["英語の辞書に無い語「teh」を使っている", "英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-empty"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = [] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = [] }'
 text = "Use teh here."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-skip-per-text"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["/jafix teh/"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["/jafix teh/"] }'
 text = "Use **jafix** teh and jafix."
 findings = ["1:7", "1:15", "1:23"]
 messages = ["英語の辞書に無い語「jafix」を使っている", "英語の辞書に無い語「teh」を使っている", "英語の辞書に無い語「jafix」を使っている"]
@@ -268,7 +269,7 @@ messages = ["英語の辞書に無い語「jafix」を使っている", "英語�
 [[cases]]
 name = "opt-word-hyphen"
 builtin = '''
-spelling = { suggestCorrections = false, wordDefinitionRegexp = "/\\b[\\w'-]+\\b/g" }
+english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/\\b[\\w'-]+\\b/g" }
 '''
 text = "Use teh-cat and recieve-it here."
 findings = ["1:5", "1:17"]
@@ -276,7 +277,7 @@ messages = ["英語の辞書に無い語「teh-cat」を使っている", "英�
 
 [[cases]]
 name = "opt-word-letters"
-builtin = 'spelling = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/g" }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/g" }'
 text = "The pacakge's name."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「pacakge」を使っている"]
@@ -284,14 +285,14 @@ messages = ["英語の辞書に無い語「pacakge」を使っている"]
 [[cases]]
 name = "opt-word-flag-i"
 note = "jafixは `wordDefinitionRegexp` をフラグごと読む。textlintは `new RegExp(<正規表現>, \"g\")` で作り直すので、`g` 以外のフラグ (ここでは `i`) が落ち、`Pacakge` の `P` を語に含めない"
-builtin = 'spelling = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/gi" }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/gi" }'
 text = "Pacakge and pacakge."
 findings = ["1:1", "1:13"]
 messages = ["英語の辞書に無い語「Pacakge」を使っている", "英語の辞書に無い語「pacakge」を使っている"]
 
 [[cases]]
 name = "opt-word-without-g"
-builtin = 'spelling = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/" }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/[a-z]+/" }'
 text = "Use pacakge and teh."
 findings = ["1:2", "1:5", "1:17"]
 messages = ["英語の辞書に無い語「se」を使っている", "英語の辞書に無い語「pacakge」を使っている", "英語の辞書に無い語「teh」を使っている"]
@@ -299,7 +300,7 @@ messages = ["英語の辞書に無い語「se」を使っている", "英語の�
 [[cases]]
 name = "opt-word-default"
 builtin = '''
-spelling = { suggestCorrections = false, wordDefinitionRegexp = "/\\b[\\w']+\\b/g" }
+english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = "/\\b[\\w']+\\b/g" }
 '''
 text = "Use teh here."
 findings = ["1:5"]
@@ -307,35 +308,35 @@ messages = ["英語の辞書に無い語「teh」を使っている"]
 
 [[cases]]
 name = "opt-suggest-one"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "I saw a pacakge here."
 findings = ["1:9"]
 messages = ["英語の辞書に無い語「pacakge」を使っている。候補: package"]
 
 [[cases]]
 name = "opt-suggest-two"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "The eigth item."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「eigth」を使っている。候補: eight、eighth"]
 
 [[cases]]
 name = "opt-suggest-capitalized"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "Pacakge is here."
 findings = ["1:1"]
 messages = ["英語の辞書に無い語「Pacakge」を使っている。候補: Package"]
 
 [[cases]]
 name = "opt-suggest-none"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "Use qzxwvy here."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「qzxwvy」を使っている。候補は無い"]
 
 [[cases]]
 name = "opt-suggest-default"
-builtin = 'spelling = true'
+builtin = 'english.spelling.dictionary = true'
 text = "Fix the hieght."
 findings = ["1:9"]
 messages = ["英語の辞書に無い語「hieght」を使っている。候補: height"]
@@ -343,7 +344,7 @@ messages = ["英語の辞書に無い語「hieght」を使っている。候補:
 [[cases]]
 name = "opt-suggest-differs"
 note = "候補は spellbook のもので、nspellと並びか数が違う"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "I saw teh cat."
 findings = ["1:7"]
 messages = ["英語の辞書に無い語「teh」を使っている。候補: the、eh、tech、tee、tea、ten、tel、ted、meh、t eh"]
@@ -351,7 +352,7 @@ messages = ["英語の辞書に無い語「teh」を使っている。候補: th
 [[cases]]
 name = "opt-suggest-differs-two-words"
 note = "候補は spellbook のもので、nspellと並びか数が違う"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "We recieve and definately agree."
 findings = ["1:4", "1:16"]
 messages = ["英語の辞書に無い語「recieve」を使っている。候補: receive、relieve、reverie", "英語の辞書に無い語「definately」を使っている。候補: definitely、effeminately、definitively、indefinably"]
@@ -359,7 +360,7 @@ messages = ["英語の辞書に無い語「recieve」を使っている。候補
 [[cases]]
 name = "opt-suggest-differs-split"
 note = "候補は spellbook のもので、nspellと並びか数が違う。spellbook は、語を2つに分けた候補 (`dot files`・`dot-files`) も出す"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "Keep the dotfiles here."
 findings = ["1:10"]
 messages = ["英語の辞書に無い語「dotfiles」を使っている。候補: dot files、dot-files、domiciles"]
@@ -367,14 +368,14 @@ messages = ["英語の辞書に無い語「dotfiles」を使っている。候�
 [[cases]]
 name = "opt-suggest-differs-nspell-none"
 note = "候補は spellbook のもので、nspellと並びか数が違う。nspellは候補を出さない"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "Use kuromoji here."
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「kuromoji」を使っている。候補: Kurosawa"]
 
 [[cases]]
 name = "opt-language-en"
-builtin = 'spelling = { suggestCorrections = false, language = "en" }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, language = "en" }'
 text = "I saw a pacakge here."
 findings = ["1:9"]
 messages = ["英語の辞書に無い語「pacakge」を使っている"]
@@ -574,14 +575,14 @@ messages = ["英語の辞書に無い語「pacakge」を使っている"]
 
 [[cases]]
 name = "ctx-image-alt-skip"
-builtin = 'spelling = { suggestCorrections = false, skipPatterns = ["jafix"] }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = false, skipPatterns = ["jafix"] }'
 text = "![jafix pacakge](a.png)"
 findings = ["1:9"]
 messages = ["英語の辞書に無い語「pacakge」を使っている"]
 
 [[cases]]
 name = "ctx-image-alt-suggest"
-builtin = 'spelling = { suggestCorrections = true }'
+builtin = 'english.spelling.dictionary = { suggestCorrections = true }'
 text = "![a pacakge](a.png)"
 findings = ["1:5"]
 messages = ["英語の辞書に無い語「pacakge」を使っている。候補: package"]

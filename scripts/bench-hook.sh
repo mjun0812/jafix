@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 既定で無効な組み込みのルールもすべて有効にし (`4.3.1.丸かっこ（）` と逆の `fullwidth-paren` は無効にする)、
-# `prh` に1,300ルールの辞書を、`@textlint-rule/pattern` に30語と1つの正規表現の31要素を、`terminology` に利用者の
+# 既定で無効な組み込みのルールもすべて有効にし、
+# `custom.prh` に1,300ルールの辞書を、`custom.pattern` に30語と1つの正規表現の31要素を、`english.terminology` に利用者の
 # `terms` を1つ書き、
 # 2つのfilterを有効にした設定で、
 # 約39KBのMarkdownへのEditの入力の `jafix hook claude` をhyperfineで計り、
@@ -36,42 +36,23 @@ words=(
 )
 {
     cat <<'TOML'
-[builtin]
-preset-ja-technical-writing = true
-"@textlint-ja/preset-ai-writing" = true
-preset-ai-words-ja = true
-no-short-topic-comma = true
-preset-ja-spacing = true
-ja-space-around-emphasis = true
-ja-space-around-strong = true
-no-mixed-zenkaku-and-hankaku-alphabet = true
-no-kangxi-radicals = true
-preset-jtf-style = true
-fullwidth-paren = false
-"2.1.2.漢字" = true
-"2.1.5.カタカナ" = true
-"2.1.6.カタカナの長音" = true
-"2.2.1.ひらがなと漢字の使い分け" = true
-ja-hiragana-hojodoushi = true
-ja-hiragana-keishikimeishi = true
-ja-keishikimeishi = true
-ja-hiragana-fukushi = true
-ja-hiragana-daimeishi = true
-"@textlint-ja/no-insert-dropping-sa" = true
-"@textlint-ja/no-synonyms" = true
-no-todo = true
-date-weekday-mismatch = true
-no-dead-link = true
-terminology = { terms = [["colour", "color"]] }
-spelling = true
-common-misspellings = true
-write-good = true
-prh = { rulePaths = ["prh.yml"] }
+[rules]
+typography = true
+characters = true
+punctuation = true
+sentence = true
+wording = true
+expression = true
+markdown = true
+english.terminology = { terms = [["colour", "color"]] }
+english.spelling = true
+english.write-good = true
+custom.prh = { rulePaths = ["prh.yml"] }
 TOML
     for word in "${words[@]}"; do
-        printf '\n[[builtin."@textlint-rule/pattern".patterns]]\nmessage = "AIが多用する語"\npattern = "%s"\n' "$word"
+        printf '\n[[rules.custom.pattern.patterns]]\nmessage = "AIが多用する語"\npattern = "%s"\n' "$word"
     done
-    printf '\n[[builtin."@textlint-rule/pattern".patterns]]\nmessage = "漢字が長く続く"\npattern = %s\n' "'/\\p{sc=Han}{6,}/'"
+    printf '\n[[rules.custom.pattern.patterns]]\nmessage = "漢字が長く続く"\npattern = %s\n' "'/\\p{sc=Han}{6,}/'"
     cat <<'TOML'
 
 [filters]

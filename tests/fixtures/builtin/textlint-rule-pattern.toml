@@ -4,18 +4,18 @@
 # rule:     指摘の行の `[<rule-id>]` に出るルールのID。ファイル名と違うので書く (省略するとファイル名)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表の下に書く内容。辞書とパターンがcaseごとに違うので、すべてのcaseが持つ
+# builtin:  設定ファイルの [rules] の表の下に書く内容。辞書とパターンがcaseごとに違うので、すべてのcaseが持つ
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    `jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 
 [[cases]]
 name = "p-string-literal"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -27,10 +27,10 @@ fixed = "TODOとtodoとTODO"
 [[cases]]
 name = "p-string-with-regex-characters"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm1'
 pattern = 'C++'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm2'
 pattern = '(a)'
 '''
@@ -42,7 +42,7 @@ fixed = "C++とc++と(a)とa"
 [[cases]]
 name = "p-string-double-slash"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'スラッシュ'
 pattern = '//'
 '''
@@ -54,7 +54,7 @@ fixed = "a//bと//"
 [[cases]]
 name = "p-string-slash-prefixed"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'パス'
 pattern = '/path/to'
 '''
@@ -66,7 +66,7 @@ fixed = "/path/toとpath/to"
 [[cases]]
 name = "p-regex"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = '/TODO:/i'
 '''
@@ -78,7 +78,7 @@ fixed = "TODO:とtodo:とTODO"
 [[cases]]
 name = "p-regex-anchor-without-m"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/^foo/'
 '''
@@ -89,7 +89,7 @@ fixed = "x\nfoo"
 [[cases]]
 name = "p-flag-m"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/^foo/m'
 '''
@@ -101,7 +101,7 @@ fixed = "x\nfoo\nbar\nfoo"
 [[cases]]
 name = "p-flag-s"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '改行をまたぐ'
 pattern = '/a.b/s'
 '''
@@ -113,7 +113,7 @@ fixed = "a\nbとa\nb"
 [[cases]]
 name = "p-dot-without-s"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '改行をまたぐ'
 pattern = '/a.b/'
 '''
@@ -124,7 +124,7 @@ fixed = "a\nb"
 [[cases]]
 name = "p-flags-d-g-u"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'a'
 pattern = '/a/dgu'
 '''
@@ -136,7 +136,7 @@ fixed = "abaとa"
 [[cases]]
 name = "p-regex-lookbehind"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(?<=a)X(?=b)/'
 '''
@@ -148,7 +148,7 @@ fixed = "aXbとcXb"
 [[cases]]
 name = "p-regex-backreference"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '重複'
 pattern = '/(\w)\1/'
 '''
@@ -160,7 +160,7 @@ fixed = "aaとab"
 [[cases]]
 name = "p-regex-named-group"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(?<y>\d{4})-(?<m>\d{2})/'
 replace = '$1/$2'
@@ -173,7 +173,7 @@ fixed = "2020/01と2021/02"
 [[cases]]
 name = "p-regex-script-han"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '漢字2文字以上'
 pattern = '/\p{Script=Han}{2,}/'
 '''
@@ -185,7 +185,7 @@ fixed = "漢字とかんじと漢"
 [[cases]]
 name = "p-regex-ascii-word-boundary"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'IDと書く'
 pattern = '/\bid\b/i'
 replace = 'ID'
@@ -198,7 +198,7 @@ fixed = "ユーザーIDを確認"
 [[cases]]
 name = "p-regex-ascii-digit"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '数字'
 pattern = '/\d+/'
 '''
@@ -210,10 +210,10 @@ fixed = "１２３と456"
 [[cases]]
 name = "p-two-elements-in-position-order"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'FIXMEを残さない'
 pattern = 'FIXME'
 '''
@@ -225,7 +225,7 @@ fixed = "FIXMEとTODO"
 [[cases]]
 name = "p-replace-date"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '日付はYYYY-MM-DDで書く'
 pattern = '/(\d{4})\/(\d{2})\/(\d{2})/'
 replace = '$1-$2-$3'
@@ -238,7 +238,7 @@ fixed = "2020-01-02と2021-12-31"
 [[cases]]
 name = "p-replace-references"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(?:(a)|(b))z/'
 replace = '[$1|$2|$0|$3|$10]'
@@ -252,7 +252,7 @@ fixed = "[a|$2|$0|$3|a0]と[$1|b|$0|$3|$10]"
 name = "p-replace-empty"
 note = "`replace = \"\"` は、一致した文字列を消す修正にする。textlintは空文字列を偽とみなし、指摘だけを出す"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'fooを消す'
 pattern = 'foo'
 replace = ''
@@ -266,7 +266,7 @@ fixed = "削除対象です"
 name = "p-replace-same-as-match"
 note = "置き換え後が一致した文字列と同じ一致は、箇所にしない。textlintは、直しても変わらない箇所も指摘する"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(foo)bar/'
 replace = '$1bar'
@@ -279,7 +279,7 @@ fixed = "foobar"
 name = "p-replace-heading"
 note = "見出しの中の箇所は、直さずに指摘にする。見出しのアンカーが変わり、見出しへのリンクが切れるため"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 replace = 'ToDo'
@@ -293,7 +293,7 @@ fixed = "# TODOの話\n\nToDo"
 name = "p-replace-setext-heading"
 note = "setext形式の見出しも、直さずに指摘にする"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 replace = 'ToDo'
@@ -307,7 +307,7 @@ fixed = "TODOの話\n=======\n\nToDo"
 name = "p-replace-newline-in-match"
 note = "一致した文字列が改行を含む箇所は、直さずに指摘にする。hookは、直した後の行の番号が変わらないことを前提にする"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'つなげる'
 pattern = '/foo\s+bar/'
 replace = 'FOOBAR'
@@ -321,7 +321,7 @@ fixed = "foo\nbar"
 name = "p-replace-newline-in-replacement"
 note = "置き換え後の文字列が改行を含む箇所は、直さずに指摘にする"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '分ける'
 pattern = 'foo'
 replace = "FOO\nBAR"
@@ -335,7 +335,7 @@ fixed = "foo"
 name = "p-replace-heading-newline"
 note = "見出しの中で改行を含む箇所は、見出しの文面だけを続ける。どちらも直さずに指摘にする"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'つなげる'
 pattern = '/foo\s+bar/'
 replace = 'FOOBAR'
@@ -348,7 +348,7 @@ fixed = "foo\nbar\n===\n\nfoo\nbar"
 [[cases]]
 name = "p-no-replace-newline-in-match"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'つなげない'
 pattern = '/foo\s+bar/'
 '''
@@ -361,7 +361,7 @@ fixed = "foo\nbar"
 name = "p-replace-zero-length"
 note = "長さ0の一致は箇所にしない。textlintは `range must not be same` で止まる"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(?<=a)(?=b)/'
 replace = '-'
@@ -374,7 +374,7 @@ fixed = "ab"
 name = "p-no-replace-zero-length"
 note = "長さ0の一致は箇所にしない。textlintは `range must not be same` で止まる"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(?<=a)(?=b)/'
 '''
@@ -385,15 +385,15 @@ fixed = "ab"
 [[cases]]
 name = "p-replace-multiple-elements"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm1'
 pattern = 'TODO'
 replace = 'DONE'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm2'
 pattern = 'FIXME'
 replace = 'FIXED'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm3'
 pattern = '/(\d{4})\/(\d{2})\/(\d{2})/'
 replace = '$1-$2-$3'
@@ -406,11 +406,11 @@ fixed = "DONEとFIXEDと2020-01-02"
 [[cases]]
 name = "p-replace-and-report-elements"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '置き換える'
 pattern = 'TODO'
 replace = 'DONE'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '指摘だけ'
 pattern = 'FIXME'
 '''
@@ -422,7 +422,7 @@ fixed = "DONEとFIXME"
 [[cases]]
 name = "p-allows-string-and-regex"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'fooを使わない'
 pattern = '/foo(-\w+)?/'
 allows = ['foo-ok', '/^foo$/']
@@ -435,7 +435,7 @@ fixed = "foo-okとfoo-ngとfoo"
 [[cases]]
 name = "p-allows-sees-only-the-match"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allows = ['/^TODO:/']
@@ -448,7 +448,7 @@ fixed = "TODO: aとTODO"
 [[cases]]
 name = "p-allows-with-replace"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '日付はYYYY-MM-DDで書く'
 pattern = '/(\d{4})\/(\d{2})\/(\d{2})/'
 replace = '$1-$2-$3'
@@ -462,7 +462,7 @@ fixed = "2020-01-02と1000/01/01"
 [[cases]]
 name = "c-structures"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -474,7 +474,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "c-replace-in-structures"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 replace = 'DONE'
@@ -487,7 +487,7 @@ fixed = "段落のDONE\n\n[リンクのDONE](http://example.com/)と*強調のDO
 [[cases]]
 name = "c-multi-line-paragraph"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -499,7 +499,7 @@ fixed = "一行目\nTODOの二行目"
 [[cases]]
 name = "c-reference-full"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -512,7 +512,7 @@ fixed = "[参照のTODO][a]とTODO\n\n[a]: http://example.com/"
 name = "c-reference-shortcut"
 note = "定義を持つ省略形の参照リンクの文字列は、定義のラベルを兼ねるので本文にしない。textlintは `[省略のTODO]` の中も指摘する"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -525,7 +525,7 @@ fixed = "[省略のTODO]とTODO\n\n[省略のTODO]: http://example.com/"
 name = "c-reference-collapsed"
 note = "collapsed形の参照リンクの文字列も、定義のラベルを兼ねるので本文にしない"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -537,7 +537,7 @@ fixed = "[省略のTODO][]とTODO\n\n[省略のTODO]: http://example.com/"
 [[cases]]
 name = "c-brackets-without-definition"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -550,7 +550,7 @@ fixed = "[省略のTODO]とTODO"
 name = "c-bare-url"
 note = "裸のURLは本文にしない。textlintは、URLの中の文字列も指摘する"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -563,7 +563,7 @@ fixed = "http://example.com/TODO とTODO"
 name = "c-autolink"
 note = "自動リンクは本文にしない。textlintは、URLの中の文字列も指摘する"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -575,7 +575,7 @@ fixed = "<http://example.com/TODO>とTODO"
 [[cases]]
 name = "c-inline-code"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -587,7 +587,7 @@ fixed = "`TODO`とTODO"
 [[cases]]
 name = "c-code-block"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -599,7 +599,7 @@ fixed = "```\nTODO\n```\n\n    TODO\n\nTODO"
 [[cases]]
 name = "c-html"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -611,7 +611,7 @@ fixed = "<div>\nTODO\n</div>\n\n<!-- TODO -->\n\n<b>TODO</b>とTODO"
 [[cases]]
 name = "c-image-alt-and-definition"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -623,10 +623,10 @@ fixed = "![TODO](x.png)とTODO\n\n[a]: http://example.com/TODO"
 [[cases]]
 name = "c-hard-break"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = 'TODO'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'n'
 pattern = '/TODO\s+TODO/'
 '''
@@ -638,7 +638,7 @@ fixed = "TODO  \nTODO\n\nTODO\\\nTODO"
 [[cases]]
 name = "c-footnote-definition"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -650,7 +650,7 @@ fixed = "TODO[^1]\n\n[^1]: 脚注のTODO"
 [[cases]]
 name = "c-position-after-emoji"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -662,7 +662,7 @@ fixed = "\U0001f600TODO"
 [[cases]]
 name = "c-positions-over-lines"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -674,7 +674,7 @@ fixed = "TODO\n\n一行目\n二行目のTODOとTODO"
 [[cases]]
 name = "a-allow-node-types-paragraph"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Paragraph']
@@ -687,7 +687,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-header"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Header']
@@ -700,7 +700,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-blockquote"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['BlockQuote']
@@ -713,7 +713,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-list"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['List']
@@ -726,7 +726,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-listitem"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['ListItem']
@@ -739,7 +739,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-table"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Table']
@@ -752,7 +752,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-tablerow"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['TableRow']
@@ -765,7 +765,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-tablecell"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['TableCell']
@@ -778,7 +778,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-emphasis"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Emphasis']
@@ -791,7 +791,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-strong"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Strong']
@@ -804,7 +804,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-delete"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Delete']
@@ -817,7 +817,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-link"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Link']
@@ -830,7 +830,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-linkreference"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['LinkReference']
@@ -843,7 +843,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-several"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 allowNodeTypes = ['Link', 'BlockQuote']
@@ -856,7 +856,7 @@ fixed = "段落のTODO\n\n[リンクのTODO](http://example.com/)と*強調のTO
 [[cases]]
 name = "a-allow-node-types-with-replace"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 replace = 'DONE'
@@ -871,11 +871,11 @@ fixed = "> 引用のTODO\n\nDONE"
 name = "a-allow-node-types-keeps-other-elements"
 note = "allowNodeTypes は、当たった要素の、そのnodeの中の箇所だけを除く。textlintは、そのnodeの以降の箇所と以降の要素も調べないので、引用の中の `TODO` を指摘しない"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '日付を書かない'
 pattern = '/\d{4}\/\d{2}\/\d{2}/'
 allowNodeTypes = ['BlockQuote']
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 '''
@@ -888,11 +888,11 @@ fixed = "> 2000/01/01 TODOとTODO\n\nTODOと2000/01/01"
 name = "o-replace-starts-earlier"
 note = "重なる箇所は、先に始まる箇所を残す。textlintは、`abc` と `cde` の両方を指摘し、直すのは後ろで終わる `cde` である"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abc'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'cde'
 replace = '2'
@@ -906,11 +906,11 @@ fixed = "1def"
 name = "o-replace-longer-at-same-start"
 note = "同じ位置で始まる箇所は、長い箇所を残す"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'ab'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'abcd'
 replace = '2'
@@ -924,11 +924,11 @@ fixed = "2ef"
 name = "o-replace-earlier-element-at-same-range"
 note = "範囲が同じ箇所は、前にある要素の箇所を残す"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abc'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = '/ab./'
 replace = '2'
@@ -942,15 +942,15 @@ fixed = "1"
 name = "o-replace-three-elements"
 note = "同じ位置で始まる `abc` と `abcd` は長い `abcd` を残し、`abcd` と重なる `cde` も直さない"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abc'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'cde'
 replace = '2'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'C'
 pattern = 'abcd'
 replace = '3'
@@ -964,15 +964,15 @@ fixed = "3ef"
 name = "o-replace-compares-with-kept"
 note = "残した箇所の終わりと、次の箇所の始まりを比べる。捨てた `cdef` ではなく `abcd` と比べるので、`abcd` の直後から始まる `efgh` は残る"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abcd'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'cdef'
 replace = '2'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'C'
 pattern = 'efgh'
 replace = '3'
@@ -985,10 +985,10 @@ fixed = "13"
 [[cases]]
 name = "o-report-elements-all"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abc'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'cde'
 '''
@@ -1000,11 +1000,11 @@ fixed = "abcdef"
 [[cases]]
 name = "o-report-element-overlapping-replace"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'A'
 pattern = 'abc'
 replace = '1'
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'B'
 pattern = 'cde'
 '''
@@ -1016,7 +1016,7 @@ fixed = "1def"
 [[cases]]
 name = "m-colon-in-message"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = '注意: TODOを残さない'
 pattern = 'TODO'
 '''
@@ -1029,7 +1029,7 @@ fixed = "TODO"
 name = "m-newline-in-message"
 note = "文面に埋め込む文字列の中の改行は、`\\n` の2文字にする。出力は1件1行である"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "TODOを残さない\n理由を書く"
 pattern = 'TODO'
 '''
@@ -1042,7 +1042,7 @@ fixed = "TODO"
 name = "x-builtin-fix-after-replacement"
 note = "利用者の置き換えを先に当て、その結果に組み込みの修正ルールを当てる。置き換えが残した日本語と英数字の間の空白は、同じ実行で消える"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(本語) (A)BC/'
 replace = '$1 $2bc'
@@ -1056,7 +1056,7 @@ fixed = "日本語Abc"
 name = "x-replacement-undone-by-builtin-fix"
 note = "置き換えの固定の部分は空白だけで、境目は判定しない。置き換えが作った日本語と英数字の間の空白は、組み込みの修正ルールが消すので、置き換えは効かない"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = '/(語)(ABC)/'
 replace = '$1 $2'
@@ -1069,8 +1069,8 @@ fixed = "日本語ABC"
 [[cases]]
 name = "x-fullwidth-paren-disabled"
 builtin = '''
-fullwidth-paren = false
-[[builtin."@textlint-rule/pattern".patterns]]
+typography.brackets = false
+[[rules.custom.pattern.patterns]]
 message = '全角にする'
 pattern = '/\((.+?)\)/'
 replace = '（$1）'
@@ -1082,9 +1082,9 @@ fixed = "いいね（笑）ね"
 
 [[cases]]
 name = "x-prh-same-range"
-note = "prhと `@textlint-rule/pattern` の箇所の範囲が同じなら、prhの箇所を残し、patternの箇所は直さない"
+note = "custom.prhと `custom.pattern` の箇所の範囲が同じなら、custom.prhの箇所を残し、patternの箇所は直さない"
 builtin = '''
-[builtin.prh]
+[rules.custom.prh]
 ruleContents = [
 """
 rules:
@@ -1092,7 +1092,7 @@ rules:
     pattern: クッキー
 """,
 ]
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'ビスケットと書く'
 pattern = 'クッキー'
 replace = 'Biscuit'
@@ -1103,9 +1103,9 @@ fixed = "Cookie"
 
 [[cases]]
 name = "x-pattern-starts-before-prh"
-note = "重なる箇所は、先に始まる箇所を残す。patternの箇所が先に始まるので、prhの箇所は直さない"
+note = "重なる箇所は、先に始まる箇所を残す。patternの箇所が先に始まるので、custom.prhの箇所は直さない"
 builtin = '''
-[builtin.prh]
+[rules.custom.prh]
 ruleContents = [
 """
 rules:
@@ -1113,7 +1113,7 @@ rules:
     pattern: cdef
 """,
 ]
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = 'abcd'
 replace = 'Q'
@@ -1125,9 +1125,9 @@ fixed = "Qef"
 
 [[cases]]
 name = "x-prh-starts-before-pattern"
-note = "重なる箇所は、先に始まる箇所を残す。prhの箇所が先に始まるので、patternの箇所は直さない"
+note = "重なる箇所は、先に始まる箇所を残す。custom.prhの箇所が先に始まるので、patternの箇所は直さない"
 builtin = '''
-[builtin.prh]
+[rules.custom.prh]
 ruleContents = [
 """
 rules:
@@ -1135,7 +1135,7 @@ rules:
     pattern: abcd
 """,
 ]
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = 'cdef'
 replace = 'Q'
@@ -1146,9 +1146,9 @@ fixed = "Pef"
 
 [[cases]]
 name = "x-pattern-longer-at-same-start"
-note = "同じ位置で始まる箇所は、長い箇所を残す。patternの箇所が長いので、prhの箇所は直さない"
+note = "同じ位置で始まる箇所は、長い箇所を残す。patternの箇所が長いので、custom.prhの箇所は直さない"
 builtin = '''
-[builtin.prh]
+[rules.custom.prh]
 ruleContents = [
 """
 rules:
@@ -1156,7 +1156,7 @@ rules:
     pattern: ab
 """,
 ]
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'm'
 pattern = 'abcd'
 replace = 'Q'
@@ -1168,9 +1168,9 @@ fixed = "Qef"
 
 [[cases]]
 name = "x-prh-and-pattern-apart"
-note = "重ならない箇所は、prhと `@textlint-rule/pattern` のどちらも直す"
+note = "重ならない箇所は、custom.prhと `custom.pattern` のどちらも直す"
 builtin = '''
-[builtin.prh]
+[rules.custom.prh]
 ruleContents = [
 """
 rules:
@@ -1178,7 +1178,7 @@ rules:
     pattern: クッキー
 """,
 ]
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = 'TODOを残さない'
 pattern = 'TODO'
 replace = 'DONE'

@@ -61,7 +61,7 @@ cargo build --locked
 
 - `check`、`fix`、hook、MCPに共通する本文の解析とルールの判定は `src/prose.rs` と `src/rules.rs` を使います。呼び出し側では入力と出力を扱い、Gitの差分とhookでは対象行も求めます。
 - 判定と修正には、元の文書上のUTF-8バイト範囲を使います。表示用の行と列は `LineIndex` で求めます。列は文字単位で1から数えます。解析を変えたら、指摘の位置と修正後の本文の両方を確かめます。 [ADR-0021](docs/adr/0021-extract-prose-with-a-markdown-parser.md)
-- 設定は組み込みの既定値、共通設定、プロジェクト設定の順に適用します。同じファイルの `[builtin]` では、presetより個別のルール指定を優先します。
+- 設定は組み込みの既定値、共通設定、プロジェクト設定の順に適用します。各ファイルでは`presets`を左から順に適用し、最後に`[rules]`を適用します。
 - filterは文書全体を見て、指摘と修正の両方から範囲を外します。修正の重なりは、その除外を済ませてから解決します。 [ADR-0015](docs/adr/0015-filters-drop-findings-and-fix-rule-locations.md) · [ADR-0013](docs/adr/0013-keep-the-earlier-rule-for-overlapping-fix-rules.md)
 - CLIの引数や終了コードを変えたら、`--help` と `--usage` の説明を確認します。JSON出力を変えたら、対応する `check --schema` または `rules --schema` も確かめます。
 

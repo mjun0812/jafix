@@ -3,11 +3,12 @@
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
 # name:     caseの名前
-# builtin:  設定ファイルの [builtin] の表に書く内容 (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容 (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
+rule = "punctuation.comma-count"
 [[cases]]
 name = "ten-4"
 text = "走って、食べて、寝て、起きて、歩く。"
@@ -26,7 +27,7 @@ findings = []
 
 [[cases]]
 name = "ten-noun-strict"
-builtin = 'max-ten = { max = 3, strict = true }'
+builtin = 'punctuation.comma-count.japanese = { max = 3, strict = true }'
 text = "東京、大阪、名古屋、福岡、札幌の都市。"
 findings = ["1:13"]
 
@@ -67,27 +68,27 @@ findings = ["1:21"]
 
 [[cases]]
 name = "ten-max-2"
-builtin = 'max-ten = { max = 2 }'
+builtin = 'punctuation.comma-count.japanese = { max = 2 }'
 text = "走って、食べて、寝て、歩く。"
 findings = ["1:11"]
 messages = ["1文の「、」が2個を超えている"]
 
 [[cases]]
 name = "ten-max-0"
-builtin = 'max-ten = { max = 0 }'
+builtin = 'punctuation.comma-count.japanese = { max = 0 }'
 text = "走って、歩く。"
 findings = ["1:4"]
 
 [[cases]]
 name = "ten-touten"
-builtin = 'max-ten = { max = 3, touten = "，" }'
+builtin = 'punctuation.comma-count.japanese = { max = 3, touten = "，" }'
 text = "走って，食べて，寝て，起きて，歩く。"
 findings = ["1:15"]
 messages = ["1文の「，」が3個を超えている"]
 
 [[cases]]
 name = "ten-kuten-option"
-builtin = 'max-ten = { max = 3, kuten = "；" }'
+builtin = 'punctuation.comma-count.japanese = { max = 3, kuten = "；" }'
 text = "走って、食べて、寝て、休んで；起きて、歩く。"
 findings = []
 
@@ -143,14 +144,14 @@ findings = ["1:16"]
 
 [[cases]]
 name = "ten-dot"
-note = "textlintのmax-tenは `.` で文を区切らず4つ目の `、` に出す (1:20)。jafixは `sentence::split` の文を使うので、`. ` で2文に分かれて指摘しない"
+note = "textlintのpunctuation.comma-countは `.` で文を区切らず4つ目の `、` に出す (1:20)。jafixは `sentence::split` の文を使うので、`. ` で2文に分かれて指摘しない"
 text = "走って、食べて、寝て. 起きて、歩いて、走る。"
 findings = []
 
 [[cases]]
 name = "ten-kuten-replaces"
 note = "textlintは `kuten` で区切り文字を置き換え、`。` で文を区切らずに4つ目の `、` に出す (1:19)。jafixの文は `kuten` によらず `。` で区切る"
-builtin = 'max-ten = { max = 3, kuten = "；" }'
+builtin = 'punctuation.comma-count.japanese = { max = 3, kuten = "；" }'
 text = "走って、食べて、寝て。起きて、歩いて、走る。"
 findings = []
 

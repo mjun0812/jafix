@@ -3,11 +3,12 @@
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
 # name:     caseの名前
-# builtin:  設定ファイルの [builtin] の表に書く内容 (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容 (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
+rule = "wording.redundancy"
 [[cases]]
 name = "redundant-dict1"
 text = "省略することが可能です。"
@@ -83,13 +84,13 @@ findings = []
 
 [[cases]]
 name = "redundant-dict5-allows-empty"
-builtin = 'ja-no-redundant-expression = { dictOptions = { dict5 = { allows = [] } } }'
+builtin = 'wording.redundancy = { dictOptions = { dict5 = { allows = [] } } }'
 text = "処理を行う。"
 findings = ["1:1"]
 
 [[cases]]
 name = "redundant-dict5-allows-custom"
-builtin = 'ja-no-redundant-expression = { dictOptions = { dict5 = { allows = ["/^確認を/"] } } }'
+builtin = 'wording.redundancy = { dictOptions = { dict5 = { allows = ["/^確認を/"] } } }'
 text = "動作の確認を行う。処理を行う。"
 findings = ["1:10"]
 
@@ -106,7 +107,7 @@ findings = []
 
 [[cases]]
 name = "redundant-disabled"
-builtin = 'ja-no-redundant-expression = { dictOptions = { dict1 = { disabled = true } } }'
+builtin = 'wording.redundancy = { dictOptions = { dict1 = { disabled = true } } }'
 text = "省略することが可能です。解析することができます。"
 findings = ["1:15"]
 
@@ -132,7 +133,7 @@ findings = ["1:5"]
 
 [[cases]]
 name = "redundant-list-allowed"
-builtin = 'ja-no-redundant-expression = { allowNodeTypes = ["BlockQuote", "Link", "ReferenceDef", "Code", "ListItem"] }'
+builtin = 'wording.redundancy = { allowNodeTypes = ["BlockQuote", "Link", "ReferenceDef", "Code", "ListItem"] }'
 text = "- 解析することができます。"
 findings = []
 
@@ -143,7 +144,7 @@ findings = []
 
 [[cases]]
 name = "redundant-quote-not-allowed"
-builtin = 'ja-no-redundant-expression = { allowNodeTypes = [] }'
+builtin = 'wording.redundancy = { allowNodeTypes = [] }'
 text = "> 解析することができます。"
 findings = ["1:5"]
 
@@ -169,7 +170,7 @@ findings = []
 
 [[cases]]
 name = "redundant-link-not-allowed"
-builtin = 'ja-no-redundant-expression = { allowNodeTypes = ["BlockQuote"] }'
+builtin = 'wording.redundancy = { allowNodeTypes = ["BlockQuote"] }'
 text = "[解析することができます](https://example.com)。"
 findings = ["1:4"]
 
@@ -190,7 +191,7 @@ findings = ["1:5"]
 
 [[cases]]
 name = "redundant-strong-allowed"
-builtin = 'ja-no-redundant-expression = { allowNodeTypes = ["BlockQuote", "Link", "ReferenceDef", "Code", "Strong"] }'
+builtin = 'wording.redundancy = { allowNodeTypes = ["BlockQuote", "Link", "ReferenceDef", "Code", "Strong"] }'
 text = "**解析することができます**。"
 findings = []
 

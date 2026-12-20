@@ -7,7 +7,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde::Deserialize;
 
 use crate::filter::Filters;
-use crate::rules::builtin::{Builtin, Level};
+use crate::rules::builtin::{Builtin, Preset};
 use crate::rules::general::UrlChecker;
 
 /// 組み込みの既定値に共通設定とプロジェクト設定を適用した結果
@@ -17,22 +17,23 @@ pub struct Config {
     exclude: GlobSet,
     /// `exclude` と同じく実体の絶対パスと比べるglob。当たるファイルでは指摘ルールの指摘を出さない
     report_exclude: GlobSet,
-    /// `[builtin]` で決めた、組み込みのルールの有効・無効とオプション
+    /// `[rules]` で決めた、組み込みのルールの有効・無効とオプション
     builtin: Builtin,
     /// `[filters]` で決めた、filterの有効・無効とオプション
     filters: Filters,
-    /// `no-dead-link` の外部URLの確認結果は、同じ設定を使うファイル間で共有する
+    /// `markdown.links` の外部URLの確認結果は、同じ設定を使うファイル間で共有する
     urls: OnceCell<UrlChecker>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawConfig {
-    level: Option<Level>,
+    #[serde(default)]
+    presets: Vec<Preset>,
     exclude: Option<Vec<String>>,
     #[serde(rename = "report-exclude")]
     report_exclude: Option<Vec<String>>,
-    builtin: Option<toml::Table>,
+    rules: Option<toml::Table>,
     filters: Option<toml::Table>,
 }
 
@@ -103,8 +104,8 @@ impl Configs {
                 config.builtin.validate().map_err(|reason| {
                     let file = project.as_ref().or(self.global.as_ref());
                     match file {
-                        Some(file) => format!("{}: [builtin]: {reason}", file.path.display()),
-                        None => format!("[builtin]: {reason}"),
+                        Some(file) => format!("{}: [rules]: {reason}", file.path.display()),
+                        None => format!("[rules]: {reason}"),
                     }
                 })?;
                 Ok(config)
@@ -151,17 +152,17 @@ impl ConfigFile {
             config.report_exclude =
                 glob_set("report-exclude", values, home, project_dir).map_err(at_path)?;
         }
-        if let Some(level) = self.raw.level {
+        for &preset in &self.raw.presets {
             config
                 .builtin
-                .apply_level(level, dir)
-                .map_err(|reason| at_path(format!("level: {reason}")))?;
+                .apply_preset(preset, dir)
+                .map_err(|reason| at_path(format!("presets: {}: {reason}", preset.name())))?;
         }
-        if let Some(table) = &self.raw.builtin {
+        if let Some(table) = &self.raw.rules {
             config
                 .builtin
                 .apply_table(table, dir)
-                .map_err(|reason| at_path(format!("[builtin]: {reason}")))?;
+                .map_err(|reason| at_path(format!("[rules]: {reason}")))?;
         }
         if let Some(table) = &self.raw.filters {
             config
