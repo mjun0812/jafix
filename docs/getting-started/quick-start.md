@@ -143,5 +143,5 @@ npx skills add mjun0812/jafix
 
 - [使うルールを設定する](../guides/configuration.md)
 - [Git差分・標準入力を校正する](../guides/diff-and-stdin.md)
-- [AIエージェントと連携する（hook・MCP・Skill）](../guides/agents.md)
+- [AIエージェントと連携する(hook・MCP・Skill)](../guides/agents.md)
 - [ルール一覧を調べる](../rules/index.md)

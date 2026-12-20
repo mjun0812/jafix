@@ -2,7 +2,7 @@
 
 
 
-ファイルの除外（`exclude`・`report-exclude`）、パターンの書き方、文書内の範囲を除外するfilter（`[filters]`）を説明します。基本の設定やルールの選び方は[設定の基本](./configuration.md)を参照してください。
+ファイルの除外(`exclude`・`report-exclude`)、パターンの書き方、文書内の範囲を除外するfilter(`[filters]`)を説明します。基本の設定やルールの選び方は[設定の基本](./configuration.md)を参照してください。
 
 ## ファイルを除外する {#exclude}
 
