@@ -219,7 +219,7 @@ yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルー
 
 ## textlintとの違い {#textlint}
 
-移行時は、自動で直る箇所、判定の範囲、オプションの違いを確認してください。指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [設定のパターン](./configuration.md#patterns)
+指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [設定のパターン](./configuration.md#patterns)
 
 ### 形態素解析を使わない技術文書向けルール {#textlint-technical-non-morph}
 

@@ -172,7 +172,7 @@ JavaScriptの正規表現なので、後読み・先読み・後方参照を使�
 ```toml
 [filters]
 comments = true
-allowlist = { allow = ["/TODO: 移行の後に消す/"], allowlistConfigPaths = ["allow.yml"] }
+allowlist = { allow = ["/TODO: 公開前に消す/"], allowlistConfigPaths = ["allow.yml"] }
 ```
 
 filterは、指定した範囲に収まる指摘と修正を除きます。修正には、組み込みの修正ルールと利用者の置き換えが含まれます。指摘は報告する範囲、修正は置き換える範囲で判定します。始点と終点がどちらも指定範囲の内側か境界にあれば除外します。
@@ -188,7 +188,7 @@ filterは、指定した範囲に収まる指摘と修正を除きます。修�
 引用、リスト項目、表のセル、見出しの中にあるコメントも読みます。コードブロックとインラインコードの中は対象外です。
 
 ```markdown
-<!-- textlint-disable expression.draft-residue, sentence.length -- 移行の後に消す -->
+<!-- textlint-disable expression.draft-residue, sentence.length -- 公開前に消す -->
 
 TODO: この段落の指摘は出ません
 
@@ -227,7 +227,7 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 
 次のときは、設定ファイルが不正です。理由を標準エラーに書いて終え、終了コードは `jafix check`・`jafix fix`・`jafix rules` が2、hookが1です。`[rules]` が不正なときは、理由に分野名かルールIDを含め、オプションの誤りでは、オプションの名前も含めます。
 
-- TOMLとして読めないか、`presets`・`exclude`・`report-exclude`・`rules`・`filters` 以外のキーがある。旧形式の `[builtin]` は使えません。利用者のパターンは `[rules]` の `custom.pattern` に書きます
+- TOMLとして読めないか、`presets`・`exclude`・`report-exclude`・`rules`・`filters`以外のキーがある。利用者のパターンは`[rules]`の`custom.pattern`に書きます
 - `exclude` か `report-exclude` の値をglobとして読めない。または共通設定の値が絶対パスにも `~/`・`**/` から始まるパターンにも当たらない
 - `[rules]`に未知の分野やルールがある
 - `[rules]` のルールのIDの値が、`true`・`false`・表のどれでもない
@@ -288,38 +288,3 @@ pattern = "/[!！]/"
 - [ルールIDと内容を調べる](./rules.md)
 - [ルールのオプションと既定値を調べる](./rule-options.md)
 - [置き換えの適用順と競合を確認する](./rule-behavior.md#application)
-
-## 統合したルールID {#consolidated-rules}
-
-`[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。
-
-`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。`light`と`strict`は使えません。既定の校正にはプリセットを指定せず、技術文書には`technical`を選びます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。
-
-移行時に`typography.brackets.prefer = "全角"`だけを書くと、括弧の外側の空白と閉じ忘れは調べなくなります。[設定例](#rules)のように、残したい判定も同じ表に書いてください。
-
-| 旧ID | 現在の設定キー |
-| --- | --- |
-| `sentence-length` | `sentence.length` |
-| `max-kanji-continuous-len` | `sentence.kanji-run` |
-| `no-nfd` | `characters.normalization` |
-| `ja-unnatural-alphabet` | `characters.unnatural-alphabet` |
-| `no-double-negative-ja` | `sentence.double-negative` |
-| `ja-no-successive-word` | `sentence.successive-word` |
-| `ja-no-abusage` | `wording.misuse` |
-| `ja-no-redundant-expression` | `wording.redundancy` |
-| `no-short-topic-comma` | `punctuation.short-topic-comma` |
-| `no-kangxi-radicals` | `characters.kangxi-radicals` |
-| `date-weekday-mismatch` | `markdown.date-weekday-mismatch` |
-| `no-dead-link` | `markdown.links` |
-| `terminology` | `english.terminology` |
-| `write-good` | `english.write-good` |
-| `prh` | `custom.prh` |
-| `@textlint-rule/pattern` | `custom.pattern` |
-| `ja-hiragana-keishikimeishi` | `characters.hiragana.noun` |
-| `2.2.2.算用数字と漢数字の使い分け` | `characters.number.notation` |
-| `3.1.2.全角文字どうし` | `typography.spacing.fullWidth` |
-| `3.2.カタカナ語間のスペースの有無` | `typography.katakana.spacing` |
-| `4.1.3.ピリオド(.)、カンマ(,)` | `punctuation.marks.japanese` |
-| `4.3.8.一重引用符` | 設定を削除 |
-
-`characters.number.notation`は例外と重ならない箇所をすべて指摘します。`一つ返事で三つ`では`三つ`だけを指摘します。`punctuation.marks.japanese`は日本語の文字に隣接する半角ピリオドと半角カンマを調べます。
