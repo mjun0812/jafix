@@ -136,3 +136,147 @@ name = "nk-inline-code"
 text = "`サーバー\u3000クライアント` と サーバー\u3000クライアント"
 findings = ["1:21"]
 messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-basic"
+text = "カタカナ\u3000カタカナ"
+findings = ["1:5"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-halfwidth-space"
+text = "カタカナ カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-nakaguro"
+text = "カタカナ・カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-long-vowel-first"
+text = "ー\u3000ア"
+findings = ["1:2"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-small-and-voiced"
+text = "ヶ\u3000ヴ と ァ\u3000ッ"
+findings = ["1:2", "1:8"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る", "カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-kanji-neighbour"
+text = "カタカナ\u3000漢字と漢字\u3000カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-hiragana-neighbour"
+text = "カタカナ\u3000ひらがな"
+findings = []
+
+[[cases]]
+name = "kc-two-fullwidth-spaces"
+text = "カタカナ\u3000\u3000カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-fullwidth-space-then-halfwidth-space"
+text = "カタカナ\u3000 カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-english-neighbour"
+text = "カタカナ\u3000Rust"
+findings = []
+
+[[cases]]
+name = "kc-halfwidth-katakana-neighbour"
+text = "\uff71\u3000\uff72"
+findings = []
+
+[[cases]]
+name = "kc-tab"
+text = "カタカナ\tカタカナ"
+findings = []
+
+[[cases]]
+name = "kc-newline"
+text = "カタカナ\nカタカナ"
+findings = []
+
+[[cases]]
+name = "kc-two-lines"
+text = "カタカナ\u3000カタカナ\nカタカナ\u3000カタカナ"
+findings = ["1:5", "2:5"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る", "カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-three-spaces-in-a-line"
+text = "カタカナ\u3000カタカナ\u3000カタカナ\u3000カタカナ"
+findings = ["1:5", "1:10", "1:15"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る", "カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る", "カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-surrogate-pair-before"
+text = "\U00020bb7野家とカタカナ\u3000カタカナ"
+findings = ["1:9"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-heading"
+text = "# カタカナ\u3000カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-quote"
+text = "> カタカナ\u3000カタカナ"
+findings = []
+
+[[cases]]
+name = "kc-table"
+text = "| 列 |\n| - |\n| カタカナ\u3000カタカナ |"
+findings = []
+
+[[cases]]
+name = "kc-list"
+text = "- カタカナ\u3000カタカナ"
+findings = ["1:7"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-link"
+text = "[カタカナ\u3000カタカナ](https://example.com)"
+findings = []
+
+[[cases]]
+name = "kc-strong"
+text = "**カタカナ\u3000カタカナ**"
+findings = []
+
+[[cases]]
+name = "kc-emphasis"
+text = "*カタカナ\u3000カタカナ*"
+findings = []
+
+[[cases]]
+name = "kc-strike"
+text = "~~カタカナ\u3000カタカナ~~"
+findings = []
+
+[[cases]]
+name = "kc-code"
+text = "`カタカナ\u3000カタカナ`"
+findings = []
+
+[[cases]]
+name = "kc-footnote"
+text = "[^1]: カタカナ\u3000カタカナ"
+findings = ["1:11"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]
+
+[[cases]]
+name = "kc-html"
+text = "<span>カタカナ\u3000カタカナ</span>"
+findings = ["1:11"]
+messages = ["カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る"]

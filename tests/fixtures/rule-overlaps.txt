@@ -3,7 +3,6 @@
 # 更新: UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps
 
 # 範囲が同じで、1件にまとまるルールの組
-22	1.2.1.句点(。)と読点(、) + 4.1.3.ピリオド(.)、カンマ(,)
 1	2.1.2.漢字 + ja-hiragana-daimeishi
 14	2.1.5.カタカナ + @textlint-ja/no-synonyms
 5	2.1.6.カタカナの長音 + @textlint-ja/no-synonyms
@@ -12,14 +11,10 @@
 2	2.2.1.ひらがなと漢字の使い分け + ja-hiragana-hojodoushi
 8	4.2.9.ダッシュ(-) + yomiyasu-dash-decoration
 1	@textlint-ja/no-synonyms + date-weekday-mismatch
-65	arabic-kanji-numbers + 2.2.2.算用数字と漢数字の使い分け
 1	ja-hiragana-fukushi + yomiyasu-slop-vocabulary
 1	ja-hiragana-hojodoushi + @textlint-ja/no-synonyms
-178	ja-hiragana-keishikimeishi + ja-keishikimeishi
-31	ja-nakaguro-or-halfwidth-space-between-katakana + 3.2.カタカナ語間のスペースの有無
-2	ja-no-mixed-period + 1.2.1.句点(。)と読点(、)
-13	ja-no-mixed-period + 1.2.1.句点(。)と読点(、) + 4.1.3.ピリオド(.)、カンマ(,)
-10	ja-no-mixed-period + 1.2.2.ピリオド(.)とカンマ(,)
+7	ja-no-mixed-period + 1.2.1.句点(。)と読点(、)
+9	ja-no-mixed-period + 1.2.2.ピリオド(.)とカンマ(,)
 24	ja-no-mixed-period + 2.1.2.漢字
 1	ja-no-mixed-period + 4.2.6.ハイフン(-)
 24	ja-no-mixed-period + 4.2.7.コロン(：)
@@ -33,7 +28,7 @@
 2	ja-no-mixed-period + 4.3.7.山かっこ<>
 3	ja-no-mixed-period + no-ai-colon-continuation
 79	ja-no-mixed-period + no-ai-colon-continuation + 4.2.7.コロン(：)
-7	ja-no-mixed-period + no-doubled-joshi
+6	ja-no-mixed-period + no-doubled-joshi
 1	ja-no-mixed-period + no-nfd
 9	ja-no-mixed-period + yomiyasu-emoji-prohibited
 13	ja-no-redundant-expression + ai-tech-writing-guideline
@@ -57,11 +52,11 @@
 
 # 行と列が同じで、別の指摘のまま出る組 (範囲の終わりが違う指摘と、修正ルールの箇所)
 1	2.1.2.漢字 | 2.2.1.ひらがなと漢字の使い分け
-1	2.1.2.漢字 | 2.2.2.算用数字と漢数字の使い分け
 1	2.1.8.算用数字 (fixable) | ja-no-mixed-period
 45	@textlint-ja/no-synonyms | 2.1.6.カタカナの長音
 1	ai-tech-writing-guideline | 2.1.2.漢字
 1	ai-tech-writing-guideline | ai-tech-writing-guideline
+1	arabic-kanji-numbers | 2.1.2.漢字
 1	fullwidth-paren (fixable) | yomiyasu-meta-filler
 9	ja-hiragana-daimeishi | 2.2.1.ひらがなと漢字の使い分け
 6	ja-hiragana-fukushi | 2.1.2.漢字

@@ -137,7 +137,7 @@ Its value is `true` or `false`.
 | `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
 | `preset-ai-words-ja`             | `no-ai-words`                                                                                |
 | `preset-ja-spacing`              | 9 rules for [spacing](./rules.md#spacing)                                                    |
-| `preset-jtf-style`               | 33 rules based on the [Japan Translation Federation (JTF) style guide](./rules.md#jtf-style) |
+| `preset-jtf-style`               | 31 rules based on the [Japan Translation Federation (JTF) style guide](./rules.md#jtf-style) |
 
 Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
 For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `no-ai-hype-expressions` and `no-ai-list-formatting`.
@@ -215,3 +215,18 @@ The [configuration example](../configuration.md#example) combines rule options a
 - [Rule options and default values](./rule-options.md)
 - [Replacement order and conflicts](./rule-behavior.md#application)
 - [Glob resolution](../configuration.md#exclude) (Japanese)
+
+## Consolidated rule IDs {#consolidated-rules}
+
+Replace these IDs in `[builtin]` and in comments that disable rules. If both IDs appear, combine their settings under the current ID. If you use only presets, no changes are needed. Shared rules run once even when enabled by several presets.
+
+| Previous ID | Current ID |
+| --- | --- |
+| `ja-hiragana-keishikimeishi` | `ja-keishikimeishi` |
+| `2.2.2.算用数字と漢数字の使い分け` | `arabic-kanji-numbers` |
+| `3.1.2.全角文字どうし` | `ja-no-space-between-full-width` |
+| `3.2.カタカナ語間のスペースの有無` | `ja-nakaguro-or-halfwidth-space-between-katakana` |
+| `4.1.3.ピリオド(.)、カンマ(,)` | `1.2.1.句点(。)と読点(、)` |
+| `4.3.8.一重引用符` | Remove the entry |
+
+`arabic-kanji-numbers` reports every match outside an exception. In `一つ返事で三つ`, it reports only `三つ`. Rule `1.2.1` checks both periods and commas adjacent to Japanese characters.

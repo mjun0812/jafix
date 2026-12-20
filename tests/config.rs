@@ -2382,7 +2382,7 @@ fn preset_jtf_style_alone_conflicts_with_fullwidth_paren() {
     );
 }
 
-const JTF_STYLE_RULES: [&str; 37] = [
+const JTF_STYLE_RULES: [&str; 35] = [
     "1.1.1.本文",
     "1.1.2.見出し",
     "1.1.3.箇条書き",
@@ -2396,14 +2396,13 @@ const JTF_STYLE_RULES: [&str; 37] = [
     "2.1.9.アルファベット",
     "2.1.10.算用数字の位取りの表記",
     "2.2.1.ひらがなと漢字の使い分け",
-    "2.2.2.算用数字と漢数字の使い分け",
+    "arabic-kanji-numbers",
     "2.2.3.一部の助数詞の表記",
     "3.1.1.全角文字と半角文字の間",
-    "3.1.2.全角文字どうし",
-    "3.2.カタカナ語間のスペースの有無",
+    "ja-no-space-between-full-width",
+    "ja-nakaguro-or-halfwidth-space-between-katakana",
     JTF_PARENTHESES,
     "4.1.1.句点(。)",
-    "4.1.3.ピリオド(.)、カンマ(,)",
     "4.2.1.感嘆符(！)",
     "4.2.2.疑問符(？)",
     "4.2.4.中黒(・)",
@@ -2419,10 +2418,8 @@ const JTF_STYLE_RULES: [&str; 37] = [
     "4.3.5.二重引用符",
     "4.3.6.中かっこ{ }",
     "4.3.7.山かっこ<>",
-    "4.3.8.一重引用符",
 ];
 
-/// `JTF_STYLE_RULES` の各ルールに当たる段落を、同じ順に並べた文書。`4.3.8.一重引用符` は何も指摘しない
 const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体である。
 
 # 見出し。
@@ -2464,8 +2461,6 @@ const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体で�
 
 「これは。」と言う
 
-日本語.
-
 すごい!
 
 本当?
@@ -2495,8 +2490,6 @@ const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体で�
 {閉じない
 
 <閉じない
-
-'一重'
 ";
 
 /// `preset-jtf-style = true` でも有効にならない、presetの既定で無効な4ルール
@@ -2529,9 +2522,8 @@ fn preset_jtf_style_enables_its_rules() {
     // 同じ範囲に当たる `space-between-ja-and-alnum` の箇所が、重なりの規則で残る
     let covered_by_spacing_rule = "3.1.1.全角文字と半角文字の間";
     for rule in JTF_STYLE_RULES {
-        let expected = !JTF_STYLE_PRESET_OFF_RULES.contains(&rule)
-            && rule != "4.3.8.一重引用符"
-            && rule != covered_by_spacing_rule;
+        let expected =
+            !JTF_STYLE_PRESET_OFF_RULES.contains(&rule) && rule != covered_by_spacing_rule;
         assert_eq!(
             !findings_of(found, rule).is_empty(),
             expected,
@@ -2549,6 +2541,25 @@ fn preset_jtf_style_enables_its_rules() {
     for rule in JTF_STYLE_PRESET_OFF_RULES {
         assert!(findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
+}
+
+#[test]
+fn individual_rules_override_all_three_presets() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]
+preset-jtf-style = true
+preset-ja-spacing = true
+preset-ja-technical-writing = true
+fullwidth-paren = false
+arabic-kanji-numbers = false
+ja-no-space-between-full-width = false
+ja-nakaguro-or-halfwidth-space-between-katakana = false
+",
+    );
+    sandbox.write("t.md", "三回。日本 語。テスト　ケース。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
@@ -2819,10 +2830,6 @@ fn hiragana_and_synonyms_rule_options_are_validated() {
             ["@textlint-ja/no-synonyms", "allowLexeme"],
         ),
         (
-            "ja-hiragana-keishikimeishi = { detection_ue = false }",
-            ["ja-hiragana-keishikimeishi", "detection_ue"],
-        ),
-        (
             "ja-hiragana-daimeishi = { rulePath = \"daimeishi.yml\" }",
             ["ja-hiragana-daimeishi", "rulePath"],
         ),
@@ -2903,20 +2910,6 @@ fn hiragana_rule_path_rejects_invalid_dictionary() {
             "{dictionary:?}: {stderr}"
         );
     }
-}
-
-#[test]
-fn both_keishikimeishi_rules() {
-    let sandbox = Sandbox::new();
-    sandbox.write("t.md", "見る事が出来る。\n");
-    sandbox.write_xdg_config(
-        "[builtin]\nja-hiragana-keishikimeishi = true\nja-keishikimeishi = true\n",
-    );
-    let output = sandbox.run(&["check", "t.md"]);
-    assert_eq!(
-        stdout(&output),
-        "t.md:1:3: [ja-hiragana-keishikimeishi, ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする\n"
-    );
 }
 
 #[test]

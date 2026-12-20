@@ -415,16 +415,33 @@ fn check_merges_findings_with_the_same_range() {
 }
 
 #[test]
-fn check_merges_identical_messages_once() {
+fn shared_rules_run_once_across_presets() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = true\n\"2.2.2.算用数字と漢数字の使い分け\" = true\n",
-    );
-    sandbox.write("t.md", "三回やる。\n");
+    sandbox.write_xdg_config("[builtin]\npreset-ja-technical-writing = true\npreset-jtf-style = true\npreset-ja-spacing = true\nfullwidth-paren = false\n");
+    sandbox.write("t.md", "三回と二回。テスト　ケース。日本 語。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:1: [arabic-kanji-numbers, 2.2.2.算用数字と漢数字の使い分け] 算用数字で書く: 三回\n"
+        concat!(
+            "t.md:1:1: [arabic-kanji-numbers] 算用数字で書く: 三回\n",
+            "t.md:1:4: [arabic-kanji-numbers] 算用数字で書く: 二回\n",
+            "t.md:1:10: [ja-nakaguro-or-halfwidth-space-between-katakana] カタカナ語の間は、全角空白ではなく中黒か半角空白で区切る\n",
+            "t.md:1:17: [ja-no-space-between-full-width] 全角文字どうしの間の空白を削除する\n",
+        )
+    );
+}
+
+#[test]
+fn check_merges_identical_messages_once() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[builtin]\nja-space-after-exclamation = true\n\"4.2.1.感嘆符(！)\" = true\n",
+    );
+    sandbox.write("t.md", "開始！ 次です。\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:4: [ja-space-after-exclamation, 4.2.1.感嘆符(！)] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする\n"
     );
 }
 

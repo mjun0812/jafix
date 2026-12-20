@@ -8,10 +8,11 @@ use std::sync::LazyLock;
 use crate::prose::Prose;
 
 use super::super::builtin::JtfStyle;
+use super::super::chars::{KATAKANA_WORD, contains};
 use super::super::prh::Checks;
 use super::super::prh::dictionary::{Dictionary, Replacement, Source};
 use super::super::{Report, one_line};
-use super::{JtfRule, KANJI, KATAKANA_WORD, contains};
+use super::{JtfRule, KANJI};
 
 /// 辞書を持つルールと、その辞書のYAML
 const DICTIONARIES: [(JtfRule, &str); 4] = [

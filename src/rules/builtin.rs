@@ -72,7 +72,6 @@ pub struct Builtin {
     pub no_kangxi_radicals: bool,
     pub jtf_style: JtfStyle,
     pub ja_hiragana_hojodoushi: Option<JaHiragana>,
-    pub ja_hiragana_keishikimeishi: bool,
     pub ja_keishikimeishi: Option<JaKeishikimeishi>,
     pub ja_hiragana_fukushi: Option<JaHiragana>,
     pub ja_hiragana_daimeishi: bool,
@@ -162,7 +161,6 @@ impl Default for Builtin {
             no_kangxi_radicals: true,
             jtf_style: JtfStyle::default(),
             ja_hiragana_hojodoushi: None,
-            ja_hiragana_keishikimeishi: false,
             ja_keishikimeishi: None,
             ja_hiragana_fukushi: None,
             ja_hiragana_daimeishi: false,
@@ -320,7 +318,6 @@ impl Builtin {
             RuleId::NoKangxiRadicals => self.no_kangxi_radicals,
             RuleId::JtfStyle(rule) => self.jtf_style.enabled(rule),
             RuleId::JaHiraganaHojodoushi => self.ja_hiragana_hojodoushi.is_some(),
-            RuleId::JaHiraganaKeishikimeishi => self.ja_hiragana_keishikimeishi,
             RuleId::JaKeishikimeishi => self.ja_keishikimeishi.is_some(),
             RuleId::JaHiraganaFukushi => self.ja_hiragana_fukushi.is_some(),
             RuleId::JaHiraganaDaimeishi => self.ja_hiragana_daimeishi,
@@ -591,7 +588,6 @@ impl Builtin {
                     .map(|options| JaHiragana::from_options(options, config_dir))
                     .transpose()?;
             }
-            RuleId::JaHiraganaKeishikimeishi => self.ja_hiragana_keishikimeishi = enabled(options)?,
             RuleId::JaKeishikimeishi => {
                 self.ja_keishikimeishi = options.map(JaKeishikimeishi::from_options).transpose()?;
             }
@@ -894,14 +890,13 @@ impl Preset {
                 (RuleId::JtfStyle(JtfRule::R2_1_9), true),
                 (RuleId::JtfStyle(JtfRule::R2_1_10), true),
                 (RuleId::JtfStyle(JtfRule::R2_2_1), false),
-                (RuleId::JtfStyle(JtfRule::R2_2_2), true),
+                (RuleId::ArabicKanjiNumbers, true),
                 (RuleId::JtfStyle(JtfRule::R2_2_3), true),
                 (RuleId::JtfStyle(JtfRule::R3_1_1), true),
-                (RuleId::JtfStyle(JtfRule::R3_1_2), true),
-                (RuleId::JtfStyle(JtfRule::R3_2), true),
+                (RuleId::JaNoSpaceBetweenFullWidth, true),
+                (RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana, true),
                 (RuleId::JtfStyle(JtfRule::R3_3), true),
                 (RuleId::JtfStyle(JtfRule::R4_1_1), true),
-                (RuleId::JtfStyle(JtfRule::R4_1_3), true),
                 (RuleId::JtfStyle(JtfRule::R4_2_1), true),
                 (RuleId::JtfStyle(JtfRule::R4_2_2), true),
                 (RuleId::JtfStyle(JtfRule::R4_2_4), true),
@@ -917,7 +912,6 @@ impl Preset {
                 (RuleId::JtfStyle(JtfRule::R4_3_5), true),
                 (RuleId::JtfStyle(JtfRule::R4_3_6), true),
                 (RuleId::JtfStyle(JtfRule::R4_3_7), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_8), true),
             ],
         }
     }
@@ -2311,7 +2305,7 @@ impl NoMixedZenkakuAndHankakuAlphabet {
     }
 }
 
-/// `preset-jtf-style` の37ルールの有効・無効と、`3.3.かっこ類と隣接する文字の間のスペースの有無` のオプション
+/// `preset-jtf-style` の32ルールの有効・無効と、`3.3.かっこ類と隣接する文字の間のスペースの有無` のオプション
 #[derive(Debug)]
 pub struct JtfStyle {
     /// `JtfRule` の宣言の順に並べた、各ルールが有効か

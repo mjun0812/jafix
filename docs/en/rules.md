@@ -1,6 +1,6 @@
 # Rules
 
-jafix has 121 built-in rules.
+jafix has 115 built-in rules.
 Switch them by rule ID or preset name under `[builtin]` in the [configuration](./configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
@@ -139,8 +139,9 @@ The two character-form rules are outside this preset. Of those two, `no-kangxi-r
 
 The Japan Translation Federation (JTF) publishes a [style guide for translators working into Japanese](https://www.jtf.jp/tips/styleguide) to help them use consistent spelling and punctuation.
 
-jafix includes 37 rules based on the guide. Set `preset-jtf-style = true` to enable 33 of them. Enable the remaining four individually (`2.1.2.漢字`, `2.1.5.カタカナ`, `2.1.6.カタカナの長音`, and `2.2.1.ひらがなと漢字の使い分け`).
+jafix includes 35 rules based on the guide. Set `preset-jtf-style = true` to enable 31 of them. Enable the remaining four individually (`2.1.2.漢字`, `2.1.5.カタカナ`, `2.1.6.カタカナの長音`, and `2.2.1.ひらがなと漢字の使い分け`).
 Quote JTF rule IDs when using them as TOML keys.
+The preset also uses three rules listed above (`arabic-kanji-numbers`, `ja-no-space-between-full-width`, `ja-nakaguro-or-halfwidth-space-between-katakana`). These count toward the 31 enabled rules.
 
 The JTF parentheses rule calls for full-width parentheses. jafix's `fullwidth-paren` rule, enabled by default, converts them to half-width.
 When enabling the preset, disable one of these rules according to the style you want.
@@ -174,7 +175,6 @@ fullwidth-paren = false
 | [`2.1.9.アルファベット`](./rule-examples.mdx#2.1.9)             | Fix            | -       | Converts full-width Latin letters to half-width                              |
 | [`2.1.10.算用数字の位取りの表記`](./rule-examples.mdx#2.1.10)   | Report         | -       | Flags commas used as decimal separators                                      |
 | [`2.2.1.ひらがなと漢字の使い分け`](./rule-examples.mdx#2.2.1)   | Report         | -       | Flags kanji spellings such as `予め` where the dictionary calls for hiragana |
-| [`2.2.2.算用数字と漢数字の使い分け`](./rule-examples.mdx#2.2.2) | Report         | -       | Checks where to use Arabic numerals or kanji numerals                        |
 | [`2.2.3.一部の助数詞の表記`](./rule-examples.mdx#2.2.3)         | Report         | -       | Flags listed counter spellings, such as `ヶ月` after a number                |
 
 ### Spacing {#jtf-spacing}
@@ -182,8 +182,6 @@ fullwidth-paren = false
 | Rule ID                                                                    | Action         | Default | What it does                                                                                            |
 | -------------------------------------------------------------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------- |
 | [`3.1.1.全角文字と半角文字の間`](./rule-examples.mdx#3.1.1)                 | Fix            | -       | Removes half-width spaces between Japanese characters and half-width letters or digits                  |
-| [`3.1.2.全角文字どうし`](./rule-examples.mdx#3.1.2)                         | Fix            | -       | Removes half-width spaces between full-width characters                                                 |
-| [`3.2.カタカナ語間のスペースの有無`](./rule-examples.mdx#3.2)               | Report         | -       | Flags full-width spaces between katakana words                                                          |
 | [`3.3.かっこ類と隣接する文字の間のスペースの有無`](./rule-examples.mdx#3.3) | Fix and report | -       | Removes spaces inside and outside brackets. An option can require spaces outside half-width parentheses |
 
 ### Symbols and brackets {#jtf-punctuation}
@@ -191,7 +189,6 @@ fullwidth-paren = false
 | Rule ID                                                    | Action | Default | What it does                                                                                                                  |
 | ---------------------------------------------------------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | [`4.1.1.句点(。)`](./rule-examples.mdx#4.1.1)               | Report | -       | Flags Japanese full stops just before closing brackets                                                                        |
-| [`4.1.3.ピリオド(.)、カンマ(,)`](./rule-examples.mdx#4.1.3) | Report | -       | Flags half-width periods used as full stops in Japanese prose                                                                 |
 | [`4.2.1.感嘆符(！)`](./rule-examples.mdx#4.2.1)             | Report | -       | Flags half-width exclamation marks in Japanese prose and half-width spaces after sentence-ending full-width exclamation marks |
 | [`4.2.2.疑問符(？)`](./rule-examples.mdx#4.2.2)             | Report | -       | Flags half-width question marks in Japanese prose and half-width spaces after sentence-ending full-width question marks       |
 | [`4.2.4.中黒(・)`](./rule-examples.mdx#4.2.4)               | Fix    | -       | Converts half-width middle dots to full-width                                                                                 |
@@ -207,17 +204,15 @@ fullwidth-paren = false
 | [`4.3.5.二重引用符`](./rule-examples.mdx#4.3.5)             | Report | -       | Flags an odd number of ASCII double quotation marks in a paragraph                                                            |
 | [`4.3.6.中かっこ{ }`](./rule-examples.mdx#4.3.6)            | Report | -       | Flags unmatched braces within a paragraph                                                                                     |
 | [`4.3.7.山かっこ<>`](./rule-examples.mdx#4.3.7)             | Report | -       | Flags unmatched angle brackets within a paragraph, excluding arrows and operators such as `<=`                                |
-| [`4.3.8.一重引用符`](./rule-examples.mdx#skipped)           | None   | -       | Accepts the preset's configuration key and produces no findings                                                               |
 
 ## Hiragana, forms with さ, and synonyms {#japanese-wording}
 
-Enable each of these seven rules by its ID.
+Enable each of these six rules by its ID.
 The hiragana rules use part of speech and nearby words to check how a word is used.
 
 | Rule ID                                                                                      | Action | Default | What it does                                                                              |
 | -------------------------------------------------------------------------------------------- | ------ | ------- | ----------------------------------------------------------------------------------------- |
 | [`ja-hiragana-hojodoushi`](./rule-examples.mdx#ja-hiragana-hojodoushi)                        | Report | -       | Flags auxiliary verbs written in kanji, such as `致し` in `お願い致します`                |
-| [`ja-hiragana-keishikimeishi`](./rule-examples.mdx#ja-hiragana-keishikimeishi)                | Report | -       | Flags formal nouns written in kanji, such as `事` in `見た事がある`                       |
 | [`ja-keishikimeishi`](./rule-examples.mdx#ja-keishikimeishi)                                  | Report | -       | Flags formal nouns written in kanji, with options to exclude `ほう` and `うえ`            |
 | [`ja-hiragana-fukushi`](./rule-examples.mdx#ja-hiragana-fukushi)                              | Report | -       | Flags kanji spellings of adverbs normally written in hiragana, such as `既に`             |
 | [`ja-hiragana-daimeishi`](./rule-examples.mdx#ja-hiragana-daimeishi)                          | Report | -       | Flags kanji spellings of pronouns normally written in hiragana, such as `何処`            |

@@ -375,7 +375,7 @@ pub const JTF_STYLE_RULES_HOOK_FIXED: &str = "# 見出し。
 本文は１０個だ。
 ";
 
-/// `JTF_STYLE_RULES_HOOK_INPUT` の3行目と7行目を対象行にしたhookが、`path` について返す37ルールの指摘の行。
+/// `JTF_STYLE_RULES_HOOK_INPUT` の3行目と7行目を対象行にしたhookが、`path` について返す32ルールの指摘の行。
 /// 1行目の `1.1.2`、5行目の `4.2.7`、8行目の辞書の2ルール、11行目の `1.1.1` は、対象行の外なので出ない
 pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
@@ -389,7 +389,7 @@ pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// 標準エラーの行のうち、`preset-jtf-style` の37ルールの行。37ルールのIDだけが数字で始まる
+/// 標準エラーの行のうち、`preset-jtf-style` の32ルールの行。32ルールのIDだけが数字で始まる
 pub fn jtf_style_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
@@ -399,10 +399,9 @@ pub fn jtf_style_rule_lines(stderr: &str) -> Vec<&str> {
         .collect()
 }
 
-/// ひらがな系の5ルール、`@textlint-ja/no-insert-dropping-sa`、`@textlint-ja/no-synonyms`。どれも既定で無効である
-pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 7] = [
+/// ひらがな系の4ルール、`@textlint-ja/no-insert-dropping-sa`、`@textlint-ja/no-synonyms`。どれも既定で無効である
+pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 6] = [
     "ja-hiragana-hojodoushi",
-    "ja-hiragana-keishikimeishi",
     "ja-keishikimeishi",
     "ja-hiragana-fukushi",
     "ja-hiragana-daimeishi",
@@ -419,7 +418,7 @@ pub fn hiragana_and_synonyms_rules_config() -> String {
     format!("[builtin]\n{enabled}")
 }
 
-/// `HIRAGANA_AND_SYNONYMS_RULES` の7つが3行目と5行目に当たり、対象行の外の1行目と7行目にも当たる文書。3行目と5行目を
+/// `HIRAGANA_AND_SYNONYMS_RULES` の6つが3行目と5行目に当たり、対象行の外の1行目と7行目にも当たる文書。3行目と5行目を
 /// 対象行にする。5行目の `サーバ` と、対象行の外の9行目の `サーバー` は、同じ同義語の集まりの別の表記である
 pub const HIRAGANA_AND_SYNONYMS_HOOK_INPUT: &str = "お願い致します。
 
@@ -432,14 +431,12 @@ pub const HIRAGANA_AND_SYNONYMS_HOOK_INPUT: &str = "お願い致します。
 サーバーを使う。
 ";
 
-/// `HIRAGANA_AND_SYNONYMS_HOOK_INPUT` の3行目と5行目を対象行にしたhookが、`path` について返す7ルールの指摘の行。
+/// `HIRAGANA_AND_SYNONYMS_HOOK_INPUT` の3行目と5行目を対象行にしたhookが、`path` について返す6ルールの指摘の行。
 /// 1行目と7行目の指摘と、9行目の `サーバー` の指摘は、対象行の外なので出ない
 pub fn hiragana_and_synonyms_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!(
-            "{path}:3:3: [ja-hiragana-keishikimeishi, ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"
-        ),
+        format!("{path}:3:3: [ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"),
         format!("{path}:3:8: [ja-hiragana-fukushi] 副詞「既に」はひらがなの「すでに」にする"),
         format!("{path}:3:15: [ja-hiragana-daimeishi] 代名詞「彼処」はひらがなの「あそこ」にする"),
         format!(
@@ -454,7 +451,7 @@ pub fn hiragana_and_synonyms_rule_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// 標準エラーの行のうち、`HIRAGANA_AND_SYNONYMS_RULES` の7ルールの行
+/// 標準エラーの行のうち、`HIRAGANA_AND_SYNONYMS_RULES` の6ルールの行
 pub fn hiragana_and_synonyms_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()

@@ -156,7 +156,7 @@ ja-no-redundant-expression = { dictOptions = { dict5 = { disabled = true } } }
 | `@textlint-ja/preset-ai-writing` | `no-ai-list-formatting` から `ai-tech-writing-guideline` までの5ルール                                                                                                                       |
 | `preset-ai-words-ja`             | `no-ai-words` と `no-short-topic-comma`                                                                                                                                                      |
 | `preset-ja-spacing`              | `ja-nakaguro-or-halfwidth-space-between-katakana` から `ja-space-around-strong` までの11ルール。presetが有効にするのは、`ja-space-around-emphasis` と `ja-space-around-strong` を除く9ルール |
-| `preset-jtf-style`               | `1.1.1.本文` から `4.3.8.一重引用符` までの37ルール。presetが有効にするのは、`2.1.2.漢字`・`2.1.5.カタカナ`・`2.1.6.カタカナの長音`・`2.2.1.ひらがなと漢字の使い分け` を除く33ルール         |
+| `preset-jtf-style`               | [JTFスタイルガイド](./rules.md#jtf-style)に基づく35ルール。presetが有効にするのは、`2.1.2.漢字`・`2.1.5.カタカナ`・`2.1.6.カタカナの長音`・`2.2.1.ひらがなと漢字の使い分け`を除く31ルール         |
 
 `true` は、presetのルールを、presetの既定の有効・無効とオプションで有効にします。`preset-ai-words-ja` の既定の設定は `no-short-topic-comma` を無効にするので、`preset-ai-words-ja = true` で有効になるのは `no-ai-words` だけです。`preset-ja-spacing = true` は、`ja-space-around-emphasis` と `ja-space-around-strong` を除く9ルールを、ルールの既定のオプションで有効にします(`ja-space-between-half-and-full-width` は `space = "never"`)。2つは、`ja-space-around-strong = true` のようにルールのIDのキーを書くと有効になります。`preset-ja-spacing` は、`no-mixed-zenkaku-and-hankaku-alphabet` と `no-kangxi-radicals` を含みません。`false` は、presetのルールをすべて無効にします。
 
@@ -170,7 +170,7 @@ no-short-topic-comma = { maxLength = 3 }
 
 presetの名前のキーと、そのpresetのルールのIDのキーを同じ表に両方書いたときは、書いた順によらずルールのIDのキーがpresetの名前のキーより優先します。上の例では、`no-ai-hype-expressions` を除く4つと `no-ai-words` が既定のオプションで、`no-short-topic-comma` が `maxLength = 3` で有効になります。presetの名前の値にオプションの表は書けません。オプションは、ルールのIDのキーで書きます。
 
-`preset-jtf-style = true` は、37ルールのうち `2.1.2.漢字`・`2.1.5.カタカナ`・`2.1.6.カタカナの長音`・`2.2.1.ひらがなと漢字の使い分け` の4ルールを除く33ルールを、ルールの既定のオプションで有効にします。textlintのpresetも、この4ルールを有効にしません。4ルールは、`"2.1.2.漢字" = true` のようにルールのIDのキーを書くと有効になります。textlintでは、presetの設定の中で4ルールに `true` を書いても有効にならず、オプションの表を渡す必要がありますが、jafixでは `true` で有効になります。`preset-jtf-style` は、jafix独自の修正ルールと、`arabic-kanji-numbers` などほかのpresetのルールを含みません。
+`preset-jtf-style = true`は35ルールのうち`2.1.2.漢字`・`2.1.5.カタカナ`・`2.1.6.カタカナの長音`・`2.2.1.ひらがなと漢字の使い分け`の4ルールを除く31ルールを、ルールの既定のオプションで有効にします。textlintのpresetも、この4ルールを有効にしません。4ルールは`"2.1.2.漢字" = true`のようにルールのIDのキーを書くと有効になります。textlintではpresetの設定の中で4ルールに`true`を書いても有効にならず、オプションの表を渡す必要がありますが、jafixでは`true`で有効になります。
 
 `preset-jtf-style = true` だけの設定は不正です。presetが有効にする `4.3.1.丸かっこ（）` は和文の丸括弧を全角にすることを求め、設定を書かなくても有効な `fullwidth-paren` は全角の丸括弧を半角にするためです(「[不正な設定](#errors)」)。全角の丸括弧を使うなら `fullwidth-paren = false` を、半角の丸括弧を使うなら `"4.3.1.丸かっこ（）" = false` を、同じ表に書きます。
 
@@ -257,7 +257,7 @@ TODO: この段落の指摘は出ません
 <!-- textlint-enable anti-ai-slop/yomiyasu-chat-response -->
 ```
 
-IDは、jafixのルールのID(`sentence-length`)でも、textlintがpresetの下のルールに付けるID(`ja-technical-writing/sentence-length`)でも書けます。textlintと同じく、presetの部分からは前置きの `preset-`・`textlint-rule-preset-` を、ルールの部分からは `textlint-rule-` を除いて比べます。そのため、`preset-ja-technical-writing/sentence-length`・`textlint-rule-no-todo`・`@textlint-rule/textlint-rule-pattern` も当たります。presetの部分は、`ja-technical-writing`・`@textlint-ja/ai-writing`・`ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop` のどれかで、そのpresetの束ねるルールに当たります。presetの名前で有効にしたかは問いません。どのルールにも当たらないIDは、何も外しません。半角のカンマを含む `1.2.2.ピリオド(.)とカンマ(,)` と `4.1.3.ピリオド(.)、カンマ(,)` は、一覧の区切りと衝突するので、どちらの書き方でも書けません。この2つのルールは、IDを書かない無効化でだけ止まります。
+IDはjafixのルールのID(`sentence-length`)でも、textlintがpresetの下のルールに付けるID(`ja-technical-writing/sentence-length`)でも書けます。textlintと同じく、presetの部分からは前置きの`preset-`・`textlint-rule-preset-`を、ルールの部分からは`textlint-rule-`を除いて比べます。そのため、`preset-ja-technical-writing/sentence-length`・`textlint-rule-no-todo`・`@textlint-rule/textlint-rule-pattern`も当たります。presetの部分は、`ja-technical-writing`・`@textlint-ja/ai-writing`・`ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`のどれかで、そのpresetの束ねるルールに当たります。presetの名前で有効にしたかは問いません。どのルールにも当たらないIDは、何も外しません。半角のカンマを含む`1.2.2.ピリオド(.)とカンマ(,)`は一覧の区切りと衝突するので、どちらの書き方でも書けません。このルールはIDを書かない無効化でだけ止まります。
 
 `allowlist` は、許可したパターンに一致した範囲を、すべてのルールについて外します。パターンは、`allow`(パターンの配列)と、`allowlistConfigPaths` のファイルの要素を、この順に合わせたものです。各要素は「[パターン](#patterns)」と同じく読み、空の文字列は不正です。パターンは、コード・URL・HTML・front matterを含む文書の元のソースの全体に当て、長さ0を含むすべての一致の範囲を外します。`^` は、`m` を付けなければ文書の先頭だけに当たります。`allowlistConfigPaths` は、文字列の配列を書いたJSONかYAMLのファイルのパスの配列で、空でない文字列です。拡張子は `.json`・`.yml`・`.yaml` のどれかです。相対パスは設定ファイルのあるディレクトリから解決し、`~/` で始まればホームディレクトリに展開します。
 
@@ -288,7 +288,7 @@ jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのID�
 - 空白と字種の13ルールのオプションの値が誤っている。`ja-space-between-half-and-full-width` の `space` は `"never"`・`"always"` か、`"alphabets"`・`"numbers"`・`"punctuation"` からなる配列、`lintStyledNode` と4つの `ja-space-around-*` の `before`・`after` は真偽値、`allows` はパターンの配列、`no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は `"全角"` か `"半角"`。`exceptPunctuation` は、知らないオプションに当たります
 - `no-ai-words` の `dictionaryPath` のファイルが読めないか、JSONとして読めないか、利用者の辞書の形でない。`tokens` の要素に、上に挙げたトークンの項目の名前でも `_` で始まる名前でもないキー(kuromojiの `word_id`・`word_type`・`word_position` を含む)があるときも、これに当たります。理由には `dictionaryPath` とファイルのパスを含めます
 - `no-ai-words` の `dictionaryMode` が `"override"` なのに、`dictionaryPath` が無い
-- ひらがな系の5ルール・`@textlint-ja/no-insert-dropping-sa`・`@textlint-ja/no-synonyms` のオプションの値が誤っている。`ja-hiragana-hojodoushi` と `ja-hiragana-fukushi` の `rulePath` は空でない文字列、`ja-keishikimeishi` の `detection_hou_kata`・`detection_ue` と、`@textlint-ja/no-synonyms` の `allowAlphabet`・`allowNumber`・`allowLexeme` は真偽値、`allows`・`preferWords` は文字列の配列です。`ja-hiragana-keishikimeishi`・`ja-hiragana-daimeishi`・`@textlint-ja/no-insert-dropping-sa` はオプションを持たないので、表にキーがあれば知らないオプションです
+- ひらがな系の4ルール・`@textlint-ja/no-insert-dropping-sa`・`@textlint-ja/no-synonyms`のオプションの値が誤っている。`ja-hiragana-hojodoushi`と`ja-hiragana-fukushi`の`rulePath`は空でない文字列、`ja-keishikimeishi`の`detection_hou_kata`・`detection_ue`と、`@textlint-ja/no-synonyms`の`allowAlphabet`・`allowNumber`・`allowLexeme`は真偽値、`allows`・`preferWords`は文字列の配列です。`ja-hiragana-daimeishi`・`@textlint-ja/no-insert-dropping-sa`はオプションを持たないので、表にキーがあれば知らないオプションです
 - `ja-hiragana-hojodoushi` か `ja-hiragana-fukushi` の `rulePath` のファイルが読めないか、YAMLとして読めないか、辞書の形でない。辞書は、空でない文字列の `message` と空でない配列の `dict` を持つ表で、`dict` の各項目は文字列の `expected` と空でない配列の `tokens` を持ちます。`tokens` の要素は `no-ai-words` の利用者の辞書と同じく読むので、トークンの項目の名前でも `_` で始まる名前でもないキー(`word_id`・`word_type`・`word_position` を含む)があれば、これに当たります。理由には `rulePath` とファイルのパスを含めます
 - 言語によらない3ルールのオプションの値が誤っている。`date-weekday-mismatch` の `lang` は `"ja"` か `"en"`、`useCurrentYearIfMissing` は真偽値、`currentYear` は1以上の整数です。`no-dead-link` の `checkRelative`・`ignoreRedirects`・`httpOnly` は真偽値、`baseURI` と `userAgent` は空でない文字列、`ignore` はglobとして読める文字列の配列、`preferGET` はoriginを持つURLの配列です。`retry`・`maxRetryTime`・`maxRetryAfterTime` は0以上の整数、`concurrency` は1以上の整数です。textlintの `dotInIgnore`・`interval`・`intervalCap`・`linkMaxAge` は、jafixが対応しないので、知らないオプションに当たります。`no-todo` はオプションを持たないので、表にキーがあれば知らないオプションです
 - 英語の4ルールのオプションの値が誤っている。`terminology` の `defaultTerms`、`spelling` の `suggestCorrections`、`write-good` の9つの判定の名前のキーは真偽値です。`terminology` の `exclude` と `common-misspellings` の `ignore` は文字列の配列、`write-good` の `whitelist` は空でない文字列の配列、`spelling` の `skipPatterns` はパターンの配列です。textlintの `write-good` の `checks` は、jafixが対応しないので、知らないオプションに当たります
@@ -310,7 +310,7 @@ jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのID�
   - `requireOutsideHalfParentheses = true` の `3.3.かっこ類と隣接する文字の間のスペースの有無` と、`space-between-ja-and-paren`
   - `prefer = "全角"` の `no-mixed-zenkaku-and-hankaku-alphabet` と、`2.1.9.アルファベット`。どちらも修正ルールなので、修正を繰り返すたびに英字が全角と半角を行き来します
 - 逆の置き換え。利用者の置き換えの固定の部分を、有効な組み込みの修正ルールが直す場合です。理由にはルールのID、その置き換え(`expected`・`replace`・`terms` の項目)、組み込みの修正ルールのIDを含めます。同じ箇所に当たる組み込みの修正ルールが2つ以上あれば、重なりを解く前のものをすべて挙げます
-- 辞書の指摘ルールと逆の置き換え。利用者の置き換えの固定の部分を、捕捉参照に接する端を除いて、段落の直下にある本文の範囲1つだけの文書とみなし、辞書で語を別の書き方にするよう求める有効な組み込みの指摘ルールが指摘する場合です。ルールは、辞書の4ルール(`2.1.5` の辞書の部分・`2.1.6`・`2.2.1`・`2.2.3`)、ひらがな系の5ルール、`ja-no-abusage`、`preferWords` を書いた `@textlint-ja/no-synonyms`、`terminology` の組み込みの辞書、`common-misspellings` です。理由には、ルールのIDとその置き換え、指摘ルールのID、無効にする書き方を含めます。`terminology` の組み込みの辞書は、`defaultTerms = false` で無効にする書き方を示します。品詞や前後の語で決まる指摘は、固定の部分だけでは出ないことがあり、そのときは不正にしません。ほかの指摘ルール(`4.2.7` などの記号のルール、`spelling`、`preferWords` を書かない `@textlint-ja/no-synonyms` など)は、別の書き方で両方を満たせるので、判定に入りません
+- 辞書の指摘ルールと逆の置き換え。利用者の置き換えの固定の部分を、捕捉参照に接する端を除いて、段落の直下にある本文の範囲1つだけの文書とみなし、辞書で語を別の書き方にするよう求める有効な組み込みの指摘ルールが指摘する場合です。ルールは辞書の4ルール(`2.1.5`の辞書の部分・`2.1.6`・`2.2.1`・`2.2.3`)、ひらがな系の4ルール、`ja-no-abusage`、`preferWords`を書いた`@textlint-ja/no-synonyms`、`terminology`の組み込みの辞書、`common-misspellings`です。理由にはルールのIDとその置き換え、指摘ルールのID、無効にする書き方を含めます。`terminology`の組み込みの辞書は、`defaultTerms = false`で無効にする書き方を示します。品詞や前後の語で決まる指摘は、固定の部分だけでは出ないことがあり、そのときは不正にしません。ほかの指摘ルール(`4.2.7`などの記号のルール、`spelling`、`preferWords`を書かない`@textlint-ja/no-synonyms`など)は別の書き方で両方を満たせるので、判定に入りません
 - `[filters]` のキーが、`comments`・`allowlist` のどちらでもない。値が `true`・`false`・表のどれでもない。`comments` に知らないオプションがあるか、`disablingComment`・`enablingComment` が空でない文字列でない。`allowlist` に知らないオプションがあるか、`allow` の要素が「[パターン](#patterns)」のとおりに読めない(空の文字列を含む)。理由には `filters`、filterのID、オプションの名前を含めます
 - `allowlistConfigPaths` が、空でない文字列の配列でない。またはそのファイルが、読めない・拡張子が `.json`・`.yml`・`.yaml` のどれでもない・中身が文字列の配列でない・要素がパターンとして読めない(空の文字列を含む)のどれかに当たる。ファイルの誤りでは、理由にファイルのパスを含めます
 
@@ -338,3 +338,18 @@ pattern = "/[!！]/"
 - [ルールIDと内容を調べる](./rules.md)
 - [ルールのオプションと既定値を調べる](./rule-options.md)
 - [置き換えの適用順と競合を確認する](./rule-behavior.md#application)
+
+## 統合したルールID {#consolidated-rules}
+
+`[builtin]`や指摘を無効にするコメントで旧IDを使っている場合は、下表に従って変更してください。旧IDと現在のIDを両方指定していた場合は、現在のIDに設定をまとめます。presetだけを指定している場合は変更不要です。複数のpresetで同じルールを有効にしても、判定は1回です。
+
+| 旧ID | 現在のID |
+| --- | --- |
+| `ja-hiragana-keishikimeishi` | `ja-keishikimeishi` |
+| `2.2.2.算用数字と漢数字の使い分け` | `arabic-kanji-numbers` |
+| `3.1.2.全角文字どうし` | `ja-no-space-between-full-width` |
+| `3.2.カタカナ語間のスペースの有無` | `ja-nakaguro-or-halfwidth-space-between-katakana` |
+| `4.1.3.ピリオド(.)、カンマ(,)` | `1.2.1.句点(。)と読点(、)` |
+| `4.3.8.一重引用符` | 設定を削除 |
+
+`arabic-kanji-numbers`は例外と重ならない箇所をすべて指摘します。`一つ返事で三つ`では`三つ`だけを指摘します。`1.2.1`は日本語の文字に隣接する半角ピリオドと半角カンマを調べます。

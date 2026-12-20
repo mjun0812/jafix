@@ -640,14 +640,3 @@ name = "prose-after-bare-url"
 text = "https://example.com の後で見た事がある。"
 findings = ["1:26"]
 messages = ["形式名詞「事」はひらがなの「こと」にする"]
-
-[[cases]]
-name = "both-rules-enabled"
-note = "textlintは範囲・重大度・文面が同じ指摘をruleIdによらず1件にまとめる(残るのは2つのルールのどちらか1件)が、jafixは同じ形式名詞に2つのIDの指摘を1件ずつ出す"
-builtin = '''
-ja-keishikimeishi = true
-ja-hiragana-keishikimeishi = true
-'''
-text = "見る事がある。"
-findings = ["1:3"]
-messages = ["形式名詞「事」はひらがなの「こと」にする"]

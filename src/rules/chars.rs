@@ -3,20 +3,8 @@
 
 use std::ops::RangeInclusive;
 
-/// `ja-space-between-half-and-full-width` の全角文字。`ー`・`々`・`・` を含まない
-pub const HALF_AND_FULL_WIDTH: &[RangeInclusive<char>] = &[
-    '、'..='、',
-    '。'..='。',
-    '\u{3400}'..='\u{4DBF}',
-    '\u{4E00}'..='\u{9FFF}',
-    '\u{F900}'..='\u{FAFF}',
-    '\u{20000}'..='\u{2FFFF}',
-    'ぁ'..='ん',
-    'ァ'..='ヶ',
-];
-
-/// `ja-no-space-between-full-width` の全角文字
-pub const BETWEEN_FULL_WIDTH: &[RangeInclusive<char>] = &[
+/// JTFと `ja-no-space-between-full-width` が和文とみなす文字
+pub const JAPANESE: &[RangeInclusive<char>] = &[
     '々'..='々',
     '〇'..='〇',
     '〻'..='〻',
@@ -28,8 +16,8 @@ pub const BETWEEN_FULL_WIDTH: &[RangeInclusive<char>] = &[
     'ァ'..='ヶ',
 ];
 
-/// 4つの `ja-space-around-*` が、nodeの隣で日本語とみなす文字
-pub const AROUND_NODE: &[RangeInclusive<char>] = &[
+/// 英数字やインライン要素との境界では `々`・`〇`・`〻` を除く
+pub const JAPANESE_WITHOUT_MARKS: &[RangeInclusive<char>] = &[
     '\u{3400}'..='\u{4DBF}',
     '\u{4E00}'..='\u{9FFF}',
     '\u{F900}'..='\u{FAFF}',

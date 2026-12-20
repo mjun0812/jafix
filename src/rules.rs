@@ -6,6 +6,7 @@ use std::thread;
 
 mod ai_writing;
 pub mod builtin;
+mod chars;
 mod english;
 pub mod general;
 mod jtf_style;
@@ -84,10 +85,9 @@ pub enum RuleId {
     JaSpaceAroundStrong,
     NoMixedZenkakuAndHankakuAlphabet,
     NoKangxiRadicals,
-    /// `preset-jtf-style` の37ルール
+    /// `preset-jtf-style` の32ルール
     JtfStyle(JtfRule),
     JaHiraganaHojodoushi,
-    JaHiraganaKeishikimeishi,
     JaKeishikimeishi,
     JaHiraganaFukushi,
     JaHiraganaDaimeishi,
@@ -126,7 +126,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// 組み込みのルールのすべて。設定の `[builtin]` のキーをルールのIDとして読むのに使う
-    pub const ALL: [RuleId; 121] = [
+    pub const ALL: [RuleId; 115] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -188,14 +188,10 @@ impl RuleId {
         RuleId::JtfStyle(JtfRule::R2_1_9),
         RuleId::JtfStyle(JtfRule::R2_1_10),
         RuleId::JtfStyle(JtfRule::R2_2_1),
-        RuleId::JtfStyle(JtfRule::R2_2_2),
         RuleId::JtfStyle(JtfRule::R2_2_3),
         RuleId::JtfStyle(JtfRule::R3_1_1),
-        RuleId::JtfStyle(JtfRule::R3_1_2),
-        RuleId::JtfStyle(JtfRule::R3_2),
         RuleId::JtfStyle(JtfRule::R3_3),
         RuleId::JtfStyle(JtfRule::R4_1_1),
-        RuleId::JtfStyle(JtfRule::R4_1_3),
         RuleId::JtfStyle(JtfRule::R4_2_1),
         RuleId::JtfStyle(JtfRule::R4_2_2),
         RuleId::JtfStyle(JtfRule::R4_2_4),
@@ -211,9 +207,7 @@ impl RuleId {
         RuleId::JtfStyle(JtfRule::R4_3_5),
         RuleId::JtfStyle(JtfRule::R4_3_6),
         RuleId::JtfStyle(JtfRule::R4_3_7),
-        RuleId::JtfStyle(JtfRule::R4_3_8),
         RuleId::JaHiraganaHojodoushi,
-        RuleId::JaHiraganaKeishikimeishi,
         RuleId::JaKeishikimeishi,
         RuleId::JaHiraganaFukushi,
         RuleId::JaHiraganaDaimeishi,
@@ -305,7 +299,6 @@ impl RuleId {
             RuleId::NoKangxiRadicals => "no-kangxi-radicals",
             RuleId::JtfStyle(rule) => rule.name(),
             RuleId::JaHiraganaHojodoushi => "ja-hiragana-hojodoushi",
-            RuleId::JaHiraganaKeishikimeishi => "ja-hiragana-keishikimeishi",
             RuleId::JaKeishikimeishi => "ja-keishikimeishi",
             RuleId::JaHiraganaFukushi => "ja-hiragana-fukushi",
             RuleId::JaHiraganaDaimeishi => "ja-hiragana-daimeishi",
@@ -785,13 +778,12 @@ fn bold_fix_hits(parts: &[FixedPart], builtin: &Builtin) -> bool {
 
 /// 辞書で語を別の書き方にするよう求める組み込みの指摘ルール。利用者の置き換えの結果をこれらが指摘すると、hookが直した語を
 /// agentが指摘に従って戻し、次の編集でhookがまた直す往復になる。ほかの指摘ルールは、別の言い方で両方を満たせる
-pub const DICTIONARY_REPORT_RULES: [RuleId; 13] = [
+pub const DICTIONARY_REPORT_RULES: [RuleId; 12] = [
     RuleId::JtfStyle(JtfRule::R2_1_5),
     RuleId::JtfStyle(JtfRule::R2_1_6),
     RuleId::JtfStyle(JtfRule::R2_2_1),
     RuleId::JtfStyle(JtfRule::R2_2_3),
     RuleId::JaHiraganaHojodoushi,
-    RuleId::JaHiraganaKeishikimeishi,
     RuleId::JaKeishikimeishi,
     RuleId::JaHiraganaFukushi,
     RuleId::JaHiraganaDaimeishi,
