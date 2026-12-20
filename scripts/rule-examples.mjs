@@ -101,7 +101,7 @@ const INTRO = {
     '',
     '## 画像の見方 \\{#legend}',
     '',
-    '画像は上から順にルールIDと種類、例文、指摘の文面を示しています。校正に使った設定では、そのルールだけを有効にしています。オプションを変えた例では、使った設定を画像の下に載せています。',
+    '画像は上から順にルールIDと種類、例文、指摘の文面を示しています。各例では、そのルールだけを有効にし、`--include-non-japanese` を付けて校正しています。オプションを変えた例では、使った設定を画像の下に載せています。',
     '',
     '- 種類が「修正」の画像は、修正前と修正後の2行です。赤い背景は修正で消える文字、緑の背景は修正で入る文字です',
     '- 種類が「指摘」の画像には例文だけを載せ、指摘の対象の語句を赤い背景で示します',
@@ -118,7 +118,7 @@ const INTRO = {
     '',
     '## How to read the images \\{#legend}',
     '',
-    'From top to bottom, an image shows the rule ID and kind, the example text, and what the rule does. Each example runs with only that rule enabled. When an example changes an option, the configuration follows the image.',
+    'From top to bottom, an image shows the rule ID and kind, the example text, and what the rule does. Each example runs with only that rule enabled and with `--include-non-japanese`. When an example changes an option, the configuration follows the image.',
     '',
     '- A `Fix` image has two rows, `Before` and `After`. A red background marks characters the fix removes, and a green background marks characters it inserts',
     '- A `Report` image has the example text only. A red background marks the reported words',
@@ -215,7 +215,7 @@ function check({ rule, text, value = 'true', mark }, rules) {
   writeFileSync(join(home, 'jafix/config.toml'), `[rules]\n${others.join('')}${key(rule)} = ${value}\n`)
   let checked
   try {
-    checked = run(['check', '--output-format', 'json', '-'], `${text}\n`)
+    checked = run(['check', '--include-non-japanese', '--output-format', 'json', '-'], `${text}\n`)
   } catch (error) {
     // 指摘があると終了コード1になる。それ以外は、設定か入力の誤りである
     if (error.status !== 1) throw new Error(`${rule}: ${error.stderr || error.message}`)
@@ -223,7 +223,7 @@ function check({ rule, text, value = 'true', mark }, rules) {
   }
   const { findings } = JSON.parse(checked)
   if (findings.length === 0) throw new Error(`${rule}: 例文に指摘が出ない: ${text}`)
-  const fixed = run(['fix', '-'], `${text}\n`).replace(/\n$/, '')
+  const fixed = run(['fix', '--include-non-japanese', '-'], `${text}\n`).replace(/\n$/, '')
   if (fixed !== text) return { kind: 'fix', findings, fixed }
   return { kind: 'report', findings, marked: markedBy(rule, text, findings, mark) }
 }

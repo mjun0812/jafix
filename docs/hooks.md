@@ -10,7 +10,7 @@ jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイル
 
 `~/.claude/settings.json` またはプロジェクトの `.claude/settings.json` に書きます。
 EditとWriteの結果にある差分の `+` 行が対象です。
-新規作成したファイルは全行を直します。
+新規作成したファイルでは、全行から[言語の判定](#include-non-japanese)に従って対象行を絞ります。
 
 ```json
 {
@@ -45,19 +45,16 @@ jafixはパッチの `+` 行に対応する位置を編集後のファイルで�
 }
 ```
 
-## 日本語以外の本文を飛ばす {#skip-non-japanese}
+## 日本語以外の本文も校正する {#include-non-japanese}
 
-jafixのルールは日本語の本文を前提にしているので、英語の段落にも当てると `The word 日本語 means Japanese.` を `The word日本語means Japanese.` に書き換えます。
-英語の文書や段落をagentが編集するなら、hookのコマンドに `--skip-non-japanese` を付けます。`jafix hook claude` と `jafix hook codex` のどちらにも付けられます。
-
-引数を付けると、jafixは編集後のファイルの本文の言語を[本文の言語の判定](./cli.md#lang)と同じ規則で判定し、日本語以外の本文を直さず、指摘もしません。
+`jafix hook claude`と`jafix hook codex`はオプションを指定しなくても日本語以外と判定した本文を直さず、指摘もしません。たとえば英語の段落の`The word 日本語 means Japanese.`は日本語の前後の空白を残します。編集後のファイルを対象に、[`jafix lang`と同じ規則](./cli.md#lang)で言語を判定します。
 
 - 文書全体が `other`(日本語以外)なら、そのファイルを丸ごと飛ばします。
 - そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
-- `ja` と言語を決められない `unknown` のブロックの行は、引数が無いときと同じく直して指摘します。コードブロックや空行のように本文に入らない行も同じです。
+- 日本語と判定したブロック(`ja`)と言語を判定できないブロック(`unknown`)は校正の対象です。コードブロックや空行のように本文に入らない行も同じです。
 - 飛ばしたファイルや行については何も出力しません。ほかの行に指摘が無ければ終了コードは0で、標準エラーにも何も書かないので、英語の文書を編集してもagentへの出力は増えません。
 
-Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.json` の `command` を `jafix hook codex --skip-non-japanese` にします。
+英語向けルールを有効にしても、日本語以外の本文は既定で対象から外れます。日本語以外の本文も校正するには`--include-non-japanese`を指定します。Codexのコマンドは`jafix hook codex --include-non-japanese`です。Claude Codeでは次のように設定します。
 
 ```json
 {
@@ -65,7 +62,7 @@ Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.js
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --skip-non-japanese" }]
+        "hooks": [{ "type": "command", "command": "jafix hook claude --include-non-japanese" }]
       }
     ]
   }

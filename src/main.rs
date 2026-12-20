@@ -47,6 +47,8 @@ macro_rules! eprintln {
     }};
 }
 
+const INCLUDE_NON_JAPANESE_HELP: &str = "日本語以外と判定した本文も校正する。既定では英語向けルールを有効にしても、日本語以外の文書は丸ごと飛ばし、混在する文書では日本語以外のブロックを対象行から外す。言語を判定できない本文 (unknown) は既定でも校正する";
+
 /// 日本語のテキストファイルを校正する
 #[derive(Parser)]
 #[command(
@@ -81,9 +83,8 @@ enum Command {
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook {
         agent: Agent,
-        /// 日本語以外と判定した本文を直さず、指摘もしない。文書全体が日本語以外ならファイルごと飛ばし、そうでなければ日本語以外と判定したブロックの行を対象行から外す。`unknown` と判定した本文は直して指摘する
-        #[arg(long)]
-        skip_non_japanese: bool,
+        #[arg(long, help = INCLUDE_NON_JAPANESE_HELP)]
+        include_non_japanese: bool,
     },
     /// 標準入出力を使うMCPサーバーを起動する
     #[command(after_help = usage::after_help(Some("mcp")))]
@@ -172,9 +173,8 @@ struct Files {
     /// 作業ツリーを読み、HEADとの差分にある行だけを対象にする
     #[arg(long)]
     diff: bool,
-    /// 日本語以外と判定した本文を直さず、指摘もしない。判定の規則は `jafix lang` と同じ。文書全体が日本語以外なら入力ごと飛ばし、処理したファイルとして数えない。そうでなければ日本語以外と判定したブロックの行を対象行から外す。`unknown` と判定した本文は直して指摘する
-    #[arg(long)]
-    skip_non_japanese: bool,
+    #[arg(long, help = INCLUDE_NON_JAPANESE_HELP)]
+    include_non_japanese: bool,
     files: Vec<PathBuf>,
 }
 
@@ -203,8 +203,8 @@ fn main() -> ExitCode {
         Command::Lang(args) => run_lang(&args),
         Command::Hook {
             agent,
-            skip_non_japanese,
-        } => run_hook(agent, skip_non_japanese),
+            include_non_japanese,
+        } => run_hook(agent, include_non_japanese),
         Command::Mcp { project_dir } => match mcp::serve(&project_dir) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
@@ -746,9 +746,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
-        let Some(lines) =
-            lines_to_proofread(&file.content, &target.lines, args.files.skip_non_japanese)
-        else {
+        let Some(lines) = lines_to_proofread(
+            &file.content,
+            &target.lines,
+            args.files.include_non_japanese,
+        ) else {
             continue;
         };
         let report_excluded = if args.staged {
@@ -792,7 +794,7 @@ fn check_stdin(args: &Files, output: &mut CheckOutput) -> Result<(), String> {
         }
     };
     let all = TargetLines::All;
-    let Some(lines) = lines_to_proofread(&file.content, &all, args.skip_non_japanese) else {
+    let Some(lines) = lines_to_proofread(&file.content, &all, args.include_non_japanese) else {
         return Ok(());
     };
     let findings = diagnostics::check(&file.content, config, &lines, None, false);
@@ -879,9 +881,11 @@ fn run_fix(args: &FixArgs) -> ExitCode {
                 continue;
             }
         };
-        let Some(lines) =
-            lines_to_proofread(&file.content, &target.lines, args.files.skip_non_japanese)
-        else {
+        let Some(lines) = lines_to_proofread(
+            &file.content,
+            &target.lines,
+            args.files.include_non_japanese,
+        ) else {
             continue;
         };
         let (fixed, original) = match fix_file(&path, file, &lines, config, args.dry_run) {
@@ -958,7 +962,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     let (bytes, file) = read_stdin(args.files.encoding, "fix --dry-run --show-diff")
         .map_err(|error| format!("{STDIN_NAME}: {error}"))?;
     let all = TargetLines::All;
-    let lines = lines_to_proofread(&file.content, &all, args.files.skip_non_japanese);
+    let lines = lines_to_proofread(&file.content, &all, args.files.include_non_japanese);
     // 入力ごと飛ばしたときは、読んだ本文をそのまま書く。ファイルと同じく、時間を表示せず、要約の数に入れない
     let fixed = match &lines {
         Some(lines) => fix_content(&file.content, lines, config).content,
@@ -1016,7 +1020,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
 
 /// 標準出力には何も書かない。今回変えた行に指摘があれば、指摘と、決められなかった理由や失敗を標準エラーに書いてexit 2。
 /// 指摘が無く、決められなかった理由や失敗があれば標準エラーに書いてexit 1
-fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
+fn run_hook(agent: Agent, include_non_japanese: bool) -> ExitCode {
     let mut input = String::new();
     if let Err(e) = std::io::stdin().read_to_string(&mut input) {
         eprintln!("jafix: 標準入力を読めない: {e}");
@@ -1059,7 +1063,7 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
                 continue;
             }
         };
-        let Some(lines) = lines_to_proofread(&file.content, &target.lines, skip_non_japanese)
+        let Some(lines) = lines_to_proofread(&file.content, &target.lines, include_non_japanese)
         else {
             continue;
         };
@@ -1125,14 +1129,14 @@ fn run_hook(agent: Agent, skip_non_japanese: bool) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// `lines` のうち直して指摘する行。`skip_non_japanese` なら、修正前の本文 `src` の言語を判定し、
+/// `lines` のうち直して指摘する行。既定では、修正前の本文 `src` の言語を判定し、
 /// `lines` から日本語以外のブロックの行を外す。文書全体が日本語以外なら、入力ごと飛ばすので `None` を返す
 fn lines_to_proofread<'a>(
     src: &str,
     lines: &'a TargetLines,
-    skip_non_japanese: bool,
+    include_non_japanese: bool,
 ) -> Option<Cow<'a, TargetLines>> {
-    if !skip_non_japanese {
+    if include_non_japanese {
         return Some(Cow::Borrowed(lines));
     }
     let detection = lang::detect(src, &prose::parse(src));

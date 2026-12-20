@@ -246,18 +246,25 @@ fn apply_patch_reports_a_builtin_report_rule_on_the_plus_line() {
 }
 
 #[test]
-fn skip_non_japanese_leaves_the_english_paragraph_of_an_update() {
+fn by_default_leaves_the_english_paragraph_of_an_update() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
     let patch = update_patch(
         "t.md",
         "@@\n 日本語の本文です。\n \n-旧\n+The word 日本語 means Japanese.\n+\n+日本語 Rust の説明です。\n",
     );
+    let output = sandbox.hook("codex", &apply_patch_input(&sandbox.path(""), &patch));
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
+    sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
     let output = sandbox.hook_with_args(
         "codex",
-        &["--skip-non-japanese"],
+        &["--include-non-japanese"],
         &apply_patch_input(&sandbox.path(""), &patch),
     );
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
+    assert_eq!(
+        read(&path),
+        JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED.replace("word 日本語 means", "word日本語means")
+    );
 }

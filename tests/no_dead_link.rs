@@ -98,7 +98,7 @@ fn check_reports_dead_and_redirected_urls() {
         ),
     );
     sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
-    let output = sandbox.run(&["check", "t.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     let ok = server.url("/ok");
     assert_eq!(
@@ -140,7 +140,7 @@ fn only_check_requests_external_urls() {
         },
     })
     .to_string();
-    let output = sandbox.hook("claude", &input);
+    let output = sandbox.hook_with_args("claude", &["--include-non-japanese"], &input);
     // フックはローカルのリンク先だけを確かめる。
     assert_eq!(output.status.code(), Some(2));
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -151,12 +151,12 @@ fn only_check_requests_external_urls() {
             path.display()
         )],
     );
-    let output = sandbox.run(&["fix", "t.md"]);
+    let output = sandbox.run(&["fix", "--include-non-japanese", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(server.requests(), []);
 
     // 同じ設定と入力で、`jafix check` はサーバーに要求する
-    let output = sandbox.run(&["check", "t.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     assert_eq!(dead_link_lines(stdout(&output)).len(), 3);
     assert!(!server.requests().is_empty());
 }
@@ -170,7 +170,7 @@ fn retry_and_prefer_get_change_requests() {
         "[rules]\nmarkdown.links = {{ retry = 1, preferGET = [\"{}\"] }}\n",
         server.url("")
     ));
-    let output = sandbox.run(&["check", "t.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     assert_eq!(dead_link_lines(stdout(&output)).len(), 1);
     assert_eq!(
         server.requests(),
@@ -191,7 +191,7 @@ fn check_caches_urls_across_files_and_fragments() {
     );
     sandbox.write("b.md", &format!("[a]({dead})\n"));
     sandbox.write_xdg_config("[rules]\nmarkdown.links = { retry = 1 }\n");
-    let output = sandbox.run(&["check", "a.md", "b.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "a.md", "b.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         dead_link_lines(stdout(&output)),
@@ -233,7 +233,7 @@ fn bare_url_ends_before_unmatched_fullwidth_paren() {
         ),
     );
     sandbox.write_xdg_config("[rules]\nmarkdown.links = { ignore = [\"**/skip\"] }\n");
-    let output = sandbox.run(&["check", "t.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     assert_eq!(dead_link_lines(stdout(&output)), Vec::<&str>::new());
     assert_eq!(server.requests(), [request("HEAD", "/ok")]);
 }
@@ -253,7 +253,7 @@ fn definition_label_with_a_backtick_reports_at_the_destination() {
         let sandbox = Sandbox::new();
         sandbox.write("t.md", content);
         sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
-        let output = sandbox.run(&["check", "t.md"]);
+        let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
         assert_eq!(output.status.code(), Some(1), "{content:?}");
         assert_eq!(dead_link_lines(stdout(&output)), [expected], "{content:?}");
     }
@@ -268,7 +268,7 @@ fn location_fragment_wins_over_the_original_fragment() {
         &format!("[a]({}#sec)\n", server.url("/moved-to-fragment")),
     );
     sandbox.write_xdg_config("[rules]\nmarkdown.links = true\n");
-    let output = sandbox.run(&["check", "t.md"]);
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     let to = server.url("/ok#loc");
     assert_eq!(
         dead_link_lines(stdout(&output)),

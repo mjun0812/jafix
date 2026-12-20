@@ -171,6 +171,9 @@ fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
         "Teh first sentence, with `日本語` in the code.\n\nCheck this, 結果をを確認します。\n\n操作操作\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(stdout(&output).is_empty(), "{output:?}");
+    let output = sandbox.run(&["check", "--include-non-japanese", "t.md"]);
     let findings = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(

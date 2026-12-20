@@ -10,7 +10,7 @@ The hooks read the [same configuration files](./configuration.md) as `jafix chec
 ## Claude Code {#claude-code}
 
 Add this to `~/.claude/settings.json` or to `.claude/settings.json` in the project.
-jafix uses the `+` lines in the diff returned by `Edit` or `Write`. Every line in a newly created file is eligible for fixes.
+jafix uses the `+` lines in the diff returned by `Edit` or `Write`. For new files, jafix considers every line before [filtering by language](#include-non-japanese).
 
 ```json
 {
@@ -44,19 +44,16 @@ jafix locates the `+` lines of the patch in the edited file. It processes inputs
 }
 ```
 
-## Skip text that is not Japanese {#skip-non-japanese}
+## Include non-Japanese prose {#include-non-japanese}
 
-jafix's rules assume Japanese prose, so applying them to an English paragraph rewrites `The word 日本語 means Japanese.` as `The word日本語means Japanese.`.
-If the agent often edits English documents or paragraphs, add `--skip-non-japanese` to the hook command. It works with both `jafix hook claude` and `jafix hook codex`.
-
-With the option, jafix detects the language of the edited file's prose by the same rules as [language detection](./cli.md#lang), and neither fixes nor reports prose that is not Japanese.
+By default, both `jafix hook claude` and `jafix hook codex` skip fixes and findings for non-Japanese prose. This preserves the spaces in English paragraphs such as `The word 日本語 means Japanese.` The hooks use the same [language detection](./cli.md#lang) as `jafix lang` on the edited file.
 
 - If the whole document is `other` (not Japanese), jafix skips the file entirely.
 - Otherwise, jafix removes the lines of paragraphs, headings, and tables detected as `other` from the target lines.
-- jafix fixes and reports the lines of `ja` blocks and of `unknown` blocks (whose language cannot be decided) exactly as it does without the option. It does the same for lines outside the prose, such as code blocks and blank lines.
+- jafix fixes and reports the lines of `ja` blocks and of `unknown` blocks (whose language cannot be decided). It does the same for lines outside the prose, such as code blocks and blank lines.
 - Skipped files and lines produce no output. If no other line has findings, the exit code is 0 and nothing is written to standard error, so editing an English document adds nothing to what the agent receives.
 
-For Claude Code, add the option to `command`. For Codex, set the `command` in `hooks.json` to `jafix hook codex --skip-non-japanese`.
+Enabling English rules does not change which lines the hooks target. To include non-Japanese prose, add `--include-non-japanese`. For Codex, use `jafix hook codex --include-non-japanese`. For Claude Code, use the following configuration.
 
 ```json
 {
@@ -64,7 +61,7 @@ For Claude Code, add the option to `command`. For Codex, set the `command` in `h
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --skip-non-japanese" }]
+        "hooks": [{ "type": "command", "command": "jafix hook claude --include-non-japanese" }]
       }
     ]
   }
