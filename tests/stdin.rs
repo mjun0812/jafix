@@ -277,21 +277,14 @@ fn fix_exits_2_when_the_summary_or_timing_cannot_be_written() {
             .write(true)
             .open("/dev/full")
             .unwrap();
-        let mut child = sandbox
+        let status = sandbox
             .command()
             .args(args)
-            .stdin(Stdio::piped())
+            .stdin(fs::File::open(file).unwrap())
             .stdout(Stdio::null())
             .stderr(full)
-            .spawn()
+            .status()
             .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(PAREN_TEXT.as_bytes())
-            .unwrap();
-        let status = child.wait().unwrap();
         assert_eq!(status.code(), Some(2), "{args:?}");
     }
 }
