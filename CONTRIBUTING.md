@@ -41,7 +41,7 @@ cargo build --locked
 
 ## 変更を確かめる
 
-文書やコードに使う言葉は [CONTEXT.md](CONTEXT.md) に揃えます。`Avoid` にある表記は、対応する用語に置き換えます。設定、コマンドの入出力、ルールの仕様は [設定](docs/configuration.md)、[CLIリファレンス](docs/cli.md)、[ルール一覧](docs/rules.md) で確認できます。採用済みの設計を変える場合は、関連する [ADR](docs/adr/) を追加または更新します。
+文書やコードに使う言葉は[CONTEXT.md](CONTEXT.md)に揃えます。`Avoid`にある表記は、対応する用語に置き換えます。設定、コマンドの入出力、ルールの仕様は[設定](docs/guides/configuration.md)、[CLIコマンド](docs/reference/cli.md)、[ルール一覧](docs/rules/index.md)で確認できます。採用済みの設計を変える場合は、関連する[ADR](docs/adr/)を追加または更新します。
 
 ### 実装とテストの場所
 
@@ -112,15 +112,15 @@ npm ci
 npm run docs:build
 ```
 
-サイドバーやレイアウトを変更した場合は、`npm run docs:dev` を起動し、編集したページとリンク先をブラウザで確認します。公開とリリースの手順は [保守と配布](docs/maintenance.md) にあります。
+サイドバーやレイアウトを変更した場合は、`npm run docs:dev`を起動し、編集したページとリンク先をブラウザで確認します。公開とリリースの手順は[保守と配布](docs/internals/maintenance.md)にあります。
 
 ### 性能の変更
 
-改善したい指標を先に決めます。同じ入力と設定で変更前後を計測し、PRに測定条件と結果を載せます。スクリプトと実行条件は [ベンチマークの再現手順](docs/benchmark-vs-textlint.md#reproduce) にあります。hook単体の計測には `scripts/bench-hook.sh` を使えます。
+改善したい指標を先に決めます。同じ入力と設定で変更前後を計測し、PRに測定条件と結果を載せます。スクリプトと実行条件は[ベンチマークの再現手順](docs/internals/benchmark.md#reproduce)にあります。hook単体の計測には`scripts/bench-hook.sh`を使えます。
 
 ### 依存関係の変更
 
-依存crateを追加または変更した場合は、[ライセンスの確認手順](docs/maintenance.md#licenses)に従って配布物に含まれるライセンスを確認します。辞書やデータの出典は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) に記載します。
+依存crateを追加または変更した場合は、[ライセンスの確認手順](docs/internals/maintenance.md#licenses)に従って配布物に含まれるライセンスを確認します。辞書やデータの出典は[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)に記載します。
 
 ## Pull Request
 

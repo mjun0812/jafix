@@ -1,6 +1,6 @@
 # ルールのオプション
 
-設定ファイルの `[rules]` に指定できるオプションと既定値をルールIDごとに示します。日本語の技術文書とAIが多用する書き方の節では、既定値をコード例に示しています。実際に使われる値はプリセットやルールの指定によって変わります。 [設定の書き方](./configuration.md#rules) · [ルールの種類と初期状態](./rules.md) · [ルールの例](./rule-examples.mdx)
+設定ファイルの `[rules]` に指定できるオプションと既定値をルールIDごとに示します。日本語の技術文書とAIが多用する書き方の節では、既定値をコード例に示しています。実際に使われる値はプリセットやルールの指定によって変わります。 [設定の書き方](../guides/configuration.md#rules) · [ルールの種類と初期状態](./index.md) · [ルールの例](./examples.mdx)
 
 ## 目的別の設定項目 {#groups}
 
@@ -151,7 +151,7 @@ skipUrlStringLink = true
 countBy = "codeunits"
 ```
 
-`countBy` に `"codepoints"` を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns` は数えたくない文字列の[パターン](./configuration.md#patterns)です。 [設定例](./configuration.md#rules)
+`countBy` に `"codepoints"` を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns` は数えたくない文字列の[パターン](../guides/filters.md#patterns)です。 [設定例](../guides/configuration.md#rules)
 
 ### `punctuation.comma-count.ascii` {#ja-comma-count-ascii}
 
@@ -171,7 +171,7 @@ max = 6
 allow = []
 ```
 
-`allow` には漢字の連続全体と一致する文字列を書きます。 [設定例](./configuration.md#rules)
+`allow` には漢字の連続全体と一致する文字列を書きます。 [設定例](../guides/configuration.md#rules)
 
 ### `punctuation.period.paragraph` {#ja-period-paragraph}
 
@@ -205,7 +205,7 @@ allowHalfWidthQuestion = false
 allowFullWidthQuestion = false
 ```
 
-`allow` には、例外にする[パターン](./configuration.md#patterns)を書きます。各 `allowHalfWidth…` や `allowFullWidth…` の設定を `true` にすると、対応する記号を許可します。
+`allow` には、例外にする[パターン](../guides/filters.md#patterns)を書きます。各 `allowHalfWidth…` や `allowFullWidth…` の設定を `true` にすると、対応する記号を許可します。
 
 ### `characters.unnatural-alphabet` {#ja-unnatural-alphabet}
 
@@ -215,7 +215,7 @@ allow = ["a", "i", "u", "e", "o", "n", "/[A-Z]/"]
 allowCommonCase = true
 ```
 
-`allow` には、例外にする[パターン](./configuration.md#patterns)を書きます。
+`allow` には、例外にする[パターン](../guides/filters.md#patterns)を書きます。
 
 ### `punctuation.comma-count.japanese` {#ja-comma-count-japanese}
 
@@ -265,7 +265,7 @@ allowOnomatopee = true
 allow = []
 ```
 
-`sentence.successive-word` の `allow` の要素は、「[パターン](./configuration.md#patterns)」の書き方で書き、2つ目の語に当たれば指摘しません。
+`sentence.successive-word` の `allow` の要素は、「[パターン](../guides/filters.md#patterns)」の書き方で書き、2つ目の語に当たれば指摘しません。
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 
@@ -277,11 +277,11 @@ dictOptions = {}
 
 `wording.redundancy` の `allowNodeTypes` の要素は、`BlockQuote`・`ListItem`・`Link`・`LinkReference`・`Image`・`Emphasis`・`Strong`・`Delete`・`Code`・`ReferenceDef` のどれかです。`BlockQuote` と `ListItem` は、引用とリスト項目の中の段落を対象から外します。`Link` から `Delete` までは、一致の先頭がその要素の中にあれば指摘しません。`Code` と `ReferenceDef` は書けますが、何も変えません。
 
-`wording.redundancy` の `dictOptions` は、`dict1` から `dict6` をキーにする表です。各キーの値は `disabled`(真偽値)と `allows`(パターンの配列)を指定できる表です。`allows` を指定した項目では既定の `allows` を上書きします。 [設定例](./configuration.md#rules)
+`wording.redundancy` の `dictOptions` は、`dict1` から `dict6` をキーにする表です。各キーの値は `disabled`(真偽値)と `allows`(パターンの配列)を指定できる表です。`allows` を指定した項目では既定の `allows` を上書きします。 [設定例](../guides/configuration.md#rules)
 
 ## AIが多用する書き方 {#ai-writing-options}
 
-`allows` の[パターン](./configuration.md#patterns)がルールの判定単位に当たると、その単位の指摘を外します。`disable…` を `true` にすると、対応する型の指摘を止めます。
+`allows` の[パターン](../guides/filters.md#patterns)がルールの判定単位に当たると、その単位の指摘を外します。`disable…` を `true` にすると、対応する型の指摘を止めます。
 
 ### `markdown.emphasis.list` {#markdown-emphasis-list}
 
@@ -356,7 +356,7 @@ allows = []
 dictionaryMode = "append"
 ```
 
-`allows` は、辞書に一致した箇所を除外する[パターン](./configuration.md#patterns)です。`dictionaryPath` にはJSONファイルのパスを書きます。相対パスは設定ファイルのあるディレクトリを基準にし、`~/` はホームディレクトリに展開します。`dictionaryMode` は、組み込みの辞書に足す `"append"` か、利用者の辞書だけを使う `"override"` です。
+`allows` は、辞書に一致した箇所を除外する[パターン](../guides/filters.md#patterns)です。`dictionaryPath` にはJSONファイルのパスを書きます。相対パスは設定ファイルのあるディレクトリを基準にし、`~/` はホームディレクトリに展開します。`dictionaryMode` は、組み込みの辞書に足す `"append"` か、利用者の辞書だけを使う `"override"` です。
 
 #### 辞書の書き方 {#ai-word-dictionary}
 
@@ -393,7 +393,7 @@ maxLength = 5
 
 `space` は `"never"`、`"always"` または `"alphabets"`・`"numbers"`・`"punctuation"` を選んだ配列です。`"always"` は `["alphabets", "numbers"]` と同じです。`"punctuation"` を含めると、`、`・`。` と半角英数字の間も判定します。
 
-`lintStyledNode` を `true` にすると、見出しや強調などの本文も判定します。`allows` は、判定する並びの先頭が[パターン](./configuration.md#patterns)の一致範囲にあれば、その箇所を外す設定です。
+`lintStyledNode` を `true` にすると、見出しや強調などの本文も判定します。`allows` は、判定する並びの先頭が[パターン](../guides/filters.md#patterns)の一致範囲にあれば、その箇所を外す設定です。
 
 ### `typography.inline-spacing.code` {#ja-inline-spacing-code}
 
@@ -509,7 +509,7 @@ wording.synonyms = { preferWords = ["サーバー"] }
 ]
 ```
 
-[設定例](./rule-examples.mdx#english.terminology) · [置き換えの適用順](./rule-behavior.md#application)
+[設定例](./examples.mdx#english.terminology) · [置き換えの適用順](./behavior.md#application)
 
 ### `english.spelling.dictionary` {#spelling}
 
@@ -526,7 +526,7 @@ skipPatterns = [
 ```
 
 - `language` は `"en"` だけを書けます
-- `skipPatterns` の既定値は空の配列です。要素は、「[パターン](./configuration.md#patterns)」の書き方で書きます。本文の範囲かaltに当てた一致と重なる語は、端が接するだけでも指摘しません
+- `skipPatterns` の既定値は空の配列です。要素は、「[パターン](../guides/filters.md#patterns)」の書き方で書きます。本文の範囲かaltに当てた一致と重なる語は、端が接するだけでも指摘しません
 - `wordDefinitionRegexp` は、`/source/flags` の形の文字列です。既定値は `/\b[\w']+\b/g` です。書いたフラグ(`i`・`m`・`s`)のまま当て、`g` の有無は結果を変えません。空の一致は語にしません
 - `suggestCorrections` の既定値は `true` です。`false` にすると、候補を文面に入れません
 
@@ -654,7 +654,7 @@ pattern = "/TODO:/i"
 
 ### 正規表現 {#regex}
 
-正規表現は `/source/flags` の形で書きます。認識するフラグはルールによって異なります。正規表現の書き方は[パターン](./configuration.md#patterns)を参照してください。
+正規表現は `/source/flags` の形で書きます。認識するフラグはルールによって異なります。正規表現の書き方は[パターン](../guides/filters.md#patterns)を参照してください。
 
 | 設定 | 正規表現を見分ける形 | 常に付く | 書いたときに付く | 無視する |
 | --- | --- | --- | --- | --- |
@@ -663,4 +663,4 @@ pattern = "/TODO:/i"
 
 `custom.pattern` に `y` を指定すると、設定が不正になります。
 
-[置き換えの適用順と競合](./rule-behavior.md#application)
+[置き換えの適用順と競合](./behavior.md#application)

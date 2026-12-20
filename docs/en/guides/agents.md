@@ -1,4 +1,6 @@
-# Hooks
+# AI agent integration
+
+
 
 Registered as a PostToolUse hook, jafix runs each time the agent edits a Markdown file (`.md`).
 It applies automatic fixes to lines the edit added or changed, then reports any remaining findings on those lines to the agent.
@@ -6,6 +8,8 @@ Hooks process UTF-8 files.
 
 The hooks read the [same configuration files](./configuration.md) as `jafix check`.
 `jafix hook claude` and `jafix hook codex` read the PostToolUse JSON from standard input and write findings to standard error.
+
+
 
 ## Claude Code {#claude-code}
 
@@ -24,6 +28,8 @@ jafix uses the `+` lines in the diff returned by `Edit` or `Write`. Every line i
   }
 }
 ```
+
+
 
 ## Codex {#codex}
 
@@ -44,32 +50,7 @@ jafix locates the `+` lines of the patch in the edited file. It processes inputs
 }
 ```
 
-## Skip text that is not Japanese {#skip-non-japanese}
 
-jafix's rules assume Japanese prose, so applying them to an English paragraph rewrites `The word 日本語 means Japanese.` as `The word日本語means Japanese.`.
-If the agent often edits English documents or paragraphs, add `--skip-non-japanese` to the hook command. It works with both `jafix hook claude` and `jafix hook codex`.
-
-With the option, jafix detects the language of the edited file's prose by the same rules as [language detection](./cli.md#lang), and neither fixes nor reports prose that is not Japanese.
-
-- If the whole document is `other` (not Japanese), jafix skips the file entirely.
-- Otherwise, jafix removes the lines of paragraphs, headings, and tables detected as `other` from the target lines.
-- jafix fixes and reports the lines of `ja` blocks and of `unknown` blocks (whose language cannot be decided) exactly as it does without the option. It does the same for lines outside the prose, such as code blocks and blank lines.
-- Skipped files and lines produce no output. If no other line has findings, the exit code is 0 and nothing is written to standard error, so editing an English document adds nothing to what the agent receives.
-
-For Claude Code, add the option to `command`. For Codex, set the `command` in `hooks.json` to `jafix hook codex --skip-non-japanese`.
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --skip-non-japanese" }]
-      }
-    ]
-  }
-}
-```
 
 ## What the agent receives {#output}
 
@@ -92,6 +73,8 @@ The first line tells the agent that the edit has been applied, and that it shoul
 Exit code 1 does not stop the agent.
 If Claude Code supplies no diff, or a Codex patch chunk has no unique position in the edited file, jafix skips that file and proceeds with the other files. When findings and errors occur together, jafix reports the errors after the findings.
 
+
+
 ## Use with other formatters {#formatters}
 
 jafix locates the lines in the file as the agent just wrote it.
@@ -103,3 +86,37 @@ input=$(cat)
 printf '%s' "$input" | jafix hook claude
 # call other formatters after this
 ```
+
+
+
+## Proofread drafts with MCP {#mcp}
+
+Register `jafix mcp` as a stdio server in your MCP client. For Claude Code or Codex, run one of these commands.
+
+```sh
+claude mcp add jafix -- jafix mcp
+codex mcp add jafix -- jafix mcp
+```
+
+Both `check_text` and `fix_text` accept Markdown in a `text` argument. `check_text` returns findings. `fix_text` returns the corrected text and any remaining findings. The tools do not write files.
+
+The server uses global settings and looks for project settings from its working directory. To use a different directory, launch it with `jafix mcp --project-dir /path/to/repo`. File exclusions (`exclude` and `report-exclude`) and `markdown.links` do not apply to MCP text input.
+
+
+
+## Install the Agent Skill {#agent-skill}
+
+With the Agent Skill installed, Claude Code and Codex proofread the lines they changed and the files they created after editing Japanese documents. Even without hooks, the agent runs the automatic fixes, rewrites the remaining findings by hand, and rechecks until none remain.
+
+```sh
+npx skills add mjun0812/jafix
+```
+
+To install it manually, copy the [`skills/jafix`](https://github.com/mjun0812/jafix/tree/main/skills/jafix) directory from the repository to one of these locations.
+
+| Agent       | Location                 |
+| ----------- | ------------------------ |
+| Claude Code | `~/.claude/skills/jafix` |
+| Codex       | `~/.agents/skills/jafix` |
+
+The skill runs the `jafix` command, so install jafix first.

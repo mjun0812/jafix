@@ -1,6 +1,6 @@
 # Configuration
 
-Use the [configuration builder](./config-builder.md) to select presets and individual rules, then copy or download the TOML. Changing presets preserves individual settings and options.
+Use the [configuration builder](./config-builder.mdx) to select presets and individual rules, then copy or download the TOML. Changing presets preserves individual settings and options.
 
 Without a configuration file, jafix runs the [7 default rules](#defaults).
 Write TOML to change the rules.
@@ -68,7 +68,7 @@ Select presets by purpose in the top-level `presets` array. Each preset enables 
 | None | Default checks | 7 |
 | `standard` | General Japanese prose. Checks sentence length, style consistency, Japanese comma count and word usage | 11 |
 | `technical` | Includes all general checks and adds checks for numbers, punctuation, repeated particles and redundant expressions | 22 |
-| `anti-ai-slop` | [Draft residue, boilerplate, AI vocabulary and list formatting](./rules.md#anti-ai-slop) | 11 |
+| `anti-ai-slop` | [Draft residue, boilerplate, AI vocabulary and list formatting](../rules/index.md#anti-ai-slop) | 11 |
 
 With no other settings, the following combination enables 26 rules. The individual setting raises the sentence length limit to 120 characters.
 
@@ -79,11 +79,11 @@ presets = ["technical", "anti-ai-slop"]
 sentence.length = { max = 120 }
 ```
 
-The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](./rule-options.md#groups). For English alone, set `english = true` under `[rules]`.
+The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](../rules/options.md#groups). For English alone, set `english = true` under `[rules]`.
 
 ## Configure categories and individual rules {#rules}
 
-Use the same `category.rule` ID in [the rule list](./rules.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](./rule-options.md#groups).
+Use the same `category.rule` ID in [the rule list](../rules/index.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](../rules/options.md#groups).
 
 A dotted key such as `typography.brackets.prefer` also defines a table. It disables omitted checks even if defaults or presets enabled them. The example keeps spacing and matching checks with `outer` and `sentence`.
 
@@ -112,52 +112,6 @@ english.spelling.common = true # add a rule
 sentence.length = { max = 120 } # add a rule with an option
 ```
 
-## Exclude files {#exclude}
-
-| Key              | Fixes   | Findings |
-| ---------------- | ------- | -------- |
-| `exclude`        | Skipped | Hidden   |
-| `report-exclude` | Applied | Hidden   |
-
-```toml
-# .jafix.toml
-exclude = ["generated/**"]
-report-exclude = ["docs/bad-examples.md"]
-```
-
-Values are globs.
-In the global file, use an absolute path or start the pattern with `~/` or `**/`.
-On Windows, an absolute pattern can be written as `C:/work/docs/**`.
-In the project file, relative patterns resolve from the directory of `.jafix.toml`.
-
-## Patterns {#patterns}
-
-Options such as `sentence.length.skipPatterns` accept literal strings or JavaScript regular expressions in `/source/flags` form. See the [pattern syntax and accepted flags](../configuration.md#patterns) in Japanese.
-
-## Exclude ranges within files {#filters}
-
-The `[filters]` table excludes ranges of prose from fixes and findings. Both filters are off by default. `comments` uses HTML comments to mark a range, and `allowlist` uses matched patterns.
-
-```toml
-[filters]
-comments = true
-allowlist = { allow = ["/TODO: remove before publication/"] }
-```
-
-Use a two-part rule ID such as `expression.draft-residue`. Adding a check name such as `.todo` matches nothing. A preset prefix matches only if the preset includes at least one check from that rule. The comment then disables the entire rule, including checks enabled separately. This example suppresses both TODOs and chat replies even though `anti-ai-slop` does not include the TODO check.
-
-```markdown
-<!-- textlint-disable anti-ai-slop/expression.draft-residue -->
-
-TODO: 直す
-
-ご質問ありがとうございます。
-
-<!-- textlint-enable anti-ai-slop/expression.draft-residue -->
-```
-
-See the [filter options and range boundaries](../configuration.md#filters) in Japanese.
-
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
@@ -170,11 +124,11 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 
 ## Configuration example {#example}
 
-The [configuration example](../configuration.md#example) combines rule options and file exclusions with custom patterns.
+The [configuration example](../../guides/configuration.md#example) combines rule options and file exclusions with custom patterns.
 
 ## More detail {#more}
 
-- [Rules](./rules.md): rule IDs and behavior
-- [Rule options and default values](./rule-options.md)
-- [Replacement order and conflicts](./rule-behavior.md#application)
-- [Glob resolution](../configuration.md#exclude) (Japanese)
+- [Rules](../rules/index.md): rule IDs and behavior
+- [Rule options and default values](../rules/options.md)
+- [Replacement order and conflicts](../rules/behavior.md#application)
+- [Glob resolution](../../guides/filters.md#exclude) (Japanese)

@@ -1,6 +1,6 @@
 # Rule options
 
-Set options under `[rules]`. Each rule links to its option reference in Japanese. [Configuration syntax](./configuration.md#rules) · [Rule list](./rules.md) · [Rule examples](./rule-examples.mdx)
+Set options under `[rules]`. Each rule links to its option reference in Japanese. [Configuration syntax](../guides/configuration.md#rules) · [Rule list](./index.md) · [Rule examples](./examples.mdx)
 
 ## Settings by purpose {#groups}
 
@@ -143,161 +143,161 @@ Dotted keys and section headers such as `[rules.characters.invisible.control]` d
 
 ### `sentence.length` {#sentence-length}
 
-[Options and defaults](../rule-options.md#sentence-length)
+[Options and defaults](../../rules/options.md#sentence-length)
 
 ### `punctuation.comma-count.ascii` {#ja-comma-count-ascii}
 
-[Options and defaults](../rule-options.md#ja-comma-count-ascii)
+[Options and defaults](../../rules/options.md#ja-comma-count-ascii)
 
 ### `sentence.kanji-run` {#max-kanji-continuous-len}
 
-[Options and defaults](../rule-options.md#max-kanji-continuous-len)
+[Options and defaults](../../rules/options.md#max-kanji-continuous-len)
 
 ### `punctuation.period.paragraph` {#ja-period-paragraph}
 
-[Options and defaults](../rule-options.md#ja-period-paragraph)
+[Options and defaults](../../rules/options.md#ja-period-paragraph)
 
 ### `characters.invisible.control` {#invisible-characters-control}
 
-[Options and defaults](../rule-options.md#invisible-characters-control)
+[Options and defaults](../../rules/options.md#invisible-characters-control)
 
 ### `punctuation.sentence-marks.prohibit` {#ja-sentence-marks-prohibit}
 
-[Options and defaults](../rule-options.md#ja-sentence-marks-prohibit)
+[Options and defaults](../../rules/options.md#ja-sentence-marks-prohibit)
 
 ### `characters.unnatural-alphabet` {#ja-unnatural-alphabet}
 
-[Options and defaults](../rule-options.md#ja-unnatural-alphabet)
+[Options and defaults](../../rules/options.md#ja-unnatural-alphabet)
 
 ### `punctuation.comma-count.japanese` {#ja-comma-count-japanese}
 
-[Options and defaults](../rule-options.md#ja-comma-count-japanese)
+[Options and defaults](../../rules/options.md#ja-comma-count-japanese)
 
 ### `sentence.repetition.particles` {#ja-repetition-particles}
 
-[Options and defaults](../rule-options.md#ja-repetition-particles)
+[Options and defaults](../../rules/options.md#ja-repetition-particles)
 
 ### `sentence.style.consistency` {#ja-style-consistency}
 
-[Options and defaults](../rule-options.md#ja-style-consistency)
+[Options and defaults](../../rules/options.md#ja-style-consistency)
 
 ### `sentence.successive-word` {#ja-no-successive-word}
 
-[Options and defaults](../rule-options.md#ja-no-successive-word)
+[Options and defaults](../../rules/options.md#ja-no-successive-word)
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 
-[Options and defaults](../rule-options.md#ja-no-redundant-expression)
+[Options and defaults](../../rules/options.md#ja-no-redundant-expression)
 
 ## AI writing {#ai-writing-options}
 
 ### `markdown.emphasis.list` {#markdown-emphasis-list}
 
-[Options and defaults](../rule-options.md#markdown-emphasis-list)
+[Options and defaults](../../rules/options.md#markdown-emphasis-list)
 
 ### `expression.ai-vocabulary.hype` {#ai-vocabulary-hype}
 
-[Options and defaults](../rule-options.md#ai-vocabulary-hype)
+[Options and defaults](../../rules/options.md#ai-vocabulary-hype)
 
 ### `markdown.emphasis.emphasis` {#markdown-emphasis-emphasis}
 
-[Options and defaults](../rule-options.md#markdown-emphasis-emphasis)
+[Options and defaults](../../rules/options.md#markdown-emphasis-emphasis)
 
 ### `markdown.colon` {#markdown-colon}
 
-[Options and defaults](../rule-options.md#markdown-colon)
+[Options and defaults](../../rules/options.md#markdown-colon)
 
 ### `wording.technical-style` {#technical-style}
 
-[Options and defaults](../rule-options.md#technical-style)
+[Options and defaults](../../rules/options.md#technical-style)
 
 ### `expression.ai-vocabulary.words` {#ai-vocabulary-words}
 
-[Options and defaults](../rule-options.md#ai-vocabulary-words)
+[Options and defaults](../../rules/options.md#ai-vocabulary-words)
 
 ### `punctuation.short-topic-comma` {#no-short-topic-comma}
 
-[Options and defaults](../rule-options.md#no-short-topic-comma)
+[Options and defaults](../../rules/options.md#no-short-topic-comma)
 
 ## Spacing and character forms {#spacing}
 
 ### `typography.spacing.boundary` {#ja-spacing-boundary}
 
-[Options and defaults](../rule-options.md#ja-spacing-boundary)
+[Options and defaults](../../rules/options.md#ja-spacing-boundary)
 
 ### `typography.inline-spacing.code` {#ja-inline-spacing-code}
 
-[Options and defaults](../rule-options.md#ja-inline-spacing-code)
+[Options and defaults](../../rules/options.md#ja-inline-spacing-code)
 
 ### `typography.inline-spacing.emphasis` {#ja-inline-spacing-emphasis}
 
-[Options and defaults](../rule-options.md#ja-inline-spacing-emphasis)
+[Options and defaults](../../rules/options.md#ja-inline-spacing-emphasis)
 
 ### `typography.inline-spacing.link` {#ja-inline-spacing-link}
 
-[Options and defaults](../rule-options.md#ja-inline-spacing-link)
+[Options and defaults](../../rules/options.md#ja-inline-spacing-link)
 
 ### `typography.inline-spacing.strong` {#ja-inline-spacing-strong}
 
-[Options and defaults](../rule-options.md#ja-inline-spacing-strong)
+[Options and defaults](../../rules/options.md#ja-inline-spacing-strong)
 
 ### `typography.alphabet-width.preferWidth` {#alphabet-width-preferWidth}
 
-[Options and defaults](../rule-options.md#alphabet-width-preferWidth)
+[Options and defaults](../../rules/options.md#alphabet-width-preferWidth)
 
 ## JTF style guide {#jtf-style}
 
 ### `typography.brackets.adjacent` {#3.3}
 
-[Options and defaults](../rule-options.md#3.3)
+[Options and defaults](../../rules/options.md#3.3)
 
 ## Hiragana and synonyms {#japanese-wording}
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
-[Options and defaults](../rule-options.md#ja-hiragana-auxiliary)
+[Options and defaults](../../rules/options.md#ja-hiragana-auxiliary)
 
 ### `characters.hiragana.noun` {#ja-hiragana-noun}
 
-[Options and defaults](../rule-options.md#ja-hiragana-noun)
+[Options and defaults](../../rules/options.md#ja-hiragana-noun)
 
 ### `characters.hiragana.adverb` {#ja-hiragana-adverb}
 
-[Options and defaults](../rule-options.md#ja-hiragana-adverb)
+[Options and defaults](../../rules/options.md#ja-hiragana-adverb)
 
 ### `wording.synonyms` {#ja-synonyms}
 
-[Options and defaults](../rule-options.md#ja-synonyms)
+[Options and defaults](../../rules/options.md#ja-synonyms)
 
 ## Dates and links {#general}
 
 ### `markdown.date-weekday-mismatch` {#date-weekday-mismatch}
 
-[Options and defaults](../rule-options.md#date-weekday-mismatch)
+[Options and defaults](../../rules/options.md#date-weekday-mismatch)
 
 ### `markdown.links` {#no-dead-link}
 
-[Options and defaults](../rule-options.md#no-dead-link)
+[Options and defaults](../../rules/options.md#no-dead-link)
 
 ## English spelling and style {#english}
 
 ### `english.terminology` {#terminology}
 
-Provide `terms` to replace project-specific terms. Matches in the built-in dictionary produce findings. See the [default options](../rule-options.md#terminology) and a [configuration example](./rule-examples.mdx#english.terminology).
+Provide `terms` to replace project-specific terms. Matches in the built-in dictionary produce findings. See the [default options](../../rules/options.md#terminology) and a [configuration example](./examples.mdx#english.terminology).
 
 ### `english.spelling.dictionary` {#spelling}
 
 If both checks flag the same word, the known correction takes precedence over the dictionary warning.
 
-[Options and defaults](../rule-options.md#spelling)
+[Options and defaults](../../rules/options.md#spelling)
 
 ### `english.spelling.common` {#spelling-common}
 
-[Options and defaults](../rule-options.md#spelling-common)
+[Options and defaults](../../rules/options.md#spelling-common)
 
 ### `english.write-good` {#write-good}
 
-[Options and defaults](../rule-options.md#write-good)
+[Options and defaults](../../rules/options.md#write-good)
 
 ## Dictionaries and patterns {#custom-rules}
 
@@ -310,7 +310,7 @@ Set `rulePaths` to dictionary file paths or `ruleContents` to inline YAML dictio
 rulePaths = ["dict/prh.yml"]
 ```
 
-See the [YAML dictionary format](../rule-options.md#prh-dictionary-format) for supported fields and imports.
+See the [YAML dictionary format](../../rules/options.md#prh-dictionary-format) for supported fields and imports.
 
 ### `custom.pattern` {#textlint-rule-pattern}
 
@@ -323,8 +323,8 @@ pattern = '/(\d{4})/(\d{2})/(\d{2})/'
 replace = "$1-$2-$3"
 ```
 
-See the [full option reference](../rule-options.md#textlint-rule-pattern) for exclusions and supported node types.
+See the [full option reference](../../rules/options.md#textlint-rule-pattern) for exclusions and supported node types.
 
 ### Regular expressions {#regex}
 
-Write regular expressions in the form `/source/flags`. See [supported flags for each rule](../rule-options.md#regex).
+Write regular expressions in the form `/source/flags`. See [supported flags for each rule](../../rules/options.md#regex).

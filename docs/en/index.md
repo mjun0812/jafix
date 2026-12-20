@@ -7,25 +7,25 @@ hero:
   actions:
     - theme: brand
       text: Quick start
-      link: /en/quick-start
+      link: /en/getting-started/quick-start
     - theme: alt
       text: Rules
-      link: /en/rules
+      link: /en/rules/
 benchmark:
   title: Benchmark against textlint
   sizeLabel: File size
   ratioLabel: Ratio
   ratioUnit: ×
-  link: /en/benchmark-vs-textlint
+  link: /en/internals/benchmark
   linkText: Details
 features:
   - title: Check and autofix
     details: check reports findings without changing your files. fix saves the changes it can apply automatically.
-    link: /en/quick-start
+    link: /en/getting-started/quick-start
   - title: Works without configuration
-    details: Ten rules are on by default. Choose which rules to use in TOML.
-    link: /en/configuration
+    details: Seven rules are on by default. Choose which rules to use in TOML.
+    link: /en/guides/configuration
   - title: Agent hooks
     details: Automatically fixes lines Claude Code or Codex just added or changed in Markdown, then reports remaining findings to the agent.
-    link: /en/hooks
+    link: /en/guides/agents
 ---

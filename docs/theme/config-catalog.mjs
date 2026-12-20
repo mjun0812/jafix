@@ -1,5 +1,5 @@
-import rulesJa from '../rules.md?raw'
-import rulesEn from '../en/rules.md?raw'
+import rulesJa from '../rules/index.md?raw'
+import rulesEn from '../en/rules/index.md?raw'
 
 const actionsByKind = {
   修正: ['fix'],
@@ -20,7 +20,7 @@ function readGroups(markdown) {
 
     if (!line.startsWith('|')) continue
     const [link, kind, initial, description] = line.split('|').slice(1, -1).map((cell) => cell.trim())
-    const rule = link?.match(/^\[`([^`]+)`\]\(\.\/rule-examples\.mdx#([^)]*)\)$/)
+    const rule = link?.match(/^\[`([^`]+)`\]\(\.\/examples\.mdx#([^)]*)\)$/)
     if (!rule) continue
     groups.at(-1).category = rule[1].split('.')[0]
     groups.at(-1).rules.push({

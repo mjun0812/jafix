@@ -25,7 +25,7 @@ curl -fsSL https://github.com/mjun0812/jafix/releases/latest/download/install.sh
 mise use -g github:mjun0812/jafix
 ```
 
-配布ファイルの選び方とソースからのビルド手順は[導入の詳細](https://mjunya.com/jafix/quick-start.html#install)にあります。
+配布ファイルの選び方とソースからのビルド手順は[導入の詳細](https://mjunya.com/jafix/getting-started/installation.html#install)にあります。
 
 ## 使い方
 
@@ -39,17 +39,17 @@ jafix fix example.txt
 `check` はファイルを書き換えず、ルールに当たった箇所を表示します。`fix` は修正ルールを適用してファイルに保存します。
 どちらもMarkdownの構文に従って本文を判定し、コードブロックなどを対象から外します。
 
-入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/cli.html#encoding)
+入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/reference/output.html#encoding)
 Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。
 
-パイプで渡したテキストを校正するには、ファイルの代わりに `-` を指定します。`check` は指摘のパスを `<stdin>` として表示し、`fix` はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/cli.html#stdin)
+パイプで渡したテキストを校正するには、ファイルの代わりに`-`を指定します。`check`は指摘のパスを`<stdin>`として表示し、`fix`はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/guides/diff-and-stdin.html#stdin)
 
 ```sh
 echo "本文（補足）です。" | jafix check -
 echo "本文（補足）です。" | jafix fix -
 ```
 
-この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](https://mjunya.com/jafix/cli.html#stdin)
+この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](https://mjunya.com/jafix/guides/diff-and-stdin.html#stdin)
 
 組み込みのルールが今の設定で有効かどうかは、`jafix rules` で確かめられます。
 
@@ -65,13 +65,13 @@ jafix rules
 jafix lang example.md
 ```
 
-段落・見出し・表ごとに本文の言語を `ja` (日本語)、`other` (日本語以外)、`unknown` (判定できない)のどれかに決め、連続する同じ言語の範囲を行の左の記号と背景色で示します。`--output-format json` を指定すると、ファイルごとの言語と範囲の行・バイト位置をJSONで出力します。この判定は `check` と `fix` の対象を変えません。[詳細](https://mjunya.com/jafix/cli.html#lang)
+段落・見出し・表ごとに本文の言語を`ja` (日本語)、`other` (日本語以外)、`unknown` (判定できない)のどれかに決め、連続する同じ言語の範囲を行の左の記号と背景色で示します。`--output-format json`を指定すると、ファイルごとの言語と範囲の行・バイト位置をJSONで出力します。この判定は`check`と`fix`の対象を変えません。[詳細](https://mjunya.com/jafix/reference/language.html#lang)
 
-各コマンドの実行例と終了コードは `jafix <コマンド> --help` で表示できます。agentやスクリプトから使う場合は、`jafix --usage` でコマンド体系を、`jafix check --schema` でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/cli.html#rules)
+各コマンドの実行例と終了コードは`jafix <コマンド> --help`で表示できます。agentやスクリプトから使う場合は、`jafix --usage`でコマンド体系を、`jafix check --schema`でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/reference/cli.html#rules)
 
 ## 設定ファイル
 
-[設定ファイルを作るページ](https://mjunya.com/jafix/config-builder)でプリセットと個別のルールを選び、TOMLをコピーまたはダウンロードできます。
+[設定ファイルを作るページ](https://mjunya.com/jafix/guides/config-builder)でプリセットと個別のルールを選び、TOMLをコピーまたはダウンロードできます。
 ルールの一覧は、有効・無効で絞り込めます。
 
 共通設定は `~/.config/jafix/config.toml` に書きます。
@@ -98,7 +98,7 @@ english.spelling.common = true
 ```
 
 設定ファイルがなくても7ルールが有効です。
-[初期設定のルール一覧](https://mjunya.com/jafix/configuration.html#defaults)
+[初期設定のルール一覧](https://mjunya.com/jafix/guides/configuration.html#defaults)
 
 ## hookへの登録
 
@@ -110,13 +110,13 @@ Claude CodeやCodexのPostToolUse hookに登録すると、jafixは `.md` ファ
 | Claude Code | `settings.json` | `Edit\|Write` | `jafix hook claude` |
 | Codex       | `hooks.json`    | `apply_patch` | `jafix hook codex`  |
 
-英語の文書や段落も編集するなら、コマンドに `--skip-non-japanese` を付けると、日本語以外と判定した本文を直さず、指摘もしません。[日本語以外の本文を飛ばす](https://mjunya.com/jafix/hooks.html#skip-non-japanese)
+英語の文書や段落も編集するなら、コマンドに`--skip-non-japanese`を付けると、日本語以外と判定した本文を直さず、指摘もしません。[日本語以外の本文を飛ばす](https://mjunya.com/jafix/reference/language.html#skip-non-japanese)
 
-[登録用のJSONとhookの挙動](https://mjunya.com/jafix/hooks.html)
+[登録用のJSONとhookの挙動](https://mjunya.com/jafix/guides/agents.html)
 
 ## MCP
 
-`jafix mcp` を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](https://mjunya.com/jafix/quick-start.html#mcp)
+`jafix mcp`を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](https://mjunya.com/jafix/guides/agents.html#mcp)
 
 ## Agent Skill
 
@@ -139,12 +139,12 @@ skillは `jafix` コマンドを使うので、先にjafixを導入します。
 ## ドキュメントサイト
 
 - [ドキュメントサイト](https://mjunya.com/jafix/) ([English](https://mjunya.com/jafix/en/))
-- [ルール一覧](https://mjunya.com/jafix/rules.html) ([English](https://mjunya.com/jafix/en/rules.html))
-- [ルールの例](https://mjunya.com/jafix/rule-examples) ([English](https://mjunya.com/jafix/en/rule-examples))
-- [設定](https://mjunya.com/jafix/configuration.html)と[CLIリファレンス](https://mjunya.com/jafix/cli.html)
-- [textlintとの速度の比較](https://mjunya.com/jafix/benchmark-vs-textlint.html)
-- [ドキュメントサイトの開発と公開](https://mjunya.com/jafix/maintenance.html#documentation)
-- [リリースの手順](https://mjunya.com/jafix/maintenance.html#release)
+- [ルール一覧](https://mjunya.com/jafix/rules/) ([English](https://mjunya.com/jafix/en/rules/))
+- [ルールの例](https://mjunya.com/jafix/rules/examples) ([English](https://mjunya.com/jafix/en/rules/examples))
+- [設定](https://mjunya.com/jafix/guides/configuration.html)と[CLIコマンド](https://mjunya.com/jafix/reference/cli.html)
+- [textlintとの速度の比較](https://mjunya.com/jafix/internals/benchmark.html)
+- [ドキュメントサイトの開発と公開](https://mjunya.com/jafix/internals/maintenance.html#documentation)
+- [リリースの手順](https://mjunya.com/jafix/internals/maintenance.html#release)
 
 ## ライセンス
 

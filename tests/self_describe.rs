@@ -183,26 +183,32 @@ fn hook_describes_skip_non_japanese_in_help_and_usage() {
 #[test]
 fn hook_commands_in_the_docs_are_accepted() {
     let sandbox = Sandbox::new();
-    for page in ["docs/hooks.md", "docs/en/hooks.md"] {
-        let text =
-            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(page)).unwrap();
-        let commands: Vec<&str> = text
-            .lines()
-            .filter_map(|line| line.split_once("\"command\": \""))
-            .filter_map(|(_, rest)| rest.split_once('"'))
-            .map(|(command, _)| command)
-            .filter(|command| command.starts_with("jafix hook "))
-            .collect();
+    for pages in [
+        ["docs/guides/agents.md", "docs/reference/language.md"],
+        ["docs/en/guides/agents.md", "docs/en/reference/language.md"],
+    ] {
+        let mut commands = Vec::new();
+        for page in pages {
+            let text =
+                std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(page)).unwrap();
+            commands.extend(
+                text.lines()
+                    .filter_map(|line| line.split_once("\"command\": \""))
+                    .filter_map(|(_, rest)| rest.split_once('"'))
+                    .map(|(command, _)| command.to_string())
+                    .filter(|command| command.starts_with("jafix hook ")),
+            );
+        }
         assert!(
             commands
                 .iter()
                 .any(|command| command.contains("--skip-non-japanese")),
-            "{page}: {commands:?}"
+            "{pages:?}: {commands:?}"
         );
         for command in commands {
             let args: Vec<&str> = command.split(' ').skip(1).collect();
             let output = sandbox.run_with_stdin(&args, br#"{"cwd": "/", "tool_name": "Bash"}"#);
-            assert_eq!(output.status.code(), Some(0), "{page}: {command}");
+            assert_eq!(output.status.code(), Some(0), "{pages:?}: {command}");
         }
     }
 }

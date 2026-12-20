@@ -1,10 +1,14 @@
-# hookへの登録
+# AIエージェント連携
+
+
 
 jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイルを編集したあとに動きます。
 編集で追加・変更した行を自動修正し、対象行から始まる指摘を標準エラー出力でagentに返します。
 
 校正には `jafix check` と同じ[設定ファイル](./configuration.md)を使います。
 `jafix hook claude` と `jafix hook codex` はPostToolUseの入力JSONを標準入力から読みます。
+
+
 
 ## Claude Code {#claude-code}
 
@@ -24,6 +28,8 @@ EditとWriteの結果にある差分の `+` 行が対象です。
   }
 }
 ```
+
+
 
 ## Codex {#codex}
 
@@ -45,32 +51,7 @@ jafixはパッチの `+` 行に対応する位置を編集後のファイルで�
 }
 ```
 
-## 日本語以外の本文を飛ばす {#skip-non-japanese}
 
-jafixのルールは日本語の本文を前提にしているので、英語の段落にも当てると `The word 日本語 means Japanese.` を `The word日本語means Japanese.` に書き換えます。
-英語の文書や段落をagentが編集するなら、hookのコマンドに `--skip-non-japanese` を付けます。`jafix hook claude` と `jafix hook codex` のどちらにも付けられます。
-
-引数を付けると、jafixは編集後のファイルの本文の言語を[本文の言語の判定](./cli.md#lang)と同じ規則で判定し、日本語以外の本文を直さず、指摘もしません。
-
-- 文書全体が `other`(日本語以外)なら、そのファイルを丸ごと飛ばします。
-- そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
-- `ja` と言語を決められない `unknown` のブロックの行は、引数が無いときと同じく直して指摘します。コードブロックや空行のように本文に入らない行も同じです。
-- 飛ばしたファイルや行については何も出力しません。ほかの行に指摘が無ければ終了コードは0で、標準エラーにも何も書かないので、英語の文書を編集してもagentへの出力は増えません。
-
-Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.json` の `command` を `jafix hook codex --skip-non-japanese` にします。
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --skip-non-japanese" }]
-      }
-    ]
-  }
-}
-```
 
 ## agentに返る内容 {#output}
 
@@ -93,6 +74,8 @@ jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を�
 
 対象行を決められないのは、Claude Codeの入力に差分が無いときと、編集後のファイルでCodexのpatchのchunkの位置を1か所に決められないときです。そのファイルは変えずに、他のファイルは直します。
 
+
+
 ## 他のformatterと併用する {#formatters}
 
 jafixは編集直後のファイルを読み、校正の対象行を決めます。
@@ -105,3 +88,37 @@ input=$(cat)
 printf '%s' "$input" | jafix hook claude
 # この後に他のformatterを呼ぶ
 ```
+
+
+
+## 下書きをMCPで校正する {#mcp}
+
+MCPクライアントにstdioの起動コマンド `jafix mcp` を登録します。Claude CodeまたはCodexでは次のコマンドを使えます。
+
+```sh
+claude mcp add jafix -- jafix mcp
+codex mcp add jafix -- jafix mcp
+```
+
+`check_text` と `fix_text` は `text` 引数にMarkdownの本文を受け取ります。`check_text` は指摘を返します。`fix_text` は自動修正後の本文と、その本文に残った指摘を返します。どちらもファイルを書き換えません。
+
+サーバーは共通設定と、起動ディレクトリから探したプロジェクト設定を使います。別の場所から設定を探すには `jafix mcp --project-dir /path/to/repo` を起動コマンドにします。ファイルを入力とする設定の `exclude` と `report-exclude`、リンク先を調べる `markdown.links` はMCPの本文には適用しません。
+
+
+
+## Agent Skillを導入する {#agent-skill}
+
+Agent Skillを導入すると、Claude CodeやCodexが日本語の文書を編集した後に、今回追加・変更した行と新規ファイルをjafixで校正します。hookを登録していない環境でも、agentが自動修正と手修正を使い分け、指摘が無くなるまで確かめます。
+
+```sh
+npx skills add mjun0812/jafix
+```
+
+手で導入する場合は、リポジトリの[`skills/jafix`](https://github.com/mjun0812/jafix/tree/main/skills/jafix)ディレクトリを次の場所にコピーします。
+
+| 対象        | 置き場所                 |
+| ----------- | ------------------------ |
+| Claude Code | `~/.claude/skills/jafix` |
+| Codex       | `~/.agents/skills/jafix` |
+
+skillは `jafix` コマンドを使うので、先にjafixをインストールします。

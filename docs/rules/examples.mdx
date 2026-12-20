@@ -1,0 +1,554 @@
+{/* このファイルは scripts/rule-examples.mjs が docs/rule-examples/examples.json から生成する。直接編集しない */}
+
+# ルールの例
+
+画像には、例文を `jafix` に渡したときの修正や指摘をルールごとに示します。配色はサイトで選んだ外観に合わせて切り替わります。 [ルールの種類と初期状態](./index.md)
+
+## 画像の見方 \{#legend}
+
+画像は上から順にルールIDと種類、例文、指摘の文面を示しています。校正に使った設定では、そのルールだけを有効にしています。オプションを変えた例では、使った設定を画像の下に載せています。
+
+- 種類が「修正」の画像は、修正前と修正後の2行です。赤い背景は修正で消える文字、緑の背景は修正で入る文字です
+- 種類が「指摘」の画像には例文だけを載せ、指摘の対象の語句を赤い背景で示します
+- 底の開いた箱の形は空白を表します
+- `U+200B` のような枠は、表示されない文字のコードポイントを表します
+- `↵` は改行です
+- 下の段は `jafix check` が出す文面と指摘の数です
+
+## 括弧・空白・字幅 \{#spacing}
+
+### `typography.brackets` \{#typography.brackets}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/typography.brackets.svg" alt="typography.brackets の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/typography.brackets.dark.svg" alt="typography.brackets の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+typography.brackets = { prefer = "半角" }
+```
+
+### `typography.spacing` \{#typography.spacing}
+
+英単語の間の空白は残します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/typography.spacing.svg" alt="typography.spacing の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/typography.spacing.dark.svg" alt="typography.spacing の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+typography.spacing = { outer = true }
+```
+
+### `typography.inline-spacing` \{#typography.inline-spacing}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/typography.inline-spacing.svg" alt="typography.inline-spacing の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/typography.inline-spacing.dark.svg" alt="typography.inline-spacing の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+typography.inline-spacing = { code = true }
+```
+
+### `typography.alphabet-width` \{#typography.alphabet-width}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/typography.alphabet-width.svg" alt="typography.alphabet-width の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/typography.alphabet-width.dark.svg" alt="typography.alphabet-width の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+typography.alphabet-width = { preferWidth = true }
+```
+
+### `typography.katakana` \{#typography.katakana}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/typography.katakana.svg" alt="typography.katakana の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/typography.katakana.dark.svg" alt="typography.katakana の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+typography.katakana = { width = true }
+```
+
+## 文字と数字 \{#characters}
+
+### `characters.number` \{#characters.number}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.number.svg" alt="characters.number の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.number.dark.svg" alt="characters.number の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+characters.number = { notation = true }
+```
+
+### `characters.common-kanji` \{#characters.common-kanji}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.common-kanji.svg" alt="characters.common-kanji の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.common-kanji.dark.svg" alt="characters.common-kanji の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `characters.hiragana` \{#characters.hiragana}
+
+補助動詞ではない「頂きました」は指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.hiragana.svg" alt="characters.hiragana の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.hiragana.dark.svg" alt="characters.hiragana の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+characters.hiragana = { auxiliary = true }
+```
+
+### `characters.kangxi-radicals` \{#characters.kangxi-radicals}
+
+見た目は同じでも、文字のコードは別です。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.kangxi-radicals.svg" alt="characters.kangxi-radicals の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.kangxi-radicals.dark.svg" alt="characters.kangxi-radicals の例" width="720" height="204" loading="lazy" />
+</p>
+
+### `characters.normalization` \{#characters.normalization}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.normalization.svg" alt="characters.normalization の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.normalization.dark.svg" alt="characters.normalization の例" width="720" height="204" loading="lazy" />
+</p>
+
+### `characters.invisible` \{#characters.invisible}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.invisible.svg" alt="characters.invisible の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.invisible.dark.svg" alt="characters.invisible の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+characters.invisible = { control = true }
+```
+
+### `characters.unnatural-alphabet` \{#characters.unnatural-alphabet}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.unnatural-alphabet.svg" alt="characters.unnatural-alphabet の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.unnatural-alphabet.dark.svg" alt="characters.unnatural-alphabet の例" width="720" height="156" loading="lazy" />
+</p>
+
+## 句読点と記号 \{#punctuation}
+
+### `punctuation.period` \{#punctuation.period}
+
+箇条書きの項目は、句点がなくても指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.period.svg" alt="punctuation.period の例" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.period.dark.svg" alt="punctuation.period の例" width="720" height="228" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+punctuation.period = { paragraph = true }
+```
+
+### `punctuation.marks` \{#punctuation.marks}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.marks.svg" alt="punctuation.marks の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.marks.dark.svg" alt="punctuation.marks の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+punctuation.marks = { japanese = true }
+```
+
+### `punctuation.comma-count` \{#punctuation.comma-count}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.comma-count.svg" alt="punctuation.comma-count の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.comma-count.dark.svg" alt="punctuation.comma-count の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+punctuation.comma-count = { ascii = true }
+```
+
+### `punctuation.short-topic-comma` \{#punctuation.short-topic-comma}
+
+主題が6文字以上のときは指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.short-topic-comma.svg" alt="punctuation.short-topic-comma の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.short-topic-comma.dark.svg" alt="punctuation.short-topic-comma の例" width="720" height="192" loading="lazy" />
+</p>
+
+### `punctuation.sentence-marks` \{#punctuation.sentence-marks}
+
+URLの中の疑問符は指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.sentence-marks.svg" alt="punctuation.sentence-marks の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.sentence-marks.dark.svg" alt="punctuation.sentence-marks の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+punctuation.sentence-marks = { prohibit = true }
+```
+
+### `punctuation.dash` \{#punctuation.dash}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/punctuation.dash.svg" alt="punctuation.dash の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/punctuation.dash.dark.svg" alt="punctuation.dash の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+punctuation.dash = { decoration = true }
+```
+
+## 文の構造と文体 \{#technical-writing}
+
+### `sentence.length` \{#sentence.length}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.length.svg" alt="sentence.length の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.length.dark.svg" alt="sentence.length の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.length = { max = 30 }
+```
+
+### `sentence.kanji-run` \{#sentence.kanji-run}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.kanji-run.svg" alt="sentence.kanji-run の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.kanji-run.dark.svg" alt="sentence.kanji-run の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.style` \{#sentence.style}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.style.svg" alt="sentence.style の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.style.dark.svg" alt="sentence.style の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.style = { consistency = true }
+```
+
+### `sentence.repetition` \{#sentence.repetition}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.repetition.svg" alt="sentence.repetition の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.repetition.dark.svg" alt="sentence.repetition の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.repetition = { particles = true }
+```
+
+### `sentence.successive-word` \{#sentence.successive-word}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.successive-word.svg" alt="sentence.successive-word の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.successive-word.dark.svg" alt="sentence.successive-word の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.double-negative` \{#sentence.double-negative}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.double-negative.svg" alt="sentence.double-negative の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.double-negative.dark.svg" alt="sentence.double-negative の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.inflection` \{#sentence.inflection}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.inflection = { ra = true }
+```
+
+### `sentence.enumeration` \{#sentence.enumeration}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.enumeration.svg" alt="sentence.enumeration の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.enumeration.dark.svg" alt="sentence.enumeration の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.enumeration = { fragments = true }
+```
+
+## 語句と表現 \{#japanese-wording}
+
+### `wording.misuse` \{#wording.misuse}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.redundancy` \{#wording.redundancy}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.redundancy.svg" alt="wording.redundancy の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.redundancy.dark.svg" alt="wording.redundancy の例" width="720" height="192" loading="lazy" />
+</p>
+
+### `wording.hedging` \{#wording.hedging}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.hedging.svg" alt="wording.hedging の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.hedging.dark.svg" alt="wording.hedging の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+wording.hedging = { weak = true }
+```
+
+### `wording.verbal-noun` \{#wording.verbal-noun}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.verbal-noun.svg" alt="wording.verbal-noun の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.verbal-noun.dark.svg" alt="wording.verbal-noun の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.synonyms` \{#wording.synonyms}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.synonyms.svg" alt="wording.synonyms の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.synonyms.dark.svg" alt="wording.synonyms の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.technical-style` \{#wording.technical-style}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.technical-style.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.technical-style.dark.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
+</p>
+
+## AI語・定型句・下書き \{#ai-writing}
+
+### `expression.ai-vocabulary` \{#expression.ai-vocabulary}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/expression.ai-vocabulary.svg" alt="expression.ai-vocabulary の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/expression.ai-vocabulary.dark.svg" alt="expression.ai-vocabulary の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+expression.ai-vocabulary = { words = true }
+```
+
+### `expression.boilerplate` \{#expression.boilerplate}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/expression.boilerplate.svg" alt="expression.boilerplate の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/expression.boilerplate.dark.svg" alt="expression.boilerplate の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+expression.boilerplate = { filler = true }
+```
+
+### `expression.draft-residue` \{#expression.draft-residue}
+
+参照先のリンクが続く除外は指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/expression.draft-residue.svg" alt="expression.draft-residue の例" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/expression.draft-residue.dark.svg" alt="expression.draft-residue の例" width="720" height="228" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+expression.draft-residue = { instruction = true }
+```
+
+## Markdown・日付・リンク \{#general}
+
+### `markdown.emphasis` \{#markdown.emphasis}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.emphasis.svg" alt="markdown.emphasis の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.emphasis.dark.svg" alt="markdown.emphasis の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+markdown.emphasis = { bold = true }
+```
+
+### `markdown.colon` \{#markdown.colon}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.colon.svg" alt="markdown.colon の例" width="720" height="300" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.colon.dark.svg" alt="markdown.colon の例" width="720" height="300" loading="lazy" />
+</p>
+
+### `markdown.date-weekday-mismatch` \{#markdown.date-weekday-mismatch}
+
+曜日が合う日付は指摘しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.date-weekday-mismatch.svg" alt="markdown.date-weekday-mismatch の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.date-weekday-mismatch.dark.svg" alt="markdown.date-weekday-mismatch の例" width="720" height="156" loading="lazy" />
+</p>
+
+## 英語の綴りと表現 \{#english}
+
+### `english.terminology` \{#english.terminology}
+
+組み込みの辞書だけに当たる語は、直さずに指摘だけを出します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/english.terminology.svg" alt="english.terminology の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/english.terminology.dark.svg" alt="english.terminology の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+english.terminology = { terms = [['front[- ]end(\w*)', 'frontend$1']] }
+```
+
+### `english.spelling` \{#english.spelling}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/english.spelling.svg" alt="english.spelling の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/english.spelling.dark.svg" alt="english.spelling の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+english.spelling = { dictionary = true }
+```
+
+### `english.write-good` \{#english.write-good}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/english.write-good.svg" alt="english.write-good の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/english.write-good.dark.svg" alt="english.write-good の例" width="720" height="156" loading="lazy" />
+</p>
+
+## 辞書とパターン \{#custom-rules-and-filters}
+
+### `custom.prh` \{#custom.prh}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/custom.prh.svg" alt="custom.prh の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/custom.prh.dark.svg" alt="custom.prh の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+custom.prh = { ruleContents = ['''
+rules:
+  - expected: 利用者
+    pattern: /ユーザー?/
+'''] }
+```
+
+### `custom.pattern` \{#custom.pattern}
+
+年の無い日付は、パターンに当たらないので直しません。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/custom.pattern.svg" alt="custom.pattern の例" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/custom.pattern.dark.svg" alt="custom.pattern の例" width="720" height="204" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+custom.pattern = { patterns = [{ message = "日付はYYYY-MM-DDで書く", pattern = '/(\d{4})/(\d{2})/(\d{2})/', replace = "$1-$2-$3" }] }
+```
+
+## 例の無いルール \{#skipped}
+
+次のルールは、1つの例文では示せないので、画像がありません。
+
+- `markdown.links`: リンク先を調べるルールは標準入力の本文には適用されず、例文は標準入力から渡すので、指摘を出せません。
