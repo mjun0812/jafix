@@ -1,3 +1,5 @@
+import { Tab, Tabs } from '@rspress/core/theme';
+
 # クイックスタート
 
 まだインストールしていない場合は、[インストール](./installation.md)を参照してください。
@@ -6,7 +8,7 @@
 
 次の内容で `example.md` を作ります。
 
-```markdown
+```markdown filename="example.md"
 # メモ
 
 jafix は全角括弧（かっこ）を半角にします。
@@ -75,9 +77,12 @@ Claude CodeやCodexでは、hook・MCP・Agent Skillの3通りでjafixを使え�
 
 agentが編集した行を自動修正し、残った指摘をagentに返します。
 
-Claude Code(`~/.claude/settings.json`または`.claude/settings.json`):
+<Tabs>
+<Tab label="Claude Code">
 
-```json
+`~/.claude/settings.json`または`.claude/settings.json`に書きます。
+
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -90,9 +95,12 @@ Claude Code(`~/.claude/settings.json`または`.claude/settings.json`):
 }
 ```
 
-Codex(`~/.codex/hooks.json`):
+</Tab>
+<Tab label="Codex">
 
-```json
+`~/.codex/hooks.json`に書きます。
+
+```json filename="hooks.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -105,7 +113,12 @@ Codex(`~/.codex/hooks.json`):
 }
 ```
 
+</Tab>
+</Tabs>
+
+:::tip
 英語の文書も扱う場合は、コマンドに`--skip-non-japanese`を付けます。
+:::
 
 ### MCP {#mcp}
 

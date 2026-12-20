@@ -16,7 +16,7 @@ The hooks read the [same configuration files](./configuration.md) as `jafix chec
 Add this to `~/.claude/settings.json` or to `.claude/settings.json` in the project.
 jafix uses the `+` lines in the diff returned by `Edit` or `Write`. Every line in a newly created file is eligible for fixes.
 
-```json
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -37,7 +37,7 @@ Add this to `~/.codex/hooks.json`.
 Set the matcher to `apply_patch` only.
 jafix locates the `+` lines of the patch in the edited file. It processes inputs with `tool_name` set to `apply_patch`, so patches passed through `Bash` are outside the hook's scope.
 
-```json
+```json filename="hooks.json"
 {
   "hooks": {
     "PostToolUse": [

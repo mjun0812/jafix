@@ -16,7 +16,7 @@ jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイル
 EditとWriteの結果にある差分の `+` 行が対象です。
 新規作成したファイルは全行を直します。
 
-```json
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -38,7 +38,7 @@ matcherは `apply_patch` だけにします。
 jafixはパッチの `+` 行に対応する位置を編集後のファイルで探し、対象行を決めます。
 `tool_name` が `apply_patch` の入力を処理します。`Bash` のコマンドにパッチが含まれていても対象外です。
 
-```json
+```json filename="hooks.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -78,9 +78,11 @@ jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を�
 
 ## 他のformatterと併用する {#formatters}
 
+:::warning
 jafixは編集直後のファイルを読み、校正の対象行を決めます。
 oxfmtなどが同じファイルを先に書き換えると、対象行の位置を誤って判定することがあります。
 別のformatterと併用する場合は、1つのスクリプトでjafixを先に実行します。
+:::
 
 ```sh
 #!/bin/sh

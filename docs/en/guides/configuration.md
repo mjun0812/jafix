@@ -32,14 +32,14 @@ Within each file, jafix applies `presets` from left to right, then categories or
 
 In this example, the `sentence.length` limit becomes 100 (the default), and `typography.brackets` stays off.
 
-```toml
+```toml filename="~/.config/jafix/config.toml"
 # ~/.config/jafix/config.toml
 [rules]
 sentence.length = { max = 120 }
 typography.brackets = false
 ```
 
-```toml
+```toml filename=".jafix.toml"
 # .jafix.toml
 [rules]
 sentence.length = { countBy = "codepoints" }
@@ -72,7 +72,7 @@ Select presets by purpose in the top-level `presets` array. Each preset enables 
 
 With no other settings, the following combination enables 26 rules. The individual setting raises the sentence length limit to 120 characters.
 
-```toml
+```toml filename=".jafix.toml"
 presets = ["technical", "anti-ai-slop"]
 
 [rules]

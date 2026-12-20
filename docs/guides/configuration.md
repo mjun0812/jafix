@@ -40,14 +40,14 @@
 この例ではプロジェクト設定で`max`を省略しているため、`sentence.length`の上限は既定値の100です。
 `typography.brackets`はプロジェクト設定に指定がないため、共通設定を引き継いで無効になります。
 
-```toml
+```toml filename="~/.config/jafix/config.toml"
 # ~/.config/jafix/config.toml
 [rules]
 sentence.length = { max = 120 }
 typography.brackets = false
 ```
 
-```toml
+```toml filename=".jafix.toml"
 # .jafix.toml
 [rules]
 sentence.length = { countBy = "codepoints" }
@@ -80,7 +80,7 @@ sentence.length = { countBy = "codepoints" }
 
 次の例では技術文書の校正とAI表現のチェックを組み合わせ、文の長さの上限を120文字に変更します。ほかに設定がなければ、26ルールが有効になります。
 
-```toml
+```toml filename=".jafix.toml"
 presets = ["technical", "anti-ai-slop"]
 
 [rules]
@@ -183,7 +183,7 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 
 ## 設定例 {#example}
 
-```toml
+```toml filename=".jafix.toml"
 exclude = ["~/.dotfiles/docs/bad-examples.md", "**/drafts/**"]
 report-exclude = ["**/notes/**"]
 

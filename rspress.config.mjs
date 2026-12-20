@@ -4,6 +4,7 @@ export default defineConfig({
   root: 'docs',
   // sitemap.xmlと言語の対応を示すlinkを、絶対URLで書くのに使う
   siteOrigin: 'https://mjunya.com',
+  llms: true,
   title: 'jafix',
   lang: 'ja',
   locales: [
@@ -21,6 +22,10 @@ export default defineConfig({
     output: { dataUriLimit: { svg: 0 } },
   },
   themeConfig: {
+    llmsUI: true,
+    editLink: {
+      docRepoBaseUrl: 'https://github.com/mjun0812/jafix/tree/main/docs',
+    },
     socialLinks: [{ icon: 'github', mode: 'link', content: 'https://github.com/mjun0812/jafix' }],
     locales: [
       {

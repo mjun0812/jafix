@@ -1,3 +1,5 @@
+import { Tab, Tabs } from '@rspress/core/theme';
+
 # Quick start
 
 If you have not installed jafix yet, see [Installation](./installation.md).
@@ -6,7 +8,7 @@ If you have not installed jafix yet, see [Installation](./installation.md).
 
 Create `example.md` with this content.
 
-```markdown
+```markdown filename="example.md"
 # メモ
 
 jafix は全角括弧（かっこ）を半角にします。
@@ -78,9 +80,12 @@ You can use jafix with Claude Code or Codex through hooks, MCP, or the Agent Ski
 
 Hooks automatically fix the lines an agent edits and return remaining findings to the agent.
 
-Claude Code (`~/.claude/settings.json` or `.claude/settings.json`):
+<Tabs>
+<Tab label="Claude Code">
 
-```json
+Add this to `~/.claude/settings.json` or `.claude/settings.json`.
+
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -93,9 +98,12 @@ Claude Code (`~/.claude/settings.json` or `.claude/settings.json`):
 }
 ```
 
-Codex (`~/.codex/hooks.json`):
+</Tab>
+<Tab label="Codex">
 
-```json
+Add this to `~/.codex/hooks.json`.
+
+```json filename="hooks.json"
 {
   "hooks": {
     "PostToolUse": [
@@ -108,7 +116,12 @@ Codex (`~/.codex/hooks.json`):
 }
 ```
 
+</Tab>
+</Tabs>
+
+:::tip
 Add `--skip-non-japanese` to the command if the agent also edits English documents.
+:::
 
 ### MCP {#mcp}
 
