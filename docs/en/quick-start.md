@@ -132,7 +132,7 @@ Each file is read as Markdown regardless of its extension.
 
 `fix` saves the file in its original encoding. If automatic detection fails, specify `--encoding utf-8` or `--encoding shift-jis`.
 
-Rules that analyze Japanese words and grammar run on paragraphs and headings that may contain Japanese. You can enable both Japanese and English rules for mixed-language text.
+Rules that analyze Japanese words and grammar run on paragraphs and headings that may contain Japanese. By default, jafix skips non-Japanese prose even when English rules are enabled. Add [`--all-languages`](./cli.md#all-languages) to check English paragraphs too.
 
 ## Lint and fix Git changes {#git-diff}
 

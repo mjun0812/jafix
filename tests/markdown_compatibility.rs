@@ -30,14 +30,20 @@ fn file_check_and_fix_keep_complete_markdown_boundaries() {
     sandbox.write_xdg_config(MARKDOWN_CONFIG);
     let path = sandbox.write("note.md", MARKDOWN_SOURCE);
 
-    let check = sandbox.run(&["check", "--output-format", "json", "note.md"]);
+    let check = sandbox.run(&[
+        "check",
+        "--all-languages",
+        "--output-format",
+        "json",
+        "note.md",
+    ]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert!(check.stderr.is_empty(), "{check:?}");
     let report = json_report(&check);
     assert_eq!(report["checked_files"], 1);
     assert_eq!(report["findings"], boundary_findings(Some("note.md")));
 
-    let fix = sandbox.run(&["fix", "note.md"]);
+    let fix = sandbox.run(&["fix", "--all-languages", "note.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
     assert!(fix.stdout.is_empty(), "{fix:?}");
     assert!(fix.stderr.is_empty(), "{fix:?}");
@@ -50,7 +56,13 @@ fn utf8_bom_keeps_the_first_heading_protected() {
     sandbox.write_xdg_config(MARKDOWN_CONFIG);
     let path = sandbox.write("note.md", "\u{feff}# MAGIC heading\n\nBody MAGIC.\n");
 
-    let check = sandbox.run(&["check", "--output-format", "json", "note.md"]);
+    let check = sandbox.run(&[
+        "check",
+        "--all-languages",
+        "--output-format",
+        "json",
+        "note.md",
+    ]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     let report = json_report(&check);
     assert_eq!(
@@ -67,7 +79,7 @@ fn utf8_bom_keeps_the_first_heading_protected() {
         ])
     );
 
-    let fix = sandbox.run(&["fix", "note.md"]);
+    let fix = sandbox.run(&["fix", "--all-languages", "note.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
     assert_eq!(
         std::fs::read(path).unwrap(),
@@ -90,7 +102,7 @@ fn unclosed_fences_leave_prose_after_their_container_editable() {
         let expected = format!("{fence}{following_prefix}outside magic.\n");
         let path = sandbox.write("note.md", &input);
 
-        let fixed = sandbox.run(&["fix", "note.md"]);
+        let fixed = sandbox.run(&["fix", "--all-languages", "note.md"]);
         assert_eq!(fixed.status.code(), Some(0), "{input:?}: {fixed:?}");
         assert_eq!(
             std::fs::read(path).unwrap(),
@@ -110,11 +122,11 @@ fn bare_urls_leave_the_whole_link_protected() {
         "See [www.example.com/MAGIC].\n",
     ] {
         let path = sandbox.write("note.md", source);
-        let check = sandbox.run(&["check", "note.md"]);
+        let check = sandbox.run(&["check", "--all-languages", "note.md"]);
         assert_eq!(check.status.code(), Some(0), "{source:?}: {check:?}");
         assert!(check.stdout.is_empty(), "{source:?}: {check:?}");
 
-        let fix = sandbox.run(&["fix", "note.md"]);
+        let fix = sandbox.run(&["fix", "--all-languages", "note.md"]);
         assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
         assert_eq!(std::fs::read(path).unwrap(), source.as_bytes());
     }
@@ -137,7 +149,7 @@ fn quote_and_list_continuations_keep_their_prose_boundaries() {
         ("> -     MAGIC\n", "> -     MAGIC\n"),
     ] {
         let path = sandbox.write("note.md", source);
-        let fix = sandbox.run(&["fix", "note.md"]);
+        let fix = sandbox.run(&["fix", "--all-languages", "note.md"]);
         assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
         assert_eq!(
             std::fs::read(path).unwrap(),
@@ -163,7 +175,7 @@ replace = "magic"
         ("本文\n>\t\tMAGIC\n", "本文\n>\tmagic\n"),
     ] {
         let path = sandbox.write("note.md", source);
-        let fix = sandbox.run(&["fix", "note.md"]);
+        let fix = sandbox.run(&["fix", "--all-languages", "note.md"]);
         assert_eq!(fix.status.code(), Some(0), "{source:?}: {fix:?}");
         assert_eq!(
             std::fs::read(path).unwrap(),
@@ -184,7 +196,13 @@ fn a_line_without_quote_markers_after_a_quoted_table_is_checked_as_a_paragraph()
         ("> | 日本語です |\n> | --- |\n\nこれは段落です\n", 4),
     ] {
         sandbox.write("note.md", source);
-        let check = sandbox.run(&["check", "--output-format", "json", "note.md"]);
+        let check = sandbox.run(&[
+            "check",
+            "--all-languages",
+            "--output-format",
+            "json",
+            "note.md",
+        ]);
         assert_eq!(check.status.code(), Some(1), "{source:?}: {check:?}");
         let report = json_report(&check);
         let findings: Vec<_> = report["findings"]
@@ -207,7 +225,7 @@ fn stdin_check_and_fix_keep_complete_markdown_boundaries() {
     sandbox.write_xdg_config(MARKDOWN_CONFIG);
 
     let check = sandbox.run_with_stdin(
-        &["check", "--output-format", "json", "-"],
+        &["check", "--all-languages", "--output-format", "json", "-"],
         MARKDOWN_SOURCE.as_bytes(),
     );
     assert_eq!(check.status.code(), Some(1), "{check:?}");
@@ -216,7 +234,7 @@ fn stdin_check_and_fix_keep_complete_markdown_boundaries() {
         boundary_findings(Some("<stdin>"))
     );
 
-    let fix = sandbox.run_with_stdin(&["fix", "-"], MARKDOWN_SOURCE.as_bytes());
+    let fix = sandbox.run_with_stdin(&["fix", "--all-languages", "-"], MARKDOWN_SOURCE.as_bytes());
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
     assert_eq!(fix.stdout, MARKDOWN_FIXED.as_bytes());
 }
@@ -231,21 +249,33 @@ fn diff_and_staged_check_keep_ranges_in_the_complete_markdown_document() {
     commit(&sandbox);
 
     sandbox.write("note.md", MARKDOWN_SOURCE);
-    let check = sandbox.run(&["check", "--diff", "--output-format", "json"]);
+    let check = sandbox.run(&[
+        "check",
+        "--all-languages",
+        "--diff",
+        "--output-format",
+        "json",
+    ]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         json_report(&check)["findings"],
         changed_boundary_findings("note.md")
     );
 
-    let fix = sandbox.run(&["fix", "--diff", "note.md"]);
+    let fix = sandbox.run(&["fix", "--all-languages", "--diff", "note.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
     assert_eq!(std::fs::read(&path).unwrap(), baseline.as_bytes());
 
     sandbox.write("note.md", MARKDOWN_SOURCE);
     git(&sandbox, &["add", "note.md"]);
     sandbox.write("note.md", &baseline);
-    let staged = sandbox.run(&["check", "--staged", "--output-format", "json"]);
+    let staged = sandbox.run(&[
+        "check",
+        "--all-languages",
+        "--staged",
+        "--output-format",
+        "json",
+    ]);
     assert_eq!(staged.status.code(), Some(1), "{staged:?}");
     assert_eq!(
         json_report(&staged)["findings"],
@@ -269,7 +299,7 @@ fn claude_hook_fixes_only_the_changed_table_row() {
     );
     let input = claude_edit_input(&path, &expected, 26);
 
-    let output = sandbox.hook("claude", &input);
+    let output = sandbox.hook_with_args("claude", &["--all-languages"], &input);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
@@ -288,7 +318,7 @@ fn codex_hook_fixes_only_the_forward_reference_label() {
     let patch = "*** Begin Patch\n*** Update File: note.md\n@@\n-See [magic][later], [MAGIC], and [MAGIC][].\n+See [MAGIC][later], [MAGIC], and [MAGIC][].\n*** End Patch\n";
     let input = apply_patch_input(&sandbox.path(""), patch);
 
-    let output = sandbox.hook("codex", &input);
+    let output = sandbox.hook_with_args("codex", &["--all-languages"], &input);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
@@ -362,7 +392,13 @@ fn english_rules_skip_valid_entities_and_check_undefined_or_escaped_candidates()
     sandbox.write_xdg_config(ENGLISH_CONFIG);
     sandbox.write("entities.md", ENTITY_INPUT);
 
-    let output = sandbox.run(&["check", "--output-format", "json", "entities.md"]);
+    let output = sandbox.run(&[
+        "check",
+        "--all-languages",
+        "--output-format",
+        "json",
+        "entities.md",
+    ]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(
         json_report(&output)["findings"],

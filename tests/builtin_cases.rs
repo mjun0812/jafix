@@ -123,7 +123,7 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
 
     let output = sandbox
         .command()
-        .arg("check")
+        .args(["check", "--all-languages"])
         .args(&paths)
         .output()
         .unwrap();
@@ -199,7 +199,7 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
         }
         let output = sandbox
             .command()
-            .arg("fix")
+            .args(["fix", "--all-languages"])
             .args(to_fix.iter().map(|(path, ..)| path))
             .output()
             .unwrap();
