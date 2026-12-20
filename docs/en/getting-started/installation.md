@@ -71,7 +71,7 @@ Run `jafix --version`. If mise is not activated in your shell, use `mise exec --
 
 ```console
 $ jafix --version
-jafix 0.1.0
+jafix 0.2.0
 ```
 
 :::tip Next step
