@@ -20,4 +20,4 @@ When several report rules cover exactly the same range, jafix reports them as on
 
 ## Differences from textlint {#textlint}
 
-jafix uses Rust, its own Markdown processing, and Lindera with IPADIC for Japanese tokenization. See the [comparison by rule](../rule-behavior.md#textlint) before reusing a textlint configuration.
+jafix uses Rust, its own Markdown processing, and Lindera with IPADIC for Japanese tokenization. See the [comparison by rule](../rule-behavior.md#textlint).

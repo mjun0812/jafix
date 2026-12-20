@@ -141,7 +141,7 @@ The `[filters]` table excludes ranges of prose from fixes and findings. Both fil
 ```toml
 [filters]
 comments = true
-allowlist = { allow = ["/TODO: remove after migration/"] }
+allowlist = { allow = ["/TODO: remove before publication/"] }
 ```
 
 Use a two-part rule ID such as `expression.draft-residue`. Adding a check name such as `.todo` matches nothing. A preset prefix matches only if the preset includes at least one check from that rule. The comment then disables the entire rule, including checks enabled separately. This example suppresses both TODOs and chat replies even though `anti-ai-slop` does not include the TODO check.
@@ -178,38 +178,3 @@ The [configuration example](../configuration.md#example) combines rule options a
 - [Rule options and default values](./rule-options.md)
 - [Replacement order and conflicts](./rule-behavior.md#application)
 - [Glob resolution](../configuration.md#exclude) (Japanese)
-
-## Consolidated rule IDs {#consolidated-rules}
-
-Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range.
-
-Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. Preset names `light` and `strict` are no longer accepted. Omit presets for the defaults or choose `technical` for technical documents. The five textlint presets have been removed. Select their checks individually under `[rules]`.
-
-Setting only `typography.brackets.prefer = "全角"` disables the spacing and matching checks. Include the checks you want to keep as in the [configuration example](#rules).
-
-| Previous ID | Current key |
-| --- | --- |
-| `sentence-length` | `sentence.length` |
-| `max-kanji-continuous-len` | `sentence.kanji-run` |
-| `no-nfd` | `characters.normalization` |
-| `ja-unnatural-alphabet` | `characters.unnatural-alphabet` |
-| `no-double-negative-ja` | `sentence.double-negative` |
-| `ja-no-successive-word` | `sentence.successive-word` |
-| `ja-no-abusage` | `wording.misuse` |
-| `ja-no-redundant-expression` | `wording.redundancy` |
-| `no-short-topic-comma` | `punctuation.short-topic-comma` |
-| `no-kangxi-radicals` | `characters.kangxi-radicals` |
-| `date-weekday-mismatch` | `markdown.date-weekday-mismatch` |
-| `no-dead-link` | `markdown.links` |
-| `terminology` | `english.terminology` |
-| `write-good` | `english.write-good` |
-| `prh` | `custom.prh` |
-| `@textlint-rule/pattern` | `custom.pattern` |
-| `ja-hiragana-keishikimeishi` | `characters.hiragana.noun` |
-| `2.2.2.算用数字と漢数字の使い分け` | `characters.number.notation` |
-| `3.1.2.全角文字どうし` | `typography.spacing.fullWidth` |
-| `3.2.カタカナ語間のスペースの有無` | `typography.katakana.spacing` |
-| `4.1.3.ピリオド(.)、カンマ(,)` | `punctuation.marks.japanese` |
-| `4.3.8.一重引用符` | Remove the entry |
-
-`characters.number.notation` reports every match outside an exception. In `一つ返事で三つ`, it reports only `三つ`. Rule `punctuation.marks.japanese` checks both periods and commas adjacent to Japanese characters.
