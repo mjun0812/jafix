@@ -17,17 +17,19 @@ typography.inline-spacing = { code = true, link = true }
 
 ### 丸括弧の字幅とAI語の選び方
 
-`typography.brackets = true`は丸括弧を半角に直し、ほかの括弧の判定も有効にします。和文の半角丸括弧を指摘するには`prefer = "全角"`を選びます。字幅を調べない場合は表から`prefer`を省きます。次の例では、和文の丸括弧と閉じ忘れを調べ、AI語は語彙と言い回しだけを指摘します。
+`typography.brackets = true`は丸括弧を半角に直し、ほかの括弧の判定も有効にします。和文の半角丸括弧を指摘するには`prefer = "全角"`を選びます。字幅を調べない場合は表から`prefer`を省きます。次の例では和文の丸括弧と括弧の外側の空白、閉じ忘れを調べ、AI語は語彙と言い回しだけを指摘します。
 
 ```toml
 [rules]
-typography.brackets = { prefer = "全角", sentence = true }
+typography.brackets = { prefer = "全角", outer = true, sentence = true }
 expression.ai-vocabulary = { words = true, phrases = true }
 ```
 
 ### 判定ごとの設定キー
 
 旧IDは移行時の参考です。設定には左端のキーを使います。
+
+ドットで区切ったキーも、`[rules.characters.invisible.control]`のような見出しも表を作ります。以下の例で1項目だけを書くと、同じルールのほかの判定は既定やプリセット、共通設定で有効でも無効になります。たとえば`typography.brackets.outer = false`だけを書くと、括弧の判定はすべて止まります。残したい判定も同じ表に書いてください。
 
 | 設定キー | 判定内容 | 有効にするpreset | 旧ID |
 | --- | --- | --- | --- |
@@ -156,6 +158,9 @@ countBy = "codeunits"
 ### `punctuation.comma-count.ascii` {#ja-comma-count-ascii}
 
 ```toml
+[rules.punctuation.comma-count]
+japanese = true
+
 [rules.punctuation.comma-count.ascii]
 max = 3
 ```
@@ -182,6 +187,9 @@ allowEmojiAtEnd = false
 ### `characters.invisible.control` {#invisible-characters-control}
 
 ```toml
+[rules.characters.invisible]
+zeroWidth = true
+
 [rules.characters.invisible.control]
 allow = []
 ```
@@ -214,6 +222,9 @@ allowCommonCase = true
 ### `punctuation.comma-count.japanese` {#ja-comma-count-japanese}
 
 ```toml
+[rules.punctuation.comma-count]
+ascii = true
+
 [rules.punctuation.comma-count.japanese]
 max = 3
 strict = false

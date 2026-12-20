@@ -93,9 +93,11 @@ sentence.length = { max = 120 }
 
 [ルール一覧](./rules.md)、指摘、無効化コメントでは「分野.ルール」の形で同じIDを使います。`[rules]`に`typography.brackets`と書くか、次のように分野を見出しにしてルール名を書きます。複数の判定をまとめたルールに表を指定すると、[表に書いた項目](./rule-options.md#groups)だけが有効になります。
 
+`typography.brackets.prefer`のようにドットで区切って書いても表になります。省いた判定は、既定やプリセットで有効でも無効になります。次の例では括弧の外側の空白と閉じ忘れも調べるために`outer`と`sentence`を指定します。
+
 ```toml
 [rules.typography]
-brackets = { prefer = "全角" }
+brackets = { prefer = "全角", outer = true, sentence = true }
 spacing = true
 
 [rules.expression]
@@ -186,7 +188,7 @@ filterは、指定した範囲に収まる指摘と修正を除きます。修�
 引用、リスト項目、表のセル、見出しの中にあるコメントも読みます。コードブロックとインラインコードの中は対象外です。
 
 ```markdown
-<!-- textlint-disable expression.draft-residue.todo, sentence.length -- 移行の後に消す -->
+<!-- textlint-disable expression.draft-residue, sentence.length -- 移行の後に消す -->
 
 TODO: この段落の指摘は出ません
 
@@ -195,16 +197,19 @@ TODO: この段落の指摘は出ません
 
 コメントの中身から指示の文字列を除き、`--` から後ろを捨てた残りを、カンマで区切ったものがルールのIDの一覧です。一覧が空なら、すべてのルールを外します。IDを書いた有効化は、そのIDの開いている無効化のうち最後のものを閉じ、IDの無い有効化は、開いている無効化をすべて閉じます。IDを書いた有効化は、IDを書かない無効化を閉じません。`textlint-disable-next-line` は、textlintと同じく、存在しないID `-next-line` の無効化になり、何も外しません。
 
-`anti-ai-slop/expression.draft-residue`のように、jafix独自のpreset名を付けたIDも使えます。
-このIDは`expression.draft-residue`を個別に有効にした場合にも当たります。
+コメントには`expression.draft-residue`のように「分野.ルール」のIDを書きます。`.todo`まで書くと、どのルールにも当たりません。
+
+プリセット名を付けると、そのプリセットにルールの判定が1つでも含まれる場合に、ルール全体を無効にします。次の例ではチャットの応答に加えて、個別に有効にしたTODOの指摘も消えます。`anti-ai-slop`にTODOの判定は含まれません。
 
 ```markdown
 <!-- textlint-disable anti-ai-slop/expression.draft-residue -->
+
+TODO: 直す
+
 ご質問ありがとうございます。
+
 <!-- textlint-enable anti-ai-slop/expression.draft-residue -->
 ```
-
-コメントには`sentence.length`のようにルールIDを書けます。`standard/sentence.length`のようにプリセット名を付けると、そのプリセットが有効にする判定だけを除外します。どのルールにも当たらないIDは何も除外しません。
 
 `allowlist` は、許可したパターンに一致した範囲を、すべてのルールについて外します。パターンは、`allow`(パターンの配列)と、`allowlistConfigPaths` のファイルの要素を、この順に合わせたものです。各要素は「[パターン](#patterns)」と同じく読み、空の文字列は不正です。パターンは、コード・URL・HTML・front matterを含む文書の元のソースの全体に当て、長さ0を含むすべての一致の範囲を外します。`^` は、`m` を付けなければ文書の先頭だけに当たります。`allowlistConfigPaths` は、文字列の配列を書いたJSONかYAMLのファイルのパスの配列で、空でない文字列です。拡張子は `.json`・`.yml`・`.yaml` のどれかです。相対パスは設定ファイルのあるディレクトリから解決し、`~/` で始まればホームディレクトリに展開します。
 
@@ -288,7 +293,9 @@ pattern = "/[!！]/"
 
 `[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。
 
-`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。`light`と`strict`は使えません。既定の校正にはプリセットを指定せず、技術文書には`technical`を選びます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。たとえば、和文の半角丸括弧を指摘するには`typography.brackets.prefer = "全角"`と書きます。
+`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。`light`と`strict`は使えません。既定の校正にはプリセットを指定せず、技術文書には`technical`を選びます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。
+
+移行時に`typography.brackets.prefer = "全角"`だけを書くと、括弧の外側の空白と閉じ忘れは調べなくなります。[設定例](#rules)のように、残したい判定も同じ表に書いてください。
 
 | 旧ID | 現在の設定キー |
 | --- | --- |

@@ -115,4 +115,4 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 ## Japanese translation style guide {#jtf-style}
 
-Select checks from the [JTF style guide](https://www.jtf.jp/tips/styleguide) individually in the [options table](./rule-options.md#groups). For example, `typography.brackets.prefer = "全角"` flags half-width parentheses in Japanese.
+Select checks from the [JTF style guide](https://www.jtf.jp/tips/styleguide) individually in the [options table](./rule-options.md#groups). To flag half-width parentheses in Japanese and keep spacing and matching checks, include all three settings in the [bracket example](./configuration.md#rules).

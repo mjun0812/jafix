@@ -117,4 +117,4 @@ jafix rules docs/guide.md
 
 ## 日本語標準スタイルガイド {#jtf-style}
 
-[日本翻訳連盟のスタイルガイド](https://www.jtf.jp/tips/styleguide)に沿って調べる項目は[設定の一覧](./rule-options.md#groups)から選べます。たとえば`typography.brackets.prefer = "全角"`で、和文の半角丸括弧を指摘します。
+[日本翻訳連盟のスタイルガイド](https://www.jtf.jp/tips/styleguide)に沿って調べる項目は[設定の一覧](./rule-options.md#groups)から選べます。和文の半角丸括弧を指摘し、外側の空白と閉じ忘れも引き続き調べるには、[括弧の設定例](./configuration.md#rules)のように3項目を指定します。

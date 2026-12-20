@@ -17,17 +17,19 @@ When checks overlap, sentence-level bracket checks and part-of-speech suggestion
 
 ### Parenthesis width and AI vocabulary
 
-`typography.brackets = true` converts parentheses to half-width and enables the other bracket checks. Set `prefer = "全角"` to flag half-width parentheses in Japanese. Omit `prefer` from the table to skip width checks. This example also checks unmatched brackets and selects only words and phrases within AI vocabulary.
+`typography.brackets = true` converts parentheses to half-width and enables the other bracket checks. Set `prefer = "全角"` to flag half-width parentheses in Japanese. Omit `prefer` from the table to skip width checks. This example also checks outer spacing and unmatched brackets and selects only words and phrases within AI vocabulary.
 
 ```toml
 [rules]
-typography.brackets = { prefer = "全角", sentence = true }
+typography.brackets = { prefer = "全角", outer = true, sentence = true }
 expression.ai-vocabulary = { words = true, phrases = true }
 ```
 
 ### Individual settings
 
 Use the key in the first column. Former IDs are provided for migration.
+
+Dotted keys and section headers such as `[rules.characters.invisible.control]` define tables. Each table replaces the checks for that rule. Omitted checks from defaults, presets and global settings turn off. Include every check you want to keep. For example, under `[rules]`, use `characters.invisible = { control = { allow = [] }, zeroWidth = true }` to keep removing zero-width spaces.
 
 | Setting | Check | Enabled by | Former ID |
 | --- | --- | --- | --- |

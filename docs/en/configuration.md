@@ -85,9 +85,11 @@ The technical preset selects 23 checks across 19 rules, four of which are alread
 
 Use the same `category.rule` ID in [the rule list](./rules.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](./rule-options.md#groups).
 
+A dotted key such as `typography.brackets.prefer` also defines a table. It disables omitted checks even if defaults or presets enabled them. The example keeps spacing and matching checks with `outer` and `sentence`.
+
 ```toml
 [rules.typography]
-brackets = { prefer = "全角" }
+brackets = { prefer = "全角", outer = true, sentence = true }
 spacing = true
 
 [rules.expression]
@@ -142,12 +144,15 @@ comments = true
 allowlist = { allow = ["/TODO: remove after migration/"] }
 ```
 
-Comment rule IDs can include a preset name, such as `anti-ai-slop/expression.draft-residue`.
-This also matches when `expression.draft-residue` was enabled individually.
+Use a two-part rule ID such as `expression.draft-residue`. Adding a check name such as `.todo` matches nothing. A preset prefix matches only if the preset includes at least one check from that rule. The comment then disables the entire rule, including checks enabled separately. This example suppresses both TODOs and chat replies even though `anti-ai-slop` does not include the TODO check.
 
 ```markdown
 <!-- textlint-disable anti-ai-slop/expression.draft-residue -->
+
+TODO: 直す
+
 ご質問ありがとうございます。
+
 <!-- textlint-enable anti-ai-slop/expression.draft-residue -->
 ```
 
@@ -178,7 +183,9 @@ The [configuration example](../configuration.md#example) combines rule options a
 
 Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range.
 
-Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. Preset names `light` and `strict` are no longer accepted. Omit presets for the defaults or choose `technical` for technical documents. The five textlint presets have been removed. Select their checks individually under `[rules]`. For example, use `typography.brackets.prefer = "全角"` to flag half-width parentheses in Japanese.
+Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. Preset names `light` and `strict` are no longer accepted. Omit presets for the defaults or choose `technical` for technical documents. The five textlint presets have been removed. Select their checks individually under `[rules]`.
+
+Setting only `typography.brackets.prefer = "全角"` disables the spacing and matching checks. Include the checks you want to keep as in the [configuration example](#rules).
 
 | Previous ID | Current key |
 | --- | --- |
