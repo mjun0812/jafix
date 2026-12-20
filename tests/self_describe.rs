@@ -241,10 +241,13 @@ fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
     assert_eq!(output.lines().count(), 44);
-    assert_eq!(rule_line(&output, "typography.brackets"), ("有効", "-"));
+    assert_eq!(
+        rule_line(&output, "typography.brackets"),
+        ("有効", "technical")
+    );
     assert_eq!(
         rule_line(&output, "sentence.length"),
-        ("無効", "standard,strict")
+        ("無効", "standard,technical")
     );
 }
 
@@ -267,7 +270,7 @@ fn rules_reflects_presets() {
     let output = rules_text(&sandbox, &[]);
     assert_eq!(
         rule_line(&output, "sentence.length"),
-        ("有効", "standard,strict")
+        ("有効", "standard,technical")
     );
     assert_eq!(
         rule_line(&output, "expression.ai-vocabulary"),
@@ -275,7 +278,7 @@ fn rules_reflects_presets() {
     );
     assert_eq!(
         rule_line(&output, "sentence.repetition"),
-        ("無効", "strict")
+        ("無効", "technical")
     );
 }
 
@@ -322,7 +325,7 @@ fn rules_json_lists_all_rules() {
         .unwrap();
     assert_eq!(
         sentence_length["presets"],
-        serde_json::json!(["standard", "strict"])
+        serde_json::json!(["standard", "technical"])
     );
 }
 

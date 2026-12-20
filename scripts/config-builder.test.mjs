@@ -8,20 +8,24 @@ const defaults = {
   exclude: [], reportExclude: [], comments: undefined, allowlist: [],
 }
 
-test('applies presets from left to right and preserves their order', () => {
-  for (const presets of [[], ['strict', 'light'], ['light', 'strict'], ['standard', 'anti-ai-slop']]) {
+test('combines writing and AI checks without disabling other presets', () => {
+  for (const presets of [[], ['technical', 'standard'], ['standard', 'technical'], ['technical', 'anti-ai-slop']]) {
     const config = fromToml('presets = ' + JSON.stringify(presets))
     assert.deepEqual(parse(toToml(config)).presets, presets)
   }
-  const states = selectedPresetStates(['strict', 'anti-ai-slop', 'light'])
-  assert.equal(states['sentence.length'], false)
-  assert.equal(states['wording.redundancy'], false)
+  const standard = selectedPresetStates(['standard'])
+  assert.deepEqual(Object.keys(standard).sort(), ['punctuation.comma-count', 'sentence.length', 'sentence.style', 'wording.misuse'])
+  const technical = selectedPresetStates(['technical'])
+  assert.equal(Object.keys(technical).length, 19)
+  assert.deepEqual(selectedPresetStates(['technical', 'standard']), technical)
+  const states = selectedPresetStates(['technical', 'anti-ai-slop'])
+  assert.equal(states['sentence.length'], true)
+  assert.equal(states['wording.redundancy'], true)
   assert.equal(states['expression.ai-vocabulary'], true)
-  assert.equal(selectedPresetStates(['light', 'strict'])['sentence.length'], true)
 })
 
 test('individual overrides and file exclusions survive a preset change', () => {
-  const config = fromToml('presets = ["strict"]\nexclude = ["generated/**"]\n[rules]\nsentence.length = { max = 120 }\nsentence.repetition = false')
+  const config = fromToml('presets = ["technical"]\nexclude = ["generated/**"]\n[rules]\nsentence.length = { max = 120 }\nsentence.repetition = false')
   const output = parse(toToml({ ...config, presets: ['standard'] }))
   assert.deepEqual(output.presets, ['standard'])
   assert.deepEqual(output.exclude, ['generated/**'])
@@ -76,7 +80,7 @@ test('explicit filter overrides and options survive a round trip', () => {
 })
 
 test('rejects malformed TOML and values that do not fit the controls', () => {
-  for (const source of ['[rules', 'level = "standard"', 'exclude = "docs"', 'builtin = 1', 'presets = "light"', 'presets = ["unknown"]',
+  for (const source of ['[rules', 'level = "standard"', 'exclude = "docs"', 'builtin = 1', 'presets = "standard"', 'presets = ["light"]', 'presets = ["strict"]', 'presets = ["unknown"]',
     'presets = [1]', 'rules.preset-ja-spacing = true',
     'rules.expression.draft-residue = 42', 'filters.comments = 1', 'filters.allowlist.allow = [1]']) {
     assert.throws(() => fromToml(source))

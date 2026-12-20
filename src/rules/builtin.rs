@@ -202,8 +202,8 @@ impl Default for Builtin {
 impl Builtin {
     pub fn apply_preset(&mut self, preset: Preset, config_dir: &Path) -> Result<(), String> {
         let defaults = Table::new();
-        for &(id, enabled) in preset.rules() {
-            self.set(id, enabled.then_some(&defaults), config_dir)?;
+        for id in preset.enabled_checks() {
+            self.set(id, Some(&defaults), config_dir)?;
         }
         Ok(())
     }
@@ -748,61 +748,70 @@ fn half_and_full_width_demands_space(builtin: &Builtin) -> Option<String> {
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Preset {
-    Light,
     Standard,
-    Strict,
+    Technical,
     AntiAiSlop,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 4] = [Self::Light, Self::Standard, Self::Strict, Self::AntiAiSlop];
+    pub const ALL: [Preset; 3] = [Self::Standard, Self::Technical, Self::AntiAiSlop];
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Light => "light",
             Self::Standard => "standard",
-            Self::Strict => "strict",
+            Self::Technical => "technical",
             Self::AntiAiSlop => "anti-ai-slop",
         }
     }
 
     pub fn enabled_checks(self) -> impl Iterator<Item = RuleId> {
-        self.rules()
-            .iter()
-            .filter_map(|&(id, enabled)| enabled.then_some(id))
-    }
-
-    fn rules(self) -> &'static [(RuleId, bool)] {
-        // 軽い設定を後から指定したときも、同じ5項目を選び直す。
-        const fn writing(standard: bool, strict: bool) -> [(RuleId, bool); 5] {
-            [
-                (RuleId::SentenceLength, standard),
-                (RuleId::NoMixDearuDesumasu, standard),
-                (RuleId::NoDoubledJoshi, strict),
-                (RuleId::NoDoubledConjunctiveParticleGa, strict),
-                (RuleId::JaNoRedundantExpression, strict),
-            ]
-        }
-        const LIGHT: [(RuleId, bool); 5] = writing(false, false);
-        const STANDARD: [(RuleId, bool); 5] = writing(true, false);
-        const STRICT: [(RuleId, bool); 5] = writing(true, true);
-        match self {
-            Self::Light => &LIGHT,
-            Self::Standard => &STANDARD,
-            Self::Strict => &STRICT,
-            Self::AntiAiSlop => &[
-                (RuleId::YomiyasuInstructionResidue, true),
-                (RuleId::YomiyasuPlaceholderResidue, true),
-                (RuleId::YomiyasuChatResponse, true),
-                (RuleId::YomiyasuMetaFiller, true),
-                (RuleId::YomiyasuSummaryRestatement, true),
-                (RuleId::YomiyasuCountDeclaration, true),
-                (RuleId::YomiyasuAiPhrase, true),
-                (RuleId::YomiyasuSlopVocabulary, true),
-                (RuleId::NoAiHypeExpressions, true),
-                (RuleId::NoAiListFormatting, true),
+        const GENERAL: &[RuleId] = &[
+            RuleId::SentenceLength,
+            RuleId::NoMixDearuDesumasu,
+            RuleId::MaxTen,
+            RuleId::JaNoAbusage,
+        ];
+        let common = match self {
+            Self::Standard | Self::Technical => GENERAL,
+            Self::AntiAiSlop => &[],
+        };
+        let additional: &[RuleId] = match self {
+            Self::Standard => &[],
+            Self::Technical => &[
+                RuleId::MaxComma,
+                RuleId::MaxKanjiContinuousLen,
+                RuleId::ArabicKanjiNumbers,
+                RuleId::JaNoMixedPeriod,
+                RuleId::NoNfd,
+                RuleId::NoInvalidControlCharacter,
+                RuleId::NoZeroWidthSpaces,
+                RuleId::NoExclamationQuestionMark,
+                RuleId::NoHankakuKana,
+                RuleId::JaUnnaturalAlphabet,
+                RuleId::NoUnmatchedPair,
+                RuleId::NoDoubledConjunction,
+                RuleId::NoDoubledConjunctiveParticleGa,
+                RuleId::NoDoubleNegativeJa,
+                RuleId::NoDoubledJoshi,
+                RuleId::NoDroppingTheRa,
+                RuleId::JaNoWeakPhrase,
+                RuleId::JaNoSuccessiveWord,
+                RuleId::JaNoRedundantExpression,
             ],
-        }
+            Self::AntiAiSlop => &[
+                RuleId::YomiyasuInstructionResidue,
+                RuleId::YomiyasuPlaceholderResidue,
+                RuleId::YomiyasuChatResponse,
+                RuleId::YomiyasuMetaFiller,
+                RuleId::YomiyasuSummaryRestatement,
+                RuleId::YomiyasuCountDeclaration,
+                RuleId::YomiyasuAiPhrase,
+                RuleId::YomiyasuSlopVocabulary,
+                RuleId::NoAiHypeExpressions,
+                RuleId::NoAiListFormatting,
+            ],
+        };
+        common.iter().chain(additional).copied()
     }
 }
 

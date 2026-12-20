@@ -46,29 +46,38 @@
     "wording.verbal-noun"
   ],
   "presets": {
-    "light": {
-      "sentence.length": false,
-      "sentence.style": false,
-      "sentence.repetition": false,
-      "wording.redundancy": false
-    },
-    "standard": {
-      "sentence.length": true,
-      "sentence.style": true,
-      "sentence.repetition": false,
-      "wording.redundancy": false
-    },
-    "strict": {
-      "sentence.length": true,
-      "sentence.style": true,
-      "sentence.repetition": true,
-      "wording.redundancy": true
-    },
-    "anti-ai-slop": {
-      "markdown.emphasis": true,
-      "expression.ai-vocabulary": true,
-      "expression.draft-residue": true,
-      "expression.boilerplate": true
-    }
+    "technical": [
+      "typography.brackets",
+      "sentence.length",
+      "punctuation.comma-count",
+      "sentence.kanji-run",
+      "characters.number",
+      "punctuation.period",
+      "characters.normalization",
+      "characters.invisible",
+      "punctuation.sentence-marks",
+      "typography.katakana",
+      "characters.unnatural-alphabet",
+      "sentence.style",
+      "sentence.repetition",
+      "sentence.double-negative",
+      "sentence.inflection",
+      "wording.hedging",
+      "sentence.successive-word",
+      "wording.misuse",
+      "wording.redundancy"
+    ],
+    "standard": [
+      "sentence.length",
+      "punctuation.comma-count",
+      "sentence.style",
+      "wording.misuse"
+    ],
+    "anti-ai-slop": [
+      "markdown.emphasis",
+      "expression.ai-vocabulary",
+      "expression.draft-residue",
+      "expression.boilerplate"
+    ]
   }
 }

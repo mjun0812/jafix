@@ -248,7 +248,7 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
     sandbox.write("t.md", text);
     assert_eq!(
         states(&sandbox),
-        ["無効\tanti-ai-slop", "無効\t-", "無効\t-"]
+        ["無効\tanti-ai-slop", "無効\ttechnical", "無効\t-"]
     );
     let quiet = sandbox.run(&["check", "t.md"]);
     assert_eq!(quiet.status.code(), Some(0), "{quiet:?}");
@@ -257,7 +257,7 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
     sandbox.write_xdg_config(&format!("[rules]\n{config}"));
     assert_eq!(
         states(&sandbox),
-        ["有効\tanti-ai-slop", "有効\t-", "有効\t-"]
+        ["有効\tanti-ai-slop", "有効\ttechnical", "有効\t-"]
     );
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
@@ -308,6 +308,8 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
         assert_eq!(rule["enabled"], false, "{rule}");
         let presets = if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
             serde_json::json!(["anti-ai-slop"])
+        } else if rule["id"] == "wording.hedging" {
+            serde_json::json!(["technical"])
         } else {
             serde_json::json!([])
         };

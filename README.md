@@ -79,10 +79,10 @@ jafix lang example.md
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
 
-文の長さと文体も確認するには、`standard`を選びます。表記と書き間違いを中心に見るには`light`、助詞の重複と冗長な表現も確認するには`strict`を使います。どれにも`anti-ai-slop`を追加して、下書きの残りや定型句、誇張表現などを調べられます。
+一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。
 
 ```toml
-presets = ["standard", "anti-ai-slop"]
+presets = ["technical", "anti-ai-slop"]
 ```
 
 共通設定の後にプロジェクト設定を適用します。各ファイルでは`presets`を左から順に適用し、最後に`[rules]`を適用します。

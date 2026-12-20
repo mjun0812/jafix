@@ -61,30 +61,25 @@ sentence.length = { countBy = "codepoints" }
 
 ## Presets {#presets}
 
-List presets in a top-level array. If several change the same check, the last one wins. Omit `presets` or use `[]` to leave existing checks unchanged.
+Select presets by purpose in the top-level `presets` array. Each preset enables its checks with default options. Shared checks run once. Omitting the array or writing `[]` preserves previously applied settings.
+
+| Preset | Purpose | Active rules including defaults |
+| --- | --- | ---: |
+| None | Default checks | 7 |
+| `standard` | General Japanese prose. Checks sentence length, style consistency, Japanese comma count and word usage | 11 |
+| `technical` | Includes all general checks and adds checks for numbers, punctuation, repeated particles and redundant expressions | 22 |
+| `anti-ai-slop` | [Draft residue, boilerplate, AI vocabulary and list formatting](./rules.md#anti-ai-slop) | 11 |
+
+With no other settings, the following combination enables 26 rules. The individual setting raises the sentence length limit to 120 characters.
 
 ```toml
-presets = ["standard", "anti-ai-slop"]
+presets = ["technical", "anti-ai-slop"]
 
 [rules]
 sentence.length = { max = 120 }
 ```
 
-The three writing presets control five checks. Enabled checks use their default options.
-
-| Rule ID | light | standard | strict |
-| --- | --- | --- | --- |
-| `sentence.length` | Off | On | On |
-| `sentence.style.consistency` | Off | On | On |
-| `sentence.repetition.particles` | Off | Off | On |
-| `sentence.repetition.ga` | Off | Off | On |
-| `wording.redundancy` | Off | Off | On |
-
-With no other settings, `light` enables 7 rules.
-The totals for `standard` and `strict` are 9 and 11 respectively.
-Other rules retain their defaults or global settings, so changing writing presets keeps a globally disabled `typography.brackets` off.
-A project `light` overrides a global `strict` by disabling all five checks.
-Add `anti-ai-slop` independently to enable [ten checks across four rules](./rules.md#anti-ai-slop). For example, `["strict", "anti-ai-slop", "light"]` keeps those ten checks and turns off the five writing checks.
+The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](./rule-options.md#groups). For English alone, set `english = true` under `[rules]`.
 
 ## Configure categories and individual rules {#rules}
 
@@ -183,7 +178,7 @@ The [configuration example](../configuration.md#example) combines rule options a
 
 Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range.
 
-Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. The five textlint presets have been removed. Select their checks individually under `[rules]`. For example, use `typography.brackets.prefer = "全角"` to flag half-width parentheses in Japanese.
+Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. Preset names `light` and `strict` are no longer accepted. Omit presets for the defaults or choose `technical` for technical documents. The five textlint presets have been removed. Select their checks individually under `[rules]`. For example, use `typography.brackets.prefer = "全角"` to flag half-width parentheses in Japanese.
 
 | Previous ID | Current key |
 | --- | --- |

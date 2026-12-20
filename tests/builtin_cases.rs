@@ -118,7 +118,7 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
             path
         })
         .collect();
-    sandbox.write_xdg_config(include_str!("common/technical.toml"));
+    sandbox.write_xdg_config(r#"presets = ["technical"]"#);
     sandbox.write(".jafix.toml", config);
 
     let output = sandbox

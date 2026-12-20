@@ -84,7 +84,7 @@ function lines(value = [], id) {
 }
 
 export function selectedPresetStates(presets) {
-  return Object.assign({}, ...presets.map((id) => catalog.presets[id]))
+  return Object.fromEntries(presets.flatMap((id) => catalog.presets[id]).map((rule) => [rule, true]))
 }
 
 export function toToml({ original = {}, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {

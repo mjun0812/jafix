@@ -189,14 +189,13 @@ function run(args, input = '') {
 }
 
 function presetStates(rules) {
-  const presets = Object.fromEntries(['light', 'standard', 'strict', 'anti-ai-slop'].map((preset) => {
-    writeFileSync(join(home, 'jafix/config.toml'), `presets = ["${preset}"]\n`)
-    const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
-    // lightとstandardは、strictで有効になる項目の一部を無効にする。
-    const group = preset === 'anti-ai-slop' ? preset : 'strict'
-    return [preset, Object.fromEntries(configured.filter((rule) => rule.presets.includes(group))
-      .map(({ id, enabled }) => [id, enabled]))]
-  }))
+  const presets = {}
+  for (const rule of rules) {
+    for (const name of rule.presets) {
+      const members = presets[name] ??= []
+      members.push(rule.id)
+    }
+  }
   return { rules: rules.map(({ id }) => id), presets }
 }
 

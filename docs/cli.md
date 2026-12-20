@@ -170,12 +170,12 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 
 ```console
 $ jafix rules
-typography.brackets	有効	-
+typography.brackets	有効	technical
 typography.spacing	有効	-
-sentence.length	無効	standard,strict
+sentence.length	無効	standard,technical
 ```
 
-3つ目の欄には、現在の設定にかかわらず、そのルールを有効にするプリセット名をカンマで区切って表示します。`light`は5項目を無効にするため、この欄には表示されません。[ルール一覧](./rules.md)の表では、初期状態の `-` は無効を表します。
+3つ目の欄には、現在の設定にかかわらず、そのルールを有効にするプリセット名をカンマで区切って表示します。[ルール一覧](./rules.md)の表では、初期状態の `-` は無効を表します。
 
 引数にはファイルかディレクトリを1つ渡せます。ディレクトリならそのディレクトリから、ファイルならそのファイルのあるディレクトリから、プロジェクト設定を探します。既定値はカレントディレクトリです。パスは設定を探す起点としてだけ使い、`exclude` と `report-exclude` によるファイルの除外は出力に反映しません。除外したファイルを渡しても、設定で有効なルールを `有効` と出します。
 
@@ -185,8 +185,8 @@ sentence.length	無効	standard,strict
 {
   "schema_version": 1,
   "rules": [
-    { "id": "typography.brackets", "enabled": true, "presets": [] },
-    { "id": "sentence.length", "enabled": false, "presets": ["standard", "strict"] }
+    { "id": "typography.brackets", "enabled": true, "presets": ["technical"] },
+    { "id": "sentence.length", "enabled": false, "presets": ["standard", "technical"] }
   ]
 }
 ```

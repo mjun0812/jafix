@@ -69,30 +69,25 @@ sentence.length = { countBy = "codepoints" }
 
 ## プリセット {#presets}
 
-トップレベルの`presets`に名前を配列で書きます。同じ判定を複数のプリセットで指定した場合は、後に書いたものが優先されます。`presets`を省略するか`[]`を指定すると、既定値や共通設定を引き継ぎます。
+トップレベルの`presets`に用途別のプリセットを配列で指定します。各プリセットは対象の判定を既定のオプションで有効にします。同じ判定を複数のプリセットで選んでも、実行は1回です。`presets`を省略するか`[]`を指定すると、既定値や共通設定を引き継ぎます。
+
+| プリセット | 用途と判定内容 | 既定を含む有効ルール数 |
+| --- | --- | ---: |
+| 指定なし | 既定の校正 | 7 |
+| `standard` | 一般文向け。文の長さ、文体の混在、読点の数、語句の誤用を確認 | 11 |
+| `technical` | 技術文書向け。一般文の判定に加えて数字の表記、句点、助詞の重複、冗長な表現などを確認 | 22 |
+| `anti-ai-slop` | [下書きの残り、定型句、AI語、箇条書きの装飾](./rules.md#anti-ai-slop)を確認 | 11 |
+
+次の例では技術文書の校正とAI表現のチェックを組み合わせ、文の長さの上限を120文字に変更します。ほかに設定がなければ、26ルールが有効になります。
 
 ```toml
-presets = ["standard", "anti-ai-slop"]
+presets = ["technical", "anti-ai-slop"]
 
 [rules]
 sentence.length = { max = 120 }
 ```
 
-`light`、`standard`、`strict`は次の5項目を切り替えます。有効にするときは、各ルールの既定のオプションを使います。
-
-| ルールID | light | standard | strict |
-| --- | --- | --- | --- |
-| `sentence.length` | 無効 | 有効 | 有効 |
-| `sentence.style.consistency` | 無効 | 有効 | 有効 |
-| `sentence.repetition.particles` | 無効 | 無効 | 有効 |
-| `sentence.repetition.ga` | 無効 | 無効 | 有効 |
-| `wording.redundancy` | 無効 | 無効 | 有効 |
-
-ほかの指定がなければ、有効なルールは `light` で7個、`standard` で9個、`strict` で11個です。
-5項目以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `typography.brackets` はプリセットを変えても無効のままです。
-共通設定の `strict` をプロジェクト設定の `light` で上書きすると、5項目はすべて無効になります。
-
-`anti-ai-slop`は[下書きの残り、定型句、誇張表現、箇条書きの装飾などを調べる4ルール](./rules.md#anti-ai-slop)の10項目を有効にします。たとえば`["strict", "anti-ai-slop", "light"]`では、上の5項目は無効になり、AI表現の10項目は有効なままです。
+`technical`は19ルールの23項目を有効にします。うち4ルールは既定の7ルールと重なるため、合計は22ルールです。ルール内のどの項目を選ぶかは[判定ごとの設定キー](./rule-options.md#groups)で確認できます。英語のように1分野をまとめて有効にするには`[rules]`に`english = true`と書きます。
 
 ## 分野ごと、ルールごとに設定する {#rules}
 
@@ -293,7 +288,7 @@ pattern = "/[!！]/"
 
 `[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。
 
-`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。たとえば、和文の半角丸括弧を指摘するには`typography.brackets.prefer = "全角"`と書きます。
+`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。`light`と`strict`は使えません。既定の校正にはプリセットを指定せず、技術文書には`technical`を選びます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。たとえば、和文の半角丸括弧を指摘するには`typography.brackets.prefer = "全角"`と書きます。
 
 | 旧ID | 現在の設定キー |
 | --- | --- |

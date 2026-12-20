@@ -14,11 +14,10 @@ const labels = {
     imported: '設定を反映しました。',
     importError: '設定を読み込めませんでした。',
     presets: 'プリセット',
-    presetHint: '選んだ順に適用します。light、standard、strictは最後に選んだものが優先されます。',
+    presetHint: '用途に合わせて組み合わせられます。技術文書向けには一般文の判定も含まれます。',
     presetOptions: {
-      light: '表記と書き間違いを中心に確認',
-      standard: '文の長さと文体も確認',
-      strict: '助詞の重複と冗長な表現も確認',
+      standard: '一般文の長さ、文体、読点、語句の誤用を確認',
+      technical: '技術文書の数字や句点、助詞の重複なども確認',
       'anti-ai-slop': '下書きの残りやAIが多用する表現を確認',
     },
     destination: '設定ファイルの種類',
@@ -67,11 +66,10 @@ const labels = {
     imported: 'Configuration loaded.',
     importError: 'Could not load configuration.',
     presets: 'Presets',
-    presetHint: 'Applied in selection order. The last of light, standard and strict wins.',
+    presetHint: 'Combine presets by purpose. Technical writing includes all general writing checks.',
     presetOptions: {
-      light: 'Focus on notation and typos',
-      standard: 'Also check sentence length and writing style',
-      strict: 'Also check repeated particles and redundant phrases',
+      standard: 'General writing: sentence length, style, commas and word usage',
+      technical: 'Technical writing: also check numbers, periods and repeated particles',
       'anti-ai-slop': 'Check draft residue and common AI expressions',
     },
     destination: 'Configuration file type',
@@ -350,7 +348,7 @@ export default function ConfigBuilder() {
               <span>{label}<code>{id}</code></span>
             </label>
           ))}
-          {presets.length > 0 && <p>{presets.join(' → ')}</p>}
+          {presets.length > 0 && <p>{presets.join(' + ')}</p>}
         </fieldset>
 
         <section className="config-section" aria-labelledby="config-rules">

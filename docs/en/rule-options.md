@@ -42,8 +42,8 @@ Use the key in the first column. Former IDs are provided for migration.
 | `expression.draft-residue.instruction` | Flags writing instructions left in the prose and scope exclusions without a reference | `anti-ai-slop` | `yomiyasu-instruction-residue` |
 | `expression.draft-residue.placeholder` | Flags placeholders left in prose: `〇〇`, `XXX`, `[ここに…]`, and `【要確認】` | `anti-ai-slop` | `yomiyasu-placeholder-residue` |
 | `expression.draft-residue.todo` | Flags `TODO:` and unchecked task items | - | `no-todo` |
-| `characters.invisible.control` | Removes disallowed control characters | - | `no-invalid-control-character` |
-| `characters.invisible.zeroWidth` | Removes zero-width spaces | - | `no-zero-width-spaces` |
+| `characters.invisible.control` | Removes disallowed control characters | `technical` | `no-invalid-control-character` |
+| `characters.invisible.zeroWidth` | Removes zero-width spaces | `technical` | `no-zero-width-spaces` |
 | `expression.boilerplate.count` | Flags count announcements such as `ポイントは3つです` | `anti-ai-slop` | `yomiyasu-count-declaration` |
 | `expression.boilerplate.filler` | Flags stock openers and closers left in prose, such as `重要なのは` and `いかがでしたでしょうか` | `anti-ai-slop` | `yomiyasu-meta-filler` |
 | `expression.boilerplate.intro` | Flags previews that start with `本記事では` | - | `yomiyasu-meta-intro` |
@@ -58,11 +58,11 @@ Use the key in the first column. Former IDs are provided for migration.
 | `typography.brackets.prefer = "全角"` | Flags half-width parentheses in Japanese prose | - | `4.3.1.丸かっこ（）` |
 | `typography.brackets.prefer = "半角"` | Converts full-width parentheses to half-width | - | `fullwidth-paren` |
 | `typography.brackets.quotes` | Flags unmatched Japanese corner brackets within a paragraph | - | `4.3.3.かぎかっこ「」` |
-| `typography.brackets.sentence` | Flags unmatched brackets and quotation marks | - | `no-unmatched-pair` |
+| `typography.brackets.sentence` | Flags unmatched brackets and quotation marks | `technical` | `no-unmatched-pair` |
 | `typography.brackets.spacing` | Removes spaces inside and outside the brackets covered by the rule | - | `ja-no-space-around-parentheses` |
 | `typography.brackets.square` | Flags half-width square brackets in Japanese prose | - | `4.3.2.大かっこ［］` |
-| `punctuation.comma-count.ascii` | Flags sentences with too many ASCII commas | - | `max-comma` |
-| `punctuation.comma-count.japanese` | Flags sentences with too many Japanese commas | - | `max-ten` |
+| `punctuation.comma-count.ascii` | Flags sentences with too many ASCII commas | `technical` | `max-comma` |
+| `punctuation.comma-count.japanese` | Flags sentences with too many Japanese commas | `standard`, `technical` | `max-ten` |
 | `characters.common-kanji` | Flags kanji outside the jōyō kanji list | - | `2.1.2.漢字` |
 | `punctuation.dash.character` | Flags dashes from U+2012 through U+2015 in Japanese prose | - | `4.2.9.ダッシュ(-)` |
 | `punctuation.dash.decoration` | Flags dashes such as `——` used for asides or a trailing effect | - | `yomiyasu-dash-decoration` |
@@ -74,13 +74,13 @@ Use the key in the first column. Former IDs are provided for migration.
 | `sentence.enumeration.nouns` | Flags sentences that follow `〜のは、` with a list of nouns and no predicate | - | `yomiyasu-cleft-list-ending` |
 | `sentence.enumeration.verbs` | Flags sentences that list verbs with commas and no subject or object, such as `書く、試す、直す。` | - | `yomiyasu-bare-verb-chain` |
 | `wording.hedging.ending` | Flags sentences ending in `と言えるでしょう` | - | `yomiyasu-say-hedge` |
-| `wording.hedging.weak` | Flags hedges such as `かも` and `思う` | - | `ja-no-weak-phrase` |
+| `wording.hedging.weak` | Flags hedges such as `かも` and `思う` | `technical` | `ja-no-weak-phrase` |
 | `characters.hiragana.adverb` | Flags kanji spellings of adverbs normally written in hiragana, such as `既に` | - | `ja-hiragana-fukushi` |
 | `characters.hiragana.auxiliary` | Flags auxiliary verbs written in kanji, such as `致し` in `お願い致します` | - | `ja-hiragana-hojodoushi` |
 | `characters.hiragana.dictionary` | Flags kanji spellings such as `予め` where the dictionary calls for hiragana | - | `2.2.1.ひらがなと漢字の使い分け` |
 | `characters.hiragana.noun` | Flags formal nouns written in kanji, with options to exclude `ほう` and `うえ` | - | `ja-keishikimeishi` |
 | `characters.hiragana.pronoun` | Flags kanji spellings of pronouns normally written in hiragana, such as `何処` | - | `ja-hiragana-daimeishi` |
-| `sentence.inflection.ra` | Flags forms that drop `ら`, such as `見れる` | - | `no-dropping-the-ra` |
+| `sentence.inflection.ra` | Flags forms that drop `ら`, such as `見れる` | `technical` | `no-dropping-the-ra` |
 | `sentence.inflection.sa` | Flags an extra `さ`, as in `辛さそう`, or a missing `さ`, as in `良そう` | - | `@textlint-ja/no-insert-dropping-sa` |
 | `typography.inline-spacing.code` | Checks spaces before and after inline code next to Japanese characters, using separate settings for each side | - | `ja-space-around-code` |
 | `typography.inline-spacing.emphasis` | Checks spaces before and after emphasis next to Japanese characters, using separate settings for each side | - | `ja-space-around-emphasis` |
@@ -90,26 +90,26 @@ Use the key in the first column. Former IDs are provided for migration.
 | `typography.katakana.middleDot` | Converts half-width middle dots to full-width | - | `4.2.4.中黒(・)` |
 | `typography.katakana.spacing` | Flags full-width spaces between katakana words | - | `ja-nakaguro-or-halfwidth-space-between-katakana` |
 | `typography.katakana.spelling` | Converts half-width kana to full-width and flags listed katakana spellings | - | `2.1.5.カタカナ` |
-| `typography.katakana.width` | Converts half-width kana to full-width kana | - | `no-hankaku-kana` |
+| `typography.katakana.width` | Converts half-width kana to full-width kana | `technical` | `no-hankaku-kana` |
 | `characters.number.counter` | Flags listed counter spellings, such as `ヶ月` after a number | - | `2.2.3.一部の助数詞の表記` |
 | `characters.number.decimal` | Flags commas used as decimal separators | - | `2.1.10.算用数字の位取りの表記` |
-| `characters.number.notation` | Checks where to use Arabic numerals or kanji numerals | - | `arabic-kanji-numbers` |
+| `characters.number.notation` | Checks where to use Arabic numerals or kanji numerals | `technical` | `arabic-kanji-numbers` |
 | `characters.number.range` | Flags half-width tildes in numeric ranges | - | `4.2.5.波線(〜)` |
 | `characters.number.width` | Converts full-width Arabic numerals to half-width | - | `2.1.8.算用数字` |
 | `punctuation.period.beforeClosing` | Flags Japanese full stops just before closing brackets | - | `4.1.1.句点(。)` |
 | `punctuation.period.heading` | Flags Japanese full stops at the end of headings | - | `1.1.2.見出し` |
-| `punctuation.period.paragraph` | Flags paragraph-ending punctuation, including missing Japanese full stops where required | - | `ja-no-mixed-period` |
+| `punctuation.period.paragraph` | Flags paragraph-ending punctuation, including missing Japanese full stops where required | `technical` | `ja-no-mixed-period` |
 | `punctuation.marks.colon` | Flags half-width colons in Japanese prose | - | `4.2.7.コロン(：)` |
 | `punctuation.marks.japanese` | Flags half-width commas and periods used as Japanese punctuation | - | `1.2.1.句点(。)と読点(、)` |
 | `punctuation.marks.semicolon` | Flags semicolons in Japanese prose | - | `4.2.8.セミコロン(;)` |
 | `punctuation.marks.width` | Flags full-width commas and periods | - | `1.2.2.ピリオド(.)とカンマ(,)` |
-| `sentence.repetition.conjunctions` | Flags repetition of the first conjunction in sentences that contain one within the same paragraph | - | `no-doubled-conjunction` |
-| `sentence.repetition.ga` | Flags sentences with two or more uses of the adversative particle `が` | `strict` | `no-doubled-conjunctive-particle-ga` |
-| `sentence.repetition.particles` | Flags repeated particles close together in a sentence | `strict` | `no-doubled-joshi` |
+| `sentence.repetition.conjunctions` | Flags repetition of the first conjunction in sentences that contain one within the same paragraph | `technical` | `no-doubled-conjunction` |
+| `sentence.repetition.ga` | Flags sentences with two or more uses of the adversative particle `が` | `technical` | `no-doubled-conjunctive-particle-ga` |
+| `sentence.repetition.particles` | Flags repeated particles close together in a sentence | `technical` | `no-doubled-joshi` |
 | `punctuation.sentence-marks.afterExclamation` | Flags a half-width space after a full-width exclamation mark when another sentence follows | - | `ja-space-after-exclamation` |
 | `punctuation.sentence-marks.afterQuestion` | Flags a half-width space after a full-width question mark when another sentence follows | - | `ja-space-after-question` |
 | `punctuation.sentence-marks.exclamation` | Flags half-width exclamation marks in Japanese prose and half-width spaces after sentence-ending full-width exclamation marks | - | `4.2.1.感嘆符(！)` |
-| `punctuation.sentence-marks.prohibit` | Flags exclamation and question marks | - | `no-exclamation-question-mark` |
+| `punctuation.sentence-marks.prohibit` | Flags exclamation and question marks | `technical` | `no-exclamation-question-mark` |
 | `punctuation.sentence-marks.question` | Flags half-width question marks in Japanese prose and half-width spaces after sentence-ending full-width question marks | - | `4.2.2.疑問符(？)` |
 | `typography.spacing.ascii` | Removes half-width spaces between Japanese characters and half-width letters or digits | - | `3.1.1.全角文字と半角文字の間` |
 | `typography.spacing.boundary` | Removes spaces between full-width characters and half-width letters or digits, or reports missing spaces, depending on the setting | - | `ja-space-between-half-and-full-width` |
@@ -118,7 +118,7 @@ Use the key in the first column. Former IDs are provided for migration.
 | `typography.spacing.slash` | Removes spaces around slashes | - | `ja-no-space-around-slash` |
 | `sentence.style.body` | Counts polite and plain forms in prose and flags the less frequent style when they are mixed | - | `1.1.1.本文` |
 | `sentence.style.caption` | Flags a mixture of polite and plain styles in image alt text | - | `1.1.5.図表のキャプション` |
-| `sentence.style.consistency` | Flags mixtures of polite and plain styles separately in headings, prose, and lists | `standard`, `strict` | `no-mix-dearu-desumasu` |
+| `sentence.style.consistency` | Flags mixtures of polite and plain styles separately in headings, prose, and lists | `standard`, `technical` | `no-mix-dearu-desumasu` |
 | `sentence.style.list` | Flags inconsistent use of final Japanese full stops or mixed writing styles across list items | - | `1.1.3.箇条書き` |
 | `wording.synonyms` | Flags inconsistent forms for the same term in a document, such as `サーバ` and `サーバー` | - | `@textlint-ja/no-synonyms` |
 | `wording.verbal-noun` | Flags verb stems used as nouns after `の`, such as `結果の確かめ` | - | `yomiyasu-renyo-noun` |
@@ -130,6 +130,14 @@ Use the key in the first column. Former IDs are provided for migration.
 | `english.spelling.common` | Shows listed misspellings and their correct forms | - | `common-misspellings` |
 | `english.spelling.dictionary` | Flags words outside the US English Hunspell dictionary and provides suggestions when configured | - | `spelling` |
 | `wording.technical-style` | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling | - | `ai-tech-writing-guideline` |
+| `characters.normalization` | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose | `technical` | `no-nfd` |
+| `characters.unnatural-alphabet` | Flags a single Latin letter between Japanese characters | `technical` | `ja-unnatural-alphabet` |
+| `sentence.length` | Flags sentences that exceed the length limit | `standard`, `technical` | `sentence-length` |
+| `sentence.kanji-run` | Flags runs of consecutive kanji that exceed the limit | `technical` | `max-kanji-continuous-len` |
+| `sentence.successive-word` | Flags repeated words and certain repeated marks, including brackets | `technical` | `ja-no-successive-word` |
+| `sentence.double-negative` | Flags double negatives such as `ないこともない` | `technical` | `no-double-negative-ja` |
+| `wording.misuse` | Flags listed usage errors, such as `値を返却する` | `standard`, `technical` | `ja-no-abusage` |
+| `wording.redundancy` | Flags redundant expressions such as `することができる` | `technical` | `ja-no-redundant-expression` |
 
 ## Technical writing {#technical-writing}
 
