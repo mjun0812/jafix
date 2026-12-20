@@ -241,16 +241,10 @@ fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
     assert_eq!(output.lines().count(), 44);
-    assert_eq!(
-        rule_line(&output, "typography.brackets"),
-        (
-            "有効",
-            "preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style"
-        )
-    );
+    assert_eq!(rule_line(&output, "typography.brackets"), ("有効", "-"));
     assert_eq!(
         rule_line(&output, "sentence.length"),
-        ("無効", "preset-ja-technical-writing")
+        ("無効", "standard,strict")
     );
 }
 
@@ -269,18 +263,19 @@ fn rules_reflects_project_config() {
 #[test]
 fn rules_reflects_presets() {
     let sandbox = Sandbox::new();
-    sandbox.write(".jafix.toml", "[rules]\npreset-ja-spacing = true\n");
+    sandbox.write(".jafix.toml", r#"presets = ["standard", "anti-ai-slop"]"#);
     let output = rules_text(&sandbox, &[]);
     assert_eq!(
-        rule_line(&output, "typography.inline-spacing"),
-        ("有効", "preset-ja-spacing")
+        rule_line(&output, "sentence.length"),
+        ("有効", "standard,strict")
     );
     assert_eq!(
-        rule_line(&output, "punctuation.sentence-marks"),
-        (
-            "有効",
-            "preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style"
-        )
+        rule_line(&output, "expression.ai-vocabulary"),
+        ("有効", "anti-ai-slop")
+    );
+    assert_eq!(
+        rule_line(&output, "sentence.repetition"),
+        ("無効", "strict")
     );
 }
 
@@ -327,7 +322,7 @@ fn rules_json_lists_all_rules() {
         .unwrap();
     assert_eq!(
         sentence_length["presets"],
-        serde_json::json!(["preset-ja-technical-writing"])
+        serde_json::json!(["standard", "strict"])
     );
 }
 

@@ -290,12 +290,7 @@ fn run_rules(args: &RulesArgs) -> ExitCode {
             enabled: builtin.is_enabled(id),
             presets: Preset::ALL
                 .into_iter()
-                .filter(|preset| {
-                    preset
-                        .rules()
-                        .iter()
-                        .any(|&(rule, _)| rule.name() == id.name())
-                })
+                .filter(|preset| preset.enabled_checks().any(|rule| rule.name() == id.name()))
                 .map(Preset::name)
                 .collect(),
         });

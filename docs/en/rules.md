@@ -1,7 +1,7 @@
 # Rules
 
 jafix has 44 built-in rules.
-Switch them by rule ID or preset name under `[rules]` in the [configuration](./configuration.md#rules).
+Use `presets` or select individual rules under `[rules]` in the [configuration](./configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
 | ------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -111,8 +111,8 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 ## Anti-AI-slop checks {#anti-ai-slop}
 
-`preset-anti-ai-slop = true` checks draft residue, stock openers and summaries, AI vocabulary and list decoration. Within `expression.ai-vocabulary` it selects hype, metaphors and phrases.
+`presets = ["anti-ai-slop"]` checks draft residue, stock openers and summaries, AI vocabulary and list decoration. Within `expression.ai-vocabulary` it selects hype, metaphors and phrases.
 
 ## Japanese translation style guide {#jtf-style}
 
-Use `preset-jtf-style = true` to follow the [JTF style guide](https://www.jtf.jp/tips/styleguide). This flags half-width parentheses in Japanese and stops default conversion to half-width. See [individual settings](./rule-options.md#groups) for the other checks.
+Select checks from the [JTF style guide](https://www.jtf.jp/tips/styleguide) individually in the [options table](./rule-options.md#groups). For example, `typography.brackets.prefer = "全角"` flags half-width parentheses in Japanese.

@@ -2,8 +2,7 @@ import { useRef, useState } from 'react'
 import { useLang } from '@rspress/core/runtime'
 import { Badge, Link } from '@rspress/core/theme'
 import { catalog } from './config-catalog.mjs'
-import levelStates from './config-levels.json'
-import { setRule as updateRule, jtfPreset, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
+import { setRule as updateRule, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
 import './ConfigBuilder.css'
 
 const labels = {
@@ -14,11 +13,14 @@ const labels = {
     apply: '設定を読み込む',
     imported: '設定を反映しました。',
     importError: '設定を読み込めませんでした。',
-    level: '校正のレベル',
-    levelHint: '文の長さと文体も確認するstandardがおすすめです。AI slop対策はどのレベルにも追加できます。',
-    levels: { '': '指定しない', light: 'light：表記と書き間違い', standard: 'standard：文の長さと文体（おすすめ）', strict: 'strict：助詞と冗長な表現も確認' },
-    antiAiSlop: 'AI slop対策を追加する',
-    antiAiSlopHint: '下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘します。',
+    presets: 'プリセット',
+    presetHint: '選んだ順に適用します。light、standard、strictは最後に選んだものが優先されます。',
+    presetOptions: {
+      light: '表記と書き間違いを中心に確認',
+      standard: '文の長さと文体も確認',
+      strict: '助詞の重複と冗長な表現も確認',
+      'anti-ai-slop': '下書きの残りやAIが多用する表現を確認',
+    },
     destination: '設定ファイルの種類',
     project: 'プロジェクト設定',
     global: '共通設定',
@@ -26,7 +28,7 @@ const labels = {
     configHome: 'XDG_CONFIG_HOMEを設定している場合は、そのディレクトリ内のjafix/config.tomlに置いてください。',
     ruleSettings: 'ルールの設定',
     rules: 'ルールを個別に指定',
-    ruleHint: '個別の指定は校正のレベルやpresetより優先します。指定を省いたルールには既定値や他の設定を使います。',
+    ruleHint: '個別の指定はプリセットより優先します。指定を省いたルールには既定値や他の設定を使います。',
     search: 'ルールの検索',
     searchPlaceholder: '括弧、sentence.length など',
     visibilityLabel: 'ルールの表示',
@@ -64,11 +66,14 @@ const labels = {
     apply: 'Load configuration',
     imported: 'Configuration loaded.',
     importError: 'Could not load configuration.',
-    level: 'Proofreading level',
-    levelHint: 'We recommend standard to check sentence length and writing style. Add anti-AI-slop checks to any level.',
-    levels: { '': 'Unspecified', light: 'light: notation and typos', standard: 'standard: sentence length and style (recommended)', strict: 'strict: also particles and redundant expressions' },
-    antiAiSlop: 'Add anti-AI-slop checks',
-    antiAiSlopHint: 'Report draft residue, stock phrases, exaggerated wording, and list formatting patterns.',
+    presets: 'Presets',
+    presetHint: 'Applied in selection order. The last of light, standard and strict wins.',
+    presetOptions: {
+      light: 'Focus on notation and typos',
+      standard: 'Also check sentence length and writing style',
+      strict: 'Also check repeated particles and redundant phrases',
+      'anti-ai-slop': 'Check draft residue and common AI expressions',
+    },
     destination: 'Configuration file type',
     project: 'Project configuration',
     global: 'Global configuration',
@@ -76,7 +81,7 @@ const labels = {
     configHome: 'If XDG_CONFIG_HOME is set, place the file at jafix/config.toml within that directory.',
     ruleSettings: 'Rule settings',
     rules: 'Configure individual rules',
-    ruleHint: 'Individual settings override the level and presets. Rules you leave unspecified inherit their values from defaults or other settings.',
+    ruleHint: 'Individual settings override presets. Rules you leave unspecified inherit their values from defaults or other settings.',
     search: 'Search rules',
     searchPlaceholder: 'e.g. parentheses, sentence.length',
     visibilityLabel: 'Show rules',
@@ -109,14 +114,6 @@ const labels = {
   },
 }
 
-const antiAiSlop = 'preset-anti-ai-slop'
-const presetOptions = [
-  ['preset-ja-technical-writing', '日本語の技術文書', 'Japanese technical writing'],
-  ['@textlint-ja/preset-ai-writing', 'AIが多用する書き方', 'Patterns common in AI writing'],
-  ['preset-ai-words-ja', 'AIが多用する語', 'Words common in AI writing'],
-  ['preset-ja-spacing', '空白の書き方', 'Japanese spacing'],
-  [jtfPreset, '日本語標準スタイルガイド', 'Japanese translation style guide'],
-]
 const rulesWithRequiredOptions = new Set(['custom.prh', 'custom.pattern'])
 
 export default function ConfigBuilder() {
@@ -129,8 +126,7 @@ export default function ConfigBuilder() {
   const [importStatus, setImportStatus] = useState('')
   const [original, setOriginal] = useState({})
   const [target, setTarget] = useState('project')
-  const [level, setLevel] = useState('')
-  const [presets, setPresets] = useState({})
+  const [presets, setPresets] = useState([])
   const [rules, setRules] = useState({})
   const [sentenceMax, setSentenceMax] = useState('')
   const [exclude, setExclude] = useState('')
@@ -144,7 +140,7 @@ export default function ConfigBuilder() {
   const query = search.trim().toLowerCase()
   const presetRules = selectedPresetStates(presets)
   const isRuleEnabled = (rule) =>
-    rules[rule.id] ?? rules[rule.id.split('.')[0]] ?? presetRules[rule.id] ?? levelStates[level]?.[rule.id] ?? rule.enabled
+    rules[rule.id] ?? rules[rule.id.split('.')[0]] ?? presetRules[rule.id] ?? rule.enabled
   const requestedState = ruleVisibility === 'all' ? undefined : ruleVisibility === 'enabled'
   const filteredGroups = catalog[locale]
     .map((group) => ({
@@ -164,7 +160,6 @@ export default function ConfigBuilder() {
   const canExport = !invalidSentenceMax && !invalidGlobalPath
   const toml = toToml({
     original,
-    level,
     presets,
     rules,
     sentenceMax,
@@ -199,7 +194,6 @@ export default function ConfigBuilder() {
     if (sourceName === 'config.toml') setTarget('global')
     if (sourceName === '.jafix.toml') setTarget('project')
     setOriginal(config.original)
-    setLevel(config.level)
     setPresets(config.presets)
     setRules(config.rules)
     setSentenceMax(config.sentenceMax)
@@ -227,8 +221,7 @@ export default function ConfigBuilder() {
   }
 
   function togglePreset(id, checked) {
-    const { [id]: _, ...others } = presets
-    setPresets(checked ? { ...others, [id]: true } : others)
+    setPresets((current) => checked ? [...current, id] : current.filter((name) => name !== id))
   }
 
   function resetRule(id) {
@@ -348,40 +341,20 @@ export default function ConfigBuilder() {
           </div>
         </fieldset>
         <fieldset className="config-section">
-          <legend>{text.level}</legend>
-          <p>{text.levelHint}</p>
-          <div className="config-levels">
-            {Object.entries(text.levels).map(([value, label]) => (
-              <label key={value} className="config-check">
-                <input name="config-level" type="radio" value={value} checked={level === value}
-                  onChange={() => setLevel(value)} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-          <label className="config-check config-anti-ai-slop">
-            <input type="checkbox" checked={presets[antiAiSlop] ?? false}
-              onChange={(event) => togglePreset(antiAiSlop, event.target.checked)} />
-            <span>{text.antiAiSlop}</span>
-          </label>
-          {presets[antiAiSlop] === false && <button className="config-reset" type="button"
-            onClick={() => togglePreset(antiAiSlop, false)}>{text.disabled} · {text.reset}</button>}
-          <p>{text.antiAiSlopHint}</p>
+          <legend>{text.presets}</legend>
+          <p>{text.presetHint}</p>
+          {Object.entries(text.presetOptions).map(([id, label]) => (
+            <label key={id} className="config-preset">
+              <input type="checkbox" checked={presets.includes(id)}
+                onChange={(event) => togglePreset(id, event.target.checked)} />
+              <span>{label}<code>{id}</code></span>
+            </label>
+          ))}
+          {presets.length > 0 && <p>{presets.join(' → ')}</p>}
         </fieldset>
 
         <section className="config-section" aria-labelledby="config-rules">
           <h2 id="config-rules">{text.ruleSettings}</h2>
-          {presetOptions.map(([id, ja, en]) => (
-            <div key={id}>
-              <label className="config-preset">
-                <input type="checkbox" checked={presets[id] ?? false}
-                  onChange={(event) => togglePreset(id, event.target.checked)} />
-                <span>{locale === 'ja' ? ja : en}<code>{id}</code></span>
-              </label>
-              {presets[id] === false && <button className="config-reset" type="button"
-                onClick={() => togglePreset(id, false)}>{text.disabled} · {text.reset}</button>}
-            </div>
-          ))}
           <h3>{text.rules}</h3>
           <p>{text.ruleHint}</p>
           <label className="config-field">

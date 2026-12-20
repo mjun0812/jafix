@@ -37,23 +37,13 @@ words=(
 {
     cat <<'TOML'
 [rules]
-preset-ja-technical-writing = true
-"@textlint-ja/preset-ai-writing" = true
-preset-ai-words-ja = true
-punctuation.short-topic-comma = true
-preset-ja-spacing = true
-typography.inline-spacing = true
-typography.alphabet-width = true
-characters.kangxi-radicals = true
-preset-jtf-style = true
-characters.common-kanji = true
-typography.katakana = true
-characters.hiragana = true
-sentence.inflection = true
-wording.synonyms = true
-expression.draft-residue.todo = true
-markdown.date-weekday-mismatch = true
-markdown.links = true
+typography = true
+characters = true
+punctuation = true
+sentence = true
+wording = true
+expression = true
+markdown = true
 english.terminology = { terms = [["colour", "color"]] }
 english.spelling = true
 english.write-good = true

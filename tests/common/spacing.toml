@@ -1,0 +1,14 @@
+[rules]
+punctuation.sentence-marks.afterExclamation = true
+punctuation.sentence-marks.afterQuestion = true
+typography.brackets.outer = true
+typography.brackets.prefer = "半角"
+typography.brackets.sentence = true
+typography.brackets.spacing = true
+typography.inline-spacing.code = true
+typography.inline-spacing.link = true
+typography.katakana.spacing = true
+typography.spacing.boundary = true
+typography.spacing.fullWidth = true
+typography.spacing.outer = true
+typography.spacing.slash = true

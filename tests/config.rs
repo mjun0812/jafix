@@ -17,7 +17,7 @@ const DEFAULT_RULES: [&str; 7] = [
     "characters.kangxi-radicals",
     "markdown.date-weekday-mismatch",
 ];
-const LEVEL_RULES: [&str; 4] = [
+const WRITING_RULES: [&str; 4] = [
     "sentence.length",
     "sentence.style",
     "sentence.repetition",
@@ -31,7 +31,7 @@ const ANTI_AI_SLOP_RULES: [&str; 4] = [
 ];
 
 #[test]
-fn levels_choose_the_expected_enabled_rules() {
+fn writing_presets_choose_the_expected_enabled_rules() {
     for (level, added) in [
         (None, 0),
         (Some("light"), 0),
@@ -40,7 +40,7 @@ fn levels_choose_the_expected_enabled_rules() {
     ] {
         let sandbox = Sandbox::new();
         if let Some(level) = level {
-            sandbox.write_xdg_config(&format!("level = {level:?}\n"));
+            sandbox.write_xdg_config(&format!("presets = [{level:?}]\n"));
         }
         let rules = configured_rules(&sandbox, &[]);
         let enabled: std::collections::BTreeSet<_> = rules
@@ -50,7 +50,7 @@ fn levels_choose_the_expected_enabled_rules() {
             .collect();
         let expected: std::collections::BTreeSet<_> = DEFAULT_RULES
             .into_iter()
-            .chain(LEVEL_RULES[..added].iter().copied())
+            .chain(WRITING_RULES[..added].iter().copied())
             .collect();
         assert_eq!(enabled, expected, "{level:?}");
     }
@@ -64,19 +64,19 @@ fn configured_rules(sandbox: &Sandbox, args: &[&str]) -> Vec<serde_json::Value> 
 }
 
 #[test]
-fn invalid_levels_report_the_config_path_and_reason() {
+fn invalid_presets_report_the_config_path_and_reason() {
     for value in [
         "\"unknown\"",
         "true",
         "42",
-        "[]",
+        r#"["unknown"]"#,
         "{}",
         "{ light = {} }",
         "{ light = [] }",
     ] {
         for global in [true, false] {
             let sandbox = Sandbox::new();
-            let config = format!("level = {value}\n");
+            let config = format!("presets = {value}\n");
             let path = if global {
                 sandbox.write_xdg_config(&config)
             } else {
@@ -94,7 +94,7 @@ fn invalid_levels_report_the_config_path_and_reason() {
                 path.canonicalize().unwrap(),
                 "{error}"
             );
-            assert!(error.contains("level"), "{error}");
+            assert!(error.contains("presets"), "{error}");
             assert!(
                 error.contains("unknown variant")
                     || error.contains("invalid type")
@@ -106,13 +106,13 @@ fn invalid_levels_report_the_config_path_and_reason() {
 }
 
 #[test]
-fn a_project_level_replaces_only_level_checks() {
+fn a_project_preset_replaces_only_its_checks() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"strict\"\n[rules]\ntypography.brackets = false\n");
-    sandbox.write("project/.jafix.toml", "level = \"light\"\n");
+    sandbox.write_xdg_config("presets = [\"strict\"]\n[rules]\ntypography.brackets = false\n");
+    sandbox.write("project/.jafix.toml", "presets = [\"light\"]\n");
     let rules = configured_rules(&sandbox, &["project"]);
     for rule in rules {
-        if LEVEL_RULES.contains(&rule["id"].as_str().unwrap())
+        if WRITING_RULES.contains(&rule["id"].as_str().unwrap())
             || rule["id"] == "typography.brackets"
         {
             assert_eq!(rule["enabled"], false, "{rule}");
@@ -121,10 +121,10 @@ fn a_project_level_replaces_only_level_checks() {
 }
 
 #[test]
-fn presets_override_the_level_and_individual_rules_override_presets() {
+fn presets_apply_in_order_before_individual_rules() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "level = \"light\"\n[rules]\npreset-ja-technical-writing = true\nsentence.length = false\n",
+        "presets = [\"light\", \"strict\", \"standard\"]\n[rules]\nsentence.length = false\n",
     );
     let rules = configured_rules(&sandbox, &[]);
     assert_eq!(
@@ -144,28 +144,28 @@ fn presets_override_the_level_and_individual_rules_override_presets() {
 }
 
 #[test]
-fn an_omitted_project_level_inherits_global_rules_and_level_options_reset_to_defaults() {
+fn omitting_presets_inherits_global_rules_and_selecting_a_preset_resets_options() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"strict\"\n[rules]\nsentence.length = { max = 3 }\n");
+    sandbox.write_xdg_config("presets = [\"strict\"]\n[rules]\nsentence.length = { max = 3 }\n");
     sandbox.write(
         "project/.jafix.toml",
         "[rules]\ntypography.brackets = false\n",
     );
     let rules = configured_rules(&sandbox, &["project"]);
-    for id in LEVEL_RULES {
+    for id in WRITING_RULES {
         assert_eq!(
             rules.iter().find(|rule| rule["id"] == id).unwrap()["enabled"],
             true
         );
     }
-    sandbox.write("project/.jafix.toml", "level = \"standard\"\n");
+    sandbox.write("project/.jafix.toml", "presets = [\"standard\"]\n");
     sandbox.write("project/t.md", "やや長い日本語の文です。\n");
     let output = sandbox.run(&["check", "project/t.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
 #[test]
-fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
+fn anti_ai_slop_membership_and_overrides_apply_to_four_rules() {
     let sandbox = Sandbox::new();
     let initial = configured_rules(&sandbox, &[]);
     let members: std::collections::BTreeSet<_> = initial
@@ -174,23 +174,23 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
             rule["presets"]
                 .as_array()
                 .unwrap()
-                .contains(&json!("preset-anti-ai-slop"))
+                .contains(&json!("anti-ai-slop"))
         })
         .map(|rule| rule["id"].as_str().unwrap())
         .collect();
     assert_eq!(members, ANTI_AI_SLOP_RULES.into_iter().collect());
-    for value in ["true", "false"] {
-        sandbox.write_xdg_config(&format!("[rules]\npreset-anti-ai-slop = {value}\n"));
+    for (presets, expected) in [(r#"["anti-ai-slop"]"#, true), ("[]", false)] {
+        sandbox.write_xdg_config(&format!("presets = {presets}\n"));
         let rules = configured_rules(&sandbox, &[]);
         for rule in rules
             .iter()
             .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
         {
-            assert_eq!(rule["enabled"], value == "true", "{rule}");
+            assert_eq!(rule["enabled"], expected, "{rule}");
         }
     }
     sandbox.write_xdg_config(
-        "[rules]\npreset-anti-ai-slop = true\nexpression.draft-residue = false\n",
+        "presets = [\"anti-ai-slop\"]\n[rules]\nexpression.draft-residue = false\n",
     );
     let rules = configured_rules(&sandbox, &[]);
     for rule in rules
@@ -205,7 +205,7 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
     }
     sandbox.write(
         "project/.jafix.toml",
-        "[rules]\npreset-anti-ai-slop = false\n",
+        "[rules]\nexpression = false\nmarkdown.emphasis = false\n",
     );
     let rules = configured_rules(&sandbox, &["project"]);
     for rule in rules
@@ -219,7 +219,7 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
 #[test]
 fn standard_and_anti_ai_slop_report_findings_from_both() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"standard\"\n[rules]\npreset-anti-ai-slop = true\n");
+    sandbox.write_xdg_config("presets = [\"standard\", \"anti-ai-slop\"]\n");
     sandbox.write(
         "t.md",
         &format!(
@@ -241,22 +241,38 @@ fn standard_and_anti_ai_slop_report_findings_from_both() {
 }
 
 #[test]
-fn either_ai_preset_can_enable_shared_rules_unless_individually_disabled() {
+fn later_presets_reset_writing_checks_without_clearing_anti_ai_slop() {
     let sandbox = Sandbox::new();
-    sandbox.write("t.md", "革命的な機能です。\n\n- **項目**: 説明\n");
-    for (slop, writing) in [(false, false), (false, true), (true, false), (true, true)] {
-        sandbox.write_xdg_config(&format!(
-            "[rules]\npreset-anti-ai-slop = {slop}\n\"@textlint-ja/preset-ai-writing\" = {writing}\nexpression.ai-vocabulary.hype = false\n"
-        ));
-        let output = sandbox.run(&["check", "t.md"]);
-        assert_eq!(output.status.code(), Some(i32::from(slop || writing)));
-        let found = stdout(&output);
-        assert!(findings_of(found, "expression.ai-vocabulary").is_empty());
-        assert_eq!(
-            findings_of(found, "markdown.emphasis").len(),
-            usize::from(slop || writing),
-            "{slop}, {writing}: {found}"
-        );
+    sandbox.write_xdg_config(
+        r#"presets = ["strict", "anti-ai-slop", "light"]
+[rules]
+expression.ai-vocabulary.hype = false
+"#,
+    );
+    let rules = configured_rules(&sandbox, &[]);
+    for rule in rules {
+        let id = rule["id"].as_str().unwrap();
+        if WRITING_RULES.contains(&id) || ANTI_AI_SLOP_RULES.contains(&id) {
+            assert_eq!(
+                rule["enabled"],
+                ANTI_AI_SLOP_RULES.contains(&id) && id != "expression.ai-vocabulary",
+                "{rule}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rejects_removed_preset_settings() {
+    let sandbox = Sandbox::new();
+    for config in [
+        r#"level = "standard""#,
+        r#"presets = ["preset-anti-ai-slop"]"#,
+        r#"presets = ["preset-ja-spacing"]"#,
+        "[rules]\npreset-anti-ai-slop = true",
+    ] {
+        sandbox.write_xdg_config(config);
+        assert_eq!(sandbox.run(&["rules"]).status.code(), Some(2), "{config}");
     }
 }
 
@@ -331,10 +347,7 @@ fn check_and_fix_use_the_project_of_each_file() {
 fn project_preset_overrides_a_global_rule_setting() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("[rules]\nsentence.length = { max = 3 }\n");
-    sandbox.write(
-        "project/.jafix.toml",
-        "[rules]\npreset-ja-technical-writing = false\n",
-    );
+    sandbox.write("project/.jafix.toml", "presets = [\"light\"]\n");
     sandbox.write("project/a.md", "やや長い日本語の文です。\n");
     sandbox.write("b.md", "やや長い日本語の文です。\n");
     let output = sandbox.run(&["check", "project/a.md", "b.md"]);
@@ -917,10 +930,7 @@ fn check_accepts_zero_as_the_sentence_length_max() {
 
 #[test]
 fn categories_control_all_their_rules_and_individual_tables_select_checks() {
-    let (_, found) = check_with_builtin(
-        "preset-ja-spacing = true\ntypography = false",
-        "例（説明）と Rust です。\n",
-    );
+    let (_, found) = check_with_builtin("typography = false", "例（説明）と Rust です。\n");
     assert!(found.is_empty(), "{found}");
     let (code, found) = check_with_builtin(
         "expression = true",
@@ -1149,9 +1159,7 @@ fn check_reports_nothing_when_every_morphological_builtin_rule_is_disabled() {
         .iter()
         .map(|rule| format!("{rule} = false\n"))
         .collect();
-    sandbox.write_xdg_config(&format!(
-        "[rules]\npreset-ja-technical-writing = true\n{disabled}"
-    ));
+    sandbox.write_xdg_config(&format!("presets = [\"strict\"]\n[rules]\n{disabled}"));
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
@@ -1160,7 +1168,7 @@ fn check_reports_nothing_when_every_morphological_builtin_rule_is_disabled() {
 #[test]
 fn fix_does_not_change_text_that_only_morphological_builtin_rules_report() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = true\n");
+    sandbox.write_xdg_config(include_str!("common/technical.toml"));
     let path = sandbox.write("t.md", MORPHOLOGICAL_RULES_INPUT);
     assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
     assert_eq!(read(&path), MORPHOLOGICAL_RULES_INPUT);
@@ -1244,7 +1252,7 @@ fn ai_vocabulary_selects_checks_and_uses_one_id_for_comments() {
     );
 
     let (code, selected) = check_with_builtin(
-        "preset-anti-ai-slop = true\nexpression.ai-vocabulary = { words = true, phrases = true }",
+        "expression.ai-vocabulary = { words = true, phrases = true }",
         input,
     );
     assert_eq!(code, Some(1));
@@ -1259,10 +1267,10 @@ fn ai_vocabulary_selects_checks_and_uses_one_id_for_comments() {
 }
 
 #[test]
-fn preset_ai_writing_enables_its_rules() {
+fn explicit_ai_writing_rules_report_findings() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", AI_RULES_INPUT);
-    sandbox.write_xdg_config("[rules]\n\"@textlint-ja/preset-ai-writing\" = true\n");
+    sandbox.write_xdg_config("[rules]\nmarkdown.emphasis.list = true\nmarkdown.emphasis.emphasis = true\nmarkdown.colon = true\nwording.technical-style = true\nexpression.ai-vocabulary.hype = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in AI_WRITING_RULES {
@@ -1270,27 +1278,6 @@ fn preset_ai_writing_enables_its_rules() {
     }
     assert!(!found.contains("AIが多用する語"), "{found}");
     assert!(findings_of(found, "punctuation.short-topic-comma").is_empty());
-}
-
-#[test]
-fn rule_key_overrides_preset_key() {
-    for builtin in [
-        "\"@textlint-ja/preset-ai-writing\" = true\nexpression.ai-vocabulary.hype = false\n",
-        "expression.ai-vocabulary.hype = false\n\"@textlint-ja/preset-ai-writing\" = true\n",
-    ] {
-        let sandbox = Sandbox::new();
-        sandbox.write("t.md", AI_RULES_INPUT);
-        sandbox.write_xdg_config(&format!("[rules]\n{builtin}"));
-        let output = sandbox.run(&["check", "t.md"]);
-        let found = stdout(&output);
-        for rule in AI_WRITING_RULES {
-            assert_eq!(
-                findings_of(found, rule).is_empty(),
-                rule == "expression.ai-vocabulary",
-                "{builtin}: {rule}: {found}"
-            );
-        }
-    }
 }
 
 #[test]
@@ -1358,10 +1345,10 @@ fn new_rule_options_are_validated() {
 }
 
 #[test]
-fn preset_ai_words_ja_enables_only_no_ai_words() {
+fn words_option_selects_only_ai_words() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", AI_RULES_INPUT);
-    sandbox.write_xdg_config("[rules]\npreset-ai-words-ja = true\n");
+    sandbox.write_xdg_config("[rules]\nexpression.ai-vocabulary.words = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert!(
@@ -1379,7 +1366,7 @@ fn preset_ai_words_ja_enables_only_no_ai_words() {
 
     // 同じ文書に `punctuation.short-topic-comma` が当たることを、ルールのIDのキーで有効にして確かめる
     sandbox.write_xdg_config(
-        "[rules]\npreset-ai-words-ja = true\npunctuation.short-topic-comma = true\n",
+        "[rules]\nexpression.ai-vocabulary.words = true\npunctuation.short-topic-comma = true\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
@@ -1389,7 +1376,7 @@ fn preset_ai_words_ja_enables_only_no_ai_words() {
     );
 }
 
-/// `preset-ja-technical-writing` の19ルール
+/// 技術文書の19ルール
 const TECHNICAL_WRITING_RULES: [&str; 19] = [
     "sentence.length",
     "punctuation.comma-count",
@@ -1439,7 +1426,7 @@ fn technical_writing_rules_input() -> String {
 }
 
 #[test]
-fn technical_writing_preset_can_enable_and_disable_its_rules() {
+fn technical_writing_rules_can_be_enabled_together() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", &technical_writing_rules_input());
     let default_technical_rules = [
@@ -1448,7 +1435,7 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
         "typography.brackets",
         "sentence.successive-word",
     ];
-    let default_rules_outside_preset = JAFIX_FIX_RULES.into_iter().chain([
+    let other_defaults = JAFIX_FIX_RULES.into_iter().chain([
         "characters.kangxi-radicals",
         "markdown.date-weekday-mismatch",
     ]);
@@ -1462,59 +1449,21 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
             "{rule}: {found}"
         );
     }
-    for rule in default_rules_outside_preset.clone() {
+    for rule in other_defaults.clone() {
         assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
 
-    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = true\n");
+    sandbox.write_xdg_config(include_str!("common/technical.toml"));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in TECHNICAL_WRITING_RULES
         .into_iter()
-        .chain(default_rules_outside_preset.clone())
+        .chain(other_defaults.clone())
     {
         assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
-
-    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = false\n");
-    let output = sandbox.run(&["check", "t.md"]);
-    let found = stdout(&output);
-    assert!(!found.contains("に対応する"), "{found}");
-    for rule in TECHNICAL_WRITING_RULES {
-        assert_eq!(
-            rule != "typography.brackets",
-            findings_of(found, rule).is_empty(),
-            "{rule}: {found}"
-        );
-    }
-    for rule in default_rules_outside_preset {
-        assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
-    }
 }
 
-#[test]
-fn rule_key_enables_a_rule_of_a_disabled_preset() {
-    let sandbox = Sandbox::new();
-    sandbox.write("t.md", &technical_writing_rules_input());
-    sandbox
-        .write_xdg_config("[rules]\npreset-ja-technical-writing = false\nsentence.length = true\n");
-    let output = sandbox.run(&["check", "t.md"]);
-    let found = stdout(&output);
-    for rule in TECHNICAL_WRITING_RULES {
-        assert_eq!(
-            findings_of(found, rule).is_empty(),
-            !["sentence.length", "typography.brackets"].contains(&rule),
-            "{rule}: {found}"
-        );
-    }
-}
-
-#[test]
-fn preset_value_must_be_boolean() {
-    assert_check_rejects_builtin("preset-ai-words-ja = { }", &["preset-ai-words-ja"]);
-}
-
-/// 「再考」の1項目を持つ利用者の辞書を、設定ファイルのディレクトリに `dict.json` として置く
 fn write_user_dictionary(sandbox: &Sandbox) {
     let dictionary = json!({
         "entries": [
@@ -2004,29 +1953,30 @@ fn finding_lines(stdout: &str, rule: &str) -> Vec<usize> {
 }
 
 #[test]
-fn spacing_targets_follow_defaults_presets_and_individual_settings() {
+fn spacing_targets_follow_individual_settings() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", SPACING_RULES_INPUT);
-    for (config, expected) in [
-        ("", &[9, 25][..]),
+    for (base, config, expected) in [
+        ("", "", &[9, 25][..]),
         (
-            "preset-ja-spacing = true",
+            include_str!("common/spacing.toml"),
+            "",
             &[1, 3, 5, 7, 9, 11, 13, 15, 19, 25],
         ),
         (
-            "preset-ja-spacing = true\ntypography.inline-spacing.strong = true",
+            include_str!("common/spacing.toml"),
+            "typography.inline-spacing.strong = true",
             &[1, 3, 5, 7, 9, 11, 13, 21, 25],
         ),
+        ("", "typography.spacing.slash = true", &[5, 25]),
         (
-            "preset-ja-spacing = false\ntypography.spacing.slash = true",
-            &[5, 25],
-        ),
-        (
-            "preset-ja-spacing = true\ntypography.inline-spacing = true\ntypography.alphabet-width = true",
+            include_str!("common/spacing.toml"),
+            "typography.inline-spacing = true\ntypography.alphabet-width = true",
             &[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25],
         ),
     ] {
-        sandbox.write_xdg_config(&format!("[rules]\n{config}\n"));
+        sandbox.write_xdg_config(base);
+        sandbox.write(".jafix.toml", &format!("[rules]\n{config}\n"));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let found = stdout(&output);
@@ -2175,7 +2125,7 @@ fn space_around_true_is_not_opposite_to_fix_rules() {
 fn overlapping_fix_rules_fix_once() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語 Rust と語 （補足） です\n");
-    sandbox.write_xdg_config("[rules]\npreset-ja-spacing = true\n");
+    sandbox.write_xdg_config(include_str!("common/spacing.toml"));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert_eq!(
@@ -2239,7 +2189,7 @@ fn prh_rejects_a_replacement_opposite_to_a_ported_fix_rule() {
 
     assert_check_rejects_builtin(
         &format!(
-            "preset-ja-spacing = true\n{}",
+            "typography.spacing.boundary = true\n{}",
             prh_rule("日本語 Rust", "日本語Rust")
         ),
         &["typography.spacing", "typography.spacing"],
@@ -2344,16 +2294,15 @@ fn replacements_load_when_a_reference_decides_whether_the_bold_pair_renders() {
 const JTF_PARENTHESES: &str = "typography.brackets";
 
 #[test]
-fn bracket_width_is_exclusive_and_can_override_the_preset() {
+fn bracket_width_selects_one_direction() {
     for (config, input, message) in [
-        ("preset-jtf-style = true", "日本語(例)です。", "全角"),
         (
             "typography.brackets.prefer = \"全角\"",
             "日本語(例)です。",
             "全角",
         ),
         (
-            "preset-jtf-style = true\ntypography.brackets.prefer = \"半角\"",
+            "typography.brackets.prefer = \"半角\"",
             "日本語（例）です。",
             "半角",
         ),
@@ -2460,8 +2409,8 @@ const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体で�
 <閉じない
 ";
 
-/// `preset-jtf-style = true` でも有効にならない、presetの既定で無効な2ルール
-const JTF_STYLE_PRESET_OFF_RULES: [&str; 2] = ["characters.common-kanji", "characters.hiragana"];
+/// テスト用のJTF設定では辞書の2ルールを省く
+const JTF_STYLE_OMITTED_RULES: [&str; 2] = ["characters.common-kanji", "characters.hiragana"];
 
 #[test]
 fn jtf_style_preserves_default_spacing_and_pair_checks() {
@@ -2479,15 +2428,15 @@ fn jtf_style_preserves_default_spacing_and_pair_checks() {
 }
 
 #[test]
-fn preset_jtf_style_enables_its_rules() {
+fn jtf_style_rules_can_be_enabled_together() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", JTF_STYLE_RULES_INPUT);
-    let preset = "[rules]\npreset-jtf-style = true\n";
-    sandbox.write_xdg_config(preset);
+    let config = include_str!("common/jtf.toml");
+    sandbox.write_xdg_config(config);
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in JTF_STYLE_RULES {
-        let expected = !JTF_STYLE_PRESET_OFF_RULES.contains(&rule);
+        let expected = !JTF_STYLE_OMITTED_RULES.contains(&rule);
         assert_eq!(
             !findings_of(found, rule).is_empty(),
             expected,
@@ -2495,57 +2444,23 @@ fn preset_jtf_style_enables_its_rules() {
         );
     }
 
-    sandbox.write_xdg_config(&format!("{preset}typography.spacing.ascii = true\n"));
+    sandbox.write(".jafix.toml", "[rules]\ntypography.spacing.ascii = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert!(
         !findings_of(found, "typography.spacing").is_empty(),
         "{found}"
     );
-    for rule in JTF_STYLE_PRESET_OFF_RULES {
+    for rule in JTF_STYLE_OMITTED_RULES {
         assert!(findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
 }
 
 #[test]
-fn individual_rules_override_all_three_presets() {
-    let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[rules]
-preset-jtf-style = true
-preset-ja-spacing = true
-preset-ja-technical-writing = true
-typography.brackets = false
-characters.number.notation = false
-typography.spacing.fullWidth = false
-typography.katakana.spacing = false
-",
-    );
-    sandbox.write("t.md", "三回。日本 語。テスト　ケース。\n");
-    let output = sandbox.run(&["check", "t.md"]);
-    assert!(output.status.success(), "{output:?}");
-}
-
-#[test]
-fn rule_key_overrides_preset_jtf_style() {
+fn individual_rules_select_only_the_requested_jtf_checks() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", JTF_STYLE_RULES_INPUT);
-    let preset = "preset-jtf-style = true\n";
-    sandbox.write_xdg_config(&format!(
-        "[rules]\n{preset}characters.common-kanji = true\n"
-    ));
-    let output = sandbox.run(&["check", "t.md"]);
-    let found = stdout(&output);
-    assert!(
-        !findings_of(found, "characters.common-kanji").is_empty(),
-        "{found}"
-    );
-    assert!(
-        !findings_of(found, "punctuation.marks").is_empty(),
-        "{found}"
-    );
-
-    sandbox.write_xdg_config("[rules]\npreset-jtf-style = false\npunctuation.marks.colon = true\n");
+    sandbox.write_xdg_config("[rules]\npunctuation.marks.colon = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in JTF_STYLE_RULES {
@@ -2656,7 +2571,10 @@ fn jtf_style_fix_rules_repeat_with_other_fix_rules() {
 #[test]
 fn overlapping_jtf_style_fix_rules_fix_once() {
     let sandbox = Sandbox::new();
-    let config = "[rules]\npreset-jtf-style = true\ntypography.katakana.spelling = true\n";
+    let config = concat!(
+        include_str!("common/jtf.toml"),
+        "typography.katakana.spelling = true\n"
+    );
     sandbox.write_xdg_config(&format!("{config}typography.katakana.width = true\n"));
     let input = "日本語 Rust、ｻｰﾊﾞｰ、項目 （補足）\n";
     sandbox.write("t.md", input);
@@ -3166,7 +3084,7 @@ fn comments_filter_keeps_fixes_inside_disabled_range() {
 #[test]
 fn disabling_a_spacing_rule_covers_all_its_checks() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[rules]\npreset-ja-spacing = true\n[filters]\ncomments = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.spacing = true\n[filters]\ncomments = true\n");
     let text = "日本語 Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust\n";
     sandbox.write("t.md", text);
     let output = sandbox.run(&["check", "t.md"]);
@@ -3185,7 +3103,7 @@ fn comments_filter_accepts_textlint_rule_ids() {
     let long_sentence = format!("{}。", "あ".repeat(101));
     for (id, rule, body) in [
         (
-            "ja-technical-writing/sentence.length",
+            "standard/sentence.length",
             "sentence.length",
             long_sentence.as_str(),
         ),

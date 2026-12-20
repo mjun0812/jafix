@@ -9,7 +9,6 @@
 # builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
 # filters:  設定ファイルの [filters] の表に書く内容。ファイルの先頭の filters は全caseに当たり、caseに filters があればその代わりに使う
 # files:    入力 (t.md) と同じディレクトリを根にして置くファイル。キーがパス、値が中身である (省略可)。
-#           設定ファイルは `<一時ディレクトリ>/xdg/jafix/config.toml` にあるので、そこからの相対パスは `../..` が入力のあるディレクトリになる
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、rule の指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
@@ -147,7 +146,7 @@ messages = ["TODOが残っている: 「TODO: x」"]
 
 [[cases]]
 name = "al-config-json"
-filters = 'allowlist = { allowlistConfigPaths = ["../../allow.json"] }'
+filters = 'allowlist = { allowlistConfigPaths = ["allow.json"] }'
 files = { "allow.json" = "[\"TODO: 移行の後に消す\"]\n" }
 text = "TODO: 移行の後に消す\n\nTODO: 残す"
 findings = ["3:1"]
@@ -155,7 +154,7 @@ messages = ["TODOが残っている: 「TODO: 残す」"]
 
 [[cases]]
 name = "al-config-yaml"
-filters = 'allowlist = { allowlistConfigPaths = ["../../allow.yml"] }'
+filters = 'allowlist = { allowlistConfigPaths = ["allow.yml"] }'
 files = { "allow.yml" = "- \"TODO: 移行の後に消す\"\n- \"/TODO: 仮.*/\"\n" }
 text = "TODO: 移行の後に消す\n\nTODO: 仮の記述\n\nTODO: 残す"
 findings = ["5:1"]
@@ -163,7 +162,7 @@ messages = ["TODOが残っている: 「TODO: 残す」"]
 
 [[cases]]
 name = "al-config-yaml-extension"
-filters = 'allowlist = { allowlistConfigPaths = ["../../allow.yaml"] }'
+filters = 'allowlist = { allowlistConfigPaths = ["allow.yaml"] }'
 files = { "allow.yaml" = "- \"TODO: 移行の後に消す\"\n" }
 text = "TODO: 移行の後に消す\n\nTODO: 残す"
 findings = ["3:1"]
@@ -179,7 +178,7 @@ messages = ["TODOが残っている: 「TODO: 残す」"]
 
 [[cases]]
 name = "al-config-and-allow"
-filters = 'allowlist = { allow = ["TODO: a"], allowlistConfigPaths = ["../../allow.json"] }'
+filters = 'allowlist = { allow = ["TODO: a"], allowlistConfigPaths = ["allow.json"] }'
 files = { "allow.json" = "[\"TODO: b\"]\n" }
 text = "TODO: a\n\nTODO: b\n\nTODO: c"
 findings = ["5:1"]

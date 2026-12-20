@@ -140,7 +140,7 @@ pub fn fixture(name: &str) -> String {
     )
 }
 
-/// `@textlint-ja/preset-ai-writing` の5項目と `preset-ai-words-ja` の2項目のそれぞれに当たる文書。
+/// AI表現の7項目のそれぞれに当たる文書。
 /// 段落を分けて、ルールどうしの指摘が重ならないようにしている
 pub const AI_RULES_INPUT: &str = "- **項目**: 説明
 
@@ -161,16 +161,20 @@ npm test
 今日は、晴れです。
 ";
 
-/// `AI_RULES_INPUT` の7項目をすべて有効にする設定。2つのpresetと、presetの既定で無効な `punctuation.short-topic-comma` を有効にする
+/// `AI_RULES_INPUT` の7項目をすべて有効にする設定
 pub const AI_RULES_CONFIG: &str = "[rules]
-\"@textlint-ja/preset-ai-writing\" = true
-preset-ai-words-ja = true
+markdown.emphasis.list = true
+markdown.emphasis.emphasis = true
+markdown.colon = true
+wording.technical-style = true
+expression.ai-vocabulary.hype = true
+expression.ai-vocabulary.words = true
 punctuation.short-topic-comma = true
 ";
 
 /// 段落の末尾のコロンに、`punctuation.period` と `markdown.colon` の指摘が同じ範囲で当たる設定
 pub const COLON_CONTINUATION_CONFIG: &str = "[rules]
-preset-ja-technical-writing = true
+punctuation.period.paragraph = true
 markdown.colon = true
 ";
 
@@ -266,12 +270,13 @@ pub fn user_replacement_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// `preset-ja-spacing` と、presetに入らない `typography.alphabet-width`・`characters.kangxi-radicals` を有効にする設定
-pub const SPACING_RULES_CONFIG: &str = "[rules]
-preset-ja-spacing = true
+pub const SPACING_RULES_CONFIG: &str = concat!(
+    include_str!("spacing.toml"),
+    "
 typography.alphabet-width.preferWidth = true
 characters.kangxi-radicals = true
-";
+"
+);
 
 /// 見出し・本文・`！ ` の後に文が続く行・インラインコードの前後に空白のある行を持ち、
 /// `SPACING_RULES_CONFIG` の修正ルールに当たる箇所が各行にある文書
@@ -311,7 +316,7 @@ pub fn spacing_rule_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// 標準エラーの行のうち、`preset-ja-spacing` の5ルールと `typography.alphabet-width`・
+/// 標準エラーの行のうち、空白 の5ルールと `typography.alphabet-width`・
 /// `characters.kangxi-radicals` の行
 pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
     const IDS: [&str; 7] = [
@@ -329,16 +334,15 @@ pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
         .collect()
 }
 
-/// JTFのpresetに、既定では無効な4項目を追加する。
-pub const JTF_STYLE_RULES_CONFIG: &str = "[rules]
-preset-jtf-style = true
+pub const JTF_STYLE_RULES_CONFIG: &str = concat!(
+    include_str!("jtf.toml"),
+    "
 characters.common-kanji = true
 typography.katakana.spelling = true
 typography.katakana.longVowel = true
-typography.katakana.middleDot = true
-typography.katakana.spacing = true
 characters.hiragana.dictionary = true
-";
+"
+);
 
 /// 見出し・本文・リスト・`例:` のある行・全角の数字のある行・辞書の語のある行を持つ文書。3行目と7行目を対象行にする。
 /// 本文の敬体と常体、リストの項目の `。` の有無は、対象行の外の行を含めて数えると、対象行の側が少ない
@@ -383,7 +387,7 @@ pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// 標準エラーの行のうち、`preset-jtf-style` でこの文書に出る指摘の行
+/// 標準エラーの行のうち、JTFのルール でこの文書に出る指摘の行
 pub fn jtf_style_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()

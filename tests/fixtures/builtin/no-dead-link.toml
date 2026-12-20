@@ -1,7 +1,6 @@
 # no-dead-link の例。期待値は、textlint 15.8.0 と textlint-rule-no-dead-link 6.2.3 の実行結果から作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値は設計の規則から決めた。
 # `jafix check` は外部のURLに接続するので、`http:`・`https:` の宛先は `ignore` に当たるものだけを書く。外部のURLの確かめ方は `tests/no_dead_link.rs` で確かめる。
-# 設定ファイルは `<一時ディレクトリ>/xdg/jafix/config.toml` にあるので、`baseURI` のパスはそこからの相対で書く (`../..` が入力のあるディレクトリ)。
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
@@ -148,7 +147,7 @@ messages = ["リンク先のファイルが無い: /nonexistent-jafix-dead-link"
 [[cases]]
 name = "base-uri-dir"
 note = "jafixは `baseURI` のパスをディレクトリとして扱い、その中で解決する。textlintは `file://<baseURI>` を基準のURLにするので、末尾に `/` が無いと1つ上のディレクトリで解決する"
-builtin = 'markdown.links = { baseURI = "../../docs" }'
+builtin = 'markdown.links = { baseURI = "docs" }'
 files = { "docs/a.md" = "" }
 text = "[a](a.md) と [b](b.md)"
 findings = ["1:17"]
@@ -156,7 +155,7 @@ messages = ["リンク先のファイルが無い: b.md"]
 
 [[cases]]
 name = "base-uri-dir-slash"
-builtin = 'markdown.links = { baseURI = "../../docs/" }'
+builtin = 'markdown.links = { baseURI = "docs/" }'
 files = { "docs/a.md" = "" }
 text = "[a](a.md) と [b](b.md)"
 findings = ["1:17"]

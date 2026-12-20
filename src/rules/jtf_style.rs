@@ -16,7 +16,7 @@ use crate::prose::{Document, Prose};
 use super::builtin::Builtin;
 use super::{FixRuleFinding, Report};
 
-/// `preset-jtf-style` の32ルール。宣言の順は `ALL` と同じで、`RuleId` の順を決める
+/// JTFの32ルール。宣言の順は `ALL` と同じで、`RuleId` の順を決める
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum JtfRule {
     R1_1_1,

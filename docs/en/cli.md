@@ -72,7 +72,7 @@ Like files removed by `exclude`, a skipped input appears in no output. `check` r
 
 ## Rules {#rules}
 
-`jafix rules` lists each built-in rule's ID, enabled state, and presets. A file or directory selects its project configuration. `--output-format json` emits the same list as an object. See the [output examples](../cli.md#rules).
+`jafix rules` lists each rule's ID, enabled state, and the presets that enable at least one of its checks. The `light` preset only disables checks, so it never appears in this column. A file or directory selects its project configuration. `--output-format json` emits the same list as an object. See the [output examples](../cli.md#rules).
 
 ## Language detection {#lang}
 

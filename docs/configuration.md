@@ -2,10 +2,7 @@
 
 設定ファイルがなくても、[初期設定の7ルール](#defaults)が有効です。
 使うルールやオプションを変えるときは、TOML形式の設定ファイルを作ります。
-[設定ファイルを作るページ](./config-builder.md)で校正のレベル、AI slop対策、個別のルールを選び、TOMLをコピーまたはダウンロードできます。
-「ルールの表示」で、既定値、校正のレベル、preset、個別指定を適用した後の有効・無効で絞り込めます。
-初期表示では校正のレベルとAI slop対策は指定されていません。
-レベルを切り替えたり「指定しない」に戻したりしても、個別指定とオプションは残ります。
+[設定ファイルを作るページ](./config-builder.md)でプリセットやルールを選び、TOMLをコピーまたはダウンロードできます。プリセットを切り替えても、個別の指定やオプションは残ります。
 
 ## 設定ファイルの場所 {#files}
 
@@ -25,12 +22,11 @@
 
 設定は既定値、共通設定、プロジェクト設定の順に適用します。
 同じ項目を複数の設定で指定した場合は、あとから適用する値が優先されます。
-各設定ファイルでは `level`、`[rules]` のpreset、`[rules]` の分野またはルールIDの順に適用します。
-プロジェクト設定のレベルやpresetは、共通設定の個別指定も上書きします。
+各ファイルでは`presets`を左から順に適用し、最後に`[rules]`の分野または個別ルールを適用します。プロジェクト設定のプリセットは、共通設定の個別指定も上書きします。
 
 | 項目                          | 上書きの単位                                                 |
 | ----------------------------- | ------------------------------------------------------------ |
-| `level` | 校正のレベルが扱う5項目。指定がなければ前の設定を引き継ぐ |
+| `presets` | 指定したプリセットが扱う判定項目ごと |
 | `[rules]` と `[filters]`    | ルールまたはfilterごと。指定がなければ前の設定を引き継ぐ     |
 | ルールとfilterのオプション    | 表全体。あとから適用する表で省略したオプションは既定値を使う |
 | `exclude` と `report-exclude` | 一覧ごと                                                     |
@@ -71,22 +67,18 @@ sentence.length = { countBy = "codepoints" }
 
 「修正」は `jafix fix` とhookが書き換えるルール、「指摘」は報告だけをするルールです。
 
-## 校正のレベル {#levels}
+## プリセット {#presets}
 
-文の長さと文体も確認する `standard` がおすすめです。
-`level` は共通設定とプロジェクト設定のトップレベルに書きます。
-表記と書き間違いを中心に見るときは `light`、助詞の重複と冗長な表現も確認するときは `strict` を選びます。
+トップレベルの`presets`に名前を配列で書きます。同じ判定を複数のプリセットで指定した場合は、後に書いたものが優先されます。`presets`を省略するか`[]`を指定すると、既定値や共通設定を引き継ぎます。
 
 ```toml
-level = "standard"
+presets = ["standard", "anti-ai-slop"]
 
 [rules]
-preset-anti-ai-slop = true
 sentence.length = { max = 120 }
 ```
 
-レベルが切り替えるのは次の5項目です。
-有効にするときは、ルールの既定のオプションを使います。
+`light`、`standard`、`strict`は次の5項目を切り替えます。有効にするときは、各ルールの既定のオプションを使います。
 
 | ルールID | light | standard | strict |
 | --- | --- | --- | --- |
@@ -97,13 +89,10 @@ sentence.length = { max = 120 }
 | `wording.redundancy` | 無効 | 無効 | 有効 |
 
 ほかの指定がなければ、有効なルールは `light` で7個、`standard` で9個、`strict` で11個です。
-5項目以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `typography.brackets` はレベルを変えても無効のままです。
+5項目以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `typography.brackets` はプリセットを変えても無効のままです。
 共通設定の `strict` をプロジェクト設定の `light` で上書きすると、5項目はすべて無効になります。
-`level` を省略した設定ファイルでは校正のレベルによる設定を上書きしません。
 
-AI slop対策の `preset-anti-ai-slop` はどのレベルにも追加できます。
-[下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する4ルール](./rules.md#anti-ai-slop)をまとめて有効にできます。
-文脈に合う語句への指摘を外すには、同じ `[rules]` でルールを個別に無効にするか、[filter](#filters)を使います。
+`anti-ai-slop`は[下書きの残り、定型句、誇張表現、箇条書きの装飾などを調べる4ルール](./rules.md#anti-ai-slop)の10項目を有効にします。たとえば`["strict", "anti-ai-slop", "light"]`では、上の5項目は無効になり、AI表現の10項目は有効なままです。
 
 ## 分野ごと、ルールごとに設定する {#rules}
 
@@ -134,14 +123,6 @@ english.spelling.common = true # ルールを追加する
 sentence.length = { max = 120 } # オプションを変えて追加する
 ```
 
-`@`や`/`を含む名前は引用符で囲みます。項目を指定するドットは引用符の外に書きます。
-
-```toml
-[rules]
-"@textlint-ja/preset-ai-writing" = true
-punctuation.period.heading = true
-```
-
 ```toml
 [rules]
 typography.brackets = false
@@ -151,43 +132,6 @@ wording.redundancy = { dictOptions = { dict5 = { disabled = true } } }
 ```
 
 無効にした修正ルールは、`jafix fix`とhookが適用せず、`jafix check`では出しません。無効にした指摘ルールは、`jafix check`でもhookでも出しません。`typography.spacing.outer`と`typography.brackets.outer`を無効にすると、見出しの中の空白の指摘は出ません。
-
-## presetでまとめて有効にする {#presets}
-
-`[rules]` のキーには、ルールのIDのほかに、textlint由来のpresetと、jafix独自の `preset-anti-ai-slop` の名前を書けます。値は `true` か `false` です。`@` と `/` を含む名前は、TOMLのキーとして引用符で囲みます。
-
-同じ設定ファイルでは、`false` のpreset、`true` のpreset、ルールIDの順に適用します。たとえば `preset-anti-ai-slop = false` と `"@textlint-ja/preset-ai-writing" = true` を併用すると、両方に属する `expression.ai-vocabulary.hype` と `markdown.emphasis.list` は有効です。
-
-| presetの名前                     | 束ねるルール                                                                                                                                                                                 |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | [下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する4ルール](./rules.md#anti-ai-slop) |
-| `preset-ja-technical-writing` | 日本語の技術文書を調べる19ルール |
-| `@textlint-ja/preset-ai-writing` | 誇張表現、装飾、コロン、技術文書の表現を調べる4ルール |
-| `preset-ai-words-ja`             | `expression.ai-vocabulary.words` と `punctuation.short-topic-comma`                                                                                                                                                      |
-| `preset-ja-spacing` | 空白の5ルール。`typography.inline-spacing`はコードとリンクだけを調べます |
-| `preset-jtf-style` | [JTFスタイルガイド](./rules.md#jtf-style)に基づく10ルール |
-
-`true`は、presetのルールを、presetの既定の有効・無効とオプションで有効にします。`preset-ai-words-ja`の既定の設定は`punctuation.short-topic-comma`を無効にするので、`preset-ai-words-ja = true`で有効になるのは`expression.ai-vocabulary.words`だけです。`preset-ja-spacing = true`では、`typography.spacing.boundary`の`space`は`"never"`です。コードとリンクに加えて太字と強調も調べるには、`typography.inline-spacing = true`を指定します。`false`は、presetのルールをすべて無効にします。
-
-```toml
-[rules]
-"@textlint-ja/preset-ai-writing" = true
-preset-ai-words-ja = true
-expression.ai-vocabulary.words = true
-punctuation.short-topic-comma = { maxLength = 3 }
-```
-
-この例では`expression.ai-vocabulary`で語彙だけを選び、誇張表現の判定を外しています。
-
-JTFのpresetでは`characters.common-kanji`、`typography.katakana.spelling`、`typography.katakana.longVowel`、`characters.hiragana.dictionary`を有効にしません。
-
-`preset-jtf-style = true`は和文の丸括弧を全角にそろえるため、既定の半角への修正を止めます。丸括弧を半角に直す場合は、たとえば次のように字幅と閉じ忘れの判定を選びます。
-
-```toml
-[rules]
-preset-jtf-style = true
-typography.brackets = { prefer = "半角", sentence = true }
-```
 
 ## ファイルを除外する {#exclude}
 
@@ -265,7 +209,7 @@ TODO: この段落の指摘は出ません
 <!-- textlint-enable anti-ai-slop/expression.draft-residue -->
 ```
 
-IDはjafixのルールのID(`sentence.length`)でも、textlintがpresetの下のルールに付けるID(`ja-technical-writing/sentence.length`)でも書けます。textlintと同じく、presetの部分からは前置きの`preset-`・`textlint-rule-preset-`を、ルールの部分からは`textlint-rule-`を除いて比べます。そのため、`preset-ja-technical-writing/sentence.length`・`textlint-rule-expression.draft-residue`・`textlint-rule-custom.pattern`も当たります。presetの部分は、`ja-technical-writing`・`@textlint-ja/ai-writing`・`ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`のどれかで、そのpresetの束ねるルールに当たります。presetの名前で有効にしたかは問いません。どのルールにも当たらないIDは、何も外しません。無効化コメントで`punctuation.marks`を指定すると、句読点、コロン、セミコロンの判定をまとめて止められます。
+コメントには`sentence.length`のようにルールIDを書けます。`standard/sentence.length`のようにプリセット名を付けると、そのプリセットが有効にする判定だけを除外します。どのルールにも当たらないIDは何も除外しません。
 
 `allowlist` は、許可したパターンに一致した範囲を、すべてのルールについて外します。パターンは、`allow`(パターンの配列)と、`allowlistConfigPaths` のファイルの要素を、この順に合わせたものです。各要素は「[パターン](#patterns)」と同じく読み、空の文字列は不正です。パターンは、コード・URL・HTML・front matterを含む文書の元のソースの全体に当て、長さ0を含むすべての一致の範囲を外します。`^` は、`m` を付けなければ文書の先頭だけに当たります。`allowlistConfigPaths` は、文字列の配列を書いたJSONかYAMLのファイルのパスの配列で、空でない文字列です。拡張子は `.json`・`.yml`・`.yaml` のどれかです。相対パスは設定ファイルのあるディレクトリから解決し、`~/` で始まればホームディレクトリに展開します。
 
@@ -276,17 +220,16 @@ jafixは設定に誤りがあると、理由を表示して終了コード2を�
 
 ```console
 $ jafix check example.md
-jafix: /path/to/.jafix.toml: [rules]: `foo` はルールの分野でもpresetの名前でもない
+jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 ```
 
-`level` に `light`、`standard`、`strict` 以外の文字列や、文字列以外の値を書くと、設定ファイルのパスと理由を返します。
+`presets`にはプリセット名の配列を指定します。未知の名前や文字列以外の要素を指定すると、設定ファイルのパスと理由を返します。
 
-次のときは、設定ファイルが不正です。理由を標準エラーに書いて終え、終了コードは `jafix check`・`jafix fix`・`jafix rules` が2、hookが1です。`[rules]` が不正なときは、理由にルールのIDかpresetの名前を含め、オプションの誤りでは、オプションの名前も含めます。
+次のときは、設定ファイルが不正です。理由を標準エラーに書いて終え、終了コードは `jafix check`・`jafix fix`・`jafix rules` が2、hookが1です。`[rules]` が不正なときは、理由に分野名かルールIDを含め、オプションの誤りでは、オプションの名前も含めます。
 
-- TOMLとして読めないか、`level`・`exclude`・`report-exclude`・`rules`・`filters` 以外のキーがある。旧形式の `[builtin]` は使えません。利用者のパターンは `[rules]` の `custom.pattern` に書きます
+- TOMLとして読めないか、`presets`・`exclude`・`report-exclude`・`rules`・`filters` 以外のキーがある。旧形式の `[builtin]` は使えません。利用者のパターンは `[rules]` の `custom.pattern` に書きます
 - `exclude` か `report-exclude` の値をglobとして読めない。または共通設定の値が絶対パスにも `~/`・`**/` から始まるパターンにも当たらない
-- `[rules]` のキーが組み込みのルールのIDでもpresetの名前でもない
-- `[rules]` のpresetの名前の値が、`true` か `false` でない
+- `[rules]`に未知の分野やルールがある
 - `[rules]` のルールのIDの値が、`true`・`false`・表のどれでもない
 - `[rules]` のルールの表に、そのルールの持たないオプションがある(オプションを持たないルールでは、どのキーも当たります)。textlintのオプションのうち `exclusionPatterns`・`forceAppendPeriod`・`checkFootnote`・`checkCode`・`checkImage`・`separatorChars` は、jafixが対応しないので、これに当たります
 - オプションの値の型か値が誤っている。`sentence.length`と`punctuation.comma-count.japanese`の`max`は0以上の整数、`punctuation.comma-count.ascii`と`sentence.kanji-run`の`max`と`sentence.repetition.particles`の`min_interval`は1以上の整数、`countBy`は`"codeunits"`か`"codepoints"`、`characters.invisible.control`の`allow`の要素は1文字の文字列、パターンは「[パターン](#patterns)」のとおりに読めるもの
@@ -348,7 +291,9 @@ pattern = "/[!！]/"
 
 ## 統合したルールID {#consolidated-rules}
 
-`[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。presetの名前は変わりません。複数のpresetで同じルールを有効にしても、判定は1回です。
+`[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。
+
+`level = "standard"`と`preset-anti-ai-slop = true`はトップレベルの`presets = ["standard", "anti-ai-slop"]`にまとめます。textlint由来の5つのプリセットは廃止しました。必要な判定を`[rules]`で指定してください。たとえば、和文の半角丸括弧を指摘するには`typography.brackets.prefer = "全角"`と書きます。
 
 | 旧ID | 現在の設定キー |
 | --- | --- |

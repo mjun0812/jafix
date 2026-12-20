@@ -7,7 +7,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde::Deserialize;
 
 use crate::filter::Filters;
-use crate::rules::builtin::{Builtin, Level};
+use crate::rules::builtin::{Builtin, Preset};
 use crate::rules::general::UrlChecker;
 
 /// 組み込みの既定値に共通設定とプロジェクト設定を適用した結果
@@ -28,7 +28,8 @@ pub struct Config {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawConfig {
-    level: Option<Level>,
+    #[serde(default)]
+    presets: Vec<Preset>,
     exclude: Option<Vec<String>>,
     #[serde(rename = "report-exclude")]
     report_exclude: Option<Vec<String>>,
@@ -151,11 +152,11 @@ impl ConfigFile {
             config.report_exclude =
                 glob_set("report-exclude", values, home, project_dir).map_err(at_path)?;
         }
-        if let Some(level) = self.raw.level {
+        for &preset in &self.raw.presets {
             config
                 .builtin
-                .apply_level(level, dir)
-                .map_err(|reason| at_path(format!("level: {reason}")))?;
+                .apply_preset(preset, dir)
+                .map_err(|reason| at_path(format!("presets: {}: {reason}", preset.name())))?;
         }
         if let Some(table) = &self.raw.rules {
             config

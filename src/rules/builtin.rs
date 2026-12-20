@@ -200,50 +200,23 @@ impl Default for Builtin {
 }
 
 impl Builtin {
-    pub fn apply_level(&mut self, level: Level, config_dir: &Path) -> Result<(), String> {
+    pub fn apply_preset(&mut self, preset: Preset, config_dir: &Path) -> Result<(), String> {
         let defaults = Table::new();
-        for (id, enabled) in [
-            (RuleId::SentenceLength, level != Level::Light),
-            (RuleId::NoMixDearuDesumasu, level != Level::Light),
-            (RuleId::NoDoubledJoshi, level == Level::Strict),
-            (
-                RuleId::NoDoubledConjunctiveParticleGa,
-                level == Level::Strict,
-            ),
-            (RuleId::JaNoRedundantExpression, level == Level::Strict),
-        ] {
+        for &(id, enabled) in preset.rules() {
             self.set(id, enabled.then_some(&defaults), config_dir)?;
         }
         Ok(())
     }
 
-    /// 同じ設定ファイルではpresetの後に分野と個別ルールを適用する。
     pub fn apply_table(&mut self, table: &Table, config_dir: &Path) -> Result<(), String> {
-        // 共有するルールは、有効にするpresetがあればその設定を使う。ルールIDでの指定はその後に当てる
-        let presets = || {
-            table
-                .iter()
-                .filter_map(|(key, value)| Preset::from_name(key).map(|preset| (preset, value)))
-        };
-        let disabled = presets().filter(|(_, value)| value.as_bool() == Some(false));
-        let remaining = presets().filter(|(_, value)| value.as_bool() != Some(false));
-        for (preset, value) in disabled.chain(remaining) {
-            self.apply_preset(preset, value, config_dir)
-                .map_err(|reason| format!("`{}`: {reason}", preset.name()))?;
-        }
         let defaults = Table::new();
-        for (category, setting) in table
-            .iter()
-            .filter(|(key, _)| Preset::from_name(key).is_none())
-        {
+        for (category, setting) in table {
             let mut members = RuleId::ALL
                 .into_iter()
                 .filter(|id| id.name().split_once('.').unwrap().0 == category)
                 .peekable();
             if members.peek().is_none() {
-                return Err(format!(
-                    "`{category}` はルールの分野でもpresetの名前でもない"
-                ));
+                return Err(format!("`{category}` は未知のルール分野"));
             }
             match setting {
                 Value::Boolean(active) => {
@@ -478,26 +451,6 @@ impl Builtin {
                     replacement.remedy
                 ));
             }
-        }
-        Ok(())
-    }
-
-    /// `preset` のルールを、`value` が `true` ならpresetの既定の有効・無効とオプションにし、`false` ならすべて無効にする。
-    /// `value` が `true` でも `false` でもなければ理由を返す
-    fn apply_preset(
-        &mut self,
-        preset: Preset,
-        value: &Value,
-        config_dir: &Path,
-    ) -> Result<(), String> {
-        let enabled = value.as_bool().ok_or("値は `true` か `false` で書く")?;
-        let defaults = Table::new();
-        if enabled && preset == Preset::JtfStyle {
-            self.fullwidth_paren = false;
-        }
-        for &(id, default_enabled) in preset.rules() {
-            let options = (enabled && default_enabled).then_some(&defaults);
-            self.set(id, options, config_dir)?;
         }
         Ok(())
     }
@@ -792,68 +745,52 @@ fn half_and_full_width_demands_space(builtin: &Builtin) -> Option<String> {
     })
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Level {
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Preset {
     Light,
     Standard,
     Strict,
-}
-
-impl<'de> Deserialize<'de> for Level {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        match String::deserialize(deserializer)?.as_str() {
-            "light" => Ok(Self::Light),
-            "standard" => Ok(Self::Standard),
-            "strict" => Ok(Self::Strict),
-            value => Err(serde::de::Error::unknown_variant(
-                value,
-                &["light", "standard", "strict"],
-            )),
-        }
-    }
-}
-
-/// `[rules]` に名前で書けるpreset。textlint由来のpresetは元の設定と同じ名前を使う
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Preset {
     AntiAiSlop,
-    JaTechnicalWriting,
-    AiWriting,
-    AiWordsJa,
-    JaSpacing,
-    JtfStyle,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 6] = [
-        Preset::AntiAiSlop,
-        Preset::JaTechnicalWriting,
-        Preset::AiWriting,
-        Preset::AiWordsJa,
-        Preset::JaSpacing,
-        Preset::JtfStyle,
-    ];
+    pub const ALL: [Preset; 4] = [Self::Light, Self::Standard, Self::Strict, Self::AntiAiSlop];
 
-    /// `[rules]` のキーに使う名前
     pub fn name(self) -> &'static str {
         match self {
-            Preset::AntiAiSlop => "preset-anti-ai-slop",
-            Preset::JaTechnicalWriting => "preset-ja-technical-writing",
-            Preset::AiWriting => "@textlint-ja/preset-ai-writing",
-            Preset::AiWordsJa => "preset-ai-words-ja",
-            Preset::JaSpacing => "preset-ja-spacing",
-            Preset::JtfStyle => "preset-jtf-style",
+            Self::Light => "light",
+            Self::Standard => "standard",
+            Self::Strict => "strict",
+            Self::AntiAiSlop => "anti-ai-slop",
         }
     }
 
-    fn from_name(name: &str) -> Option<Preset> {
-        Preset::ALL.into_iter().find(|preset| preset.name() == name)
+    pub fn enabled_checks(self) -> impl Iterator<Item = RuleId> {
+        self.rules()
+            .iter()
+            .filter_map(|&(id, enabled)| enabled.then_some(id))
     }
 
-    /// presetが束ねるルールと、presetの既定で有効か。`preset-ja-technical-writing` は、jafix独自の修正ルール3つを含まない
-    pub fn rules(self) -> &'static [(RuleId, bool)] {
+    fn rules(self) -> &'static [(RuleId, bool)] {
+        // 軽い設定を後から指定したときも、同じ5項目を選び直す。
+        const fn writing(standard: bool, strict: bool) -> [(RuleId, bool); 5] {
+            [
+                (RuleId::SentenceLength, standard),
+                (RuleId::NoMixDearuDesumasu, standard),
+                (RuleId::NoDoubledJoshi, strict),
+                (RuleId::NoDoubledConjunctiveParticleGa, strict),
+                (RuleId::JaNoRedundantExpression, strict),
+            ]
+        }
+        const LIGHT: [(RuleId, bool); 5] = writing(false, false);
+        const STANDARD: [(RuleId, bool); 5] = writing(true, false);
+        const STRICT: [(RuleId, bool); 5] = writing(true, true);
         match self {
-            Preset::AntiAiSlop => &[
+            Self::Light => &LIGHT,
+            Self::Standard => &STANDARD,
+            Self::Strict => &STRICT,
+            Self::AntiAiSlop => &[
                 (RuleId::YomiyasuInstructionResidue, true),
                 (RuleId::YomiyasuPlaceholderResidue, true),
                 (RuleId::YomiyasuChatResponse, true),
@@ -864,94 +801,6 @@ impl Preset {
                 (RuleId::YomiyasuSlopVocabulary, true),
                 (RuleId::NoAiHypeExpressions, true),
                 (RuleId::NoAiListFormatting, true),
-            ],
-            Preset::JaTechnicalWriting => &[
-                (RuleId::SentenceLength, true),
-                (RuleId::MaxComma, true),
-                (RuleId::MaxKanjiContinuousLen, true),
-                (RuleId::ArabicKanjiNumbers, true),
-                (RuleId::JaNoMixedPeriod, true),
-                (RuleId::NoNfd, true),
-                (RuleId::NoInvalidControlCharacter, true),
-                (RuleId::NoZeroWidthSpaces, true),
-                (RuleId::NoExclamationQuestionMark, true),
-                (RuleId::NoHankakuKana, true),
-                (RuleId::JaUnnaturalAlphabet, true),
-                (RuleId::NoUnmatchedPair, true),
-                (RuleId::MaxTen, true),
-                (RuleId::NoMixDearuDesumasu, true),
-                (RuleId::NoDoubledConjunction, true),
-                (RuleId::NoDoubledConjunctiveParticleGa, true),
-                (RuleId::NoDoubleNegativeJa, true),
-                (RuleId::NoDoubledJoshi, true),
-                (RuleId::NoDroppingTheRa, true),
-                (RuleId::JaNoWeakPhrase, true),
-                (RuleId::JaNoSuccessiveWord, true),
-                (RuleId::JaNoAbusage, true),
-                (RuleId::JaNoRedundantExpression, true),
-            ],
-            Preset::AiWriting => &[
-                (RuleId::NoAiListFormatting, true),
-                (RuleId::NoAiHypeExpressions, true),
-                (RuleId::NoAiEmphasisPatterns, true),
-                (RuleId::NoAiColonContinuation, true),
-                (RuleId::AiTechWritingGuideline, true),
-            ],
-            Preset::AiWordsJa => &[
-                (RuleId::NoAiWords, true),
-                (RuleId::NoShortTopicComma, false),
-            ],
-            // presetの既定のオプションは、どれもルールの既定値と同じである
-            Preset::JaSpacing => &[
-                (RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana, true),
-                (RuleId::JaNoSpaceAroundParentheses, true),
-                (RuleId::JaNoSpaceAroundSlash, true),
-                (RuleId::JaNoSpaceBetweenFullWidth, true),
-                (RuleId::JaSpaceBetweenHalfAndFullWidth, true),
-                (RuleId::JaSpaceAfterExclamation, true),
-                (RuleId::JaSpaceAfterQuestion, true),
-                (RuleId::JaSpaceAroundCode, true),
-                (RuleId::JaSpaceAroundEmphasis, false),
-                (RuleId::JaSpaceAroundLink, true),
-                (RuleId::JaSpaceAroundStrong, false),
-            ],
-            // presetの既定のオプションは、どれもルールの既定値と同じである。辞書の3ルールと `2.1.2` は既定で無効である
-            Preset::JtfStyle => &[
-                (RuleId::JtfStyle(JtfRule::R1_1_1), true),
-                (RuleId::JtfStyle(JtfRule::R1_1_2), true),
-                (RuleId::JtfStyle(JtfRule::R1_1_3), true),
-                (RuleId::JtfStyle(JtfRule::R1_1_5), true),
-                (RuleId::JtfStyle(JtfRule::R1_2_1), true),
-                (RuleId::JtfStyle(JtfRule::R1_2_2), true),
-                (RuleId::JtfStyle(JtfRule::R2_1_2), false),
-                (RuleId::JtfStyle(JtfRule::R2_1_5), false),
-                (RuleId::JtfStyle(JtfRule::R2_1_6), false),
-                (RuleId::JtfStyle(JtfRule::R2_1_8), true),
-                (RuleId::JtfStyle(JtfRule::R2_1_9), true),
-                (RuleId::JtfStyle(JtfRule::R2_1_10), true),
-                (RuleId::JtfStyle(JtfRule::R2_2_1), false),
-                (RuleId::ArabicKanjiNumbers, true),
-                (RuleId::JtfStyle(JtfRule::R2_2_3), true),
-                (RuleId::JtfStyle(JtfRule::R3_1_1), true),
-                (RuleId::JaNoSpaceBetweenFullWidth, true),
-                (RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana, true),
-                (RuleId::JtfStyle(JtfRule::R3_3), true),
-                (RuleId::JtfStyle(JtfRule::R4_1_1), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_1), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_2), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_4), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_5), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_6), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_7), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_8), true),
-                (RuleId::JtfStyle(JtfRule::R4_2_9), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_1), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_2), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_3), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_4), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_5), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_6), true),
-                (RuleId::JtfStyle(JtfRule::R4_3_7), true),
             ],
         }
     }
@@ -2345,7 +2194,7 @@ impl NoMixedZenkakuAndHankakuAlphabet {
     }
 }
 
-/// `preset-jtf-style` の32ルールの有効・無効と、`3.3.かっこ類と隣接する文字の間のスペースの有無` のオプション
+/// JTFの32ルールの有効・無効と、`3.3.かっこ類と隣接する文字の間のスペースの有無` のオプション
 #[derive(Debug)]
 pub struct JtfStyle {
     /// `JtfRule` の宣言の順に並べた、各ルールが有効か

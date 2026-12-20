@@ -3,7 +3,8 @@ mod common;
 use common::{Sandbox, read, stdout};
 
 const RULES: &str = "[rules]\nmarkdown.emphasis.bold = true\nexpression.draft-residue.instruction = true\nexpression.draft-residue.chat = true\n";
-const ANTI_AI_SLOP_RULES: [&str; 3] = [
+const ANTI_AI_SLOP_RULES: [&str; 4] = [
+    "markdown.emphasis",
     "expression.draft-residue",
     "expression.boilerplate",
     "expression.ai-vocabulary",
@@ -195,10 +196,8 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
     };
     let expected = |state: &str| {
         IDS.map(|id| {
-            let preset = if id == "expression.ai-vocabulary" {
-                "preset-anti-ai-slop,@textlint-ja/preset-ai-writing,preset-ai-words-ja"
-            } else if ANTI_AI_SLOP_RULES.contains(&id) {
-                "preset-anti-ai-slop"
+            let preset = if ANTI_AI_SLOP_RULES.contains(&id) {
+                "anti-ai-slop"
             } else {
                 "-"
             };
@@ -249,11 +248,7 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
     sandbox.write("t.md", text);
     assert_eq!(
         states(&sandbox),
-        [
-            "無効\tpreset-anti-ai-slop",
-            "無効\tpreset-ja-technical-writing",
-            "無効\t-"
-        ]
+        ["無効\tanti-ai-slop", "無効\t-", "無効\t-"]
     );
     let quiet = sandbox.run(&["check", "t.md"]);
     assert_eq!(quiet.status.code(), Some(0), "{quiet:?}");
@@ -262,11 +257,7 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
     sandbox.write_xdg_config(&format!("[rules]\n{config}"));
     assert_eq!(
         states(&sandbox),
-        [
-            "有効\tpreset-anti-ai-slop",
-            "有効\tpreset-ja-technical-writing",
-            "有効\t-"
-        ]
+        ["有効\tanti-ai-slop", "有効\t-", "有効\t-"]
     );
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
@@ -315,20 +306,8 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
     };
     for rule in rules(&sandbox) {
         assert_eq!(rule["enabled"], false, "{rule}");
-        let presets = if rule["id"] == "expression.ai-vocabulary" {
-            serde_json::json!([
-                "preset-anti-ai-slop",
-                "@textlint-ja/preset-ai-writing",
-                "preset-ai-words-ja"
-            ])
-        } else if rule["id"] == "markdown.emphasis" {
-            serde_json::json!(["preset-anti-ai-slop", "@textlint-ja/preset-ai-writing"])
-        } else if rule["id"] == "wording.hedging" {
-            serde_json::json!(["preset-ja-technical-writing"])
-        } else if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
-            serde_json::json!(["preset-anti-ai-slop"])
-        } else if rule["id"] == "punctuation.dash" {
-            serde_json::json!(["preset-jtf-style"])
+        let presets = if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
+            serde_json::json!(["anti-ai-slop"])
         } else {
             serde_json::json!([])
         };

@@ -37,7 +37,10 @@ words=(
     # jafix独自の3ルールと、利用者が指定した2つのパターンで比べる
     cat <<'TOML'
 [rules]
-preset-ja-technical-writing = false
+characters.normalization = false
+characters.invisible = false
+sentence.successive-word = false
+typography.brackets = { outer = true, prefer = "半角" }
 characters.kangxi-radicals = false
 markdown.date-weekday-mismatch = false
 

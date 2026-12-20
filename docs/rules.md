@@ -1,7 +1,7 @@
 # ルール一覧
 
 組み込みのルールは44個です。
-使うルールは[設定ファイル](./configuration.md#rules)の `[rules]` でルールIDかpreset名を指定して選べます。
+使うルールは[設定ファイル](./configuration.md#rules)の`presets`や`[rules]`で選べます。
 
 | 列       | 意味                                                                                                                   |
 | -------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -113,8 +113,8 @@ jafix rules docs/guide.md
 
 ## AI slop対策 {#anti-ai-slop}
 
-`preset-anti-ai-slop = true`は、下書きの残り、前置きとまとめ、AI語、リストの装飾を調べます。たとえば`expression.ai-vocabulary`では誇張表現、比喩、言い回しだけが対象です。
+`presets = ["anti-ai-slop"]`は、下書きの残り、前置きとまとめ、AI語、リストの装飾を調べます。たとえば`expression.ai-vocabulary`では誇張表現、比喩、言い回しだけが対象です。
 
 ## 日本語標準スタイルガイド {#jtf-style}
 
-[日本翻訳連盟のスタイルガイド](https://www.jtf.jp/tips/styleguide)に沿って調べるには、`preset-jtf-style = true`を指定します。和文の半角丸括弧を指摘し、既定の半角への自動修正を止めます。ほかの項目は[設定の一覧](./rule-options.md#groups)で確認できます。
+[日本翻訳連盟のスタイルガイド](https://www.jtf.jp/tips/styleguide)に沿って調べる項目は[設定の一覧](./rule-options.md#groups)から選べます。たとえば`typography.brackets.prefer = "全角"`で、和文の半角丸括弧を指摘します。

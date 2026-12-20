@@ -164,7 +164,7 @@ findings = []
 
 [[cases]]
 name = "id-preset-form-other-rule"
-text = "<!-- textlint-disable ja-technical-writing/expression.draft-residue -->\n\nTODO: 後"
+text = "<!-- textlint-disable standard/expression.draft-residue -->\n\nTODO: 後"
 findings = ["3:1"]
 messages = ["TODOが残っている: 「TODO: 後」"]
 
@@ -206,35 +206,35 @@ findings = []
 name = "sl-preset-form"
 rule = "sentence.length"
 builtin = 'sentence.length = true'
-text = "<!-- textlint-disable ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+text = "<!-- textlint-disable standard/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-prefix"
 rule = "sentence.length"
 builtin = 'sentence.length = true'
-text = "<!-- textlint-disable preset-ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+text = "<!-- textlint-disable preset-standard/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-full-prefix"
 rule = "sentence.length"
 builtin = 'sentence.length = true'
-text = "<!-- textlint-disable textlint-rule-preset-ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+text = "<!-- textlint-disable textlint-rule-preset-standard/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-form-rule-prefix"
 rule = "sentence.length"
 builtin = 'sentence.length = true'
-text = "<!-- textlint-disable ja-technical-writing/textlint-rule-sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+text = "<!-- textlint-disable standard/textlint-rule-sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-wrong-preset"
 rule = "sentence.length"
 builtin = 'sentence.length = true'
-text = "<!-- textlint-disable ja-spacing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+text = "<!-- textlint-disable anti-ai-slop/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = ["3:1"]
 messages = ["1文が100文字を超えている (102文字)"]
 
@@ -375,15 +375,14 @@ messages = ["全角文字と半角文字の間の空白を削除する"]
 fixed = "<!-- textlint-disable expression.draft-residue -->\n\n日本語Rust"
 
 [[cases]]
-name = "fix-builtin-preset-form"
-note = "jafixは、presetの形のIDを、presetの名前で有効にしたかによらず、presetの束ねるルールに当てる。textlintでは、presetを使わずに有効にしたルールの指摘のIDにpresetの名前が付かないので、presetの形のIDが当たらない"
+name = "fix-spacing-direct"
 rule = "typography.spacing"
 builtin = '''
 typography.spacing.boundary = true
 typography.spacing.outer = false
 typography.brackets.outer = false
 '''
-text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing/typography.spacing -->\n\n日本語 Rust"
+text = "日本語 Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust"
 findings = ["1:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing/typography.spacing -->\n\n日本語 Rust"
+fixed = "日本語Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust"

@@ -1,9 +1,6 @@
 # Configuration
 
-Use the [configuration builder](./config-builder.md) to select a proofreading level, anti-AI-slop checks, and individual rules, then copy or download the TOML.
-The initial selection leaves both the level and anti-AI-slop checks unspecified.
-Switching levels or returning to Unspecified preserves individual settings and options.
-The rule list can be filtered by the effective state after defaults, the level, presets, and individual settings are applied.
+Use the [configuration builder](./config-builder.md) to select presets and individual rules, then copy or download the TOML. Changing presets preserves individual settings and options.
 
 Without a configuration file, jafix runs the [7 default rules](#defaults).
 Write TOML to change the rules.
@@ -24,12 +21,11 @@ The search does not go above the directory that contains `.git`.
 
 jafix applies the defaults, then the global file, then the project file.
 A later setting overrides an earlier one for the same item.
-Within each file, jafix applies `level`, then presets under `[rules]`, then categories or individual rule IDs under `[rules]`.
-A project level or preset therefore also overrides individual settings in the global file.
+Within each file, jafix applies `presets` from left to right, then categories or individual rules under `[rules]`. A project preset can override individual settings in the global file.
 
 | Item                           | Overridden per                                    |
 | ------------------------------ | ------------------------------------------------- |
-| `level` | The five checks controlled by the level. An omitted level keeps earlier settings |
+| `presets` | Only checks controlled by the selected presets |
 | `[rules]` and `[filters]`    | Rule. Rules you do not mention keep their setting |
 | Options of a rule              | Table. Options you omit return to their defaults  |
 | `exclude` and `report-exclude` | List                                              |
@@ -63,21 +59,18 @@ sentence.length = { countBy = "codepoints" }
 
 **Fix** rules are applied by `jafix fix` and the hooks. **Report** rules only flag findings.
 
-## Proofreading levels {#levels}
+## Presets {#presets}
 
-We recommend `standard` to check sentence length and writing style alongside the default checks.
-Write `level` at the top level of either configuration file.
-Choose `light` for notation and typos, or `strict` to also check repeated particles and redundant expressions.
+List presets in a top-level array. If several change the same check, the last one wins. Omit `presets` or use `[]` to leave existing checks unchanged.
 
 ```toml
-level = "standard"
+presets = ["standard", "anti-ai-slop"]
 
 [rules]
-preset-anti-ai-slop = true
 sentence.length = { max = 120 }
 ```
 
-A level changes the following five checks, using each rule's default options when enabling it.
+The three writing presets control five checks. Enabled checks use their default options.
 
 | Rule ID | light | standard | strict |
 | --- | --- | --- | --- |
@@ -89,13 +82,9 @@ A level changes the following five checks, using each rule's default options whe
 
 With no other settings, `light` enables 7 rules.
 The totals for `standard` and `strict` are 9 and 11 respectively.
-Other rules retain their defaults or global settings, so changing the level keeps a globally disabled `typography.brackets` off.
+Other rules retain their defaults or global settings, so changing writing presets keeps a globally disabled `typography.brackets` off.
 A project `light` overrides a global `strict` by disabling all five checks.
-Omitting `level` from a file leaves the level-controlled rules unchanged.
-
-Add `preset-anti-ai-slop` to any level to enable [four rules for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
-Use individual rule IDs in the same `[rules]` table to adjust the checks.
-Use a [filter](#filters) to skip phrases that fit the context.
+Add `anti-ai-slop` independently to enable [ten checks across four rules](./rules.md#anti-ai-slop). For example, `["strict", "anti-ai-slop", "light"]` keeps those ten checks and turns off the five writing checks.
 
 ## Configure categories and individual rules {#rules}
 
@@ -125,39 +114,6 @@ typography.brackets = false # disable a default rule
 english.spelling.common = true # add a rule
 sentence.length = { max = 120 } # add a rule with an option
 ```
-
-Quote names containing `@` or `/`. Leave dots separating option keys unquoted.
-
-```toml
-[rules]
-"@textlint-ja/preset-ai-writing" = true
-punctuation.period.heading = true
-```
-
-## Enable rules in bulk with presets {#presets}
-
-A preset is a key that groups several rules.
-Its value is `true` or `false`.
-
-| Preset                           | Rules it enables                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | 4 jafix rules covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
-| `preset-ja-technical-writing` | 19 rules for Japanese technical writing |
-| `@textlint-ja/preset-ai-writing` | Four rules for hype, decoration, colons and technical writing |
-| `preset-ai-words-ja`             | `expression.ai-vocabulary.words`                                                                                |
-| `preset-ja-spacing` | Five spacing rules, including code and links under `typography.inline-spacing` |
-| `preset-jtf-style` | 10 rules based on the [JTF style guide](./rules.md#jtf-style) |
-
-Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
-For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `expression.ai-vocabulary.hype` and `markdown.emphasis.list`.
-
-```toml
-[rules]
-preset-ja-technical-writing = true
-wording.hedging.weak = false
-```
-
-A preset in the project file also overrides individual rule settings in the global file.
 
 ## Exclude files {#exclude}
 
@@ -205,13 +161,11 @@ See the [filter options and range boundaries](../configuration.md#filters) in Ja
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
-The JTF preset stops the default conversion to half-width parentheses and checks Japanese text for half-width parentheses instead.
-For `level`, only the strings `light`, `standard`, and `strict` are accepted.
-Other strings or non-string values produce the configuration file path and a reason.
+Use an array of preset names. Unknown names and non-string entries are invalid.
 
 ```console
 $ jafix check example.md
-jafix: /path/to/.jafix.toml: [rules]: `foo` はルールの分野でもpresetの名前でもない
+jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 ```
 
 ## Configuration example {#example}
@@ -227,7 +181,9 @@ The [configuration example](../configuration.md#example) combines rule options a
 
 ## Consolidated rule IDs {#consolidated-rules}
 
-Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range. Preset names stay the same. Shared rules run once even when enabled by several presets.
+Rename `[builtin]` to `[rules]` and replace old keys using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `characters.hiragana` for `characters.hiragana.noun`. This disables all hiragana checks within that range.
+
+Replace `level = "standard"` and `preset-anti-ai-slop = true` with `presets = ["standard", "anti-ai-slop"]`. The five textlint presets have been removed. Select their checks individually under `[rules]`. For example, use `typography.brackets.prefer = "全角"` to flag half-width parentheses in Japanese.
 
 | Previous ID | Current key |
 | --- | --- |

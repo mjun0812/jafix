@@ -414,9 +414,9 @@ fn check_merges_findings_with_the_same_range() {
 }
 
 #[test]
-fn shared_rules_run_once_across_presets() {
+fn explicit_number_and_spacing_checks_run_once() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = true\npreset-jtf-style = true\npreset-ja-spacing = true\ntypography.brackets = false\n");
+    sandbox.write_xdg_config("[rules]\ncharacters.number.notation = true\ntypography.katakana.spacing = true\ntypography.spacing.fullWidth = true\ntypography.brackets = false\n");
     sandbox.write("t.md", "三回と二回。テスト　ケース。日本 語。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
@@ -447,9 +447,8 @@ fn check_merges_identical_messages_once() {
 #[test]
 fn check_merges_redundant_expression_with_ai_guideline() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[rules]\npreset-ja-technical-writing = true\nwording.technical-style = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "この仕組みはシームレスな体験を実現することができます。\n",
@@ -517,7 +516,7 @@ fn filters_drop_a_redundant_expression_followed_by_markup() {
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(&format!(
-            "[rules]\npreset-ja-technical-writing = true\n\n[filters]\n{filters}\n"
+            "[rules]\nwording.redundancy = true\n\n[filters]\n{filters}\n"
         ));
         sandbox.write("t.md", text);
         let output = sandbox.run(&["check", "t.md"]);
@@ -535,7 +534,7 @@ fn check_merges_a_redundant_expression_followed_by_markup() {
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(
-            "[rules]\npreset-ja-technical-writing = true\nwording.technical-style = true\n",
+            "[rules]\nwording.redundancy = true\nwording.technical-style = true\n",
         );
         sandbox.write("t.md", text);
         let output = sandbox.run(&["check", "t.md"]);
@@ -553,9 +552,8 @@ fn check_merges_a_redundant_expression_followed_by_markup() {
 #[test]
 fn check_keeps_repeated_findings_in_an_image_alt() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[rules]\npreset-ja-technical-writing = true\nwording.technical-style = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "![検索することができます。保存することができます。](image.png)\n",
@@ -573,9 +571,8 @@ fn check_keeps_repeated_findings_in_an_image_alt() {
 #[test]
 fn check_keeps_findings_of_different_rules_in_an_image_alt() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(
-        "[rules]\npreset-ja-technical-writing = true\nwording.technical-style = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\nwording.redundancy = true\nwording.technical-style = true\n");
     sandbox.write(
         "t.md",
         "![適切な方法で検索することが可能です。](image.png)\n",

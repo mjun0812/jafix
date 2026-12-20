@@ -50,7 +50,7 @@
 2. 始まりが同じなら、長い箇所を選びます。
 3. 範囲も同じなら、`jafix rules` の一覧で前にあるルールを選びます。
 
-たとえば`preset-ja-spacing = true`で`日本語 Rust と語 （補足） です`を確認すると、`Rust`の前後は`typography.spacing.outer`、括弧の外側は`typography.brackets.outer`の箇所になります。同じ範囲に当たる`typography.spacing.boundary`と`typography.brackets.spacing`の箇所はここで除きます。jafix独自のルールが当たらない`です。 Rust`の空白には、`space = ["punctuation"]`を指定した`typography.spacing.boundary`が当たります。
+たとえば`typography.spacing = true`と`typography.brackets = true`を指定して`日本語 Rust と語 （補足） です`を確認すると、`Rust`の前後は`typography.spacing.outer`、括弧の外側は`typography.brackets.outer`の箇所になります。同じ範囲に当たる`typography.spacing.boundary`と`typography.brackets.spacing`の箇所はここで除きます。jafix独自のルールが当たらない`です。 Rust`の空白には、`space = ["punctuation"]`を指定した`typography.spacing.boundary`が当たります。
 
 見出し内の指摘にも同じ優先順位を使います。
 

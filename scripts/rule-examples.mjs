@@ -2,10 +2,10 @@
 // docs/rule-examples/examples.json の例文をjafixに渡し、ルールごとの画像 (SVG) と「ルールの例」のページを、日本語版と英語版で作る。
 // 画像の文字、色、文面は、実際の `jafix check` と `jafix fix` の結果から決める。手で描くと、ルールの挙動や文面が変わったときに、
 // 画像だけが古くなる。
-// 設定ファイルを作るページに表示する段階とpresetのデータも、`jafix rules` から作る。
+// 設定ファイルを作るページに表示するプリセットのデータも、`jafix rules` から作る。
 //
 // 使い方 (先に `cargo build --locked` でバイナリを作る。バイナリは環境変数 JAFIX で変えられる):
-//   node scripts/rule-examples.mjs                    画像、ページ、段階とpresetのデータを書き出す
+//   node scripts/rule-examples.mjs                    画像、ページ、プリセットのデータを書き出す
 //   node scripts/rule-examples.mjs --check            書き出さず、今あるファイルと同じ内容になるかを確かめる
 //   node scripts/rule-examples.mjs --validate <file> [<dir>]  <file> の定義だけを確かめる。<dir> を渡すと、日本語版の両テーマの画像をそこに書く
 import { execFileSync } from 'node:child_process'
@@ -154,7 +154,6 @@ try {
   } else {
     checkCoverage(rules)
     files.set('docs/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
-    files.set('docs/theme/config-levels.json', `${JSON.stringify(levelStates(), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -190,26 +189,15 @@ function run(args, input = '') {
 }
 
 function presetStates(rules) {
-  const presets = [...new Set(rules.flatMap((rule) => rule.presets))].sort()
-  return Object.fromEntries(presets.map((preset) => {
-    // presetを無効にしても、同じルール内の別の判定が既定で有効な場合がある。
-    const states = [false, true].map((active) => {
-      writeFileSync(join(home, 'jafix/config.toml'), `[rules]\n${key(preset)} = ${active}\n`)
-      const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
-      return Object.fromEntries(configured.filter((rule) => rule.presets.includes(preset))
-        .map(({ id, enabled }) => [id, enabled]))
-    })
-    return [preset, { off: states[0], on: states[1] }]
+  const presets = Object.fromEntries(['light', 'standard', 'strict', 'anti-ai-slop'].map((preset) => {
+    writeFileSync(join(home, 'jafix/config.toml'), `presets = ["${preset}"]\n`)
+    const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
+    // lightとstandardは、strictで有効になる項目の一部を無効にする。
+    const group = preset === 'anti-ai-slop' ? preset : 'strict'
+    return [preset, Object.fromEntries(configured.filter((rule) => rule.presets.includes(group))
+      .map(({ id, enabled }) => [id, enabled]))]
   }))
-}
-
-function levelStates() {
-  const configured = Object.fromEntries(['light', 'standard', 'strict'].map((level) => {
-    writeFileSync(join(home, 'jafix/config.toml'), `level = "${level}"\n`)
-    return [level, JSON.parse(run(['rules', '--output-format', 'json'])).rules]
-  }))
-  return Object.fromEntries(Object.entries(configured).map(([level, states]) =>
-    [level, Object.fromEntries(states.map(({ id, enabled }) => [id, enabled]))]))
+  return { rules: rules.map(({ id }) => id), presets }
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
@@ -480,7 +468,7 @@ function write() {
   for (const [path, content] of files) writeFileSync(join(root, path), content)
   for (const path of stale()) rmSync(join(root, path))
   const imageCount = [...files.keys()].filter((path) => path.endsWith('.svg')).length
-  console.log(`${imageCount}個の画像、2つのページ、段階とpresetのデータを書き出した`)
+  console.log(`${imageCount}個の画像、2つのページ、プリセットのデータを書き出した`)
 }
 
 function compare() {

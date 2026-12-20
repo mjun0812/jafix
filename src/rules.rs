@@ -412,7 +412,7 @@ pub struct Report {
 
 /// 指摘ルール (組み込みの指摘ルール、見出しの中で直さない修正ルール、直さない利用者の置き換え、`replace` の無い
 /// `custom.pattern` の要素) に当たる箇所を返す。`custom.prh` と `custom.pattern` と
-/// `preset-jtf-style` の辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
+/// JTFの辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
 /// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`markdown.links` が宛先を確かめる文脈である

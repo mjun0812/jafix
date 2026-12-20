@@ -1,8 +1,5 @@
 import { parse, stringify } from 'smol-toml'
-import presetStates from './config-presets.json' with { type: 'json' }
-import levelStates from './config-levels.json' with { type: 'json' }
-
-export const jtfPreset = 'preset-jtf-style'
+import catalog from './config-presets.json' with { type: 'json' }
 
 export function inputLines(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() !== '')
@@ -12,7 +9,7 @@ export function hasRelativeGlob(lines) {
   return lines.some((line) => !/^(?:\/|~\/|\*\*\/|[A-Za-z]:\/)/.test(line.replaceAll('\\', '/')))
 }
 
-const categories = Object.groupBy(Object.keys(levelStates.standard), (id) => id.split('.')[0])
+const categories = Object.groupBy(catalog.rules, (id) => id.split('.')[0])
 
 export function setRule(current, id, value) {
   const category = id.split('.')[0]
@@ -31,18 +28,17 @@ export function setRule(current, id, value) {
 
 export function fromToml(source) {
   const original = parse(source)
-  const { level, rules: settings = {}, filters = {} } = original
-  if (level !== undefined && (typeof level !== 'string' || !Object.hasOwn(levelStates, level))) throw new Error('level')
+  const { presets = [], rules: settings = {}, filters = {} } = original
+  if ('level' in original || !Array.isArray(presets) ||
+      presets.some((id) => typeof id !== 'string' || !Object.hasOwn(catalog.presets, id))) {
+    throw new Error('presets')
+  }
   if ('builtin' in original || !isTable(settings)) throw new Error('rules')
   if (!isTable(filters)) throw new Error('filters')
 
-  const presets = {}
   const rules = {}
   for (const [id, value] of Object.entries(settings)) {
-    if (Object.hasOwn(presetStates, id)) {
-      if (typeof value !== 'boolean') throw new Error(id)
-      presets[id] = value
-    } else if (!Object.hasOwn(categories, id)) {
+    if (!Object.hasOwn(categories, id)) {
       throw new Error(id)
     } else if (typeof value === 'boolean') {
       if (id === 'custom' && value) throw new Error(id)
@@ -50,7 +46,7 @@ export function fromToml(source) {
     } else if (isTable(value)) {
       for (const [name, setting] of Object.entries(value)) {
         const key = id + '.' + name
-        if (!Object.hasOwn(levelStates.standard, key)) throw new Error(key)
+        if (!catalog.rules.includes(key)) throw new Error(key)
         rules[key] = enabled(setting, key)
       }
     } else {
@@ -62,7 +58,7 @@ export function fromToml(source) {
   const { comments, allowlist } = filters
   if (allowlist !== undefined) enabled(allowlist, 'allowlist')
   return {
-    original, level: level ?? '', presets, rules, sentenceMax: sentenceMax ?? '',
+    original, presets, rules, sentenceMax: sentenceMax ?? '',
     exclude: lines(original.exclude, 'exclude'),
     reportExclude: lines(original['report-exclude'], 'report-exclude'),
     comments: comments === undefined ? undefined : enabled(comments, 'comments'),
@@ -88,25 +84,17 @@ function lines(value = [], id) {
 }
 
 export function selectedPresetStates(presets) {
-  const states = {}
-  // 共通のルールには、有効なpresetの指定を優先する
-  for (const enabled of [false, true]) {
-    for (const [id, members] of Object.entries(presetStates)) {
-      if (presets[id] !== enabled) continue
-      Object.assign(states, enabled ? members.on : members.off)
-    }
-  }
-  return states
+  return Object.assign({}, ...presets.map((id) => catalog.presets[id]))
 }
 
-export function toToml({ original = {}, level, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
+export function toToml({ original = {}, presets, rules, sentenceMax, exclude, reportExclude, comments, allowlist }) {
   const config = { ...original }
-  if (level) config.level = level
-  else delete config.level
+  if (presets.length || original.presets) config.presets = presets
+  else delete config.presets
   if (exclude.length || original.exclude) config.exclude = exclude
   if (reportExclude.length || original['report-exclude']) config['report-exclude'] = reportExclude
 
-  const settings = { ...presets }
+  const settings = {}
   for (const [id, active] of Object.entries(rules)) {
     const [category, name] = id.split('.')
     if (!name) {

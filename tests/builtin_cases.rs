@@ -73,7 +73,7 @@ fn builtin_and_filter_fixtures() {
                 let builtin = case.builtin.as_deref().or(fixture.builtin.as_deref());
                 let filters = case.filters.as_deref().or(fixture.filters.as_deref());
                 // 技術文書向けルールとほかのルールとの重なりを、初期設定に依存せず確かめる。
-                let mut config = String::from("[rules]\npreset-ja-technical-writing = true\n");
+                let mut config = String::from("[rules]\n");
                 if let Some(builtin) = builtin {
                     config.push_str(&format!("{builtin}\n"));
                 }
@@ -118,7 +118,8 @@ fn check_batch(config: &str, cases: &[FixtureCase], failures: &mut Vec<String>) 
             path
         })
         .collect();
-    sandbox.write_xdg_config(config);
+    sandbox.write_xdg_config(include_str!("common/technical.toml"));
+    sandbox.write(".jafix.toml", config);
 
     let output = sandbox
         .command()

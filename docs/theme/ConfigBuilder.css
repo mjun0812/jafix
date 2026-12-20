@@ -33,18 +33,6 @@
   min-width: 0;
 }
 
-.config-levels {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-  font-size: 14px;
-}
-
-.config-anti-ai-slop {
-  margin-top: 16px;
-  font-size: 14px;
-}
-
 .config-section, .config-output {
   min-width: 0;
   margin: 0;
