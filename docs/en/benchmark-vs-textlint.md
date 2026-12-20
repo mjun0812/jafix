@@ -10,9 +10,9 @@ We configured both tools to check for the following five things.
 
 | Operation                                                             | jafix                        | textlint                                                |
 | --------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
-| Convert full-width parentheses to half-width                          | `fullwidth-paren`            | `prh`                                                   |
-| Remove spaces between Japanese characters and Latin letters or digits | `ja-alnum-spacing` | `ja-space-between-half-and-full-width` (`space: never`) |
-| Remove spaces between Japanese characters and parentheses             | `ja-paren-spacing` | A replacement in `@textlint-rule/pattern`               |
+| Convert full-width parentheses to half-width                          | `ja-brackets.prefer`            | `prh`                                                   |
+| Remove spaces between Japanese characters and Latin letters or digits | `ja-spacing.outer` | `ja-space-between-half-and-full-width` (`space: never`) |
+| Remove spaces between Japanese characters and parentheses             | `ja-brackets.outer` | A replacement in `@textlint-rule/pattern`               |
 | Flag words from a list of 30                                          | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
 | Flag runs of six or more kanji                                        | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
 

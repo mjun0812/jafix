@@ -1,337 +1,21 @@
 {
   "sections": [
     {
-      "id": "jafix",
-      "title": "jafix独自の修正",
-      "title_en": "jafix-specific fixes",
+      "id": "spacing",
+      "title": "括弧・空白・字幅",
+      "title_en": "Brackets, spacing and width",
       "rules": [
         {
-          "rule": "fullwidth-paren",
-          "text": "共通設定（すべてのプロジェクトで使う）に書きます。"
+          "rule": "ja-brackets",
+          "text": "共通設定（すべてのプロジェクトで使う）に書きます。",
+          "value": "{ prefer = \"半角\" }"
         },
         {
-          "rule": "ja-alnum-spacing",
+          "rule": "ja-spacing",
           "text": "jafix は Claude Code の hook から動かせます。",
           "note": "英単語の間の空白は残します。",
           "note_en": "Spaces between English words stay.",
           "value": "{ outer = true }"
-        },
-        {
-          "rule": "ja-paren-spacing",
-          "text": "共通設定 (すべてのプロジェクトで使う) に書きます。",
-          "value": "{ outer = true }"
-        }
-      ]
-    },
-    {
-      "id": "technical-writing",
-      "title": "日本語の技術文書",
-      "title_en": "Japanese technical writing",
-      "rules": [
-        {
-          "rule": "sentence-length",
-          "value": "{ max = 30 }",
-          "text": "設定を変更します。この値は次回のビルドから、すべてのテストとキャッシュに反映されます。",
-          "mark": "この値は次回のビルドから、すべてのテストとキャッシュに反映されます。"
-        },
-        {
-          "rule": "ja-comma-count",
-          "text": "対応する拡張子は md,txt,rst,adoc,org です。",
-          "mark": ",",
-          "value": "{ ascii = true }"
-        },
-        {
-          "rule": "max-kanji-continuous-len",
-          "text": "形態素解析辞書を読み込み、文字列変換を行います。",
-          "mark": "形態素解析辞書"
-        },
-        {
-          "rule": "arabic-kanji-numbers",
-          "text": "テストを二回実行し、結果を3件記録します。",
-          "mark": "二回"
-        },
-        {
-          "rule": "ja-no-mixed-period",
-          "text": "- 設定ファイルを保存します\n\n次にテストを実行します",
-          "mark": "す",
-          "note": "箇条書きの項目は、句点がなくても指摘しません。",
-          "note_en": "List items are not reported even without a period."
-        },
-        {
-          "rule": "no-nfd",
-          "text": "パッケージを更新します。"
-        },
-        {
-          "rule": "no-invalid-control-character",
-          "text": "貼り付けたコマンドを実行します。"
-        },
-        {
-          "rule": "no-zero-width-spaces",
-          "text": "コピーした設定​ファイルを読み込みます。"
-        },
-        {
-          "rule": "ja-sentence-marks",
-          "text": "詳細は https://example.com/?id=1 にあります。ビルドが通りました！",
-          "mark": "！",
-          "note": "URLの中の疑問符は指摘しません。",
-          "note_en": "A question mark inside a URL is not reported.",
-          "value": "{ prohibit = true }"
-        },
-        {
-          "rule": "ja-katakana",
-          "text": "ｻｰﾊﾞｰの設定ﾌｧｲﾙを更新します。",
-          "value": "{ width = true }"
-        },
-        {
-          "rule": "ja-unnatural-alphabet",
-          "text": "C言語のプロジェクトをgビルドします。",
-          "mark": "g"
-        },
-        {
-          "rule": "ja-pairs",
-          "text": "「保存」を押して、「設定を開きます。",
-          "mark": "設定を開きます。",
-          "value": "{ sentence = true }"
-        },
-        {
-          "rule": "no-doubled-joshi",
-          "text": "この関数は引数は受け取りません。この関数は、戻り値は返しません。",
-          "mark": "は"
-        },
-        {
-          "rule": "no-doubled-conjunctive-particle-ga",
-          "text": "テストが通ったが、ビルドが遅いが、公開します。",
-          "mark": "が"
-        },
-        {
-          "rule": "no-doubled-conjunction",
-          "text": "ビルド自体は通りました。しかし、テストは失敗しました。しかし、原因は不明です。",
-          "mark": "しかし"
-        },
-        {
-          "rule": "ja-style",
-          "text": "設定ファイルは不要です。キャッシュは任意である。",
-          "mark": "である",
-          "value": "{ consistency = true }"
-        },
-        {
-          "rule": "no-double-negative-ja",
-          "text": "この関数は非推奨だが、使えないこともない。",
-          "mark": "ない"
-        },
-        {
-          "rule": "no-dropping-the-ra",
-          "text": "ログは画面で見られます。履歴もここから見れます。",
-          "mark": "れ"
-        },
-        {
-          "rule": "ja-no-weak-phrase",
-          "text": "この修正で直ると思います。別の原因かもしれません。",
-          "mark": [
-            "思います",
-            "かも"
-          ]
-        },
-        {
-          "rule": "ja-no-successive-word",
-          "text": "設定ファイルをを読み込みます。",
-          "mark": "を"
-        },
-        {
-          "rule": "ja-no-abusage",
-          "text": "例外を補足して、メソッドの返却値を確認します。",
-          "mark": [
-            "例外を補足",
-            "メソッドの返却値"
-          ]
-        },
-        {
-          "rule": "ja-no-redundant-expression",
-          "text": "設定は変更することができます。値はコマンドからも指定できます。",
-          "mark": "することができます"
-        }
-      ]
-    },
-    {
-      "id": "ai-writing",
-      "title": "AIが多用する書き方",
-      "title_en": "Patterns common in AI writing",
-      "rules": [
-        {
-          "rule": "no-ai-list-formatting",
-          "text": "- **ビルド**: `cargo build` を実行します。\n- **テスト**を実行します。",
-          "mark": "- **ビルド**:",
-          "note": "太字だけで、コロンの付かない項目は指摘しません。",
-          "note_en": "A bold item with no colon after it is not reported."
-        },
-        {
-          "rule": "no-ai-hype-expressions",
-          "text": "jafixは革命的な速さで動きます。",
-          "mark": "革命的な"
-        },
-        {
-          "rule": "no-ai-emphasis-patterns",
-          "text": "✅ **テスト**が通りました。\n\n設定は**必ず**保存します。",
-          "mark": "✅ **テスト**",
-          "note": "絵文字の付かない太字は指摘しません。",
-          "note_en": "Bold text without an emoji is not reported."
-        },
-        {
-          "rule": "no-ai-colon-continuation",
-          "text": "次のコマンドを実行します:\n\n```sh\ncargo test\n```",
-          "mark": ":"
-        },
-        {
-          "rule": "ai-tech-writing-guideline",
-          "text": "まず最初に設定を変更することができます。",
-          "mark": [
-            "まず最初に",
-            "することができます"
-          ]
-        },
-        {
-          "rule": "no-ai-words",
-          "text": "死活監視で通信経路を確認します。",
-          "mark": [
-            "死活",
-            "経路"
-          ]
-        },
-        {
-          "rule": "no-short-topic-comma",
-          "text": "この設定は、既定で有効です。\nビルド設定の変更は、再起動後に反映されます。",
-          "mark": "、",
-          "note": "主題が6文字以上のときは指摘しません。",
-          "note_en": "A topic of six characters or more is not reported."
-        }
-      ]
-    },
-    {
-      "id": "yomiyasu",
-      "title": "yomiyasu由来のルール",
-      "title_en": "Rules adapted from yomiyasu",
-      "rules": [
-        {
-          "rule": "yomiyasu-bold-not-rendered",
-          "text": "この値は**「必須」**です。"
-        },
-        {
-          "rule": "draft-residue",
-          "text": "この記事ではAPIは扱いません。\n\nこの記事ではUIは扱いません。[UI編](ui.md)を参照。",
-          "mark": "この記事ではAPIは扱いません。",
-          "note": "参照先のリンクが続く除外は指摘しません。",
-          "note_en": "An exclusion followed by a link to where the topic is covered is not reported.",
-          "value": "{ instruction = true }"
-        },
-        {
-          "rule": "yomiyasu-meta-filler",
-          "text": "重要なのは、設定を保存することです。\nいかがでしたでしょうか。",
-          "mark": [
-            "重要なのは",
-            "いかがでしたでしょうか"
-          ]
-        },
-        {
-          "rule": "yomiyasu-summary-restatement",
-          "text": "ビルドは30秒から10秒になりました。\nまとめると、ビルドが速くなりました。",
-          "mark": "まとめると、"
-        },
-        {
-          "rule": "yomiyasu-meta-intro",
-          "text": "本記事では、設定ファイルの書き方を説明します。",
-          "mark": "本記事では"
-        },
-        {
-          "rule": "yomiyasu-count-declaration",
-          "text": "ポイントは3つです。\n\n- 設定を保存する\n- テストを書く\n- 小さく公開する",
-          "mark": "ポイントは3つです"
-        },
-        {
-          "rule": "yomiyasu-ai-phrase",
-          "text": "多岐にわたる設定項目を表にまとめます。",
-          "mark": "多岐にわたる"
-        },
-        {
-          "rule": "yomiyasu-short-mochiron",
-          "text": "もちろん、テストも書きます。",
-          "mark": "もちろん、"
-        },
-        {
-          "rule": "yomiyasu-say-hedge",
-          "text": "この設定は有効と言えるでしょう。",
-          "mark": "この設定は有効と言えるでしょう。"
-        },
-        {
-          "rule": "yomiyasu-fragment-run",
-          "text": "テストが通りました。速い。軽い。安い。",
-          "mark": "速い。軽い。安い。"
-        },
-        {
-          "rule": "yomiyasu-cleft-list-ending",
-          "text": "今回の更新で追加したのは、設定、ログ、通知。",
-          "mark": "今回の更新で追加したのは、設定、ログ、通知。"
-        },
-        {
-          "rule": "yomiyasu-copy-comma-noun",
-          "text": "軽い、小さな設計。",
-          "mark": "軽い、小さな設計。"
-        },
-        {
-          "rule": "yomiyasu-bare-verb-chain",
-          "text": "設計する、実装する、検証する。",
-          "mark": "設計する、実装する、検証する。"
-        },
-        {
-          "rule": "ja-dash",
-          "text": "原因は設定ミスだった——単純な話だ。",
-          "mark": "——",
-          "value": "{ decoration = true }"
-        },
-        {
-          "rule": "yomiyasu-emoji-prohibited",
-          "text": "ビルドが通りました🚀\nテストも通りました✅",
-          "mark": [
-            "🚀",
-            "✅"
-          ]
-        },
-        {
-          "rule": "yomiyasu-renyo-noun",
-          "text": "ビルド結果の確かめを行います。",
-          "mark": "の確かめ"
-        },
-        {
-          "rule": "yomiyasu-slop-vocabulary",
-          "text": "このログがデバッグの土台になります。\n設計の解像度を上げます。",
-          "mark": [
-            "土台",
-            "解像度"
-          ]
-        },
-        {
-          "rule": "yomiyasu-katakana-term",
-          "text": "今後のロードマップを公開します。",
-          "mark": "ロードマップ"
-        }
-      ]
-    },
-    {
-      "id": "spacing",
-      "title": "空白と字種",
-      "title_en": "Spacing and character forms",
-      "rules": [
-        {
-          "rule": "ja-nakaguro-or-halfwidth-space-between-katakana",
-          "text": "ビルド　サーバーとビルド・サーバーを使います。",
-          "mark": "　"
-        },
-        {
-          "rule": "ja-no-space-around-slash",
-          "text": "読み込み / 書き込みの設定です。"
-        },
-        {
-          "rule": "ja-no-space-between-full-width",
-          "text": "設定を 読み込み、Rust で 実行します。"
         },
         {
           "rule": "ja-inline-spacing",
@@ -344,130 +28,28 @@
           "value": "{ preferWidth = true }"
         },
         {
-          "rule": "no-kangxi-radicals",
-          "text": "⽂字コードはUTF-8にそろえます。",
-          "note": "見た目は同じでも、文字のコードは別です。",
-          "note_en": "The two characters look the same but have different code points."
+          "rule": "ja-katakana",
+          "text": "ｻｰﾊﾞｰの設定ﾌｧｲﾙを更新します。",
+          "value": "{ width = true }"
         }
       ]
     },
     {
-      "id": "jtf-prose",
-      "title": "日本語標準スタイルガイド: 文体と句読点",
-      "title_en": "Japanese translation style guide: prose style and punctuation",
+      "id": "characters",
+      "title": "文字と数字",
+      "title_en": "Characters and numbers",
       "rules": [
         {
-          "rule": "1.1.2.見出し",
-          "text": "# 設定の書き方。\n\n設定は共通設定に書きます。",
-          "mark": "。"
+          "rule": "ja-number",
+          "text": "テストを二回実行し、結果を3件記録します。",
+          "mark": "二回",
+          "value": "{ notation = true }"
         },
         {
-          "rule": "1.2.1.句点(。)と読点(、)",
-          "text": "config.toml を読み込み,ビルドします。",
-          "mark": ","
-        },
-        {
-          "rule": "1.2.2.ピリオド(.)とカンマ(,)",
-          "text": "設定を読み込み，3．5秒で終わります。",
-          "mark": [
-            "，",
-            "．"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "jtf-characters",
-      "title": "日本語標準スタイルガイド: 文字と用語の表記",
-      "title_en": "Japanese translation style guide: characters and terms",
-      "rules": [
-        {
-          "rule": "2.1.2.漢字",
+          "rule": "ja-common-kanji",
           "text": "処理の顛末をログに残します。",
           "mark": "顛"
         },
-        {
-          "rule": "2.1.6.カタカナの長音",
-          "text": "サーバーのユーザ名を入力します。",
-          "mark": "ユーザ"
-        },
-        {
-          "rule": "2.1.8.算用数字",
-          "text": "タイムアウトは３０秒で、再試行は3回です。"
-        },
-        {
-          "rule": "2.1.10.算用数字の位取りの表記",
-          "text": "処理時間は0,5秒で、上限は10,000件です。",
-          "mark": ",",
-          "note": "千の位の区切りのカンマは指摘しません。",
-          "note_en": "A comma that separates thousands is not reported."
-        },
-        {
-          "rule": "2.2.3.一部の助数詞の表記",
-          "text": "3ヶ月ごとに更新し、6か月で廃止します。",
-          "mark": "3ヶ月"
-        }
-      ]
-    },
-    {
-      "id": "jtf-punctuation",
-      "title": "日本語標準スタイルガイド: 記号と括弧",
-      "title_en": "Japanese translation style guide: symbols and brackets",
-      "rules": [
-        {
-          "rule": "4.1.1.句点(。)",
-          "text": "「保存しました。」と表示されます。",
-          "mark": "。",
-          "note": "括弧の外の句点は指摘しません。",
-          "note_en": "A period outside the brackets is not reported."
-        },
-        {
-          "rule": "4.2.5.波線(〜)",
-          "text": "対応するバージョンは18~22です。",
-          "mark": "~"
-        },
-        {
-          "rule": "4.2.6.ハイフン(-)",
-          "text": "サーバ-クライアント間で、Ctrl-C を押します。",
-          "mark": "-",
-          "note": "英数字どうしをつなぐハイフンは指摘しません。",
-          "note_en": "A hyphen that joins alphanumeric characters is not reported."
-        },
-        {
-          "rule": "4.2.7.コロン(：)",
-          "text": "注意: http://localhost:3000 を開きます。",
-          "mark": ":",
-          "note": "URLの中のコロンは指摘しません。",
-          "note_en": "A colon inside a URL is not reported."
-        },
-        {
-          "rule": "4.2.8.セミコロン(;)",
-          "text": "設定を保存する;次にビルドします。",
-          "mark": ";"
-        },
-        {
-          "rule": "4.3.1.丸かっこ（）",
-          "text": "設定は共通設定(全体用)に書きます。",
-          "mark": [
-            "(",
-            ")"
-          ]
-        },
-        {
-          "rule": "4.3.2.大かっこ［］",
-          "text": "設定に[任意の値]を指定します。",
-          "mark": [
-            "[",
-            "]"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "japanese-wording",
-      "title": "ひらがな、さ入れ言葉、同義語",
-      "title_en": "Hiragana, forms with `さ`, and synonyms",
-      "rules": [
         {
           "rule": "ja-hiragana",
           "text": "レビューを頂きました。設定を確認して頂きたいです。",
@@ -477,37 +59,224 @@
           "value": "{ auxiliary = true }"
         },
         {
-          "rule": "@textlint-ja/no-insert-dropping-sa",
-          "text": "試したさそうな人がいます。この設定で良そうです。",
+          "rule": "no-kangxi-radicals",
+          "text": "⽂字コードはUTF-8にそろえます。",
+          "note": "見た目は同じでも、文字のコードは別です。",
+          "note_en": "The two characters look the same but have different code points."
+        },
+        {
+          "rule": "no-nfd",
+          "text": "パッケージを更新します。"
+        },
+        {
+          "rule": "invisible-characters",
+          "text": "貼り付けたコマンドを実行します。",
+          "value": "{ control = true }"
+        },
+        {
+          "rule": "ja-unnatural-alphabet",
+          "text": "C言語のプロジェクトをgビルドします。",
+          "mark": "g"
+        }
+      ]
+    },
+    {
+      "id": "punctuation",
+      "title": "句読点と記号",
+      "title_en": "Punctuation and symbols",
+      "rules": [
+        {
+          "rule": "ja-period",
+          "text": "- 設定ファイルを保存します\n\n次にテストを実行します",
+          "mark": "す",
+          "note": "箇条書きの項目は、句点がなくても指摘しません。",
+          "note_en": "List items are not reported even without a period.",
+          "value": "{ paragraph = true }"
+        },
+        {
+          "rule": "ja-punctuation",
+          "text": "config.toml を読み込み,ビルドします。",
+          "mark": ",",
+          "value": "{ japanese = true }"
+        },
+        {
+          "rule": "ja-comma-count",
+          "text": "対応する拡張子は md,txt,rst,adoc,org です。",
+          "mark": ",",
+          "value": "{ ascii = true }"
+        },
+        {
+          "rule": "no-short-topic-comma",
+          "text": "この設定は、既定で有効です。\nビルド設定の変更は、再起動後に反映されます。",
+          "mark": "、",
+          "note": "主題が6文字以上のときは指摘しません。",
+          "note_en": "A topic of six characters or more is not reported."
+        },
+        {
+          "rule": "ja-sentence-marks",
+          "text": "詳細は https://example.com/?id=1 にあります。ビルドが通りました！",
+          "mark": "！",
+          "note": "URLの中の疑問符は指摘しません。",
+          "note_en": "A question mark inside a URL is not reported.",
+          "value": "{ prohibit = true }"
+        },
+        {
+          "rule": "ja-dash",
+          "text": "原因は設定ミスだった——単純な話だ。",
+          "mark": "——",
+          "value": "{ decoration = true }"
+        }
+      ]
+    },
+    {
+      "id": "technical-writing",
+      "title": "文の構造と文体",
+      "title_en": "Sentence structure and style",
+      "rules": [
+        {
+          "rule": "sentence-length",
+          "value": "{ max = 30 }",
+          "text": "設定を変更します。この値は次回のビルドから、すべてのテストとキャッシュに反映されます。",
+          "mark": "この値は次回のビルドから、すべてのテストとキャッシュに反映されます。"
+        },
+        {
+          "rule": "max-kanji-continuous-len",
+          "text": "形態素解析辞書を読み込み、文字列変換を行います。",
+          "mark": "形態素解析辞書"
+        },
+        {
+          "rule": "ja-style",
+          "text": "設定ファイルは不要です。キャッシュは任意である。",
+          "mark": "である",
+          "value": "{ consistency = true }"
+        },
+        {
+          "rule": "ja-repetition",
+          "text": "この関数は引数は受け取りません。この関数は、戻り値は返しません。",
+          "mark": "は",
+          "value": "{ particles = true }"
+        },
+        {
+          "rule": "ja-no-successive-word",
+          "text": "設定ファイルをを読み込みます。",
+          "mark": "を"
+        },
+        {
+          "rule": "no-double-negative-ja",
+          "text": "この関数は非推奨だが、使えないこともない。",
+          "mark": "ない"
+        },
+        {
+          "rule": "ja-inflection",
+          "text": "ログは画面で見られます。履歴もここから見れます。",
+          "mark": "れ",
+          "value": "{ ra = true }"
+        },
+        {
+          "rule": "ja-enumeration",
+          "text": "テストが通りました。速い。軽い。安い。",
+          "mark": "速い。軽い。安い。",
+          "value": "{ fragments = true }"
+        }
+      ]
+    },
+    {
+      "id": "japanese-wording",
+      "title": "語句と表現",
+      "title_en": "Wording",
+      "rules": [
+        {
+          "rule": "ja-no-abusage",
+          "text": "例外を補足して、メソッドの返却値を確認します。",
           "mark": [
-            "さそう",
-            "良そう"
+            "例外を補足",
+            "メソッドの返却値"
           ]
         },
         {
-          "rule": "@textlint-ja/no-synonyms",
+          "rule": "ja-no-redundant-expression",
+          "text": "設定は変更することができます。値はコマンドからも指定できます。",
+          "mark": "することができます"
+        },
+        {
+          "rule": "ja-hedging",
+          "text": "この修正で直ると思います。別の原因かもしれません。",
+          "mark": [
+            "思います",
+            "かも"
+          ],
+          "value": "{ weak = true }"
+        },
+        {
+          "rule": "ja-verbal-noun",
+          "text": "ビルド結果の確かめを行います。",
+          "mark": "の確かめ"
+        },
+        {
+          "rule": "ja-synonyms",
           "text": "サーバを起動します。次にサーバーを停止します。",
           "mark": [
             "サーバ",
             "サーバー"
           ]
+        },
+        {
+          "rule": "technical-style",
+          "text": "まず最初に設定を変更することができます。",
+          "mark": [
+            "まず最初に",
+            "することができます"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-writing",
+      "title": "AI語・定型句・下書き",
+      "title_en": "AI vocabulary, boilerplate and drafts",
+      "rules": [
+        {
+          "rule": "ai-vocabulary",
+          "text": "死活監視で通信経路を確認します。",
+          "mark": [
+            "死活",
+            "経路"
+          ],
+          "value": "{ words = true }"
+        },
+        {
+          "rule": "ja-boilerplate",
+          "text": "重要なのは、設定を保存することです。\nいかがでしたでしょうか。",
+          "mark": [
+            "重要なのは",
+            "いかがでしたでしょうか"
+          ],
+          "value": "{ filler = true }"
+        },
+        {
+          "rule": "draft-residue",
+          "text": "この記事ではAPIは扱いません。\n\nこの記事ではUIは扱いません。[UI編](ui.md)を参照。",
+          "mark": "この記事ではAPIは扱いません。",
+          "note": "参照先のリンクが続く除外は指摘しません。",
+          "note_en": "An exclusion followed by a link to where the topic is covered is not reported.",
+          "value": "{ instruction = true }"
         }
       ]
     },
     {
       "id": "general",
-      "title": "言語を問わない確認",
-      "title_en": "Language-independent checks",
+      "title": "Markdown・日付・リンク",
+      "title_en": "Markdown, dates and links",
       "rules": [
         {
-          "rule": "no-todo",
-          "text": "- [x] 設定を書く\n- [ ] 手順を書く\n- TODO: 例を足す",
-          "mark": [
-            "[ ]",
-            "TODO: 例を足す"
-          ],
-          "note": "完了したタスクは指摘しません。",
-          "note_en": "A completed task is not reported."
+          "rule": "markdown-emphasis",
+          "text": "この値は**「必須」**です。",
+          "value": "{ bold = true }"
+        },
+        {
+          "rule": "markdown-colon",
+          "text": "次のコマンドを実行します:\n\n```sh\ncargo test\n```",
+          "mark": ":"
         },
         {
           "rule": "date-weekday-mismatch",
@@ -533,15 +302,8 @@
         {
           "rule": "spelling",
           "text": "Install the pacakge before the build.",
-          "mark": "pacakge"
-        },
-        {
-          "rule": "common-misspellings",
-          "text": "Check teh config, then recieve it.",
-          "mark": [
-            "teh",
-            "recieve"
-          ]
+          "mark": "pacakge",
+          "value": "{ dictionary = true }"
         },
         {
           "rule": "write-good",
@@ -555,8 +317,8 @@
     },
     {
       "id": "custom-rules-and-filters",
-      "title": "利用者の置き換えとfilter",
-      "title_en": "Custom replacements and filters",
+      "title": "辞書とパターン",
+      "title_en": "Dictionaries and patterns",
       "rules": [
         {
           "rule": "prh",

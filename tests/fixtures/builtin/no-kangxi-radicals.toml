@@ -11,9 +11,8 @@
 
 builtin = '''
 no-kangxi-radicals = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 
 [[cases]]
@@ -252,7 +251,7 @@ fixed = "[⼈][] と 口\n\n[⼈]: https://example.com"
 
 [[cases]]
 name = "nr-with-space-rule"
-note = "同じ回に、このルールが `⼈` を `人` にし、`ja-alnum-spacing` が `⼈` と英字の間の空白を消す。`⼈` も日本語の文字なので、`日本語 ⼈` の間の空白は残る"
+note = "同じ回に、このルールが `⼈` を `人` にし、`ja-spacing` が `⼈` と英字の間の空白を消す。`⼈` も日本語の文字なので、`日本語 ⼈` の間の空白は残る"
 builtin = '''
 no-kangxi-radicals = true
 '''

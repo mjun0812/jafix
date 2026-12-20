@@ -8,7 +8,8 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
-rule = "ja-pairs"
+rule = "ja-brackets"
+builtin = "ja-brackets.sentence = true"
 [[cases]]
 name = "up-basic"
 text = "「閉じない文です。次の文。"

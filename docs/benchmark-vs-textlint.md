@@ -9,9 +9,9 @@ jafixとtextlintで、次の5項目を調べる設定にしました。
 
 | 働き                               | jafix                        | textlint                                                |
 | ---------------------------------- | ---------------------------- | ------------------------------------------------------- |
-| 全角括弧を半角にする               | `fullwidth-paren`            | `prh`                                                   |
-| 日本語と英数字の間の空白を削除する | `ja-alnum-spacing` | `ja-space-between-half-and-full-width` (`space: never`) |
-| 日本語と括弧の間の空白を削除する   | `ja-paren-spacing` | `@textlint-rule/pattern` の置き換え                     |
+| 全角括弧を半角にする               | `ja-brackets.prefer`            | `prh`                                                   |
+| 日本語と英数字の間の空白を削除する | `ja-spacing.outer` | `ja-space-between-half-and-full-width` (`space: never`) |
+| 日本語と括弧の間の空白を削除する   | `ja-brackets.outer` | `@textlint-rule/pattern` の置き換え                     |
 | リストにある30語を指摘する         | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
 | 漢字が6文字以上続く箇所を指摘する  | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
 

@@ -44,10 +44,7 @@ fn edit_input(path: &Path, tool_response: Value) -> String {
 fn edit_uses_the_targets_project_settings_and_global_filters() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("[filters]\ncomments = true\n");
-    sandbox.write(
-        "project/.jafix.toml",
-        "[builtin]\nfullwidth-paren = false\n",
-    );
+    sandbox.write("project/.jafix.toml", "[builtin]\nja-brackets = false\n");
     let path = sandbox.write(
         "project/docs/t.md",
         "<!-- textlint-disable -->\n\n日本語 Rust（補足）\n",
@@ -243,7 +240,7 @@ fn write_of_a_new_heading_reports_the_space_and_leaves_the_file() {
     assert!(
         stderr(&output)
             .lines()
-            .any(|line| line.contains(":1:6: [ja-alnum-spacing] ")),
+            .any(|line| line.contains(":1:6: [ja-spacing] ")),
         "{}",
         stderr(&output)
     );
@@ -306,7 +303,7 @@ fn edit_keeps_multiline_heading_spaces_and_fixes_only_targeted_brackets() {
     assert_eq!(
         stderr(&output).lines().skip(1).collect::<Vec<_>>(),
         [format!(
-            "{}:2:2: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
+            "{}:2:2: [ja-spacing] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
             path.display()
         )]
     );
@@ -382,7 +379,7 @@ fn edit_of_a_report_excluded_file_fixes_but_does_not_report_builtin_rules() {
 #[test]
 fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-doubled-joshi = true\n");
+    sandbox.write_xdg_config("[builtin]\nja-repetition.particles = true\n");
     let path = sandbox.write("t.md", "私は本は読む。\n\n彼は本は読む。\n");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
     assert_eq!(output.status.code(), Some(2));
@@ -390,7 +387,7 @@ fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:3:4: [no-doubled-joshi] 同じ助詞「は」が続いている",
+            "{}:3:4: [ja-repetition] 同じ助詞「は」が続いている",
             path.display()
         )],
         "{lines:?}"
@@ -446,7 +443,7 @@ fn reports_ai_writing_findings_on_target_lines() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:3:4: [no-ai-hype-expressions] 誇張した表現「革命的な」を使っている",
+            "{}:3:4: [ai-vocabulary] 誇張した表現「革命的な」を使っている",
             path.display()
         )],
         "{lines:?}"
@@ -464,7 +461,7 @@ fn reports_merged_findings_with_the_same_range() {
     assert_eq!(
         lines[1..],
         [format!(
-            "{}:1:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
+            "{}:1:8: [ja-period, markdown-colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている",
             path.display()
         )],
         "{lines:?}"

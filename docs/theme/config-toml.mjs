@@ -2,14 +2,7 @@ import { parse, stringify } from 'smol-toml'
 import presetStates from './config-presets.json' with { type: 'json' }
 import levelStates from './config-levels.json' with { type: 'json' }
 
-export const fullwidthParen = 'fullwidth-paren'
-export const jtfParen = '4.3.1.丸かっこ（）'
 export const jtfPreset = 'preset-jtf-style'
-
-export function hasParenConflict(presets, rules) {
-  const useJtf = rules[jtfParen] ?? presets[jtfPreset]
-  return !!useJtf && (rules[fullwidthParen] ?? true)
-}
 
 export function inputLines(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() !== '')
@@ -72,7 +65,7 @@ export function selectedPresetStates(presets) {
   for (const enabled of [false, true]) {
     for (const [id, members] of Object.entries(presetStates)) {
       if (presets[id] !== enabled) continue
-      for (const [rule, value] of Object.entries(members)) states[rule] = enabled && value
+      Object.assign(states, enabled ? members.on : members.off)
     }
   }
   return states

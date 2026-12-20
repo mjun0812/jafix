@@ -307,10 +307,10 @@ fixed = "。アイ「ウ」、"
 
 [[cases]]
 name = "kn-repeats-with-3-1-2"
-note = "`2.1.5` が `\uff7b` を `サ` にした後、`ja-no-space-between-full-width` が `と サ` の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+note = "`2.1.5` が `\uff7b` を `サ` にした後、`ja-spacing` が `と サ` の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
 ja-katakana.spelling = true
-ja-no-space-between-full-width = true
+ja-spacing.fullWidth = true
 ja-katakana.width = false
 '''
 text = "と \uff7b"

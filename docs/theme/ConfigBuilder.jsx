@@ -2,9 +2,8 @@ import { useRef, useState } from 'react'
 import { useLang } from '@rspress/core/runtime'
 import { Badge, Link } from '@rspress/core/theme'
 import { catalog } from './config-catalog.mjs'
-import presetStates from './config-presets.json'
 import levelStates from './config-levels.json'
-import { fullwidthParen, jtfParen, jtfPreset, hasParenConflict, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
+import { jtfPreset, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
 import './ConfigBuilder.css'
 
 const labels = {
@@ -27,7 +26,6 @@ const labels = {
     configHome: 'XDG_CONFIG_HOMEを設定している場合は、そのディレクトリ内のjafix/config.tomlに置いてください。',
     ruleSettings: 'ルールの設定',
     rules: 'ルールを個別に指定',
-    otherRules: 'presetに含まれないルール',
     ruleHint: '個別の指定は校正のレベルやpresetより優先します。指定を省いたルールには既定値や他の設定を使います。',
     search: 'ルールの検索',
     searchPlaceholder: '括弧、sentence-length など',
@@ -56,9 +54,6 @@ const labels = {
     copied: '設定をコピーしました。',
     copyFailed: '自動でコピーできませんでした。プレビュー内のTOMLを選択してコピーしてください。',
     download: 'ダウンロード',
-    conflict: '現在の設定では、丸括弧を半角にするルールと全角にするルールが両方有効です。',
-    useHalfwidth: '半角括弧を使う',
-    useFullwidth: '全角括弧を使う',
     invalidMax: '文の長さの上限は0以上の整数で指定してください。',
     invalidGlobalPath: '共通設定の除外パターンは、絶対パス、~/、**/のいずれかで始めてください。',
   },
@@ -81,7 +76,6 @@ const labels = {
     configHome: 'If XDG_CONFIG_HOME is set, place the file at jafix/config.toml within that directory.',
     ruleSettings: 'Rule settings',
     rules: 'Configure individual rules',
-    otherRules: 'Rules outside presets',
     ruleHint: 'Individual settings override the level and presets. Rules you leave unspecified inherit their values from defaults or other settings.',
     search: 'Search rules',
     searchPlaceholder: 'e.g. parentheses, sentence-length',
@@ -110,9 +104,6 @@ const labels = {
     copied: 'Configuration copied.',
     copyFailed: 'Automatic copying failed. Select the TOML in the preview and copy it manually.',
     download: 'Download',
-    conflict: 'One enabled rule requires half-width parentheses, and another requires full-width parentheses.',
-    useHalfwidth: 'Use half-width parentheses',
-    useFullwidth: 'Use full-width parentheses',
     invalidMax: 'Enter a whole number of 0 or more for the maximum sentence length.',
     invalidGlobalPath: 'Use absolute paths or start global exclusion patterns with ~/ or **/.',
   },
@@ -120,14 +111,12 @@ const labels = {
 
 const antiAiSlop = 'preset-anti-ai-slop'
 const presetOptions = [
-  [antiAiSlop, 'AI slop対策', 'Anti-AI-slop checks'],
   ['preset-ja-technical-writing', '日本語の技術文書', 'Japanese technical writing'],
   ['@textlint-ja/preset-ai-writing', 'AIが多用する書き方', 'Patterns common in AI writing'],
   ['preset-ai-words-ja', 'AIが多用する語', 'Words common in AI writing'],
   ['preset-ja-spacing', '空白の書き方', 'Japanese spacing'],
   [jtfPreset, '日本語標準スタイルガイド', 'Japanese translation style guide'],
 ]
-const presetMembers = new Set(Object.values(presetStates).flatMap(Object.keys))
 const rulesWithRequiredOptions = new Set(['prh', '@textlint-rule/pattern'])
 
 export default function ConfigBuilder() {
@@ -165,34 +154,14 @@ export default function ConfigBuilder() {
         `${group.title} ${rule.id} ${rule.description}`.toLowerCase().includes(query)),
     }))
     .filter((group) => group.rules.length > 0)
-  const matches = filteredGroups.flatMap((group) => group.rules)
-  const rulePanels = [
-    ...presetOptions.map(([preset, ja, en]) => {
-      const members = matches.filter((rule) => Object.hasOwn(presetStates[preset], rule.id))
-      return {
-        preset,
-        title: locale === 'ja' ? ja : en,
-        groups: members.length ? [{ id: preset, rules: members }] : [],
-      }
-    }),
-    {
-      preset: null,
-      title: text.otherRules,
-      groups: filteredGroups.map((group) => ({
-        ...group,
-        rules: group.rules.filter((rule) => !presetMembers.has(rule.id)),
-      })).filter((group) => group.rules.length > 0),
-    },
-  ]
   const project = target === 'project'
   const filename = project ? '.jafix.toml' : 'config.toml'
   const globs = inputLines(exclude)
   const reportGlobs = inputLines(reportExclude)
   const invalidSentenceMax = rules['sentence-length'] === true && sentenceMax !== '' &&
     (!Number.isSafeInteger(sentenceMax) || sentenceMax < 0)
-  const conflict = hasParenConflict(presets, rules)
   const invalidGlobalPath = !project && hasRelativeGlob([...globs, ...reportGlobs])
-  const canExport = !conflict && !invalidSentenceMax && !invalidGlobalPath
+  const canExport = !invalidSentenceMax && !invalidGlobalPath
   const toml = toToml({
     original,
     level,
@@ -261,10 +230,6 @@ export default function ConfigBuilder() {
     if (id === 'sentence-length') setSentenceMax('')
   }
 
-  function chooseParens(useFullwidth) {
-    setRules((current) => ({ ...current, [jtfParen]: useFullwidth, [fullwidthParen]: !useFullwidth }))
-  }
-
   async function copyToml() {
     const content = toml
     let status = 'copied'
@@ -287,64 +252,58 @@ export default function ConfigBuilder() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  function ruleList(panel) {
+  function ruleList(group) {
     return (
-      <>
-        {panel.groups.length === 0 ? <p>{text.noResults}</p> : panel.preset && <p>{text.ruleHint}</p>}
-        {panel.groups.map((group) => (
-          <div key={group.id} className="config-rule-group">
-            {group.title && <h4>{group.title}</h4>}
-            {group.rules.map((rule) => {
-              const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.builtin?.[rule.id] !== 'object'
-              const toggleLabel = requiresOptions ? text.disable : text.enable
-              return (
-                <div key={rule.id} className="config-rule">
-                  <div>
-                    <Link href={`${examplesPath}#${rule.anchor}`}>{rule.id}</Link>
-                    <p className="config-rule-meta">
-                      {rule.actions.map((action) => (
-                        <Badge key={action} type={action === 'fix' ? 'tip' : 'warning'} text={text[action]} />
-                      ))}
-                      {rule.actions.length === 0 && <span>{rule.kind}</span>}
-                      <span>{isRuleEnabled(rule) ? text.enabled : text.disabled}</span>
-                    </p>
-                    <p>{rule.description}</p>
-                    {requiresOptions && <p>{text.needsOptions}</p>}
-                  </div>
-                  <div className="config-rule-controls">
-                    <label className="config-check">
-                      <input type="checkbox" checked={requiresOptions ? rules[rule.id] === false : isRuleEnabled(rule)} aria-label={`${rule.id} ${toggleLabel}`}
-                        onChange={(event) => {
-                          const checked = event.target.checked
-                          setRule(rule.id, requiresOptions ? (checked ? false : undefined) : checked)
-                        }} />
-                      {toggleLabel}
-                    </label>
-                    {rules[rule.id] !== undefined && !requiresOptions && (
-                      <button className="config-reset" type="button" aria-label={`${rule.id} ${text.reset}`}
-                        onClick={() => resetRule(rule.id)}>
-                        {text.reset}
-                      </button>
-                    )}
-                  </div>
-                  {rule.id === 'sentence-length' && isRuleEnabled(rule) && (
-                    <label className="config-field config-rule-option">
-                      {text.sentenceMax}
-                      <input type="number" min="0" step="1" placeholder="100" value={sentenceMax}
-                        aria-invalid={invalidSentenceMax}
-                        onChange={(event) => {
-                          const value = Number.parseFloat(event.target.value)
-                          setSentenceMax(Number.isNaN(value) ? event.target.value : value)
-                          setRule(rule.id, true)
-                        }} />
-                    </label>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        ))}
-      </>
+      <div className="config-rule-group">
+        {group.rules.map((rule) => {
+          const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.builtin?.[rule.id] !== 'object'
+          const toggleLabel = requiresOptions ? text.disable : text.enable
+          return (
+            <div key={rule.id} className="config-rule">
+              <div>
+                <Link href={`${examplesPath}#${rule.anchor}`}>{rule.id}</Link>
+                <p className="config-rule-meta">
+                  {rule.actions.map((action) => (
+                    <Badge key={action} type={action === 'fix' ? 'tip' : 'warning'} text={text[action]} />
+                  ))}
+                  {rule.actions.length === 0 && <span>{rule.kind}</span>}
+                  <span>{isRuleEnabled(rule) ? text.enabled : text.disabled}</span>
+                </p>
+                <p>{rule.description}</p>
+                {requiresOptions && <p>{text.needsOptions}</p>}
+              </div>
+              <div className="config-rule-controls">
+                <label className="config-check">
+                  <input type="checkbox" checked={requiresOptions ? rules[rule.id] === false : isRuleEnabled(rule)} aria-label={`${rule.id} ${toggleLabel}`}
+                    onChange={(event) => {
+                      const checked = event.target.checked
+                      setRule(rule.id, requiresOptions ? (checked ? false : undefined) : checked)
+                    }} />
+                  {toggleLabel}
+                </label>
+                {rules[rule.id] !== undefined && !requiresOptions && (
+                  <button className="config-reset" type="button" aria-label={`${rule.id} ${text.reset}`}
+                    onClick={() => resetRule(rule.id)}>
+                    {text.reset}
+                  </button>
+                )}
+              </div>
+              {rule.id === 'sentence-length' && isRuleEnabled(rule) && (
+                <label className="config-field config-rule-option">
+                  {text.sentenceMax}
+                  <input type="number" min="0" step="1" placeholder="100" value={sentenceMax}
+                    aria-invalid={invalidSentenceMax}
+                    onChange={(event) => {
+                      const value = Number.parseFloat(event.target.value)
+                      setSentenceMax(Number.isNaN(value) ? event.target.value : value)
+                      setRule(rule.id, true)
+                    }} />
+                </label>
+              )}
+            </div>
+          )
+        })}
+      </div>
     )
   }
 
@@ -406,6 +365,19 @@ export default function ConfigBuilder() {
 
         <section className="config-section" aria-labelledby="config-rules">
           <h2 id="config-rules">{text.ruleSettings}</h2>
+          {presetOptions.map(([id, ja, en]) => (
+            <div key={id}>
+              <label className="config-preset">
+                <input type="checkbox" checked={presets[id] ?? false}
+                  onChange={(event) => togglePreset(id, event.target.checked)} />
+                <span>{locale === 'ja' ? ja : en}<code>{id}</code></span>
+              </label>
+              {presets[id] === false && <button className="config-reset" type="button"
+                onClick={() => togglePreset(id, false)}>{text.disabled} · {text.reset}</button>}
+            </div>
+          ))}
+          <h3>{text.rules}</h3>
+          <p>{text.ruleHint}</p>
           <label className="config-field">
             {text.search}
             <input type="search" placeholder={text.searchPlaceholder} value={search}
@@ -426,31 +398,11 @@ export default function ConfigBuilder() {
           </fieldset>
           {filteredGroups.length === 0 && <p role="status">{text.noResults}</p>}
           <div className="config-rule-panels">
-            {rulePanels.map((panel) => (
-              <div key={panel.preset ?? 'other'} className="config-rule-panel"
-                hidden={!(panel.groups.length > 0 || (panel.preset && ruleVisibility === 'all'))}>
-                {panel.preset === antiAiSlop && <h3 className="config-preset-title">{panel.title}</h3>}
-                {panel.preset && panel.preset !== antiAiSlop && (
-                  <label className="config-preset">
-                    <input type="checkbox" checked={presets[panel.preset] ?? false}
-                      onChange={(event) => togglePreset(panel.preset, event.target.checked)} />
-                    <span>{panel.title}<code>{panel.preset}</code></span>
-                  </label>
-                )}
-                {presets[panel.preset] === false && <button className="config-reset" type="button"
-                  onClick={() => togglePreset(panel.preset, false)}>{text.disabled} · {text.reset}</button>}
-                {panel.preset ? (
-                  <details className="config-rule-details" open={query !== '' && panel.groups.length > 0}>
-                    <summary aria-label={`${panel.title} ${text.rules}`}>{text.rules}</summary>
-                    {ruleList(panel)}
-                  </details>
-                ) : (
-                  <section className="config-other-rules" aria-labelledby="config-other-rules">
-                    <h3 id="config-other-rules">{panel.title}</h3>
-                    {ruleList(panel)}
-                  </section>
-                )}
-              </div>
+            {filteredGroups.map((group) => (
+              <details key={group.id} className="config-rule-panel config-rule-details" open={query !== ''}>
+                <summary>{group.title}</summary>
+                {ruleList(group)}
+              </details>
             ))}
           </div>
         </section>
@@ -492,13 +444,6 @@ export default function ConfigBuilder() {
         <pre tabIndex="0"><code>{toml}</code></pre>
         {!canExport && (
           <div className="config-errors" role="alert">
-            {conflict && <p>{text.conflict}</p>}
-            {conflict && (
-              <div className="config-resolve">
-                <button type="button" onClick={() => chooseParens(false)}>{text.useHalfwidth}</button>
-                <button type="button" onClick={() => chooseParens(true)}>{text.useFullwidth}</button>
-              </div>
-            )}
             {invalidSentenceMax && <p>{text.invalidMax}</p>}
             {invalidGlobalPath && <p>{text.invalidGlobalPath}</p>}
           </div>

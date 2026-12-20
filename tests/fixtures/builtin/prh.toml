@@ -1540,7 +1540,7 @@ fixed = "日本語ABC"
 [[cases]]
 name = "x-fullwidth-paren-disabled"
 builtin = '''
-fullwidth-paren = false
+ja-brackets = false
 [builtin.prh]
 ruleContents = [
 """

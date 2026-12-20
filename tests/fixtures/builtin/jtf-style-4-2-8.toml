@@ -10,9 +10,9 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "4.2.8.セミコロン(;)"
+rule = "ja-punctuation"
 builtin = '''
-"4.2.8.セミコロン(;)" = true
+ja-punctuation.semicolon = true
 '''
 
 [[cases]]

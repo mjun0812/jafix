@@ -13,9 +13,9 @@
 ```console
 $ jafix check t.md
 t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語
-t.md:1:3: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する
+t.md:1:3: [ja-spacing] 日本語と英数字の間の空白を削除する
 t.md:2:1: [sentence-length] 1文が100文字を超えている (101文字)
-t.md:4:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
+t.md:4:8: [ja-period, markdown-colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
 ```
 
 `jafix fix` はファイルの全行を修正ルールの判定対象にし、修正した内容を書き戻します。指摘は `jafix check` で確認できます。
@@ -26,7 +26,7 @@ jafix fix t.md
 
 どちらのコマンドにもテキストファイルを複数指定できます。jafixは拡張子を問わずMarkdownの構文に従って本文を判定します。
 
-形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`no-ai-words` に追加した利用者の辞書は、設定に従って適用します。
+形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`ai-vocabulary` に追加した利用者の辞書は、設定に従って適用します。
 
 ## 文字コード {#encoding}
 
@@ -64,7 +64,7 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
       "path": "notes.md",
       "line": 1,
       "column": 4,
-      "rule_ids": ["ja-alnum-spacing"],
+      "rule_ids": ["ja-spacing"],
       "message": "日本語と英数字の間の空白を削除する",
       "fixable": true
     }
@@ -109,8 +109,8 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
 
 ```console
 $ printf '%s\n' '本文（補足）です。' | jafix check -
-<stdin>:1:3: [fullwidth-paren] 全角括弧を半角にする
-<stdin>:1:6: [fullwidth-paren] 全角括弧を半角にする
+<stdin>:1:3: [ja-brackets] 全角括弧を半角にする
+<stdin>:1:6: [ja-brackets] 全角括弧を半角にする
 $ printf '%s\n' '本文（補足）です。' | jafix fix -
 本文(補足)です。
 ```
@@ -160,7 +160,7 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 
 ## ルールの一覧 {#rules}
 
-`jafix rules`は組み込みのルール83個を定義の順で、1行に1つずつ標準出力へ書きます。各行はタブで区切った3つの欄からなります。
+`jafix rules`は組み込みのルール44個を定義の順で、1行に1つずつ標準出力へ書きます。各行はタブで区切った3つの欄からなります。
 
 | 欄     | 内容                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------ |
@@ -170,9 +170,8 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 
 ```console
 $ jafix rules
-fullwidth-paren	有効	-
-ja-alnum-spacing	有効	preset-ja-spacing,preset-jtf-style
-ja-paren-spacing	有効	preset-ja-spacing,preset-jtf-style
+ja-brackets	有効	preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style
+ja-spacing	有効	preset-ja-spacing,preset-jtf-style
 sentence-length	無効	preset-ja-technical-writing
 ```
 
@@ -186,7 +185,7 @@ sentence-length	無効	preset-ja-technical-writing
 {
   "schema_version": 1,
   "rules": [
-    { "id": "fullwidth-paren", "enabled": true, "presets": [] },
+    { "id": "ja-brackets", "enabled": true, "presets": ["preset-ja-technical-writing", "preset-ja-spacing", "preset-jtf-style"] },
     { "id": "sentence-length", "enabled": false, "presets": ["preset-ja-technical-writing"] }
   ]
 }

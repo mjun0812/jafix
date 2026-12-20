@@ -127,9 +127,9 @@ echo "## 機能ごとの件数 (blocks-10.md)"
 echo
 echo "| 機能 | jafix | textlint |"
 echo "| --- | --: | --: |"
-echo "| 全角括弧 | $(grep -c -E ':[0-9]+:[0-9]+: \[fullwidth-paren\] ' <<<"$jafix_out" || true) | $(grep -c '/prh\]$' <<<"$textlint_out" || true) |"
-echo "| 日本語と英数字の間の空白 | $(grep -c -E ':[0-9]+:[0-9]+: \[ja-alnum-spacing\] ' <<<"$jafix_out" || true) | $(grep -c '/ja-space-between-half-and-full-width\]$' <<<"$textlint_out" || true) |"
-echo "| 日本語と括弧の間の空白と、2つの指摘ルール | $(grep -c -E ':[0-9]+:[0-9]+: \[(ja-paren-spacing|@textlint-rule/pattern)\] ' <<<"$jafix_out" || true) | $(grep -c '/@textlint-rule/pattern\]$' <<<"$textlint_out" || true) |"
+echo "| 全角括弧 | $(grep -c -E ':[0-9]+:[0-9]+: \[ja-brackets\] 全角括弧を半角にする' <<<"$jafix_out" || true) | $(grep -c '/prh\]$' <<<"$textlint_out" || true) |"
+echo "| 日本語と英数字の間の空白 | $(grep -c -E ':[0-9]+:[0-9]+: \[ja-spacing\] ' <<<"$jafix_out" || true) | $(grep -c '/ja-space-between-half-and-full-width\]$' <<<"$textlint_out" || true) |"
+echo "| 日本語と括弧の間の空白と、2つの指摘ルール | $(grep -c -E ':[0-9]+:[0-9]+: (\[ja-brackets\] 日本語と括弧|\[@textlint-rule/pattern\] )' <<<"$jafix_out" || true) | $(grep -c '/@textlint-rule/pattern\]$' <<<"$textlint_out" || true) |"
 echo
 
 for file in "${files[@]}"; do

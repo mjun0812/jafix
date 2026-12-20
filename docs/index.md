@@ -23,7 +23,7 @@ features:
     details: checkはファイルを書き換えずに指摘を表示します。fixは修正できる箇所を直して保存します。
     link: /quick-start
   - title: 設定なしで使える
-    details: 設定ファイルがなくても10ルールが有効です。使うルールはTOMLで選べます。
+    details: 設定ファイルがなくても7ルールが有効です。使うルールはTOMLで選べます。
     link: /configuration
   - title: agentのhook
     details: Claude CodeやCodexが追加・変更した行を編集後に自動修正し、残った指摘を返します。

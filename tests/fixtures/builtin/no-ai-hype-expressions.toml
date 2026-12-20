@@ -8,7 +8,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'no-ai-hype-expressions = true'
+rule = "ai-vocabulary"
+builtin = 'ai-vocabulary.hype = true'
 
 [[cases]]
 name = "word-革命的な"
@@ -433,123 +434,123 @@ messages = ["誇張した表現「完全に」を使っている", "誇張した
 
 [[cases]]
 name = "cat-disable-absoluteness"
-builtin = 'no-ai-hype-expressions = { disableAbsolutenessPatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbsolutenessPatterns = true }'
 text = "完全に、魔法のように、次世代の。"
 findings = ["1:5", "1:12"]
 messages = ["誇張した表現「魔法のように」を使っている", "誇張した表現「次世代の」を使っている"]
 
 [[cases]]
 name = "cat-disable-abstract"
-builtin = 'no-ai-hype-expressions = { disableAbstractPatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbstractPatterns = true }'
 text = "完全に、魔法のように、次世代の。"
 findings = ["1:1", "1:12"]
 messages = ["誇張した表現「完全に」を使っている", "誇張した表現「次世代の」を使っている"]
 
 [[cases]]
 name = "cat-disable-predictive"
-builtin = 'no-ai-hype-expressions = { disabledPredictivePatterns = true }'
+builtin = 'ai-vocabulary.hype = { disabledPredictivePatterns = true }'
 text = "完全に、魔法のように、次世代の。"
 findings = ["1:1", "1:5"]
 messages = ["誇張した表現「完全に」を使っている", "誇張した表現「魔法のように」を使っている"]
 
 [[cases]]
 name = "cat-disable-two"
-builtin = 'no-ai-hype-expressions = { disableAbsolutenessPatterns = true, disableAbstractPatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbsolutenessPatterns = true, disableAbstractPatterns = true }'
 text = "完全に、魔法のように、次世代の。"
 findings = ["1:12"]
 messages = ["誇張した表現「次世代の」を使っている"]
 
 [[cases]]
 name = "cat-disable-all"
-builtin = 'no-ai-hype-expressions = { disableAbsolutenessPatterns = true, disableAbstractPatterns = true, disabledPredictivePatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbsolutenessPatterns = true, disableAbstractPatterns = true, disabledPredictivePatterns = true }'
 text = "完全に、魔法のように、次世代の。"
 findings = []
 
 [[cases]]
 name = "cat-enable-explicit-false"
-builtin = 'no-ai-hype-expressions = { disableAbsolutenessPatterns = false, disableAbstractPatterns = false, disabledPredictivePatterns = false }'
+builtin = 'ai-vocabulary.hype = { disableAbsolutenessPatterns = false, disableAbstractPatterns = false, disabledPredictivePatterns = false }'
 text = "完全に、魔法のように、次世代の。"
 findings = ["1:1", "1:5", "1:12"]
 messages = ["誇張した表現「完全に」を使っている", "誇張した表現「魔法のように」を使っている", "誇張した表現「次世代の」を使っている"]
 
 [[cases]]
 name = "cat-disable-absoluteness-keeps-same-category-word-off"
-builtin = 'no-ai-hype-expressions = { disableAbsolutenessPatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbsolutenessPatterns = true }'
 text = "最高の、大幅に。"
 findings = []
 
 [[cases]]
 name = "cat-disable-abstract-all-eight"
-builtin = 'no-ai-hype-expressions = { disableAbstractPatterns = true }'
+builtin = 'ai-vocabulary.hype = { disableAbstractPatterns = true }'
 text = "魔法のように、奇跡的な、驚異的な、可能性を解き放つ、潜在能力を引き出す、民主化する、スーパーチャージ、驚嘆させ。"
 findings = []
 
 [[cases]]
 name = "cat-disable-predictive-all-eight"
-builtin = 'no-ai-hype-expressions = { disabledPredictivePatterns = true }'
+builtin = 'ai-vocabulary.hype = { disabledPredictivePatterns = true }'
 text = "業界を再定義、未来を変える、パラダイムシフト、不可避の、新たな基準を設定、次世代の、フロンティアを開拓、根本的に変革。"
 findings = []
 
 [[cases]]
 name = "allows-string"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"] }'
 text = "完全に許可された。"
 findings = []
 
 [[cases]]
 name = "allows-regex"
-builtin = 'no-ai-hype-expressions = { allows = ["/v\\d+/"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["/v\\d+/"] }'
 text = "完全にv12で動く。"
 findings = []
 
 [[cases]]
 name = "allows-no-match"
-builtin = 'no-ai-hype-expressions = { allows = ["許可", "/v\\d+/"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可", "/v\\d+/"] }'
 text = "完全に動く。"
 findings = ["1:1"]
 messages = ["誇張した表現「完全に」を使っている"]
 
 [[cases]]
 name = "allows-skips-every-hit-in-the-range"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"] }'
 text = "完全に許可された。魔法のように動く。"
 findings = []
 
 [[cases]]
 name = "allows-other-range-still-checked"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"] }'
 text = "完全に**許可**する。"
 findings = ["1:1"]
 messages = ["誇張した表現「完全に」を使っている"]
 
 [[cases]]
 name = "allows-other-paragraph-still-checked"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"] }'
 text = "許可された。\n\n完全に動く。"
 findings = ["3:1"]
 messages = ["誇張した表現「完全に」を使っている"]
 
 [[cases]]
 name = "allows-in-the-hit-word"
-builtin = 'no-ai-hype-expressions = { allows = ["完全"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["完全"] }'
 text = "完全に動く。"
 findings = []
 
 [[cases]]
 name = "allows-regex-flag-i"
-builtin = 'no-ai-hype-expressions = { allows = ["/allowed/i"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["/allowed/i"] }'
 text = "完全にAllowed動く。"
 findings = []
 
 [[cases]]
 name = "allows-with-disabled-category"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"], disableAbstractPatterns = true }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"], disableAbstractPatterns = true }'
 text = "完全に許可。魔法のように。"
 findings = []
 
 [[cases]]
 name = "allows-in-heading"
-builtin = 'no-ai-hype-expressions = { allows = ["許可"] }'
+builtin = 'ai-vocabulary.hype = { allows = ["許可"] }'
 text = "# 許可 完全に"
 findings = []
 

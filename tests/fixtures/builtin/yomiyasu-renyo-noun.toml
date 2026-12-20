@@ -7,7 +7,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = 'yomiyasu-renyo-noun = true'
+rule = "ja-verbal-noun"
+builtin = 'ja-verbal-noun = true'
 
 [[cases]]
 name = "当たる-結果の確かめが必要です。"

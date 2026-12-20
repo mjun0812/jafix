@@ -12,9 +12,8 @@
 rule = "ja-sentence-marks"
 builtin = '''
 ja-sentence-marks.afterQuestion = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 
 [[cases]]

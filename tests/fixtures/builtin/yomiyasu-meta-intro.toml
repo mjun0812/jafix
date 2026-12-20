@@ -8,7 +8,8 @@
 # messages: findings と同じ順の文面
 # note のあるcaseは、jafixがyomiyasuと意図して変えている箇所で、期待値はjafixの規則から決めた。
 
-builtin = 'yomiyasu-meta-intro = true'
+rule = "ja-boilerplate"
+builtin = 'ja-boilerplate.intro = true'
 
 [[cases]]
 name = "当たる-本記事では、設定方法を説明する。"

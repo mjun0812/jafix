@@ -1,4 +1,4 @@
-# allowlist filterの例。期待値は、textlint 15.8.0 と textlint-filter-rule-allowlist 4.0.0 (@textlint/regexp-string-matcher 1.1.1) の実行結果から作った。外れるかを見るルールは、textlint-rule-no-todo 2.0.1、
+# allowlist filterの例。期待値は、textlint 15.8.0 と textlint-filter-rule-allowlist 4.0.0 (@textlint/regexp-string-matcher 1.1.1) の実行結果から作った。外れるかを見るルールは、textlint-rule-draft-residue 2.0.1、
 # @textlint-rule/textlint-rule-pattern 2.0.2、textlint-rule-preset-ja-technical-writing 12.0.2 の sentence-length、
 # textlint-rule-preset-ja-spacing 3.0.4 の ja-space-between-half-and-full-width である。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値は設計の規則から決めた。
@@ -15,8 +15,8 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    `jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる (省略可)
 
-rule = "no-todo"
-builtin = 'no-todo = true'
+rule = "draft-residue"
+builtin = 'draft-residue.todo = true'
 
 [[cases]]
 name = "al-string"
@@ -69,7 +69,7 @@ messages = ["TODOが残っている: 「TODO: x」"]
 
 [[cases]]
 name = "al-shorter-than-finding"
-note = "外れるかは、jafixの指摘の範囲 (`todo:` の5文字) で判定する。textlintの no-todo は1文字の幅で報告するので、`TODO` の一致の中に収まって外れる"
+note = "外れるかは、jafixの指摘の範囲 (`todo:` の5文字) で判定する。textlintの draft-residue は1文字の幅で報告するので、`TODO` の一致の中に収まって外れる"
 filters = 'allowlist = { allow = ["TODO"] }'
 text = "TODO: x"
 findings = ["1:1"]
@@ -241,12 +241,11 @@ fixed = "突き合わせする"
 
 [[cases]]
 name = "fix-builtin"
-rule = "ja-alnum-spacing"
+rule = "ja-spacing"
 builtin = '''
-ja-alnum-spacing.boundary = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.boundary = true
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 filters = 'allowlist = { allow = ["日本語 Rust"] }'
 text = "日本語 Rust\n\n日本語 Go"
@@ -256,12 +255,11 @@ fixed = "日本語 Rust\n\n日本語Go"
 
 [[cases]]
 name = "fix-builtin-space-only"
-rule = "ja-alnum-spacing"
+rule = "ja-spacing"
 builtin = '''
-ja-alnum-spacing.boundary = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.boundary = true
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 filters = 'allowlist = { allow = [" "] }'
 text = "日本語 Rust"

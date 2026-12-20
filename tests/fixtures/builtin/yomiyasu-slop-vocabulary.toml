@@ -7,7 +7,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = 'yomiyasu-slop-vocabulary = true'
+rule = "ai-vocabulary"
+builtin = 'ai-vocabulary.metaphors = true'
 
 [[cases]]
 name = "当たる-手触りのある設計です。"

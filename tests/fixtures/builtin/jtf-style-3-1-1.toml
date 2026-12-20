@@ -10,10 +10,10 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-alnum-spacing"
+rule = "ja-spacing"
 builtin = '''
-ja-alnum-spacing.ascii = true
-ja-alnum-spacing.outer = false
+ja-spacing.ascii = true
+ja-spacing.outer = false
 '''
 
 [[cases]]
@@ -114,8 +114,8 @@ fixed = "日本語 + Englishと日本語 - 1"
 [[cases]]
 name = "sp-halfwidth-katakana-is-not-japanese"
 builtin = '''
-ja-alnum-spacing.ascii = true
-ja-alnum-spacing.outer = false
+ja-spacing.ascii = true
+ja-spacing.outer = false
 ja-katakana.width = false
 '''
 text = "\uff71\uff72\uff73 abc"
@@ -184,8 +184,8 @@ fixed = "これはRustのコードです。次はGoのコードです"
 name = "sp-overlaps-ja-alnum-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-alnum-spacing.outer = true
-ja-alnum-spacing.ascii = true
+ja-spacing.outer = true
+ja-spacing.ascii = true
 '''
 text = "日本語 Rust と Go です"
 findings = ["1:4", "1:9", "1:11", "1:14"]
@@ -195,8 +195,8 @@ fixed = "日本語RustとGoです"
 name = "sp-long-vowel-is-removed-only-by-ja-alnum-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-alnum-spacing.outer = true
-ja-alnum-spacing.ascii = true
+ja-spacing.outer = true
+ja-spacing.ascii = true
 '''
 text = "サーバー Linux"
 findings = ["1:5"]

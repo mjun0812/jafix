@@ -1,4 +1,4 @@
-# no-todo の例。期待値は、textlint 15.8.0 と textlint-rule-no-todo 2.0.1 の実行結果から作った。
+# no-todo の例。期待値は、textlint 15.8.0 と textlint-rule-draft-residue 2.0.1 の実行結果から作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所か、Markdownの解析の違いが出る箇所で、期待値は設計の規則から決めた。
 # textlintは本文の範囲ごとに最初の `todo:` だけを、リスト項目は項目の原文の全体に当てる。jafixはすべての `todo:` を、項目の直下の段落の文字列とタスクの記号だけに当てる。
 #
@@ -9,7 +9,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'no-todo = true'
+rule = "draft-residue"
+builtin = 'draft-residue.todo = true'
 
 [[cases]]
 name = "td-basic"

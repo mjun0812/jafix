@@ -39,7 +39,7 @@ fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
         }),
     );
     let findings = &checked["structuredContent"]["findings"];
-    assert_eq!(findings[0]["rule_ids"], json!(["ja-alnum-spacing"]));
+    assert_eq!(findings[0]["rule_ids"], json!(["ja-spacing"]));
     assert_eq!(findings[0]["fixable"], true);
     assert_eq!(findings[1]["rule_ids"], json!(["ja-no-successive-word"]));
     assert_eq!(findings[1]["fixable"], false);
@@ -81,7 +81,7 @@ fn check_text_merges_findings_with_the_same_range() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(
         findings[0]["rule_ids"],
-        json!(["ja-no-mixed-period", "no-ai-colon-continuation"])
+        json!(["ja-period", "markdown-colon"])
     );
     drop(input);
     assert!(process.wait().unwrap().success());

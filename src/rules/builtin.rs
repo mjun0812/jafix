@@ -262,6 +262,26 @@ impl Builtin {
                     (Some(table), Some(option)) => table.get(option),
                     _ => Some(value),
                 };
+                // 丸括弧の両方向を同じキーで選び、同時には有効にしない。
+                if matches!(
+                    id,
+                    RuleId::FullwidthParen | RuleId::JtfStyle(JtfRule::R4_3_1)
+                ) {
+                    let half = id == RuleId::FullwidthParen;
+                    let enabled = match value {
+                        None | Some(Value::Boolean(false)) => false,
+                        Some(Value::Boolean(true)) if selection.is_none() => half,
+                        Some(Value::String(width)) if selection.is_some() && width == "半角" => {
+                            half
+                        }
+                        Some(Value::String(width)) if selection.is_some() && width == "全角" => {
+                            !half
+                        }
+                        _ => return Err(format!("`{key}.prefer`: 「半角」か「全角」を指定する")),
+                    };
+                    self.set(id, enabled.then_some(&defaults), config_dir)?;
+                    continue;
+                }
                 let options = match value {
                     None | Some(Value::Boolean(false)) => None,
                     Some(Value::Boolean(true)) => Some(&defaults),
@@ -451,6 +471,9 @@ impl Builtin {
     ) -> Result<(), String> {
         let enabled = value.as_bool().ok_or("値は `true` か `false` で書く")?;
         let defaults = Table::new();
+        if enabled && preset == Preset::JtfStyle {
+            self.fullwidth_paren = false;
+        }
         for &(id, default_enabled) in preset.rules() {
             let options = (enabled && default_enabled).then_some(&defaults);
             self.set(id, options, config_dir)?;
@@ -693,25 +716,13 @@ struct OppositeRules {
 }
 
 /// 組み込みのルールどうしの逆の書き方の組。判定はこの順に行い、最初に当たった組の理由を出す
-const OPPOSITE_RULES: [OppositeRules; 5] = [
+const OPPOSITE_RULES: [OppositeRules; 4] = [
     OppositeRules {
         rule: RuleId::JaSpaceBetweenHalfAndFullWidth,
         demand: half_and_full_width_demands_space,
         fix_rule: RuleId::SpaceBetweenJaAndAlnum,
         fix_rule_enabled: |builtin| builtin.space_between_ja_and_alnum,
         fixes: "その空白を削除する",
-    },
-    OppositeRules {
-        rule: RuleId::JtfStyle(JtfRule::R4_3_1),
-        demand: |builtin| {
-            builtin
-                .jtf_style
-                .enabled(JtfRule::R4_3_1)
-                .then(|| "日本語の隣の丸括弧を全角にすることを求め".to_owned())
-        },
-        fix_rule: RuleId::FullwidthParen,
-        fix_rule_enabled: |builtin| builtin.fullwidth_paren,
-        fixes: "全角の丸括弧を半角にする",
     },
     OppositeRules {
         rule: RuleId::JtfStyle(JtfRule::R3_3),
@@ -750,7 +761,7 @@ const OPPOSITE_RULES: [OppositeRules; 5] = [
 ];
 
 /// 逆の書き方の理由の最後の文に書く、ルールのIDの設定のキー。TOMLの裸のキー (英数字・`-`・`_` だけ) に書けない
-/// IDは引用符で囲む (`fullwidth-paren`、`"4.3.1.丸かっこ（）"`)
+/// IDは引用符で囲む (例: `"@textlint-rule/pattern"`)
 impl RuleId {
     fn toml_key(self) -> Cow<'static, str> {
         let name = self.path();
@@ -766,7 +777,7 @@ impl RuleId {
     }
 }
 
-/// `ja-space-between-half-and-full-width` が有効で、`space` が英字か数字の隣に空白を求めるなら、その文面を返す
+/// `ja-spacing.boundary` が有効で、`space` が英字か数字の隣に空白を求めるなら、その文面を返す
 fn half_and_full_width_demands_space(builtin: &Builtin) -> Option<String> {
     let space = &builtin.ja_space_between_half_and_full_width.as_ref()?.space;
     space.demands_space().then(|| {

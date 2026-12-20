@@ -251,61 +251,56 @@ impl RuleId {
         self.parts().1
     }
 
-    // 数字で始まるJTFのIDはピリオドを含めて1つのキーとして扱う。
     fn parts(self) -> (&'static str, Option<&'static str>) {
         let path = self.path();
-        if !path.as_bytes()[0].is_ascii_digit()
-            && let Some((name, option)) = path.split_once('.')
-        {
-            return (name, Some(option));
+        match path.split_once('.') {
+            Some((name, option)) => (name, Some(option)),
+            None => (path, None),
         }
-        (path, None)
     }
 
     pub fn path(self) -> &'static str {
         match self {
-            RuleId::FullwidthParen => "fullwidth-paren",
-            RuleId::SpaceBetweenJaAndAlnum => "ja-alnum-spacing.outer",
-            RuleId::SpaceBetweenJaAndParen => "ja-paren-spacing.outer",
+            RuleId::FullwidthParen => "ja-brackets.prefer",
+            RuleId::SpaceBetweenJaAndAlnum => "ja-spacing.outer",
+            RuleId::SpaceBetweenJaAndParen => "ja-brackets.outer",
             RuleId::SentenceLength => "sentence-length",
             RuleId::MaxComma => "ja-comma-count.ascii",
             RuleId::MaxKanjiContinuousLen => "max-kanji-continuous-len",
-            RuleId::ArabicKanjiNumbers => "arabic-kanji-numbers",
-            RuleId::JaNoMixedPeriod => "ja-no-mixed-period",
+            RuleId::ArabicKanjiNumbers => "ja-number.notation",
+            RuleId::JaNoMixedPeriod => "ja-period.paragraph",
             RuleId::NoNfd => "no-nfd",
-            RuleId::NoInvalidControlCharacter => "no-invalid-control-character",
-            RuleId::NoZeroWidthSpaces => "no-zero-width-spaces",
+            RuleId::NoInvalidControlCharacter => "invisible-characters.control",
+            RuleId::NoZeroWidthSpaces => "invisible-characters.zeroWidth",
             RuleId::NoExclamationQuestionMark => "ja-sentence-marks.prohibit",
             RuleId::NoHankakuKana => "ja-katakana.width",
             RuleId::JaUnnaturalAlphabet => "ja-unnatural-alphabet",
-            RuleId::NoUnmatchedPair => "ja-pairs.sentence",
+            RuleId::NoUnmatchedPair => "ja-brackets.sentence",
             RuleId::MaxTen => "ja-comma-count.japanese",
             RuleId::NoMixDearuDesumasu => "ja-style.consistency",
-            RuleId::NoDoubledConjunction => "no-doubled-conjunction",
-            RuleId::NoDoubledConjunctiveParticleGa => "no-doubled-conjunctive-particle-ga",
+            RuleId::NoDoubledConjunction => "ja-repetition.conjunctions",
+            RuleId::NoDoubledConjunctiveParticleGa => "ja-repetition.ga",
             RuleId::NoDoubleNegativeJa => "no-double-negative-ja",
-            RuleId::NoDoubledJoshi => "no-doubled-joshi",
-            RuleId::NoDroppingTheRa => "no-dropping-the-ra",
-            RuleId::JaNoWeakPhrase => "ja-no-weak-phrase",
+            RuleId::NoDoubledJoshi => "ja-repetition.particles",
+            RuleId::NoDroppingTheRa => "ja-inflection.ra",
+            RuleId::JaNoWeakPhrase => "ja-hedging.weak",
             RuleId::JaNoSuccessiveWord => "ja-no-successive-word",
             RuleId::JaNoAbusage => "ja-no-abusage",
             RuleId::JaNoRedundantExpression => "ja-no-redundant-expression",
-            RuleId::NoAiListFormatting => "no-ai-list-formatting",
-            RuleId::NoAiHypeExpressions => "no-ai-hype-expressions",
-            RuleId::NoAiEmphasisPatterns => "no-ai-emphasis-patterns",
-            RuleId::NoAiColonContinuation => "no-ai-colon-continuation",
-            RuleId::AiTechWritingGuideline => "ai-tech-writing-guideline",
-            RuleId::NoAiWords => "no-ai-words",
+            RuleId::NoAiListFormatting => "markdown-emphasis.list",
+            RuleId::NoAiHypeExpressions => "ai-vocabulary.hype",
+            RuleId::NoAiEmphasisPatterns => "markdown-emphasis.emphasis",
+            RuleId::NoAiColonContinuation => "markdown-colon",
+            RuleId::AiTechWritingGuideline => "technical-style",
+            RuleId::NoAiWords => "ai-vocabulary.words",
             RuleId::NoShortTopicComma => "no-short-topic-comma",
             RuleId::Prh => "prh",
             RuleId::TextlintRulePattern => "@textlint-rule/pattern",
-            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => {
-                "ja-nakaguro-or-halfwidth-space-between-katakana"
-            }
-            RuleId::JaNoSpaceAroundParentheses => "ja-paren-spacing.brackets",
-            RuleId::JaNoSpaceAroundSlash => "ja-no-space-around-slash",
-            RuleId::JaNoSpaceBetweenFullWidth => "ja-no-space-between-full-width",
-            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-alnum-spacing.boundary",
+            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => "ja-katakana.spacing",
+            RuleId::JaNoSpaceAroundParentheses => "ja-brackets.spacing",
+            RuleId::JaNoSpaceAroundSlash => "ja-spacing.slash",
+            RuleId::JaNoSpaceBetweenFullWidth => "ja-spacing.fullWidth",
+            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-spacing.boundary",
             RuleId::JaSpaceAfterExclamation => "ja-sentence-marks.afterExclamation",
             RuleId::JaSpaceAfterQuestion => "ja-sentence-marks.afterQuestion",
             RuleId::JaSpaceAroundCode => "ja-inline-spacing.code",
@@ -319,37 +314,37 @@ impl RuleId {
             RuleId::JaKeishikimeishi => "ja-hiragana.noun",
             RuleId::JaHiraganaFukushi => "ja-hiragana.adverb",
             RuleId::JaHiraganaDaimeishi => "ja-hiragana.pronoun",
-            RuleId::NoInsertDroppingSa => "@textlint-ja/no-insert-dropping-sa",
-            RuleId::NoSynonyms => "@textlint-ja/no-synonyms",
-            RuleId::NoTodo => "no-todo",
+            RuleId::NoInsertDroppingSa => "ja-inflection.sa",
+            RuleId::NoSynonyms => "ja-synonyms",
+            RuleId::NoTodo => "draft-residue.todo",
             RuleId::DateWeekdayMismatch => "date-weekday-mismatch",
             RuleId::NoDeadLink => "no-dead-link",
             RuleId::Terminology => "terminology",
-            RuleId::Spelling => "spelling",
-            RuleId::CommonMisspellings => "common-misspellings",
+            RuleId::Spelling => "spelling.dictionary",
+            RuleId::CommonMisspellings => "spelling.common",
             RuleId::WriteGood => "write-good",
-            RuleId::YomiyasuBoldNotRendered => "yomiyasu-bold-not-rendered",
+            RuleId::YomiyasuBoldNotRendered => "markdown-emphasis.bold",
             RuleId::YomiyasuInstructionResidue => "draft-residue.instruction",
             RuleId::YomiyasuChatResponse => "draft-residue.chat",
-            RuleId::YomiyasuMetaFiller => "yomiyasu-meta-filler",
-            RuleId::YomiyasuSummaryRestatement => "yomiyasu-summary-restatement",
-            RuleId::YomiyasuMetaIntro => "yomiyasu-meta-intro",
-            RuleId::YomiyasuCountDeclaration => "yomiyasu-count-declaration",
-            RuleId::YomiyasuAiPhrase => "yomiyasu-ai-phrase",
+            RuleId::YomiyasuMetaFiller => "ja-boilerplate.filler",
+            RuleId::YomiyasuSummaryRestatement => "ja-boilerplate.summary",
+            RuleId::YomiyasuMetaIntro => "ja-boilerplate.intro",
+            RuleId::YomiyasuCountDeclaration => "ja-boilerplate.count",
+            RuleId::YomiyasuAiPhrase => "ai-vocabulary.phrases",
             RuleId::YomiyasuPlaceholderResidue => "draft-residue.placeholder",
-            RuleId::YomiyasuShortMochiron => "yomiyasu-short-mochiron",
-            RuleId::YomiyasuSayHedge => "yomiyasu-say-hedge",
-            RuleId::YomiyasuFragmentRun => "yomiyasu-fragment-run",
-            RuleId::YomiyasuCleftListEnding => "yomiyasu-cleft-list-ending",
-            RuleId::YomiyasuCopyCommaNoun => "yomiyasu-copy-comma-noun",
-            RuleId::YomiyasuBareVerbChain => "yomiyasu-bare-verb-chain",
+            RuleId::YomiyasuShortMochiron => "ja-boilerplate.ofCourse",
+            RuleId::YomiyasuSayHedge => "ja-hedging.ending",
+            RuleId::YomiyasuFragmentRun => "ja-enumeration.fragments",
+            RuleId::YomiyasuCleftListEnding => "ja-enumeration.nouns",
+            RuleId::YomiyasuCopyCommaNoun => "ja-enumeration.commaNoun",
+            RuleId::YomiyasuBareVerbChain => "ja-enumeration.verbs",
             RuleId::YomiyasuDashDecoration => "ja-dash.decoration",
             RuleId::YomiyasuDashInsertion => "ja-dash.insertion",
             RuleId::YomiyasuDashListEnding => "ja-dash.listEnding",
-            RuleId::YomiyasuEmojiProhibited => "yomiyasu-emoji-prohibited",
-            RuleId::YomiyasuRenyoNoun => "yomiyasu-renyo-noun",
-            RuleId::YomiyasuSlopVocabulary => "yomiyasu-slop-vocabulary",
-            RuleId::YomiyasuKatakanaTerm => "yomiyasu-katakana-term",
+            RuleId::YomiyasuEmojiProhibited => "markdown-emphasis.emoji",
+            RuleId::YomiyasuRenyoNoun => "ja-verbal-noun",
+            RuleId::YomiyasuSlopVocabulary => "ai-vocabulary.metaphors",
+            RuleId::YomiyasuKatakanaTerm => "ai-vocabulary.loanwords",
         }
     }
 }
@@ -400,7 +395,7 @@ pub struct Finding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FixRuleFinding {
     pub finding: Finding,
-    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `fullwidth-paren` の箇所は含めない
+    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `ja-brackets.prefer` の箇所は含めない
     pub heading: bool,
 }
 
@@ -1052,7 +1047,7 @@ pub fn fix_findings(
 }
 
 /// 有効な組み込みの修正ルールの箇所を、見出しの中のものも含めて、重なりを解かずに返す。
-/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`fullwidth-paren` 以外の見出しの中の
+/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`ja-brackets.prefer` 以外の見出しの中の
 /// 箇所は直さずに `report` で指摘にする。全角括弧は、置き換えてもアンカーが変わらないので、見出しの中でも直す
 fn fix_rule_findings(
     src: &str,
@@ -1354,7 +1349,7 @@ mod tests {
             merged,
             vec![MergedReport {
                 range: 0..3,
-                rules: vec!["ja-no-mixed-period", "no-ai-colon-continuation"],
+                rules: vec!["ja-period", "markdown-colon"],
                 message: "句点 / コロン".to_owned(),
             }]
         );
@@ -1371,8 +1366,8 @@ mod tests {
         );
         let ranges: Vec<_> = merged.iter().map(|report| report.range.clone()).collect();
         assert_eq!(ranges, [0..3, 0..6]);
-        assert_eq!(merged[0].rules, ["ja-no-mixed-period"]);
-        assert_eq!(merged[1].rules, ["no-ai-colon-continuation"]);
+        assert_eq!(merged[0].rules, ["ja-period"]);
+        assert_eq!(merged[1].rules, ["markdown-colon"]);
     }
 
     #[test]
@@ -1392,7 +1387,7 @@ mod tests {
         assert_eq!(
             found,
             [
-                (0..3, vec!["ja-no-mixed-period", "no-ai-colon-continuation"]),
+                (0..3, vec!["ja-period", "markdown-colon"]),
                 (0..6, vec!["sentence-length"]),
             ]
         );
@@ -1419,7 +1414,7 @@ mod tests {
             [
                 (vec!["@textlint-rule/pattern"], "要素1"),
                 (vec!["@textlint-rule/pattern"], "要素2"),
-                (vec!["ja-no-mixed-period"], "文末"),
+                (vec!["ja-period"], "文末"),
                 (vec!["@textlint-rule/pattern"], "要素3"),
             ]
         );
@@ -1441,9 +1436,9 @@ mod tests {
         assert_eq!(
             rules,
             [
-                vec!["ja-no-mixed-period"],
-                vec!["no-ai-colon-continuation"],
-                vec!["sentence-length", "ai-tech-writing-guideline"],
+                vec!["ja-period"],
+                vec!["markdown-colon"],
+                vec!["sentence-length", "technical-style"],
             ]
         );
     }

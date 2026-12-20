@@ -10,8 +10,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "@textlint-ja/no-insert-dropping-sa"
-builtin = '"@textlint-ja/no-insert-dropping-sa" = true'
+rule = "ja-inflection"
+builtin = 'ja-inflection.sa = true'
 
 [[cases]]
 name = "entry-0-karai"

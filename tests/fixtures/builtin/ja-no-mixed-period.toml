@@ -8,6 +8,7 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "ja-period"
 [[cases]]
 name = "mp-none"
 text = "これは文です"
@@ -83,7 +84,7 @@ findings = []
 
 [[cases]]
 name = "mp-mark"
-builtin = 'ja-no-mixed-period = { periodMark = "．" }'
+builtin = 'ja-period.paragraph = { periodMark = "．" }'
 text = "これは文です．"
 findings = []
 
@@ -94,13 +95,13 @@ findings = ["1:7"]
 
 [[cases]]
 name = "mp-allow"
-builtin = 'ja-no-mixed-period = { periodMark = "。", allowPeriodMarks = [":"] }'
+builtin = 'ja-period.paragraph = { periodMark = "。", allowPeriodMarks = [":"] }'
 text = "コロンで終わる:"
 findings = []
 
 [[cases]]
 name = "mp-emoji"
-builtin = 'ja-no-mixed-period = { periodMark = "。", allowEmojiAtEnd = true }'
+builtin = 'ja-period.paragraph = { periodMark = "。", allowEmojiAtEnd = true }'
 text = "絵文字で終わる😀"
 findings = []
 
@@ -137,7 +138,7 @@ findings = ["1:32"]
 
 [[cases]]
 name = "mp-dot-mark"
-builtin = 'ja-no-mixed-period = { periodMark = "." }'
+builtin = 'ja-period.paragraph = { periodMark = "." }'
 text = "これは文です。"
 findings = ["1:7"]
 messages = ["文末が「.」で終わっていない: 「。」を「.」にする"]

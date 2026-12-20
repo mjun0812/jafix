@@ -118,7 +118,7 @@ fixed = "ABC**強調**"
 
 [[cases]]
 name = "al-repeats-with-ja-alnum-spacing"
-note = "`2.1.9` が `ＡＢＣ` を半角にした後、`ja-alnum-spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+note = "`2.1.9` が `ＡＢＣ` を半角にした後、`ja-spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
 alphabet-width.half = true
 '''

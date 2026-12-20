@@ -5,7 +5,7 @@ The initial selection leaves both the level and anti-AI-slop checks unspecified.
 Switching levels or returning to Unspecified preserves individual settings and options.
 The rule list can be filtered by the effective state after defaults, the level, presets, and individual settings are applied.
 
-Without a configuration file, jafix runs the [10 default rules](#defaults).
+Without a configuration file, jafix runs the [7 default rules](#defaults).
 Write TOML to change the rules.
 
 ## Configuration files {#files}
@@ -29,18 +29,18 @@ A project level or preset therefore also overrides individual settings in the gl
 
 | Item                           | Overridden per                                    |
 | ------------------------------ | ------------------------------------------------- |
-| `level` | The five rules controlled by the level. An omitted level keeps earlier settings |
+| `level` | The five checks controlled by the level. An omitted level keeps earlier settings |
 | `[builtin]` and `[filters]`    | Rule. Rules you do not mention keep their setting |
 | Options of a rule              | Table. Options you omit return to their defaults  |
 | `exclude` and `report-exclude` | List                                              |
 
-In this example, the `sentence-length` limit becomes 100 (the default), and `ja-pairs` stays off.
+In this example, the `sentence-length` limit becomes 100 (the default), and `ja-brackets` stays off.
 
 ```toml
 # ~/.config/jafix/config.toml
 [builtin]
 sentence-length = { max = 120 }
-ja-pairs = false
+ja-brackets = false
 ```
 
 ```toml
@@ -49,18 +49,15 @@ ja-pairs = false
 sentence-length = { countBy = "codepoints" }
 ```
 
-## The 10 default rules {#defaults}
+## The 7 default rules {#defaults}
 
 | Rule ID                        | Action         | What it does                                                              |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------- |
-| `fullwidth-paren`              | Fix            | Converts full-width parentheses to half-width                             |
-| `ja-alnum-spacing.outer`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
-| `ja-paren-spacing.outer`   | Fix            | Removes spaces between Japanese and parentheses                           |
+| `ja-brackets` | Fix and report | Converts parentheses to half-width, removes adjacent spaces in Japanese and flags unmatched brackets |
+| `ja-spacing`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
 | `no-kangxi-radicals`           | Fix            | Replaces Kangxi radicals with the corresponding kanji                     |
 | `no-nfd`                       | Fix and report | Composes separate dakuten and handakuten. Reports pairs it cannot compose |
-| `no-invalid-control-character` | Fix            | Removes control characters                                                |
-| `no-zero-width-spaces`         | Fix            | Removes zero-width spaces                                                 |
-| `ja-pairs`            | Report         | Unmatched brackets and quotation marks                                    |
+| `invisible-characters` | Fix | Removes control characters and zero-width spaces |
 | `ja-no-successive-word`        | Report         | The same word twice in a row                                              |
 | `date-weekday-mismatch`        | Report         | A date with the wrong weekday                                             |
 
@@ -80,23 +77,23 @@ preset-anti-ai-slop = true
 sentence-length = { max = 120 }
 ```
 
-A level changes the following five rules, using each rule's default options when enabling it.
+A level changes the following five checks, using each rule's default options when enabling it.
 
 | Rule ID | light | standard | strict |
 | --- | --- | --- | --- |
 | `sentence-length` | Off | On | On |
 | `ja-style.consistency` | Off | On | On |
-| `no-doubled-joshi` | Off | Off | On |
-| `no-doubled-conjunctive-particle-ga` | Off | Off | On |
+| `ja-repetition.particles` | Off | Off | On |
+| `ja-repetition.ga` | Off | Off | On |
 | `ja-no-redundant-expression` | Off | Off | On |
 
-With no other settings, `light` enables 10 rules.
-The totals for `standard` and `strict` are 12 and 15 respectively.
-Other rules retain their defaults or global settings, so changing the level keeps a globally disabled `fullwidth-paren` off.
-A project `light` overrides a global `strict` by disabling all five rules.
+With no other settings, `light` enables 7 rules.
+The totals for `standard` and `strict` are 9 and 11 respectively.
+Other rules retain their defaults or global settings, so changing the level keeps a globally disabled `ja-brackets` off.
+A project `light` overrides a global `strict` by disabling all five checks.
 Omitting `level` from a file leaves the level-controlled rules unchanged.
 
-Add `preset-anti-ai-slop` to any level to enable [eight rules for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
+Add `preset-anti-ai-slop` to any level to enable [four rules for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
 Use individual rule IDs in the same `[builtin]` table to adjust the checks.
 Use a [filter](#filters) to skip phrases that fit the context.
 
@@ -114,17 +111,17 @@ Use a [rule ID](./rules.md) as a key under `[builtin]`.
 
 ```toml
 [builtin]
-ja-pairs = false # disable a default rule
-common-misspellings = true # add a rule
+ja-brackets = false # disable a default rule
+spelling.common = true # add a rule
 sentence-length = { max = 120 } # add a rule with an option
 ```
 
-Quote IDs that contain `@`, `/`, or `.`.
+Quote names containing `@` or `/`. Leave dots separating option keys unquoted.
 
 ```toml
 [builtin]
-"@textlint-ja/no-synonyms" = true
-"1.1.2.見出し" = true
+"@textlint-ja/preset-ai-writing" = true
+ja-period.heading = true
 ```
 
 ## Enable rules in bulk with presets {#presets}
@@ -134,20 +131,20 @@ Its value is `true` or `false`.
 
 | Preset                           | Rules it enables                                                                             |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | 8 jafix rules covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
-| `preset-ja-technical-writing`    | 22 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
-| `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
-| `preset-ai-words-ja`             | `no-ai-words`                                                                                |
-| `preset-ja-spacing` | Seven spacing rules, including code and links under `ja-inline-spacing` |
-| `preset-jtf-style` | 24 rules based on the [JTF style guide](./rules.md#jtf-style) |
+| `preset-anti-ai-slop` | 4 jafix rules covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
+| `preset-ja-technical-writing` | 19 rules for Japanese technical writing |
+| `@textlint-ja/preset-ai-writing` | Four rules for hype, decoration, colons and technical writing |
+| `preset-ai-words-ja`             | `ai-vocabulary.words`                                                                                |
+| `preset-ja-spacing` | Five spacing rules, including code and links under `ja-inline-spacing` |
+| `preset-jtf-style` | 10 rules based on the [JTF style guide](./rules.md#jtf-style) |
 
 Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
-For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `no-ai-hype-expressions` and `no-ai-list-formatting`.
+For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `ai-vocabulary.hype` and `markdown-emphasis.list`.
 
 ```toml
 [builtin]
 preset-ja-technical-writing = true
-ja-no-weak-phrase = false
+ja-hedging.weak = false
 ```
 
 A preset in the project file also overrides individual rule settings in the global file.
@@ -198,7 +195,7 @@ See the [filter options and range boundaries](../configuration.md#filters) in Ja
 ## Invalid configuration {#errors}
 
 An undefined key makes jafix print the reason and exit with code 2.
-So does enabling two rules that require opposite styles, such as `fullwidth-paren` and `4.3.1.丸かっこ（）`.
+The JTF preset stops the default conversion to half-width parentheses and checks Japanese text for half-width parentheses instead.
 For `level`, only the strings `light`, `standard`, and `strict` are accepted.
 Other strings or non-string values produce the configuration file path and a reason.
 
@@ -225,10 +222,10 @@ Replace old keys in `[builtin]` using this table and the [grouped settings](./ru
 | Previous ID | Current key |
 | --- | --- |
 | `ja-hiragana-keishikimeishi` | `ja-hiragana.noun` |
-| `2.2.2.算用数字と漢数字の使い分け` | `arabic-kanji-numbers` |
-| `3.1.2.全角文字どうし` | `ja-no-space-between-full-width` |
-| `3.2.カタカナ語間のスペースの有無` | `ja-nakaguro-or-halfwidth-space-between-katakana` |
-| `4.1.3.ピリオド(.)、カンマ(,)` | `1.2.1.句点(。)と読点(、)` |
+| `2.2.2.算用数字と漢数字の使い分け` | `ja-number.notation` |
+| `3.1.2.全角文字どうし` | `ja-spacing.fullWidth` |
+| `3.2.カタカナ語間のスペースの有無` | `ja-katakana.spacing` |
+| `4.1.3.ピリオド(.)、カンマ(,)` | `ja-punctuation.japanese` |
 | `4.3.8.一重引用符` | Remove the entry |
 
-`arabic-kanji-numbers` reports every match outside an exception. In `一つ返事で三つ`, it reports only `三つ`. Rule `1.2.1` checks both periods and commas adjacent to Japanese characters.
+`ja-number.notation` reports every match outside an exception. In `一つ返事で三つ`, it reports only `三つ`. Rule `ja-punctuation.japanese` checks both periods and commas adjacent to Japanese characters.

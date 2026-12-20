@@ -2,22 +2,19 @@
   "light": {
     "sentence-length": false,
     "ja-style": false,
-    "no-doubled-conjunctive-particle-ga": false,
-    "no-doubled-joshi": false,
+    "ja-repetition": false,
     "ja-no-redundant-expression": false
   },
   "standard": {
     "sentence-length": true,
     "ja-style": true,
-    "no-doubled-conjunctive-particle-ga": false,
-    "no-doubled-joshi": false,
+    "ja-repetition": false,
     "ja-no-redundant-expression": false
   },
   "strict": {
     "sentence-length": true,
     "ja-style": true,
-    "no-doubled-conjunctive-particle-ga": true,
-    "no-doubled-joshi": true,
+    "ja-repetition": true,
     "ja-no-redundant-expression": true
   }
 }

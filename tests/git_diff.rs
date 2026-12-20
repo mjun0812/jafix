@@ -99,7 +99,7 @@ fn staged_check_reads_the_index_even_when_the_worktree_content_differs() {
     );
 
     fs::remove_file(&path).unwrap();
-    sandbox.write("sub/.jafix.toml", "[builtin]\nfullwidth-paren = false\n");
+    sandbox.write("sub/.jafix.toml", "[builtin]\nja-brackets = false\n");
     let output = sandbox.run(&["check", "--staged"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(stdout(&output).is_empty());

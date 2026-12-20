@@ -26,12 +26,12 @@ const OPTIONS: [(&str, &str); 5] = [
         r#"{ ruleContents = ["version: 1\nrules:\n  - expected: jafix-rule-overlaps\n    pattern: jafix-rule-overlap-word\n"] }"#,
     ),
     ("no-dead-link", "false"),
-    ("spelling", "{ suggestCorrections = false }"),
+    (
+        "spelling",
+        "{ dictionary = { suggestCorrections = false }, common = true }",
+    ),
     ("date-weekday-mismatch", "{ currentYear = 2024 }"),
 ];
-
-/// 逆の書き方を求めるので、同時に有効にすると設定が不正になる2つのルール。片方ずつ無効にした2つの設定でチェックする
-const OPPOSITES: [&str; 2] = ["fullwidth-paren", "4.3.1.丸かっこ（）"];
 
 /// 1回の `jafix check` に渡すファイルの数。Windowsのコマンドラインの長さの上限に収める
 const FILES_PER_RUN: usize = 500;
@@ -69,8 +69,11 @@ struct Overlaps {
 fn all_rules_overlap_as_recorded() {
     let cases = fixture_cases();
     let mut overlaps = Overlaps::default();
-    for disabled in OPPOSITES {
-        overlaps.collect(&check(&all_rules_config(disabled), &cases));
+    for width in [
+        "true",
+        r#"{ prefer = "全角", square = true, outer = true, spacing = true, adjacent = true, sentence = true, quotes = true, doubleQuotes = true, asciiQuotes = true, braces = true, angles = true }"#,
+    ] {
+        overlaps.collect(&check(&all_rules_config(width), &cases));
     }
     let actual = overlaps.render();
 
@@ -115,8 +118,8 @@ fn fixture_cases() -> Vec<Case> {
         .collect()
 }
 
-/// `disabled` を除くすべてのルールを有効にした設定。ルールのIDは `jafix rules` から取るので、足したルールも入る
-fn all_rules_config(disabled: &str) -> String {
+/// 丸括弧の字幅を選んですべてのルールを有効にした設定。ルールのIDは `jafix rules` から取るので、足したルールも入る
+fn all_rules_config(width: &str) -> String {
     let sandbox = Sandbox::new();
     // 一時ディレクトリの上位にある `.jafix.toml` を読まないように、空のプロジェクト設定を置く
     sandbox.write(".jafix.toml", "");
@@ -125,8 +128,8 @@ fn all_rules_config(disabled: &str) -> String {
     let mut config = String::from("[builtin]\n");
     for rule in rules["rules"].as_array().unwrap() {
         let id = rule["id"].as_str().unwrap();
-        let value = if id == disabled {
-            "false"
+        let value = if id == "ja-brackets" {
+            width
         } else {
             OPTIONS
                 .iter()

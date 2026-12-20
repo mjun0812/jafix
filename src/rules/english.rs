@@ -1,4 +1,4 @@
-//! 英語の4つのルール (`terminology`・`spelling`・`common-misspellings`・`write-good`)。`terminology` の利用者の
+//! 英語の4つの判定 (`terminology`・`spelling.dictionary`・`spelling.common`・`write-good`)。`terminology` の利用者の
 //! `terms` の項目の箇所は利用者の置き換えで、ほかはすべて指摘である
 
 mod common_misspellings;
@@ -8,6 +8,7 @@ pub mod terms;
 mod word_list;
 mod write_good;
 
+use std::collections::HashSet;
 use std::ops::Range;
 use std::sync::LazyLock;
 use std::thread;
@@ -19,10 +20,10 @@ use crate::prose::{Document, Prose, character_reference};
 use super::builtin::{Builtin, Terminology};
 use super::{Report, UserReplacement};
 
-/// 有効な4つのルールの指摘を返す。`texts` と `alts` は、対象行と重なる本文の範囲と、インラインの画像のaltの元のソース上の
-/// バイト範囲である。`terminology` は `texts` に当たる組み込みの辞書の項目の箇所を、`spelling` は `texts` と `alts` の語を、
-/// `common-misspellings` と `write-good` は文書の本文の範囲を見る。利用者の `terms` の項目の直さない箇所は、
-/// `rules::report` が利用者の置き換えとして指摘にする。指摘は、`terminology`・`spelling`・`common-misspellings`・
+/// 有効な4つの判定の指摘を返す。`texts` と `alts` は、対象行と重なる本文の範囲と、インラインの画像のaltの元のソース上の
+/// バイト範囲である。`terminology` は `texts` に当たる組み込みの辞書の項目の箇所を、`spelling.dictionary` は `texts` と `alts` の語を、
+/// `spelling.common` と `write-good` は文書の本文の範囲を見る。利用者の `terms` の項目の直さない箇所は、
+/// `rules::report` が利用者の置き換えとして指摘にする。指摘は、`terminology`・`spelling.dictionary`・`spelling.common`・
 /// `write-good` の順に並ぶ
 pub fn report(
     src: &str,
@@ -31,8 +32,8 @@ pub fn report(
     texts: &[&Prose],
     alts: &[Range<usize>],
 ) -> Vec<Report> {
-    // hookの時間の大半は `spelling` の辞書の読み込み (約5ms) と候補の計算 (1語に数〜十数ms) なので、threadを3か所で立てる。
-    // `rules::report` が4つのルールを1つのthreadでほかのルールと並行に当て、ここで `spelling` を1つのthreadでほかの3つと
+    // hookの時間の大半は `spelling.dictionary` の辞書の読み込み (約5ms) と候補の計算 (1語に数〜十数ms) なので、threadを3か所で立てる。
+    // `rules::report` が4つの判定を1つのthreadでほかのルールと並行に当て、ここで `spelling.dictionary` を1つのthreadでほかの3つと
     // 並行に当て、`spelling::suggestions` がまだ求めていない語の候補を、語の数とCPUの数の小さいほうのthreadで求める
     thread::scope(|scope| {
         let spelling = builtin
@@ -51,7 +52,12 @@ pub fn report(
             .write_good
             .as_ref()
             .map(|rule| write_good::report(src, &document.texts, rule));
-        let spelling = spelling.map(|worker| worker.join().unwrap());
+        let mut spelling = spelling.map(|worker| worker.join().unwrap());
+        // 正しい綴りが分かる語には、辞書にないという指摘を重ねない。
+        if let (Some(unknown), Some(common)) = (&mut spelling, &common_misspellings) {
+            let known: HashSet<_> = common.iter().map(|report| &report.range).collect();
+            unknown.retain(|report| !known.contains(&report.range));
+        }
         [terminology, spelling, common_misspellings, write_good]
             .into_iter()
             .flatten()
@@ -60,7 +66,7 @@ pub fn report(
     })
 }
 
-/// 4つのルールのどれかが有効か
+/// 4つの判定のどれかが有効か
 pub fn enabled(builtin: &Builtin) -> bool {
     builtin.terminology.is_some()
         || builtin.spelling.is_some()
@@ -68,7 +74,7 @@ pub fn enabled(builtin: &Builtin) -> bool {
         || builtin.write_good.is_some()
 }
 
-/// 辞書で語を別の書き方にするよう求める2つ (`terminology` の組み込みの辞書と `common-misspellings`) のうち、有効なものの
+/// 辞書で語を別の書き方にするよう求める2つ (`terminology` の組み込みの辞書と `spelling.common`) のうち、有効なものの
 /// `prose` への指摘
 pub fn dictionary_report(src: &str, prose: &Prose, builtin: &Builtin) -> Vec<Report> {
     let mut reports = Vec::new();
@@ -95,7 +101,7 @@ static REFERENCE_CANDIDATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("&#?[0-9A-Za-z]+;").unwrap());
 
 /// 本文の範囲の元のソース `text` の中の文字参照 (`&name;`・`&#数字;`・`&#x16進;`) の範囲。textlintは文字参照を解いた文字列を
-/// 見るので、4つのルールは参照の名前 (`&nbsp;` の `nbsp`) を語として扱わない。CommonMarkでは実在しない名前の `&foo;` や
+/// 見るので、4つの判定は参照の名前 (`&nbsp;` の `nbsp`) を語として扱わない。CommonMarkでは実在しない名前の `&foo;` や
 /// 桁の多すぎる数値は文字のまま残るので、本文と同じ処理で解ける候補だけを文字参照とする。
 /// 直前に奇数個の `\` がある `&` はエスケープした文字なので、`\&nbsp;` は文字参照ではない
 fn character_references(text: &str) -> Vec<Range<usize>> {

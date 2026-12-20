@@ -11,7 +11,8 @@
 # messages: findings と同じ順の文面
 # fixed:    `jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-builtin = 'yomiyasu-bold-not-rendered = true'
+rule = "markdown-emphasis"
+builtin = 'markdown-emphasis.bold = true'
 
 [[cases]]
 name = "括弧-かぎ括弧"
@@ -29,7 +30,7 @@ fixed = "これは『**本**』です。"
 
 [[cases]]
 name = "括弧-全角の丸括弧"
-note = "太字を直した後の全角括弧は、既定で有効な fullwidth-paren が同じ実行の中で半角にする"
+note = "太字を直した後の全角括弧は、既定で有効な ja-brackets が同じ実行の中で半角にする"
 text = "これは**（重要）**です。"
 findings = ["1:4"]
 messages = ["太字の記号を括弧の内側に移す"]
@@ -115,7 +116,7 @@ fixed = "これは**注(a)** です。"
 [[cases]]
 name = "空白-太字の前後の空白を削除するルールと組み合わせる"
 note = "ja-inline-spacing は、消すと太字でなくなる空白を消さないので、太字の修正が入れた空白は残る"
-builtin = "yomiyasu-bold-not-rendered = true\nja-inline-spacing.strong = true"
+builtin = "markdown-emphasis.bold = true\nja-inline-spacing.strong = true"
 text = "**注意：**ここです。"
 findings = ["1:1"]
 messages = ["太字の外側に空白を入れる"]

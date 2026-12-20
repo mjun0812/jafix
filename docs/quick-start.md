@@ -80,9 +80,9 @@ jafix は全角括弧（かっこ）を半角にします。
 
 ```console
 $ jafix check example.md
-example.md:3:6: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する
-example.md:3:12: [fullwidth-paren] 全角括弧を半角にする
-example.md:3:16: [fullwidth-paren] 全角括弧を半角にする
+example.md:3:6: [ja-spacing] 日本語と英数字の間の空白を削除する
+example.md:3:12: [ja-brackets] 全角括弧を半角にする
+example.md:3:16: [ja-brackets] 全角括弧を半角にする
 example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
 ```
 

@@ -17,7 +17,7 @@ comments = true
 "#;
 
 const ENGLISH_CONFIG: &str =
-    "[builtin]\nspelling = { suggestCorrections = false }\ncommon-misspellings = true\n";
+    "[builtin]\nspelling.dictionary = { suggestCorrections = false }\nspelling.common = true\n";
 
 const MARKDOWN_SOURCE: &str = "---\ntitle: MAGIC\n---\n\n# MAGIC heading\n\nSetext MAGIC heading\n====================\n\n> - quote MAGIC\n>   - nested MAGIC\n\n- item MAGIC\n  - nested list MAGIC\n-\tTab item MAGIC\n\nInline `MAGIC` remains; visible MAGIC.\n\n```html\n<!-- textlint-disable -->\nMAGIC\n```\n\n| first | second |\n| --- | --- |\n| MAGIC\\|pipe | visible MAGIC |\n\n<div>\nMAGIC\n</div>\n\n<!-- textlint-disable -->\nhidden MAGIC\n<!-- textlint-enable -->\n\nEnabled MAGIC.\n\nSee [MAGIC][later], [MAGIC], and [MAGIC][].\n\n[later]: /MAGIC\n[MAGIC]: /MAGIC\n";
 
@@ -177,7 +177,7 @@ replace = "magic"
 #[test]
 fn a_line_without_quote_markers_after_a_quoted_table_is_checked_as_a_paragraph() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nja-no-mixed-period = true\n");
+    sandbox.write_xdg_config("[builtin]\nja-period.paragraph = true\n");
 
     // 表のセルは文末の句点を求めないので、表のセルとして読むと指摘が出ない
     for (source, line) in [
@@ -196,7 +196,7 @@ fn a_line_without_quote_markers_after_a_quoted_table_is_checked_as_a_paragraph()
             .collect();
         assert_eq!(
             findings,
-            [(&json!(line), &json!(7), &json!(["ja-no-mixed-period"]))],
+            [(&json!(line), &json!(7), &json!(["ja-period"]))],
             "{source:?}"
         );
     }
@@ -370,26 +370,26 @@ fn english_rules_skip_valid_entities_and_check_undefined_or_escaped_candidates()
         json!([
             {
                 "path": "entities.md", "line": 1, "column": 40,
-                "rule_ids": ["spelling", "common-misspellings"],
-                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "rule_ids": ["spelling"],
+                "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」",
                 "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 46,
-                "rule_ids": ["spelling", "common-misspellings"],
-                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "rule_ids": ["spelling"],
+                "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」",
                 "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 53,
-                "rule_ids": ["spelling", "common-misspellings"],
-                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "rule_ids": ["spelling"],
+                "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」",
                 "fixable": false
             },
             {
                 "path": "entities.md", "line": 1, "column": 58,
-                "rule_ids": ["spelling", "common-misspellings"],
-                "message": "英語の辞書に無い語「teh」を使っている / よくある綴りの誤り「teh」を使っている。正しくは「the」",
+                "rule_ids": ["spelling"],
+                "message": "よくある綴りの誤り「teh」を使っている。正しくは「the」",
                 "fixable": false
             }
         ])

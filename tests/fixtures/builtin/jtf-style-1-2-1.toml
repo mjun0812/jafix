@@ -10,9 +10,9 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "1.2.1.句点(。)と読点(、)"
+rule = "ja-punctuation"
 builtin = '''
-"1.2.1.句点(。)と読点(、)" = true
+ja-punctuation.japanese = true
 '''
 
 [[cases]]

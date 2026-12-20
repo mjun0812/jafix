@@ -9,11 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "ja-spacing"
 builtin = '''
-ja-no-space-around-slash = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.slash = true
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 
 [[cases]]
@@ -206,7 +206,7 @@ fixed = "a/b"
 [[cases]]
 name = "ns-with-default-fix-rules"
 builtin = '''
-ja-no-space-around-slash = true
+ja-spacing.slash = true
 '''
 text = "日本語 / English"
 findings = ["1:4"]
@@ -215,13 +215,12 @@ fixed = "日本語/English"
 
 [[cases]]
 name = "ns-parentheses-overlap"
-note = "重なり: `/` の一致が括弧の隣の空白を含み、先に始まって長いので `「/」` になる。`ja-paren-spacing` の箇所は残らない"
+note = "重なり: `/` の一致が括弧の隣の空白を含み、先に始まって長いので `「/」` になる。`ja-brackets` の箇所は残らない"
 builtin = '''
-ja-no-space-around-slash = true
-ja-paren-spacing.brackets = true
-ja-alnum-spacing.outer = false
-ja-paren-spacing.outer = false
-fullwidth-paren = false
+ja-spacing.slash = true
+ja-brackets.spacing = true
+ja-spacing.outer = false
+ja-brackets.outer = false
 '''
 text = "「 / 」"
 findings = ["1:2"]

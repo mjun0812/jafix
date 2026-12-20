@@ -8,7 +8,8 @@
 # messages: findings と同じ順の文面
 # note のあるcaseは、jafixがyomiyasuと意図して変えている箇所で、期待値はjafixの規則から決めた。
 
-builtin = 'yomiyasu-ai-phrase = true'
+rule = "ai-vocabulary"
+builtin = 'ai-vocabulary.phrases = true'
 
 [[cases]]
 name = "当たる-今回の見立てです。"

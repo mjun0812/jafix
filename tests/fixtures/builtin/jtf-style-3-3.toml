@@ -10,11 +10,10 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-paren-spacing"
+rule = "ja-brackets"
 builtin = '''
-ja-paren-spacing.all = true
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = true
+ja-brackets.outer = false
 '''
 
 [[cases]]
@@ -246,9 +245,8 @@ fixed = "- 項目\n  \u3000「続き」"
 [[cases]]
 name = "pa-allow-default-explicit-halfwidth-outside"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 (補足) です"
 findings = []
@@ -257,9 +255,8 @@ fixed = "日本語 (補足) です"
 [[cases]]
 name = "pa-allow-default-explicit-fullwidth-outside"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 （補足） です"
 findings = ["1:4", "1:9"]
@@ -269,9 +266,8 @@ fixed = "日本語（補足）です"
 [[cases]]
 name = "pa-allow-false-halfwidth-outside"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 (補足) です"
 findings = ["1:4", "1:9"]
@@ -281,9 +277,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-allow-false-fullwidth-outside"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 （補足） です"
 findings = ["1:4", "1:9"]
@@ -293,9 +288,8 @@ fixed = "日本語（補足）です"
 [[cases]]
 name = "pa-allow-false-halfwidth-without-space"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語(補足)です"
 findings = []
@@ -304,9 +298,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-allow-false-halfwidth-inside"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 ( 補足 ) です"
 findings = ["1:4", "1:6", "1:9", "1:11"]
@@ -316,9 +309,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-allow-false-english"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "Use the API (see docs) here."
 findings = ["1:12", "1:23"]
@@ -328,9 +320,8 @@ fixed = "Use the API(see docs)here."
 [[cases]]
 name = "pa-allow-false-require-false-explicit"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false, requireOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false, requireOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語 (補足) です"
 findings = ["1:4", "1:9"]
@@ -341,9 +332,8 @@ fixed = "日本語(補足)です"
 name = "pa-allow-false-two-spaces"
 note = "括弧に隣り合って続く空白の並びを1件にして消す。textlintは括弧に接する1文字だけを指摘する"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = false }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = false }
+ja-brackets.outer = false
 '''
 text = "日本語  (補足)  です"
 findings = ["1:4", "1:10"]
@@ -359,9 +349,8 @@ fixed = "日本語  (補足)  です"
 [[cases]]
 name = "pa-require-without-space"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語(補足)です"
 findings = ["1:4", "1:7"]
@@ -371,9 +360,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-require-opening-only"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語(補足"
 findings = ["1:4"]
@@ -383,9 +371,8 @@ fixed = "日本語(補足"
 [[cases]]
 name = "pa-require-closing-only"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "補足)です"
 findings = ["1:3"]
@@ -395,9 +382,8 @@ fixed = "補足)です"
 [[cases]]
 name = "pa-require-with-space"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語 (補足) です"
 findings = []
@@ -406,9 +392,8 @@ fixed = "日本語 (補足) です"
 [[cases]]
 name = "pa-require-two-spaces"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語  (補足)  です"
 findings = []
@@ -417,9 +402,8 @@ fixed = "日本語  (補足)  です"
 [[cases]]
 name = "pa-require-english-neighbours"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "abc(def)ghi"
 findings = []
@@ -428,9 +412,8 @@ fixed = "abc(def)ghi"
 [[cases]]
 name = "pa-require-fullwidth-is-not-required"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語（補足）です"
 findings = []
@@ -439,9 +422,8 @@ fixed = "日本語（補足）です"
 [[cases]]
 name = "pa-require-square-brackets-are-not-required"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語[補足]です"
 findings = []
@@ -450,9 +432,8 @@ fixed = "日本語[補足]です"
 [[cases]]
 name = "pa-require-fullwidth-outside-space-is-deleted"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語 （補足） です"
 findings = ["1:4", "1:9"]
@@ -462,9 +443,8 @@ fixed = "日本語（補足）です"
 [[cases]]
 name = "pa-require-halfwidth-inside-space-is-deleted"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語 ( 補足 ) です"
 findings = ["1:6", "1:9"]
@@ -474,9 +454,8 @@ fixed = "日本語 (補足) です"
 [[cases]]
 name = "pa-require-allow-true-explicit"
 builtin = '''
-ja-paren-spacing.all = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { allowOutsideHalfParentheses = true, requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語(補足)です"
 findings = ["1:4", "1:7"]
@@ -486,9 +465,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-require-fullwidth-space-outside"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語\u3000(補足)\u3000です"
 findings = ["1:4", "1:9"]
@@ -498,9 +476,8 @@ fixed = "日本語(補足)です"
 [[cases]]
 name = "pa-require-two-lines"
 builtin = '''
-ja-paren-spacing.all = { requireOutsideHalfParentheses = true }
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = { requireOutsideHalfParentheses = true }
+ja-brackets.outer = false
 '''
 text = "日本語(補足)\nです(補足)"
 findings = ["1:4", "2:3"]
@@ -511,9 +488,8 @@ fixed = "日本語(補足)\nです(補足)"
 name = "pa-overlaps-ja-paren-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-paren-spacing.outer = true
-ja-paren-spacing.all = true
-fullwidth-paren = false
+ja-brackets.outer = true
+ja-brackets.adjacent = true
 '''
 text = "日本語 （補足） です"
 findings = ["1:4", "1:9"]
@@ -523,9 +499,8 @@ fixed = "日本語（補足）です"
 name = "pa-overlaps-ja-paren-spacing-halfwidth"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-paren-spacing.outer = true
-ja-paren-spacing.all = true
-fullwidth-paren = false
+ja-brackets.outer = true
+ja-brackets.adjacent = true
 '''
 text = "日本語 (補足) です"
 findings = ["1:4", "1:9"]
@@ -535,9 +510,8 @@ fixed = "日本語(補足)です"
 name = "pa-overlaps-ja-paren-spacing-partly"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-paren-spacing.outer = true
-ja-paren-spacing.all = true
-fullwidth-paren = false
+ja-brackets.outer = true
+ja-brackets.adjacent = true
 '''
 text = "日本語 （補足） 「引用」 です"
 findings = ["1:4", "1:9", "1:14"]
@@ -548,10 +522,9 @@ fixed = "日本語（補足）「引用」です"
 name = "pa-overlaps-ja-paren-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-paren-spacing.all = true
-ja-paren-spacing.brackets = true
-fullwidth-paren = false
-ja-paren-spacing.outer = false
+ja-brackets.adjacent = true
+ja-brackets.spacing = true
+ja-brackets.outer = false
 '''
 text = "日本語 「引用」 です"
 findings = ["1:4", "1:9"]

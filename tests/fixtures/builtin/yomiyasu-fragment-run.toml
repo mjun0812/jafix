@@ -7,7 +7,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = 'yomiyasu-fragment-run = true'
+rule = "ja-enumeration"
+builtin = 'ja-enumeration.fragments = true'
 
 [[cases]]
 name = "当たる-効く。重い。安い。"

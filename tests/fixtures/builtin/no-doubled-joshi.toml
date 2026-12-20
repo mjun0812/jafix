@@ -8,6 +8,7 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
+rule = "ja-repetition"
 [[cases]]
 name = "joshi-wa"
 text = "私は本は読む。"
@@ -21,13 +22,13 @@ findings = []
 
 [[cases]]
 name = "joshi-comma-strict"
-builtin = 'no-doubled-joshi = { min_interval = 1, strict = true }'
+builtin = 'ja-repetition.particles = { min_interval = 1, strict = true }'
 text = "私は、本は読む。"
 findings = ["1:5"]
 
 [[cases]]
 name = "joshi-interval-2"
-builtin = 'no-doubled-joshi = { min_interval = 2 }'
+builtin = 'ja-repetition.particles = { min_interval = 2 }'
 text = "私は、本は読む。"
 findings = ["1:5"]
 
@@ -38,7 +39,7 @@ findings = []
 
 [[cases]]
 name = "joshi-paren-interval-3"
-builtin = 'no-doubled-joshi = { min_interval = 3 }'
+builtin = 'ja-repetition.particles = { min_interval = 3 }'
 text = "私は（本）は読む。"
 findings = ["1:6"]
 
@@ -91,13 +92,13 @@ messages = ["同じ助詞「には」が続いている"]
 
 [[cases]]
 name = "joshi-allow"
-builtin = 'no-doubled-joshi = { min_interval = 1, allow = ["は"] }'
+builtin = 'ja-repetition.particles = { min_interval = 1, allow = ["は"] }'
 text = "私は本は読む。"
 findings = []
 
 [[cases]]
 name = "joshi-allow-merged"
-builtin = 'no-doubled-joshi = { min_interval = 1, allow = ["は"] }'
+builtin = 'ja-repetition.particles = { min_interval = 1, allow = ["は"] }'
 text = "駅には店には人がいる。"
 findings = ["1:5"]
 
@@ -108,13 +109,13 @@ findings = ["1:5"]
 
 [[cases]]
 name = "joshi-separator-option"
-builtin = 'no-doubled-joshi = { min_interval = 1, separatorCharacters = [".", "．", "。", "?", "!", "？", "！", "；"] }'
+builtin = 'ja-repetition.particles = { min_interval = 1, separatorCharacters = [".", "．", "。", "?", "!", "？", "！", "；"] }'
 text = "私は；本は読む。"
 findings = []
 
 [[cases]]
 name = "joshi-comma-characters"
-builtin = 'no-doubled-joshi = { min_interval = 1, commaCharacters = ["，"] }'
+builtin = 'ja-repetition.particles = { min_interval = 1, commaCharacters = ["，"] }'
 text = "私は、本は読む。"
 findings = ["1:5"]
 
@@ -125,7 +126,7 @@ findings = []
 
 [[cases]]
 name = "joshi-bracket-kuten-strict"
-builtin = 'no-doubled-joshi = { min_interval = 1, strict = true }'
+builtin = 'ja-repetition.particles = { min_interval = 1, strict = true }'
 text = "彼は「本は。本は」と言った。"
 findings = ["1:5", "1:8"]
 

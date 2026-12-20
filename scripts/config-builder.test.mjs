@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parse } from 'smol-toml'
-import { fromToml, hasParenConflict, selectedPresetStates, toToml } from '../docs/theme/config-toml.mjs'
+import { fromToml, selectedPresetStates, toToml } from '../docs/theme/config-toml.mjs'
 
 const defaults = {
   level: '', presets: {}, rules: {}, sentenceMax: '',
@@ -18,7 +18,7 @@ test('exports a level with independent anti-AI-slop checks and rule overrides', 
 test('clearing or switching the level preserves individual settings and options', () => {
   const selection = {
     ...defaults, presets: { 'preset-anti-ai-slop': true },
-    rules: { 'sentence-length': true, 'no-doubled-joshi': false }, sentenceMax: 120,
+    rules: { 'sentence-length': true, 'ja-repetition': false }, sentenceMax: 120,
   }
   for (const level of ['', 'light', 'standard', 'strict']) {
     const output = toToml({ ...selection, level })
@@ -26,7 +26,7 @@ test('clearing or switching the level preserves individual settings and options'
     if (level) assert.ok(output.startsWith(`level = "${level}"\n`))
     assert.ok(output.includes('preset-anti-ai-slop = true\n'))
     assert.equal(parse(output).builtin['sentence-length'].max, 120)
-    assert.ok(output.includes('no-doubled-joshi = false\n'))
+    assert.ok(output.includes('ja-repetition = false\n'))
   }
 })
 
@@ -41,10 +41,9 @@ test('top-level exclusions remain before the builtin table', () => {
     'level = "light"\nexclude = [ "generated/**" ]\n\n[builtin]\n[filters]\ncomments = true\n')
 })
 
-test('parenthesis checks still honor individual overrides', () => {
-  assert.equal(hasParenConflict({ 'preset-jtf-style': true }, {}), true)
-  assert.equal(hasParenConflict({ 'preset-jtf-style': true }, { 'fullwidth-paren': false }), false)
-  assert.equal(hasParenConflict({ 'preset-jtf-style': true }, { '4.3.1.丸かっこ（）': false }), false)
+test('preserves a bracket width preference with a preset', () => {
+  const source = '[builtin]\npreset-jtf-style = true\nja-brackets.prefer = "半角"\n'
+  assert.deepEqual(parse(toToml(fromToml(source))), parse(source))
 })
 
 test('loads builder settings and preserves options while editing', () => {
@@ -55,7 +54,7 @@ report-exclude = ["generated/**"]
 [builtin]
 preset-ja-technical-writing = false
 preset-anti-ai-slop = true
-no-todo = false
+draft-residue = false
 sentence-length = { max = 80, countBy = "codepoints" }
 prh = { rulePaths = ["dict.yml"] }
 [filters]
@@ -65,7 +64,7 @@ allowlist = { allow = ["jafix"], allowlistConfigPaths = ["allow.yml"] }
   const config = fromToml(source)
   assert.equal(config.level, 'standard')
   assert.equal(config.rules.prh, true)
-  assert.equal(config.rules['no-todo'], false)
+  assert.equal(config.rules['draft-residue'], false)
   assert.equal(config.sentenceMax, 80)
   assert.equal(config.comments, true)
   assert.deepEqual(config.allowlist, ['jafix'])
@@ -91,7 +90,14 @@ test('explicit filter overrides and options survive a round trip', () => {
 
 test('rejects malformed TOML and values that do not fit the controls', () => {
   for (const source of ['[builtin', 'level = "other"', 'exclude = "docs"', 'builtin = 1',
-    'builtin.no-todo = 42', 'filters.comments = 1', 'filters.allowlist.allow = [1]']) {
+    'builtin.draft-residue = 42', 'filters.comments = 1', 'filters.allowlist.allow = [1]']) {
     assert.throws(() => fromToml(source))
   }
+})
+
+test('disabling a preset keeps independent default checks active', () => {
+  const states = selectedPresetStates({ 'preset-ja-spacing': false })
+  assert.equal(states['ja-brackets'], true)
+  assert.equal(states['ja-spacing'], true)
+  assert.equal(states['ja-inline-spacing'], false)
 })

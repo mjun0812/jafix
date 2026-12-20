@@ -11,7 +11,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'common-misspellings = true'
+rule = "spelling"
+builtin = 'spelling.common = true'
 
 [[cases]]
 name = "m-basic"
@@ -182,20 +183,20 @@ messages = ["よくある綴りの誤り「instutions」を使っている。正
 
 [[cases]]
 name = "opt-ignore"
-builtin = 'common-misspellings = { ignore = ["teh"] }'
+builtin = 'spelling.common = { ignore = ["teh"] }'
 text = "I saw teh cat and recieve it."
 findings = ["1:19"]
 messages = ["よくある綴りの誤り「recieve」を使っている。正しくは「receive」"]
 
 [[cases]]
 name = "opt-ignore-case"
-builtin = 'common-misspellings = { ignore = ["TEH"] }'
+builtin = 'spelling.common = { ignore = ["TEH"] }'
 text = "I saw Teh cat."
 findings = []
 
 [[cases]]
 name = "opt-ignore-empty"
-builtin = 'common-misspellings = { ignore = [] }'
+builtin = 'spelling.common = { ignore = [] }'
 text = "I saw teh cat."
 findings = ["1:7"]
 messages = ["よくある綴りの誤り「teh」を使っている。正しくは「the」"]

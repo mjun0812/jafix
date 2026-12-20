@@ -43,7 +43,7 @@ fn check_reads_stdin_and_labels_findings() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let lines: Vec<&str> = stdout(&output).lines().collect();
     assert!(
-        lines[0].starts_with("<stdin>:1:3: [fullwidth-paren] "),
+        lines[0].starts_with("<stdin>:1:3: [ja-brackets] "),
         "{lines:?}"
     );
     assert!(lines.iter().all(|line| line.starts_with("<stdin>:")));
@@ -626,10 +626,7 @@ fn concurrent_checks_keep_each_finding_on_its_own_line() {
             position.split(':').all(|n| n.parse::<usize>().is_ok()),
             "{line:?}"
         );
-        assert_eq!(
-            finding, "[fullwidth-paren] 全角括弧を半角にする",
-            "{line:?}"
-        );
+        assert_eq!(finding, "[ja-brackets] 全角括弧を半角にする", "{line:?}");
     }
 }
 
@@ -639,7 +636,7 @@ fn stdin_uses_project_config_from_current_directory() {
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(1), "{output:?}");
 
-    sandbox.write(".jafix.toml", "[builtin]\nfullwidth-paren = false\n");
+    sandbox.write(".jafix.toml", "[builtin]\nja-brackets = false\n");
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(stdout(&output), "");
@@ -674,7 +671,7 @@ fn stdin_ignores_exclude() {
 
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(1), "{output:?}");
-    assert!(stdout(&output).starts_with("<stdin>:1:3: [fullwidth-paren] "));
+    assert!(stdout(&output).starts_with("<stdin>:1:3: [ja-brackets] "));
 }
 
 #[test]
@@ -696,7 +693,7 @@ fn dash_file_is_readable_with_a_directory_prefix() {
     let output = sandbox.run(&["check", "./-"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(
-        stdout(&output).starts_with("./-:1:3: [fullwidth-paren] "),
+        stdout(&output).starts_with("./-:1:3: [ja-brackets] "),
         "{output:?}"
     );
 }

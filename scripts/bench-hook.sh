@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 既定で無効な組み込みのルールもすべて有効にし (`4.3.1.丸かっこ（）` と逆の `fullwidth-paren` は無効にする)、
+# 既定で無効な組み込みのルールもすべて有効にし、
 # `prh` に1,300ルールの辞書を、`@textlint-rule/pattern` に30語と1つの正規表現の31要素を、`terminology` に利用者の
 # `terms` を1つ書き、
 # 2つのfilterを有効にした設定で、
@@ -46,19 +46,16 @@ ja-inline-spacing = true
 alphabet-width = true
 no-kangxi-radicals = true
 preset-jtf-style = true
-fullwidth-paren = false
-"2.1.2.漢字" = true
+"ja-common-kanji" = true
 ja-katakana = true
-"2.1.6.カタカナの長音" = true
 ja-hiragana = true
-"@textlint-ja/no-insert-dropping-sa" = true
-"@textlint-ja/no-synonyms" = true
-no-todo = true
+ja-inflection = true
+"ja-synonyms" = true
+draft-residue.todo = true
 date-weekday-mismatch = true
 no-dead-link = true
 terminology = { terms = [["colour", "color"]] }
 spelling = true
-common-misspellings = true
 write-good = true
 prh = { rulePaths = ["prh.yml"] }
 TOML

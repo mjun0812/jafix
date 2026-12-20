@@ -95,7 +95,7 @@ pub fn report(src: &str, paragraphs: &[Paragraph], rule: &AiTechWritingGuideline
                 range: 0..0,
                 rule: RuleId::AiTechWritingGuideline.name(),
                 message: Cow::Owned(format!(
-                    "この文書でai-tech-writing-guidelineの指摘が{total}件ある({})",
+                    "この文書でtechnical-styleの指摘が{total}件ある({})",
                     details.join("、")
                 )),
             },

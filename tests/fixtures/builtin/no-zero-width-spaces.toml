@@ -8,6 +8,7 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "invisible-characters"
 [[cases]]
 name = "zw-fix"
 text = "あ\u200bい\u200b\u200bう"

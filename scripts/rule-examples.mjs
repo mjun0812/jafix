@@ -192,13 +192,14 @@ function run(args, input = '') {
 function presetStates(rules) {
   const presets = [...new Set(rules.flatMap((rule) => rule.presets))].sort()
   return Object.fromEntries(presets.map((preset) => {
-    // preset外の既定ルールを無効にし、fullwidth-parenとJTFのような競合を避ける。
-    const disabled = rules.filter(({ enabled, presets }) => enabled && !presets.includes(preset))
-      .map(({ id }) => `${key(id)} = false\n`).join('')
-    writeFileSync(join(home, 'jafix/config.toml'), `[builtin]\n${key(preset)} = true\n${disabled}`)
-    const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
-    const members = configured.filter((rule) => rule.presets.includes(preset))
-    return [preset, Object.fromEntries(members.map(({ id, enabled }) => [id, enabled]))]
+    // presetを無効にしても、同じルール内の別の判定が既定で有効な場合がある。
+    const states = [false, true].map((active) => {
+      writeFileSync(join(home, 'jafix/config.toml'), `[builtin]\n${key(preset)} = ${active}\n`)
+      const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
+      return Object.fromEntries(configured.filter((rule) => rule.presets.includes(preset))
+        .map(({ id, enabled }) => [id, enabled]))
+    })
+    return [preset, { off: states[0], on: states[1] }]
   }))
 }
 
