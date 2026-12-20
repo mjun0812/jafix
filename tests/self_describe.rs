@@ -240,7 +240,7 @@ fn usage_rejects_other_arguments() {
 fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
-    assert_eq!(output.lines().count(), 115);
+    assert_eq!(output.lines().count(), 83);
     assert_eq!(rule_line(&output, "fullwidth-paren"), ("有効", "-"));
     assert_eq!(
         rule_line(&output, "sentence-length"),
@@ -266,12 +266,15 @@ fn rules_reflects_presets() {
     sandbox.write(".jafix.toml", "[builtin]\npreset-ja-spacing = true\n");
     let output = rules_text(&sandbox, &[]);
     assert_eq!(
-        rule_line(&output, "ja-space-around-code"),
+        rule_line(&output, "ja-inline-spacing"),
         ("有効", "preset-ja-spacing")
     );
     assert_eq!(
-        rule_line(&output, "ja-space-around-emphasis"),
-        ("無効", "preset-ja-spacing")
+        rule_line(&output, "ja-sentence-marks"),
+        (
+            "有効",
+            "preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style"
+        )
     );
 }
 
@@ -309,7 +312,7 @@ fn rules_json_lists_all_rules() {
     let value = json_line(&output);
     assert_eq!(value["schema_version"], 1);
     let rules = value["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 115);
+    assert_eq!(rules.len(), 83);
     let enabled = rules.iter().filter(|rule| rule["enabled"] == true).count();
     assert_eq!(enabled, 10);
     let sentence_length = rules

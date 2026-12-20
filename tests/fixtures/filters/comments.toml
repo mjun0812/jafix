@@ -127,18 +127,18 @@ findings = []
 
 [[cases]]
 name = "id-other-rule"
-text = "<!-- textlint-disable max-ten -->\n\nTODO: 後"
+text = "<!-- textlint-disable ja-comma-count -->\n\nTODO: 後"
 findings = ["3:1"]
 messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "id-list"
-text = "<!-- textlint-disable max-ten,no-todo -->\n\nTODO: 後"
+text = "<!-- textlint-disable ja-comma-count,no-todo -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
 name = "id-list-spaces"
-text = "<!-- textlint-disable  max-ten ,  no-todo  -->\n\nTODO: 後"
+text = "<!-- textlint-disable  ja-comma-count ,  no-todo  -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
@@ -262,7 +262,7 @@ findings = []
 
 [[cases]]
 name = "enable-id-closes-that-id"
-text = "<!-- textlint-disable no-todo -->\n\n<!-- textlint-disable max-ten -->\n\nTODO: 一\n\n<!-- textlint-enable no-todo -->\n\nTODO: 二"
+text = "<!-- textlint-disable no-todo -->\n\n<!-- textlint-disable ja-comma-count -->\n\nTODO: 一\n\n<!-- textlint-enable no-todo -->\n\nTODO: 二"
 findings = ["9:1"]
 messages = ["TODOが残っている: 「TODO: 二」"]
 
@@ -273,7 +273,7 @@ findings = []
 
 [[cases]]
 name = "enable-all-closes-ids"
-text = "<!-- textlint-disable max-ten, no-todo -->\n\nTODO: 一\n\n<!-- textlint-enable -->\n\nTODO: 二"
+text = "<!-- textlint-disable ja-comma-count, no-todo -->\n\nTODO: 一\n\n<!-- textlint-enable -->\n\nTODO: 二"
 findings = ["7:1"]
 messages = ["TODOが残っている: 「TODO: 二」"]
 
@@ -284,7 +284,7 @@ findings = []
 
 [[cases]]
 name = "enable-other-id"
-text = "<!-- textlint-disable no-todo -->\n\nTODO: 一\n\n<!-- textlint-enable max-ten -->\n\nTODO: 二"
+text = "<!-- textlint-disable no-todo -->\n\nTODO: 一\n\n<!-- textlint-enable ja-comma-count -->\n\nTODO: 二"
 findings = []
 
 [[cases]]
@@ -337,11 +337,11 @@ fixed = "突き合わせする <!-- textlint-disable -->照合する<!-- textlin
 
 [[cases]]
 name = "fix-builtin"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust\n\n<!-- textlint-disable -->\n\n日本語 Rust\n\n<!-- textlint-enable -->\n\n日本語 Rust"
@@ -351,25 +351,25 @@ fixed = "日本語Rust\n\n<!-- textlint-disable -->\n\n日本語 Rust\n\n<!-- te
 
 [[cases]]
 name = "fix-builtin-rule-id"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
-text = "日本語 Rust\n\n<!-- textlint-disable ja-space-between-half-and-full-width -->\n\n日本語 Rust"
+text = "日本語 Rust\n\n<!-- textlint-disable ja-alnum-spacing -->\n\n日本語 Rust"
 findings = ["1:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "日本語Rust\n\n<!-- textlint-disable ja-space-between-half-and-full-width -->\n\n日本語 Rust"
+fixed = "日本語Rust\n\n<!-- textlint-disable ja-alnum-spacing -->\n\n日本語 Rust"
 
 [[cases]]
 name = "fix-builtin-other-rule-id"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "<!-- textlint-disable no-todo -->\n\n日本語 Rust"
@@ -380,14 +380,14 @@ fixed = "<!-- textlint-disable no-todo -->\n\n日本語Rust"
 [[cases]]
 name = "fix-builtin-preset-form"
 note = "jafixは、presetの形のIDを、presetの名前で有効にしたかによらず、presetの束ねるルールに当てる。textlintでは、presetを使わずに有効にしたルールの指摘のIDにpresetの名前が付かないので、presetの形のIDが当たらない"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
-text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing/ja-space-between-half-and-full-width -->\n\n日本語 Rust"
+text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing/ja-alnum-spacing -->\n\n日本語 Rust"
 findings = ["1:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing/ja-space-between-half-and-full-width -->\n\n日本語 Rust"
+fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing/ja-alnum-spacing -->\n\n日本語 Rust"

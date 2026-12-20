@@ -89,41 +89,44 @@ impl JtfRule {
         JtfRule::R4_3_7,
     ];
 
-    /// ルールのID。textlintのpresetの `rules` のキーと同じ文字列である
     pub fn name(self) -> &'static str {
+        super::RuleId::JtfStyle(self).name()
+    }
+
+    pub fn path(self) -> &'static str {
         match self {
-            JtfRule::R1_1_1 => "1.1.1.本文",
+            JtfRule::R1_1_1 => "ja-style.body",
             JtfRule::R1_1_2 => "1.1.2.見出し",
-            JtfRule::R1_1_3 => "1.1.3.箇条書き",
-            JtfRule::R1_1_5 => "1.1.5.図表のキャプション",
+            JtfRule::R1_1_3 => "ja-style.list",
+            JtfRule::R1_1_5 => "ja-style.caption",
             JtfRule::R1_2_1 => "1.2.1.句点(。)と読点(、)",
             JtfRule::R1_2_2 => "1.2.2.ピリオド(.)とカンマ(,)",
             JtfRule::R2_1_2 => "2.1.2.漢字",
-            JtfRule::R2_1_5 => "2.1.5.カタカナ",
+            JtfRule::R2_1_5 => "ja-katakana.spelling",
             JtfRule::R2_1_6 => "2.1.6.カタカナの長音",
             JtfRule::R2_1_8 => "2.1.8.算用数字",
-            JtfRule::R2_1_9 => "2.1.9.アルファベット",
+            JtfRule::R2_1_9 => "alphabet-width.half",
             JtfRule::R2_1_10 => "2.1.10.算用数字の位取りの表記",
-            JtfRule::R2_2_1 => "2.2.1.ひらがなと漢字の使い分け",
+            JtfRule::R2_2_1 => "ja-hiragana.dictionary",
             JtfRule::R2_2_3 => "2.2.3.一部の助数詞の表記",
-            JtfRule::R3_1_1 => "3.1.1.全角文字と半角文字の間",
-            JtfRule::R3_3 => "3.3.かっこ類と隣接する文字の間のスペースの有無",
+            JtfRule::R3_1_1 => "ja-alnum-spacing.ascii",
+            JtfRule::R3_3 => "ja-paren-spacing.all",
             JtfRule::R4_1_1 => "4.1.1.句点(。)",
-            JtfRule::R4_2_1 => "4.2.1.感嘆符(！)",
-            JtfRule::R4_2_2 => "4.2.2.疑問符(？)",
-            JtfRule::R4_2_4 => "4.2.4.中黒(・)",
+            JtfRule::R4_2_1 => "ja-sentence-marks.exclamation",
+            JtfRule::R4_2_2 => "ja-sentence-marks.question",
+            JtfRule::R4_2_4 => "ja-katakana.middleDot",
             JtfRule::R4_2_5 => "4.2.5.波線(〜)",
             JtfRule::R4_2_6 => "4.2.6.ハイフン(-)",
             JtfRule::R4_2_7 => "4.2.7.コロン(：)",
             JtfRule::R4_2_8 => "4.2.8.セミコロン(;)",
-            JtfRule::R4_2_9 => "4.2.9.ダッシュ(-)",
+            JtfRule::R4_2_9 => "ja-dash.character",
             JtfRule::R4_3_1 => "4.3.1.丸かっこ（）",
             JtfRule::R4_3_2 => "4.3.2.大かっこ［］",
-            JtfRule::R4_3_3 => "4.3.3.かぎかっこ「」",
-            JtfRule::R4_3_4 => "4.3.4.二重かぎかっこ『』",
-            JtfRule::R4_3_5 => "4.3.5.二重引用符",
-            JtfRule::R4_3_6 => "4.3.6.中かっこ{ }",
-            JtfRule::R4_3_7 => "4.3.7.山かっこ<>",
+            JtfRule::R4_3_3 => "ja-pairs.quotes",
+            JtfRule::R4_3_4 => "ja-pairs.doubleQuotes",
+            JtfRule::R4_3_5 => "ja-pairs.asciiQuotes",
+            JtfRule::R4_3_6 => "ja-pairs.braces",
+            JtfRule::R4_3_7 => "ja-pairs.angles",
         }
     }
 }

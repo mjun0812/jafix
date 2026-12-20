@@ -101,7 +101,7 @@ fn check_and_fix_detect_shift_jis_and_fix_preserves_the_encoding_and_crlf() {
 #[test]
 fn explicit_shift_jis_overrides_valid_utf8() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-hankaku-kana = true\n");
+    sandbox.write_xdg_config("[builtin]\nja-katakana.width = true\n");
     // UTF-8では「¶」、CP932では「ﾂｶ」になる。
     std::fs::write(sandbox.path("t.txt"), b"\xc2\xb6\n").unwrap();
     let auto = sandbox.run(&["check", "t.txt"]);
@@ -112,7 +112,7 @@ fn explicit_shift_jis_overrides_valid_utf8() {
     assert_eq!(explicit.status.code(), Some(1), "{explicit:?}");
     assert_eq!(
         stdout(&explicit),
-        "t.txt:1:1: [no-hankaku-kana] 半角カナを全角にする\n"
+        "t.txt:1:1: [ja-katakana] 半角カナを全角にする\n"
     );
 }
 
@@ -164,7 +164,7 @@ fn fix_does_not_rewrite_unsupported_encodings() {
 fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nmax-ten = { max = 0, strict = true, touten = \",\" }\ncommon-misspellings = true\n",
+        "[builtin]\nja-comma-count.japanese = { max = 0, strict = true, touten = \",\" }\ncommon-misspellings = true\n",
     );
     sandbox.write(
         "t.md",
@@ -183,7 +183,7 @@ fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
     assert_eq!(
         findings
             .lines()
-            .filter(|line| finding_rule(line) == Some("max-ten"))
+            .filter(|line| finding_rule(line) == Some("ja-comma-count"))
             .count(),
         1,
         "{findings}"
@@ -191,7 +191,7 @@ fn check_routes_japanese_morphology_by_paragraph_and_keeps_english_rules() {
     assert!(
         findings
             .lines()
-            .any(|line| line.starts_with("t.md:3:") && finding_rule(line) == Some("max-ten")),
+            .any(|line| line.starts_with("t.md:3:") && finding_rule(line) == Some("ja-comma-count")),
         "{findings}"
     );
     assert!(
@@ -281,7 +281,7 @@ fn check_json_reports_findings_and_operational_errors_separately() {
         serde_json::json!([
             {
                 "path": "t.md", "line": 1, "column": 4,
-                "rule_ids": ["space-between-ja-and-alnum"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
+                "rule_ids": ["ja-alnum-spacing"], "message": "日本語と英数字の間の空白を削除する", "fixable": true
             },
             {
                 "path": "t.md", "line": 2, "column": 4,
@@ -318,7 +318,7 @@ fn check_prints_findings_without_changing_the_file() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n"
+        "t.md:1:4: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する\n"
     );
     assert_eq!(read(&path), "日本語 Rustです。");
 }
@@ -331,7 +331,7 @@ fn check_prints_each_rule_with_line_and_character_column() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:3:8: [space-between-ja-and-paren] 日本語と括弧の間の空白を削除する\n\
+        "t.md:3:8: [ja-paren-spacing] 日本語と括弧の間の空白を削除する\n\
          t.md:3:9: [fullwidth-paren] 全角括弧を半角にする\n\
          t.md:3:12: [fullwidth-paren] 全角括弧を半角にする\n"
     );
@@ -435,13 +435,13 @@ fn shared_rules_run_once_across_presets() {
 fn check_merges_identical_messages_once() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]\nja-space-after-exclamation = true\n\"4.2.1.感嘆符(！)\" = true\n",
+        "[builtin]\nja-sentence-marks.afterExclamation = true\nja-sentence-marks.exclamation = true\n",
     );
     sandbox.write("t.md", "開始！ 次です。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [ja-space-after-exclamation, 4.2.1.感嘆符(！)] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする\n"
+        "t.md:1:4: [ja-sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする\n"
     );
 }
 
@@ -682,7 +682,7 @@ fn check_keeps_the_order_of_findings_it_does_not_merge() {
 fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nno-exclamation-question-mark = true\n{AI_WORDS_PATTERN}"
+        "[builtin]\nja-sentence-marks.prohibit = true\n{AI_WORDS_PATTERN}"
     ));
     sandbox.write("t.md", "照合 Rust！再び照合 Python。\n");
     let output = sandbox.run(&["check", "t.md"]);
@@ -690,17 +690,17 @@ fn check_prints_fix_rule_findings_and_reports_in_position_order() {
     assert_eq!(
         stdout(&output),
         "t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語\n\
-         t.md:1:3: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n\
-         t.md:1:8: [no-exclamation-question-mark] 「！」を使わない\n\
+         t.md:1:3: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する\n\
+         t.md:1:8: [ja-sentence-marks] 「！」を使わない\n\
          t.md:1:11: [@textlint-rule/pattern] 「照合」: AIが多用する語\n\
-         t.md:1:13: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する\n"
+         t.md:1:13: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する\n"
     );
 }
 
 #[test]
 fn fix_leaves_builtin_reports_unchanged_and_prints_nothing() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-exclamation-question-mark = true\n");
+    sandbox.write_xdg_config("[builtin]\nja-sentence-marks.prohibit = true\n");
     let path = sandbox.write("t.md", "すごい！\n");
     assert_eq!(sandbox.run(&["check", "t.md"]).status.code(), Some(1));
     let output = sandbox.run(&["fix", "t.md"]);
@@ -724,9 +724,9 @@ fn check_reports_spaces_in_headings_with_a_message_about_links() {
     assert_eq!(output.status.code(), Some(1));
     let lines: Vec<&str> = stdout(&output).lines().collect();
     let expected = [
-        "t.md:1:6: [space-between-ja-and-alnum] ",
-        "t.md:3:6: [space-between-ja-and-paren] ",
-        "t.md:3:11: [space-between-ja-and-paren] ",
+        "t.md:1:6: [ja-alnum-spacing] ",
+        "t.md:3:6: [ja-paren-spacing] ",
+        "t.md:3:11: [ja-paren-spacing] ",
     ];
     assert_eq!(lines.len(), expected.len(), "{lines:?}");
     for (line, prefix) in lines.into_iter().zip(expected) {

@@ -10,7 +10,7 @@
 
 ### 文字と空白の修正 {#fix-characters-spacing}
 
-日本語と英数字や括弧の間の空白を削除する `space-between-ja-and-alnum` と `space-between-ja-and-paren` は、漢字、ひらがな、カタカナ、長音符 `ー` を日本語の文字として扱います。句読点はこの範囲に入らないため、`です。 Rust` の空白は残ります。空白は半角と全角の両方が対象で、連続して並んでいればまとめて削除します。textlintから移したルールは、元のルールと同じ範囲の文字を日本語として扱います。 [空白と字種の設定](./rule-options.md#spacing) · [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
+日本語と英数字や括弧の間の空白を削除する`ja-alnum-spacing.outer`と`ja-paren-spacing.outer`は、漢字、ひらがな、カタカナ、長音符`ー`を日本語の文字として扱います。句読点はこの範囲に入らないため、`です。 Rust`の空白は残ります。空白は半角と全角の両方が対象で、連続して並んでいればまとめて削除します。textlintから移したルールは、元のルールと同じ範囲の文字を日本語として扱います。 [空白と字種の設定](./rule-options.md#spacing) · [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
 
 文字を修正する主なルールと修正内容を次の表に示します。
 
@@ -18,13 +18,13 @@
 | --- | --- |
 | `no-nfd` | 結合文字の濁点・半濁点や単独の `゛` `゜` を前の文字と合成します。 |
 | `no-invalid-control-character` | タブ・改行・復帰を除く制御文字と、U+202AからU+202Eの方向制御文字を削除します。 |
-| `no-hankaku-kana` | 段落の直下にある半角カナを全角にします。 |
+| `ja-katakana.width` | 段落の直下にある半角カナを全角にします。 |
 
-`no-nfd` は、`あ` と濁点のように1文字に合成できない組み合わせを指摘します。引用・強調・リンクの中の文字列は対象外です。`no-hankaku-kana` は表のセル・強調・太字・リンク・引用・見出しの中の半角カナを対象から外します。
+`no-nfd`は、`あ`と濁点のように1文字に合成できない組み合わせを指摘します。引用・強調・リンクの中の文字列は対象外です。`ja-katakana.width`は表のセル・強調・太字・リンク・引用・見出しの中の半角カナを対象から外します。
 
-日本語と英数字や括弧の間の空白を削除する2ルールは、インラインコード・強調・リンク・HTMLタグとの境目の空白(`` `code` の `` や `**強調** の`)を残します。空白と字種の13ルールのうち、本文の範囲ごとに当てる修正ルールも同じです。
+日本語と英数字や括弧の間の空白を削除する2ルールは、インラインコード・強調・リンク・HTMLタグとの境目の空白(`` `code` の ``や`**強調** の`)を残します。空白と字種のルールのうち、本文の範囲ごとに当てる修正ルールも同じです。
 
-インラインコード・リンク・太字・強調との境目の空白を削除する場合は、対応する `ja-space-around-code`、`ja-space-around-link`、`ja-space-around-strong`、`ja-space-around-emphasis` を有効にします。HTMLタグとの境目の空白はいずれのルールでも残ります。
+インラインコード・リンク・太字・強調との境目の空白を削除する場合は、対応する`ja-inline-spacing.code`、`ja-inline-spacing.link`、`ja-inline-spacing.strong`、`ja-inline-spacing.emphasis`を有効にします。HTMLタグとの境目の空白はいずれのルールでも残ります。
 
 ### 参照リンクと見出しの扱い {#fix-links-headings}
 
@@ -38,7 +38,7 @@
 
 省略形とcollapsed形では、表示する文字列が定義のラベルを兼ねます。jafixは定義との対応を保つために、その文字列を残します。
 
-見出しの本文でアンカーを変える修正は、指摘として出します。対象は、日本語と英数字や括弧の間の空白を削除する2ルール、`no-nfd`、`no-zero-width-spaces`、`no-invalid-control-character`、空白と字種の13ルールの修正、`yomiyasu-bold-not-rendered` です。
+見出しの本文でアンカーを変える修正は、指摘として出します。対象は、日本語と英数字や括弧の間の空白を削除する2ルール、`no-nfd`、`no-zero-width-spaces`、`no-invalid-control-character`、空白と字種のルールの修正、`yomiyasu-bold-not-rendered`です。
 
 たとえば `## API の設計` はアンカーが `api-の設計` です。空白を消すと `apiの設計` に変わり、元の見出しへのリンクが切れます。`fullwidth-paren` が全角括弧を半角にしてもアンカーは変わらないので、見出しでも修正します。JTFスタイルガイドの修正ルールは段落の直下に当てるため、見出しは対象外です。
 
@@ -50,7 +50,7 @@
 2. 始まりが同じなら、長い箇所を選びます。
 3. 範囲も同じなら、`jafix rules` の一覧で前にあるルールを選びます。
 
-たとえば `preset-ja-spacing = true` で `日本語 Rust と語 （補足） です` を確認すると、`Rust` の前後は `space-between-ja-and-alnum`、括弧の外側は `space-between-ja-and-paren` の箇所になります。同じ範囲に当たる `ja-space-between-half-and-full-width` と `ja-no-space-around-parentheses` の箇所はここで除きます。jafix独自のルールが当たらない `です。 Rust` の空白には、`space = ["punctuation"]` を指定した `ja-space-between-half-and-full-width` が当たります。
+たとえば`preset-ja-spacing = true`で`日本語 Rust と語 （補足） です`を確認すると、`Rust`の前後は`ja-alnum-spacing.outer`、括弧の外側は`ja-paren-spacing.outer`の箇所になります。同じ範囲に当たる`ja-alnum-spacing.boundary`と`ja-paren-spacing.brackets`の箇所はここで除きます。jafix独自のルールが当たらない`です。 Rust`の空白には、`space = ["punctuation"]`を指定した`ja-alnum-spacing.boundary`が当たります。
 
 見出し内の指摘にも同じ優先順位を使います。
 
@@ -60,10 +60,10 @@
 
 | 入力 | 先に当たる修正 | 同じ実行で得られる結果 |
 | --- | --- | --- |
-| `日本語 Ｒｕｓｔ` | `no-mixed-zenkaku-and-hankaku-alphabet` が英字を半角にする | `日本語Rust` |
+| `日本語 Ｒｕｓｔ` | `alphabet-width.preferWidth` が英字を半角にする | `日本語Rust` |
 | `日本語 Rust` の空白の直後にゼロ幅スペースがある | 既定の `no-zero-width-spaces` がゼロ幅スペースを削除する | `日本語Rust` |
 | `か` と結合文字の濁点の後に空白と英字が続く | 既定の `no-nfd` が濁点を合成する | 濁点を合成した後、空白も削除する |
-| `日本語 ＡＢＣ です` | 有効にした `2.1.9.アルファベット` が英字を半角にする | `日本語ABCです` |
+| `日本語 ＡＢＣ です` | 有効にした `alphabet-width.half` が英字を半角にする | `日本語ABCです` |
 
 `jafix check` は元の内容に当たる箇所を出します。修正の結果を再解析して初めて見つかる箇所は、`jafix fix` やhookの繰り返しで扱います。
 
@@ -129,7 +129,7 @@
 
 ### インライン要素の前後の空白 {#inline-spacing}
 
-4つの `ja-space-around-*` は、設定の判定では対象外です。固定部分を本文の文字列として読んでおり、インラインコード、リンク、太字、強調は解析しないためです。たとえば `ja-space-around-strong` を有効にして `zz` を `日本語 **b** 日本語` にする辞書は読み込めます。実行時は置き換えた後に太字の前後の空白を削除し、結果は `日本語**b**日本語` になります。
+`ja-inline-spacing`の4項目 は、設定の判定では対象外です。固定部分を本文の文字列として読んでおり、インラインコード、リンク、太字、強調は解析しないためです。たとえば`ja-inline-spacing.strong`を有効にして`zz`を`日本語 **b** 日本語`にする辞書は読み込めます。実行時は置き換えた後に太字の前後の空白を削除し、結果は`日本語**b**日本語`になります。
 
 ### 組み込みの辞書との競合 {#conflicting-dictionary-rules}
 
@@ -147,11 +147,11 @@ jafixは組み込みの指摘ルールに当たる箇所と、修正ルールの
 
 引用やリンクの中まで見るかはルールによって異なります。`@textlint-rule/pattern` は、`allowNodeTypes` で指定した型を除く本文に当たります。 [パターンの設定](./rule-options.md#textlint-rule-pattern)
 
-前後の空白を見る `ja-space-around-*` で `before` または `after` を `true` にすると、インラインコードや太字などと、日本語の文字が接する箇所を指摘します。 [空白の設定](./rule-options.md#spacing)
+前後の空白を見る`ja-inline-spacing`で`before`または`after`を`true`にすると、インラインコードや太字などと、日本語の文字が接する箇所を指摘します。 [空白の設定](./rule-options.md#spacing)
 
 ### 段落と文の区切り {#report-paragraphs-sentences}
 
-段落と文の単位で判定するのは、`sentence-length`、`max-comma`、`ja-no-mixed-period`、`no-unmatched-pair`、`max-ten`、`no-doubled-joshi`、`no-doubled-conjunctive-particle-ga`、`no-doubled-conjunction`、`ja-no-redundant-expression` です。
+段落と文の単位で判定するのは、`sentence-length`、`ja-comma-count.ascii`、`ja-no-mixed-period`、`ja-pairs.sentence`、`ja-comma-count.japanese`、`no-doubled-joshi`、`no-doubled-conjunctive-particle-ga`、`no-doubled-conjunction`、`ja-no-redundant-expression`です。
 
 Markdownを解析して得た段落には、リスト項目・引用・脚注の定義の中の段落も入ります。`ja-no-mixed-period` はこの3つの中の段落を対象から外します。`sentence-length` は引用の中の段落と、子がリンク1つだけの段落を対象から外します。
 
@@ -168,7 +168,7 @@ Markdownを解析して得た段落には、リスト項目・引用・脚注の
 
 小数点に数字が続く番号は列挙の記号として扱いません。記号やラベルがない行は文の続きとして扱います。独立した項目にも読める場合にこの扱いを選ぶのは、長い文を見逃さないためです。
 
-`no-unmatched-pair` はハード改行を文の区切りにしません。括弧や引用符は行をまたいで閉じられます。`sentence-length` は、継続行の行頭の空白とタブを文の長さから外します。
+`ja-pairs.sentence`はハード改行を文の区切りにしません。括弧や引用符は行をまたいで閉じられます。`sentence-length`は、継続行の行頭の空白とタブを文の長さから外します。
 
 ### 見出し・リスト・文書全体の判定 {#report-other-scopes}
 
@@ -181,9 +181,9 @@ Markdownを解析して得た段落には、リスト項目・引用・脚注の
 | 段落全体の文字列 | `ai-tech-writing-guideline` が見ます。 |
 | 文書の直下の段落と次のブロック | `no-ai-colon-continuation` と、`ai-tech-writing-guideline` の構造化の一部が見ます。 |
 | 見出し | `1.1.2.見出し` は引用の外の見出しの末尾を見ます。 |
-| リスト | `1.1.3.箇条書き` は直下の項目を数えます。 |
+| リスト | `ja-style.list` は直下の項目を数えます。 |
 | 段落ごとの記号 | `4.3.3`〜`4.3.7` は記号の対を数えます。 |
-| 文書全体 | `no-mix-dearu-desumasu`、`ai-tech-writing-guideline` の件数の要約、`1.1.1.本文`、`1.1.5.図表のキャプション`、`@textlint-ja/no-synonyms` が見ます。 |
+| 文書全体 | `ja-style.consistency`、`ai-tech-writing-guideline` の件数の要約、`ja-style.body`、`ja-style.caption`、`@textlint-ja/no-synonyms` が見ます。 |
 
 `no-ai-list-formatting` と `no-ai-emphasis-patterns` は、インラインコードやHTMLのタグの中で始まるか終わる一致を捨てます。リスト項目のコードブロックも対象外です。`no-todo` のタスクの判定では、インラインコード・リンク・強調の中と、入れ子の項目を外します。
 
@@ -193,7 +193,7 @@ Markdownを解析して得た段落には、リスト項目・引用・脚注の
 
 JTFスタイルガイドの指摘ルールは、段落の直下の文字列、見出し、リスト、段落、文書全体のいずれかを見ます。辞書の4ルールは、`prh` と同じく対象行と重なる本文の範囲だけを見ます。記号の対を数える `4.3.3`〜`4.3.7` は、段落のうち本文の記号を数え、インラインコードの中身と画像のaltを外します。 [JTFスタイルガイドのルール一覧](./rules.md#jtf-style)
 
-`@textlint-ja/no-synonyms` は文書全体で同義語の見出しを数えてから、指摘する箇所を決めます。`no-mix-dearu-desumasu` は、引用の外にある見出し、箇条書きの段落、それ以外の段落のそれぞれで「である」と「ですます」を文書全体で数えます。hookは、リストや文書を数えるルールでも全体を調べてから、対象行にある指摘だけを返します。
+`@textlint-ja/no-synonyms`は文書全体で同義語の見出しを数えてから、指摘する箇所を決めます。`ja-style.consistency`は、引用の外にある見出し、箇条書きの段落、それ以外の段落のそれぞれで「である」と「ですます」を文書全体で数えます。hookは、リストや文書を数えるルールでも全体を調べてから、対象行にある指摘だけを返します。
 
 ### 範囲が同じ指摘のまとめ方 {#report-merge}
 
@@ -225,14 +225,14 @@ yomiyasuは該当する行に1件ずつ指摘を出します。jafixは、ルー
 
 - `ja-no-mixed-period` と `arabic-kanji-numbers` は指摘だけを出します。見出し内でアンカーが変わる修正も指摘になります。 [参照リンクと見出しの扱い](#fix-links-headings)
 - textlintはハード改行で文を区切りません。jafixは箇条書きのように並んだ行を条件に応じて別の文に分け、継続行の字下げを `sentence-length` の文字数から外します。 [段落と文の区切り](#report-paragraphs-sentences)
-- `max-comma` と `max-kanji-continuous-len` の `max` には正の整数を指定します。`exclusionPatterns`、`forceAppendPeriod`、`checkFootnote`、`checkCode`、`checkImage` は使えません。
+- `ja-comma-count.ascii`と`max-kanji-continuous-len`の`max`には正の整数を指定します。`exclusionPatterns`、`forceAppendPeriod`、`checkFootnote`、`checkCode`、`checkImage`は使えません。
 
 ### 形態素解析を使う技術文書向けルール {#textlint-technical-morph}
 
 jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区切りや品詞が変わると、助詞の重複や語の並びの指摘が変わります。
 
-- `max-ten` の `kuten` と `no-doubled-joshi` の `separatorCharacters` を指定しても、文の区切りは変わりません。`no-doubled-conjunctive-particle-ga` の `separatorChars` は使えません。
-- `no-mix-dearu-desumasu` は引用を外し、入れ子のリスト項目を1回ずつ数えます。`．` で終わる文も数えます。
+- `ja-comma-count.japanese`の`kuten`と`no-doubled-joshi`の`separatorCharacters`を指定しても、文の区切りは変わりません。`no-doubled-conjunctive-particle-ga`の`separatorChars`は使えません。
+- `ja-style.consistency`は引用を外し、入れ子のリスト項目を1回ずつ数えます。`．`で終わる文も数えます。
 - `ja-no-abusage` と `ja-no-redundant-expression` は指摘だけを出します。`ja-no-abusage` で範囲を外すには `prh:disable` に代えて [`comments` filter](./configuration.md#filters) を使います。
 
 ### AIが多用する書き方 {#textlint-ai-writing}
@@ -252,9 +252,9 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 ### 空白と字種 {#textlint-spacing}
 
 - 括弧と `/` の周りに連続する空白は、行頭の字下げを残してまとめて削除します。`𠮷 A` のように漢字の後ろに空白があっても、漢字を保ちます。
-- `ja-space-around-link` では、裸のURLの前後の空白を外さないため、URLの範囲が変わりません。太字と強調の周りも、空白がないとMarkdownの表示が変わる箇所は残します。
-- `ja-space-between-half-and-full-width` では、`allows` に一致した文字列の直後まで除外範囲を広げません。`exceptPunctuation` は使えません。
-- `no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は `"全角"` か `"半角"` を指定します。 [空白と字種の設定](./rule-options.md#spacing)
+- `ja-inline-spacing.link`では、裸のURLの前後の空白を外さないため、URLの範囲が変わりません。太字と強調の周りも、空白がないとMarkdownの表示が変わる箇所は残します。
+- `ja-alnum-spacing.boundary`では、`allows`に一致した文字列の直後まで除外範囲を広げません。`exceptPunctuation`は使えません。
+- `alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`を指定します。 [空白と字種の設定](./rule-options.md#spacing)
 
 ### JTFスタイルガイド {#textlint-jtf-style}
 
@@ -266,7 +266,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 ### ひらがな・さ入れ・同義語 {#textlint-japanese-wording}
 
 - ひらがなとさ入れのルールは本文の範囲ごとに判定します。複数の範囲にまたがる語の並びは対象外です。
-- `ja-keishikimeishi` では `detection_hou_kata` と `detection_ue` を個別に設定できます。片方を省いても、そちらの判定は有効です。空の `rulePath` や辞書の未知の項目名は設定の不正になります。
+- `ja-hiragana.noun`では`detection_hou_kata`と`detection_ue`を個別に設定できます。片方を省いても、そちらの判定は有効です。空の`rulePath`や辞書の未知の項目名は設定の不正になります。
 - `@textlint-ja/no-synonyms` は、表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords` で指定した表記への変更も指摘にとどめます。 [同義語の設定](./rule-options.md#textlint-ja-no-synonyms)
 
 ### TODO・日付・リンク {#textlint-general}

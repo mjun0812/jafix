@@ -198,7 +198,7 @@ fn check_staged_judges_the_language_of_the_index_content() {
     assert!(
         line5
             .iter()
-            .all(|line| reports_rule(line, "space-between-ja-and-alnum")),
+            .all(|line| reports_rule(line, "ja-alnum-spacing")),
         "{line5:?}"
     );
 }
@@ -272,10 +272,10 @@ fn without_the_option_check_and_fix_still_apply_rules_to_the_english_paragraph()
     assert_eq!(
         line5,
         [
-            ("mixed.md:5:4", "space-between-ja-and-alnum"),
-            ("mixed.md:5:8", "space-between-ja-and-alnum"),
-            ("mixed.md:5:12", "space-between-ja-and-alnum"),
-            ("mixed.md:5:15", "space-between-ja-and-alnum")
+            ("mixed.md:5:4", "ja-alnum-spacing"),
+            ("mixed.md:5:8", "ja-alnum-spacing"),
+            ("mixed.md:5:12", "ja-alnum-spacing"),
+            ("mixed.md:5:15", "ja-alnum-spacing")
         ]
     );
 

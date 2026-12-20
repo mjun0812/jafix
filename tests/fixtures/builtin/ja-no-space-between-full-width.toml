@@ -11,8 +11,8 @@
 
 builtin = '''
 ja-no-space-between-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -79,10 +79,10 @@ fixed = "日本語  日本語, 日本語 \u3000日本語"
 name = "nf-halfwidth-kana"
 builtin = '''
 ja-no-space-between-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
-no-hankaku-kana = false
+ja-katakana.width = false
 '''
 text = "ｱ ｲ, 日 ｱ"
 findings = []
@@ -233,7 +233,7 @@ fixed = "日本語 `x` 日本語"
 
 [[cases]]
 name = "nf-with-default-fix-rules"
-note = "既存の修正ルールと組み合わさる: `space-between-ja-and-alnum` が英字の前後の空白を消し、このルールが日本語どうしの空白を消す。2つの箇所は重ならない"
+note = "既存の修正ルールと組み合わさる: `ja-alnum-spacing` が英字の前後の空白を消し、このルールが日本語どうしの空白を消す。2つの箇所は重ならない"
 builtin = '''
 ja-no-space-between-full-width = true
 '''
@@ -244,7 +244,7 @@ fixed = "日本語Rust日本語, 日本語日本語"
 
 [[cases]]
 name = "nf-repeat-hankaku-kana"
-note = "繰り返し: `no-hankaku-kana` が `ｱ` を `ア` にした結果に、このルールが当たり、1回の `jafix fix` で空白が消える。`jafix check` は元の内容の箇所だけを出す"
+note = "繰り返し: `ja-katakana` が `ｱ` を `ア` にした結果に、このルールが当たり、1回の `jafix fix` で空白が消える。`jafix check` は元の内容の箇所だけを出す"
 builtin = '''
 ja-no-space-between-full-width = true
 '''

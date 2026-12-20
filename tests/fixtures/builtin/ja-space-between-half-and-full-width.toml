@@ -9,10 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -54,9 +55,9 @@ fixed = "です。 Rustと、 RustとRust 。 とRust 、"
 [[cases]]
 name = "jb-explicit-never"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'never' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'never' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust"
@@ -67,9 +68,9 @@ fixed = "日本語Rust"
 [[cases]]
 name = "jb-empty-array-is-never"
 builtin = '''
-ja-space-between-half-and-full-width = { space = [] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = [] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust"
@@ -80,9 +81,9 @@ fixed = "日本語Rust"
 [[cases]]
 name = "jb-punctuation-array"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['punctuation'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['punctuation'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "です。 Rust と、 Rust と Rust 。 と Rust 、 と"
@@ -208,9 +209,9 @@ fixed = "**日本語 Rust** と *日本語 Rust*"
 name = "jb-styled-heading"
 note = "lintStyledNode では見出しの中も当たる。textlintは見出しの空白も消すが、jafixは直さず、見出しのアンカーが変わるので指摘にする"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "# 日本語 Rust"
@@ -222,9 +223,9 @@ fixed = "# 日本語 Rust"
 name = "jb-styled-setext-heading"
 note = "setext形式の見出しも同じく指摘にする"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust\n==="
@@ -235,9 +236,9 @@ fixed = "日本語 Rust\n==="
 [[cases]]
 name = "jb-styled-quote"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "> 日本語 Rust"
@@ -248,9 +249,9 @@ fixed = "> 日本語Rust"
 [[cases]]
 name = "jb-styled-table"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "| a |\n| - |\n| 日本語 Rust |"
@@ -261,9 +262,9 @@ fixed = "| a |\n| - |\n| 日本語Rust |"
 [[cases]]
 name = "jb-styled-link-text"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[日本語 Rust](https://example.com)"
@@ -274,9 +275,9 @@ fixed = "[日本語Rust](https://example.com)"
 [[cases]]
 name = "jb-styled-strong"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "**日本語 Rust**"
@@ -287,9 +288,9 @@ fixed = "**日本語Rust**"
 [[cases]]
 name = "jb-styled-emphasis"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "*日本語 Rust*"
@@ -300,9 +301,9 @@ fixed = "*日本語Rust*"
 [[cases]]
 name = "jb-styled-delete"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "~~日本語 Rust~~"
@@ -313,9 +314,9 @@ fixed = "~~日本語Rust~~"
 [[cases]]
 name = "jb-styled-full-reference"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[日本語 Rust][r]\n\n[r]: https://example.com"
@@ -327,9 +328,9 @@ fixed = "[日本語Rust][r]\n\n[r]: https://example.com"
 name = "jb-styled-shortcut-reference"
 note = "定義を持つ省略形の参照リンクの文字列は本文でないので見ない。textlintは文字列のnodeとして当て、消す"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[日本語 Rust]\n\n[日本語 Rust]: https://example.com"
@@ -339,9 +340,9 @@ fixed = "[日本語 Rust]\n\n[日本語 Rust]: https://example.com"
 [[cases]]
 name = "jb-styled-paragraph"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust と **強調 Rust**"
@@ -352,9 +353,9 @@ fixed = "日本語Rustと **強調Rust**"
 [[cases]]
 name = "jb-always-basic"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rustと123です"
@@ -364,9 +365,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-always-spaced"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 Rust と 123 です\u3000Rust"
@@ -375,9 +376,9 @@ findings = []
 [[cases]]
 name = "jb-always-punctuation-excluded"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "です。Rust と、Rust と Rust。と Rust、"
@@ -386,9 +387,9 @@ findings = []
 [[cases]]
 name = "jb-always-with-punctuation"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['alphabets', 'numbers', 'punctuation'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['alphabets', 'numbers', 'punctuation'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "です。Rust と、Rust と Rust。と Rust、"
@@ -398,9 +399,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-alphabets-array"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['alphabets'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['alphabets'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rustと123です"
@@ -410,9 +411,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-numbers-array"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['numbers'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['numbers'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rustと123です"
@@ -422,9 +423,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-alphabets-numbers-array"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['alphabets', 'numbers'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['alphabets', 'numbers'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rustと123です。A"
@@ -434,9 +435,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-always-duplicate-names"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['numbers', 'numbers'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = ['numbers', 'numbers'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rustと123"
@@ -446,9 +447,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-always-surrogate-kanji"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "\U00020bb7A と B\U00020bb7"
@@ -458,9 +459,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-always-prolonged-mark"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "コンピューターHelloと人々Hello"
@@ -470,9 +471,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-always-heading-is-skipped"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "# 日本語Rust"
@@ -482,9 +483,9 @@ findings = []
 name = "jb-always-styled-heading"
 note = "指摘ルールなので、見出しでも `見出しのアンカーが変わるので…` の補足を付けない。textlintも見出しの中を指摘する"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always', lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always', lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "# 日本語Rust"
@@ -494,9 +495,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-always-styled-quote-table"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always', lintStyledNode = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always', lintStyledNode = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "> 日本語Rust\n\n| a |\n| - |\n| 日本語Rust |\n\n**日本語Rust**"
@@ -506,9 +507,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる", "全
 [[cases]]
 name = "jb-always-inline-code-boundary"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語`code`と Rust日本語"
@@ -518,9 +519,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-allows-start-inside"
 builtin = '''
-ja-space-between-half-and-full-width = { allows = ['Rust'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { allows = ['Rust'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Rust 日本 と 日本語 Rust と Rust 語"
@@ -532,9 +533,9 @@ fixed = "Rust 日本 と 日本語Rust とRust 語"
 name = "jb-allows-end-boundary"
 note = "allows の一致の終わりの位置は含めない。textlintは含めるので、`Rust` の直後の文字で始まる `日 A` も外し、1件だけを指摘する"
 builtin = '''
-ja-space-between-half-and-full-width = { allows = ['Rust'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { allows = ['Rust'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Rust日 A と 日本語 Rust"
@@ -545,9 +546,9 @@ fixed = "Rust日Aと 日本語Rust"
 [[cases]]
 name = "jb-allows-regex"
 builtin = '''
-ja-space-between-half-and-full-width = { allows = ['/Rust|Go/'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { allows = ['/Rust|Go/'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Rust 日本 と Go 言語 と C 言語"
@@ -558,9 +559,9 @@ fixed = "Rust 日本 とGo 言語 とC言語"
 [[cases]]
 name = "jb-allows-regex-flag"
 builtin = '''
-ja-space-between-half-and-full-width = { allows = ['/rust/i'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { allows = ['/rust/i'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Rust 日本 と rust 日本 と Go 日本"
@@ -571,9 +572,9 @@ fixed = "Rust 日本 とrust 日本 とGo日本"
 [[cases]]
 name = "jb-allows-always-prefix"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always', allows = ['Eコマース'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always', allows = ['Eコマース'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "例外的にEコマースはスペースなしでも通す"
@@ -583,9 +584,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-allows-always-no-prefix"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always', allows = ['Eコマース'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always', allows = ['Eコマース'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Eコマースはスペースなしでも通す"
@@ -594,9 +595,9 @@ findings = []
 [[cases]]
 name = "jb-allows-always-multiple"
 builtin = '''
-ja-space-between-half-and-full-width = { space = 'always', allows = ['A言語', 'B言語', 'C言語'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { space = 'always', allows = ['A言語', 'B言語', 'C言語'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "これは A言語、B言語、C言語です。と Dです"
@@ -606,9 +607,9 @@ messages = ["全角文字と半角文字の間に半角空白を入れる"]
 [[cases]]
 name = "jb-allows-with-space"
 builtin = '''
-ja-space-between-half-and-full-width = { allows = ['E コマース'] }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = { allows = ['E コマース'] }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "E コマース と F コマース"
@@ -618,61 +619,67 @@ fixed = "E コマース とFコマース"
 
 [[cases]]
 name = "jb-overlap-ja-alnum"
-note = "重なり: `space-between-ja-and-alnum` が同じ空白の箇所を残すので、このルールの箇所は出ない。文書の結果は同じである"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = true
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = true
 '''
 text = "日本語 Rust と 123 です"
-findings = []
+findings = ["1:4", "1:9", "1:11", "1:15"]
 fixed = "日本語Rustと123です"
 
 [[cases]]
 name = "jb-overlap-wider-japanese-range"
-note = "重なり: `ー` `々` の隣の空白は `space-between-ja-and-alnum` だけが当たり、`Hello 人` の空白は両方が当たって前者を残す。このルールの箇所は出ない"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = true
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = true
 '''
 text = "コンピューター Hello 人々 Hello"
-findings = []
+findings = ["1:8", "1:14", "1:17"]
 fixed = "コンピューターHello人々Hello"
 
 [[cases]]
 name = "jb-overlap-fullwidth-space"
-note = "重なり: 全角空白も `space-between-ja-and-alnum` の箇所が残る"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = true
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = true
 '''
 text = "日本語\u3000Rust"
-findings = []
+findings = ["1:4"]
 fixed = "日本語Rust"
 
 [[cases]]
 name = "jb-overlap-punctuation-remains"
-note = "`、` `。` の隣の空白は `space-between-ja-and-alnum` が当たらないので、このルールの箇所が残る。`と、 Rust` の `と` と `、` の間は空白でない"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = { space = ['punctuation'] }
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = { space = ['punctuation'] }
 '''
 text = "です。 Rust と、 Rust"
-findings = ["1:4", "1:12"]
-messages = ["全角文字と半角文字の間の空白を削除する", "全角文字と半角文字の間の空白を削除する"]
+findings = ["1:4", "1:9", "1:12"]
+messages = ["全角文字と半角文字の間の空白を削除する", "日本語と英数字の間の空白を削除する", "全角文字と半角文字の間の空白を削除する"]
 fixed = "です。Rustと、Rust"
 
 [[cases]]
 name = "jb-overlap-styled-heading"
-note = "見出しの中で指摘にする箇所も、重なりを解いてから指摘にする。同じ空白の `space-between-ja-and-alnum` の指摘が残り、このルールの指摘は出ない"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = { lintStyledNode = true }
 '''
 text = "# 日本語 Rust"
-findings = []
+findings = ["1:6"]
 fixed = "# 日本語 Rust"
 
 [[cases]]
 name = "jb-overlap-styled-quote"
-note = "重なり: 引用の中の空白も `space-between-ja-and-alnum` の箇所が残る"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-space-between-half-and-full-width = { lintStyledNode = true }
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.boundary = { lintStyledNode = true }
 '''
 text = "> 日本語 Rust"
-findings = []
+findings = ["1:6"]
 fixed = "> 日本語Rust"

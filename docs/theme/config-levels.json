@@ -1,21 +1,21 @@
 {
   "light": {
     "sentence-length": false,
-    "no-mix-dearu-desumasu": false,
+    "ja-style": false,
     "no-doubled-conjunctive-particle-ga": false,
     "no-doubled-joshi": false,
     "ja-no-redundant-expression": false
   },
   "standard": {
     "sentence-length": true,
-    "no-mix-dearu-desumasu": true,
+    "ja-style": true,
     "no-doubled-conjunctive-particle-ga": false,
     "no-doubled-joshi": false,
     "ja-no-redundant-expression": false
   },
   "strict": {
     "sentence-length": true,
-    "no-mix-dearu-desumasu": true,
+    "ja-style": true,
     "no-doubled-conjunctive-particle-ga": true,
     "no-doubled-joshi": true,
     "ja-no-redundant-expression": true

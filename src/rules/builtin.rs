@@ -239,22 +239,43 @@ impl Builtin {
             .iter()
             .filter(|(key, _)| Preset::from_name(key).is_none())
         {
-            let id = RuleId::ALL
+            let mut checks = RuleId::ALL
                 .into_iter()
-                .find(|id| id.name() == key)
-                .ok_or_else(|| format!("`{key}` は組み込みのルールのIDでもpresetの名前でもない"))?;
-            let options = match value {
-                Value::Boolean(false) => None,
-                Value::Boolean(true) => Some(&defaults),
-                Value::Table(options) => Some(options),
-                _ => {
-                    return Err(format!(
-                        "`{key}`: 値は `true`・`false`・オプションの表のどれかで書く"
-                    ));
-                }
+                .filter(|id| id.name() == key)
+                .peekable();
+            let Some(first) = checks.peek() else {
+                return Err(format!(
+                    "`{key}` は組み込みのルールのIDでもpresetの名前でもない"
+                ));
             };
-            self.set(id, options, config_dir)
-                .map_err(|reason| format!("`{key}`: {reason}"))?;
+            // 表で対象を選んだ場合、presetや共通設定で有効だった対象も含めて選び直す。
+            let selection = value.as_table().filter(|_| first.option().is_some());
+            if let Some(selection) = selection {
+                for option in selection.keys() {
+                    if !checks.clone().any(|id| id.option() == Some(option)) {
+                        return Err(format!("`{key}`: {}", unknown_option(option)));
+                    }
+                }
+            }
+            for id in checks {
+                let value = match (selection, id.option()) {
+                    (Some(table), Some(option)) => table.get(option),
+                    _ => Some(value),
+                };
+                let options = match value {
+                    None | Some(Value::Boolean(false)) => None,
+                    Some(Value::Boolean(true)) => Some(&defaults),
+                    Some(Value::Table(options)) => Some(options),
+                    _ => {
+                        return Err(format!(
+                            "`{}`: 値は `true`・`false`・オプションの表のどれかで書く",
+                            id.path()
+                        ));
+                    }
+                };
+                self.set(id, options, config_dir)
+                    .map_err(|reason| format!("`{}`: {reason}", id.path()))?;
+            }
         }
         Ok(())
     }
@@ -371,11 +392,11 @@ impl Builtin {
             if (pair.fix_rule_enabled)(self) {
                 return Err(format!(
                     "`{}`: {demand}、`{}` は{}。`{} = false` か `{} = false` にする",
-                    pair.rule.name(),
-                    pair.fix_rule.name(),
+                    pair.rule.path(),
+                    pair.fix_rule.path(),
                     pair.fixes,
-                    toml_key(pair.fix_rule.name()),
-                    toml_key(pair.rule.name())
+                    pair.fix_rule.toml_key(),
+                    pair.rule.toml_key()
                 ));
             }
         }
@@ -730,14 +751,18 @@ const OPPOSITE_RULES: [OppositeRules; 5] = [
 
 /// 逆の書き方の理由の最後の文に書く、ルールのIDの設定のキー。TOMLの裸のキー (英数字・`-`・`_` だけ) に書けない
 /// IDは引用符で囲む (`fullwidth-paren`、`"4.3.1.丸かっこ（）"`)
-fn toml_key(name: &str) -> Cow<'_, str> {
-    if name
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-    {
-        Cow::Borrowed(name)
-    } else {
-        Cow::Owned(format!("\"{name}\""))
+impl RuleId {
+    fn toml_key(self) -> Cow<'static, str> {
+        let name = self.path();
+        if self.option().is_some()
+            || name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        {
+            Cow::Borrowed(name)
+        } else {
+            Cow::Owned(format!("\"{name}\""))
+        }
     }
 }
 
@@ -1985,7 +2010,7 @@ fn fixed_parts(replacement: &str) -> Vec<FixedPart> {
 fn opposite_reason(fixes: &[RuleId], reports: &[RuleId]) -> Option<String> {
     let mut rules: Vec<RuleId> = Vec::new();
     for &rule in fixes.iter().chain(reports) {
-        if !rules.contains(&rule) {
+        if !rules.iter().any(|id| id.name() == rule.name()) {
             rules.push(rule);
         }
     }
@@ -2004,7 +2029,14 @@ fn opposite_reason(fixes: &[RuleId], reports: &[RuleId]) -> Option<String> {
         .map(|&rule| match rule {
             // 指摘したのは組み込みの辞書なので、利用者の `terms` を残して組み込みの辞書だけを切る
             RuleId::Terminology => "`terminology` の `defaultTerms = false`".to_owned(),
-            _ => format!("`{} = false`", toml_key(rule.name())),
+            _ => format!(
+                "`{} = false`",
+                if rule.option().is_some() {
+                    Cow::Borrowed(rule.name())
+                } else {
+                    rule.toml_key()
+                }
+            ),
         })
         .collect();
     Some(format!(

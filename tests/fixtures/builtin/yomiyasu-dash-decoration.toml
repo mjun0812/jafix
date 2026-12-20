@@ -8,7 +8,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = "yomiyasu-dash-decoration = true\nyomiyasu-dash-insertion = true\nyomiyasu-dash-list-ending = true"
+rule = "ja-dash"
+builtin = "ja-dash.decoration = true"
 
 [[cases]]
 name = "当たる-これが答えだ——それだけだ。"

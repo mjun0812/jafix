@@ -81,7 +81,7 @@ jafix lang example.md
 
 校正のレベルは、文の長さと文体も確認する `standard` がおすすめです。
 表記と書き間違いを中心に見る `light`、助詞の重複と冗長な表現も見る `strict` を選べます。
-AI slop対策は、下書きの残り、チャット応答の定型句、誇張表現、箇条書きの装飾などを指摘する10ルールです。
+AI slop対策は、下書きの残り、チャット応答の定型句、誇張表現、箇条書きの装飾などを指摘する8ルールです。
 どのレベルにも追加できます。
 
 ```toml
@@ -101,7 +101,7 @@ preset-anti-ai-slop = true
 ```toml
 [builtin]
 sentence-length = { max = 120 }
-no-unmatched-pair = false
+ja-pairs = false
 common-misspellings = true
 ```
 

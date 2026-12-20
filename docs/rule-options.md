@@ -2,6 +2,66 @@
 
 設定ファイルの `[builtin]` に指定できるオプションと既定値をルールIDごとに示します。日本語の技術文書とAIが多用する書き方の節では、既定値をコード例に示しています。実際に使われる値は校正のレベルや設定ファイルによって変わります。 [設定の書き方](./configuration.md#rules) · [ルールの種類と初期状態](./rules.md) · [ルールの例](./rule-examples.mdx)
 
+## 目的ごとにまとめたルールと旧ID {#groups}
+
+ルールに`true`を指定すると全項目が有効になり、`false`で全項目が無効になります。表を指定すると、presetや共通設定で有効だった項目も含めて、書いた項目だけを選び直します。たとえば次の設定では、コードとリンクの前後だけを調べます。
+
+```toml
+[builtin]
+ja-inline-spacing = { code = true, link = true }
+```
+
+`jafix rules`は1項目でも有効ならルールを「有効」と表示します。指摘と無効化コメントには、設定キーの最初のドットより前のルールIDを使います。たとえば`ja-inline-spacing`を無効にするとコードとリンクの両方が対象外になります。
+
+同じ箇所に複数の判定が当たる場合、閉じ忘れは文単位の判定を、ひらがな表記は品詞を示す指摘を優先します。禁止した感嘆符や疑問符には、字幅や直後の空白を指摘しません。
+
+| 設定キー | 旧ID | 有効にするpreset | 判定内容 |
+| --- | --- | --- | --- |
+| `ja-alnum-spacing.outer` | `space-between-ja-and-alnum` | 既定 | 日本語の文字と半角英数字の間の空白を削除する |
+| `ja-alnum-spacing.boundary` | `ja-space-between-half-and-full-width` | `preset-ja-spacing` | 設定に応じて全角文字と半角英数字の間の空白を削除するか、空白が必要な箇所を指摘する |
+| `ja-alnum-spacing.ascii` | `3.1.1.全角文字と半角文字の間` | `preset-jtf-style` | 和文の文字と半角英数字の間の半角空白を削除する |
+| `ja-paren-spacing.outer` | `space-between-ja-and-paren` | 既定 | 日本語の文字と括弧の間の空白を削除する |
+| `ja-paren-spacing.brackets` | `ja-no-space-around-parentheses` | `preset-ja-spacing` | 対象の括弧の内側と外側の空白を削除する |
+| `ja-paren-spacing.all` | `3.3.かっこ類と隣接する文字の間のスペースの有無` | `preset-jtf-style` | 括弧の内側と外側の空白を削除する。設定によっては半角丸括弧の外側に空白が必要な箇所も指摘する |
+| `ja-inline-spacing.code` | `ja-space-around-code` | `preset-ja-spacing` | 日本語の文字とインラインコードの間の空白を、前後それぞれの設定に従って扱う |
+| `ja-inline-spacing.emphasis` | `ja-space-around-emphasis` | - | 日本語の文字と強調の間の空白を、前後それぞれの設定に従って扱う |
+| `ja-inline-spacing.link` | `ja-space-around-link` | `preset-ja-spacing` | 日本語の文字とリンクの間の空白を、前後それぞれの設定に従って扱う |
+| `ja-inline-spacing.strong` | `ja-space-around-strong` | - | 日本語の文字と太字の間の空白を、前後それぞれの設定に従って扱う |
+| `ja-sentence-marks.prohibit` | `no-exclamation-question-mark` | `preset-ja-technical-writing` | 感嘆符と疑問符を指摘する |
+| `ja-sentence-marks.afterExclamation` | `ja-space-after-exclamation` | `preset-ja-spacing` | 文末の全角感嘆符の後に別の文が続く箇所で、半角空白を指摘する |
+| `ja-sentence-marks.afterQuestion` | `ja-space-after-question` | `preset-ja-spacing` | 文末の全角疑問符の後に別の文が続く箇所で、半角空白を指摘する |
+| `ja-sentence-marks.exclamation` | `4.2.1.感嘆符(！)` | `preset-jtf-style` | 和文の半角感嘆符や、文末の全角感嘆符に続く半角空白を指摘する |
+| `ja-sentence-marks.question` | `4.2.2.疑問符(？)` | `preset-jtf-style` | 和文の半角疑問符や、文末の全角疑問符に続く半角空白を指摘する |
+| `ja-pairs.sentence` | `no-unmatched-pair` | 既定, `preset-ja-technical-writing` | 対になる括弧や引用符の片方が欠けている箇所を指摘する |
+| `ja-pairs.quotes` | `4.3.3.かぎかっこ「」` | `preset-jtf-style` | 段落内で対にならないかぎ括弧を指摘する |
+| `ja-pairs.doubleQuotes` | `4.3.4.二重かぎかっこ『』` | `preset-jtf-style` | 段落内で対にならない二重かぎ括弧を指摘する |
+| `ja-pairs.asciiQuotes` | `4.3.5.二重引用符` | `preset-jtf-style` | 段落内で半角の二重引用符が奇数個なら指摘する |
+| `ja-pairs.braces` | `4.3.6.中かっこ{ }` | `preset-jtf-style` | 段落内で対にならない波括弧を指摘する |
+| `ja-pairs.angles` | `4.3.7.山かっこ<>` | `preset-jtf-style` | 段落内で対にならない山括弧を指摘する。矢印や `<=` などは対象から外す |
+| `ja-style.consistency` | `no-mix-dearu-desumasu` | `preset-ja-technical-writing` | 見出し、本文、箇条書きのそれぞれで敬体と常体の混在を指摘する |
+| `ja-style.body` | `1.1.1.本文` | `preset-jtf-style` | 本文の敬体と常体を数え、混在していれば少数側を指摘する |
+| `ja-style.list` | `1.1.3.箇条書き` | `preset-jtf-style` | リスト項目間で、末尾の句点の有無や文体がそろっていない箇所を指摘する |
+| `ja-style.caption` | `1.1.5.図表のキャプション` | `preset-jtf-style` | 画像の代替テキストで敬体と常体の混在を指摘する |
+| `ja-hiragana.auxiliary` | `ja-hiragana-hojodoushi` | - | 「お願い致します」の「致し」など、補助動詞を漢字で書いた箇所を指摘する |
+| `ja-hiragana.noun` | `ja-keishikimeishi` | - | 形式名詞を漢字で書いた箇所を指摘する。「ほう」と「うえ」は設定で対象から外せる |
+| `ja-hiragana.adverb` | `ja-hiragana-fukushi` | - | 「既に」など、ひらがなで書く副詞を漢字で書いた箇所を指摘する |
+| `ja-hiragana.pronoun` | `ja-hiragana-daimeishi` | - | 「何処」など、ひらがなで書く代名詞を漢字で書いた箇所を指摘する |
+| `ja-hiragana.dictionary` | `2.2.1.ひらがなと漢字の使い分け` | - | 「予め」など、ひらがなで書く語を漢字で表した箇所を指摘する |
+| `ja-dash.decoration` | `yomiyasu-dash-decoration` | - | 補足や余韻のために置いたダッシュ(`——`)を指摘する |
+| `ja-dash.insertion` | `yomiyasu-dash-insertion` | - | 「今日——正確には昨日——」のように、ダッシュで挟んだ挿入句を指摘する |
+| `ja-dash.listEnding` | `yomiyasu-dash-list-ending` | - | 「速さ、軽さ、静けさ──。」のように、名詞の並びをダッシュで終える文を指摘する |
+| `ja-dash.character` | `4.2.9.ダッシュ(-)` | `preset-jtf-style` | 和文のダッシュ(U+2012〜U+2015)を指摘する |
+| `draft-residue.instruction` | `yomiyasu-instruction-residue` | `preset-anti-ai-slop` | 本文に残った執筆時の指示や、参照先のない範囲の除外を指摘する |
+| `draft-residue.placeholder` | `yomiyasu-placeholder-residue` | `preset-anti-ai-slop` | `〇〇`・`XXX`・`[ここに〜]`・`【要確認】` など、本文に残った仮置きの文字を指摘する |
+| `draft-residue.chat` | `yomiyasu-chat-response` | `preset-anti-ai-slop` | 「ご質問ありがとうございます」など、本文に残ったチャット応答の定型句を指摘する |
+| `ja-comma-count.ascii` | `max-comma` | `preset-ja-technical-writing` | 1文の中の半角カンマが上限を超えると指摘する |
+| `ja-comma-count.japanese` | `max-ten` | `preset-ja-technical-writing` | 1文の中の読点が上限を超えると指摘する |
+| `alphabet-width.preferWidth` | `no-mixed-zenkaku-and-hankaku-alphabet` | - | アルファベットを設定に従って半角か全角にそろえる |
+| `alphabet-width.half` | `2.1.9.アルファベット` | `preset-jtf-style` | 全角のアルファベットを半角にする |
+| `ja-katakana.width` | `no-hankaku-kana` | `preset-ja-technical-writing` | 半角カナを全角カナにする |
+| `ja-katakana.spelling` | `2.1.5.カタカナ` | - | 半角カナを全角にし、辞書にあるカタカナ語の表記を指摘する |
+| `ja-katakana.middleDot` | `4.2.4.中黒(・)` | `preset-jtf-style` | 半角の中黒を全角にする |
+
 ## 日本語の技術文書 {#technical-writing}
 
 ### `sentence-length` {#sentence-length}
@@ -16,10 +76,10 @@ countBy = "codeunits"
 
 `countBy` に `"codepoints"` を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns` は数えたくない文字列の[パターン](./configuration.md#patterns)です。 [設定例](./configuration.md#rules)
 
-### `max-comma` {#max-comma}
+### `ja-comma-count.ascii` {#ja-comma-count-ascii}
 
 ```toml
-[builtin.max-comma]
+[builtin.ja-comma-count.ascii]
 max = 3
 ```
 
@@ -51,10 +111,10 @@ allow = []
 
 `allow` には許可する文字を1文字ずつ書きます。
 
-### `no-exclamation-question-mark` {#no-exclamation-question-mark}
+### `ja-sentence-marks.prohibit` {#ja-sentence-marks-prohibit}
 
 ```toml
-[builtin.no-exclamation-question-mark]
+[builtin.ja-sentence-marks.prohibit]
 allow = []
 allowHalfWidthExclamation = false
 allowFullWidthExclamation = false
@@ -74,17 +134,17 @@ allowCommonCase = true
 
 `allow` には、例外にする[パターン](./configuration.md#patterns)を書きます。
 
-### `max-ten` {#max-ten}
+### `ja-comma-count.japanese` {#ja-comma-count-japanese}
 
 ```toml
-[builtin.max-ten]
+[builtin.ja-comma-count.japanese]
 max = 3
 strict = false
 touten = "、"
 kuten = "。"
 ```
 
-`max-ten` の `max` は0以上の整数です。`touten` と `kuten` は空でない文字列で、`kuten` は読点の数を0に戻す記号を決めるだけです。文の区切り方は変えません。
+`ja-comma-count.japanese`の`max`は0以上の整数です。`touten`と`kuten`は空でない文字列で、`kuten`は読点の数を0に戻す記号を決めるだけです。文の区切り方は変えません。
 
 ### `no-doubled-joshi` {#no-doubled-joshi}
 
@@ -99,17 +159,17 @@ commaCharacters = ["、", "，"]
 
 `no-doubled-joshi` の `min_interval` は1以上の整数です。`allow` の要素は、指摘しない助詞の文字列です。`separatorCharacters` は数えるトークンを選ぶときだけ使い、文の区切り方は変えません。
 
-### `no-mix-dearu-desumasu` {#no-mix-dearu-desumasu}
+### `ja-style.consistency` {#ja-style-consistency}
 
 ```toml
-[builtin.no-mix-dearu-desumasu]
+[builtin.ja-style.consistency]
 preferInHeader = ""
 preferInBody = "ですます"
 preferInList = "である"
 strict = false
 ```
 
-`no-mix-dearu-desumasu` の `preferInHeader`・`preferInBody`・`preferInList` は、`""`(多いほうに合わせる)・`"ですます"`・`"である"` のどれかです。
+`ja-style.consistency`の`preferInHeader`・`preferInBody`・`preferInList`は、`""`(多いほうに合わせる)・`"ですます"`・`"である"`のどれかです。
 
 ### `ja-no-successive-word` {#ja-no-successive-word}
 
@@ -241,7 +301,7 @@ maxLength = 5
 
 前後の空白を調べる4ルールでは、前後の空白を削除する側は `false`、空白がなければ指摘する側は `true` を指定します。
 
-### `ja-space-between-half-and-full-width` {#ja-space-between-half-and-full-width}
+### `ja-alnum-spacing.boundary` {#ja-alnum-spacing-boundary}
 
 既定値は `space` が `"never"`、`lintStyledNode` が `false`、`allows` が `[]` です。
 
@@ -249,35 +309,35 @@ maxLength = 5
 
 `lintStyledNode` を `true` にすると、見出しや強調などの本文も判定します。`allows` は、判定する並びの先頭が[パターン](./configuration.md#patterns)の一致範囲にあれば、その箇所を外す設定です。
 
-### `ja-space-around-code` {#ja-space-around-code}
+### `ja-inline-spacing.code` {#ja-inline-spacing-code}
 
 インラインコードの手前は `before`、直後は `after` で指定します。既定値はどちらも `false` です。
 
-### `ja-space-around-emphasis` {#ja-space-around-emphasis}
+### `ja-inline-spacing.emphasis` {#ja-inline-spacing-emphasis}
 
 強調の手前は `before`、直後は `after` で指定します。既定値はどちらも `false` です。
 
-### `ja-space-around-link` {#ja-space-around-link}
+### `ja-inline-spacing.link` {#ja-inline-spacing-link}
 
 リンクの手前は `before`、直後は `after` で指定します。既定値はどちらも `false` です。
 
-### `ja-space-around-strong` {#ja-space-around-strong}
+### `ja-inline-spacing.strong` {#ja-inline-spacing-strong}
 
 太字の手前は `before`、直後は `after` で指定します。既定値はどちらも `false` です。
 
-### `no-mixed-zenkaku-and-hankaku-alphabet` {#no-mixed-zenkaku-and-hankaku-alphabet}
+### `alphabet-width.preferWidth` {#alphabet-width-preferWidth}
 
-`no-mixed-zenkaku-and-hankaku-alphabet` の `prefer` は、全角英字を半角にする `"半角"` か、半角英字を全角にする `"全角"` です。既定値は `"半角"` です。`"全角"` は、インラインコードとURLを除く本文の英字をすべて全角にします。元のソースの英字を置き換えるので、`&amp;` のような文字参照の英字も全角になり、文字参照として読まれなくなります。
+`alphabet-width.preferWidth`の`prefer`は、全角英字を半角にする`"半角"`か、半角英字を全角にする`"全角"`です。既定値は`"半角"`です。`"全角"`は、インラインコードとURLを除く本文の英字をすべて全角にします。元のソースの英字を置き換えるので、`&amp;`のような文字参照の英字も全角になり、文字参照として読まれなくなります。
 
 ## JTFスタイルガイド {#jtf-style}
 
-### `3.3.かっこ類と隣接する文字の間のスペースの有無` {#3.3}
+### `ja-paren-spacing.all` {#3.3}
 
 `3.3` のオプションは、`allowOutsideHalfParentheses`(真偽値、既定値 `true`)と `requireOutsideHalfParentheses`(真偽値、既定値 `false`)です。`allowOutsideHalfParentheses = true` は、半角の `(` の前と `)` の後ろの空白のうち、括弧に接する文字が半角空白のものを削除しません。`日本語 (補足) です` の空白は残り、`日本語　(補足)` の全角空白は削除します。`requireOutsideHalfParentheses = true` は、日本語の文字に接した半角の `(` と `)` を、外側に半角空白を入れるよう指摘します。2つを `allowOutsideHalfParentheses = false` と `requireOutsideHalfParentheses = true` の組で書くと、削除した空白を求め続けるので、設定の不正です。
 
 ## ひらがな・同義語 {#japanese-wording}
 
-### `ja-hiragana-hojodoushi` {#ja-hiragana-hojodoushi}
+### `ja-hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
 `rulePath` にYAMLファイルのパスを書くと、組み込みの辞書を置き換えます。省くと組み込みの辞書を使います。相対パスは設定ファイルのあるディレクトリを基準にし、`~/` はホームディレクトリに展開します。
 
@@ -295,13 +355,13 @@ dict:
 
 `message` は空でない文字列で、指摘の文面の先頭に使います(`ひらがなで書く補助動詞: 「致し」を「いたし」にする`)。`dict` は空でない配列です。各項目は、置き換え後の語の `expected` (文字列)と、期待するトークンの並びの `tokens` (空でない配列)を持ちます。項目のほかのキー(`extensions` など)は読みません。`tokens` の要素は、`no-ai-words` の利用者の辞書と同じく読みます。 [トークンの書き方](#ai-word-dictionary)
 
-### `ja-keishikimeishi` {#ja-keishikimeishi}
+### `ja-hiragana.noun` {#ja-hiragana-noun}
 
-`ja-keishikimeishi` の `detection_hou_kata` を `false` にすると `ほう` にする項目を、`detection_ue` を `false` にすると `うえ` にする項目を当てません。どちらも既定値は `true` です。
+`ja-hiragana.noun`の`detection_hou_kata`を`false`にすると`ほう`にする項目を、`detection_ue`を`false`にすると`うえ`にする項目を当てません。どちらも既定値は`true`です。
 
-### `ja-hiragana-fukushi` {#ja-hiragana-fukushi}
+### `ja-hiragana.adverb` {#ja-hiragana-adverb}
 
-`rulePath` にYAMLファイルのパスを書くと、組み込みの副詞の辞書を置き換えます。省くと組み込みの辞書を使います。 [パスとYAMLの書き方](#ja-hiragana-hojodoushi)
+`rulePath`にYAMLファイルのパスを書くと、組み込みの副詞の辞書を置き換えます。省くと組み込みの辞書を使います。 [パスとYAMLの書き方](#ja-hiragana-auxiliary)
 
 ### `@textlint-ja/no-synonyms` {#textlint-ja-no-synonyms}
 

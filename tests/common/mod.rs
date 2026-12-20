@@ -266,10 +266,10 @@ pub fn user_replacement_reports(path: &Path) -> Vec<String> {
     ]
 }
 
-/// `preset-ja-spacing` と、presetに入らない `no-mixed-zenkaku-and-hankaku-alphabet`・`no-kangxi-radicals` を有効にする設定
+/// `preset-ja-spacing` と、presetに入らない `alphabet-width`・`no-kangxi-radicals` を有効にする設定
 pub const SPACING_RULES_CONFIG: &str = "[builtin]
 preset-ja-spacing = true
-no-mixed-zenkaku-and-hankaku-alphabet = true
+alphabet-width.preferWidth = true
 no-kangxi-radicals = true
 ";
 
@@ -295,38 +295,34 @@ pub const SPACING_RULES_FIXED: &str = "# Ｒｕｓｔの⼊門
 別の行も `code` を書く。
 ";
 
-/// `SPACING_RULES_INPUT` の1行目と5行目を対象行にしたhookが、`path` について返す13ルールの指摘の行
+/// `SPACING_RULES_INPUT` の1行目と5行目を対象行にしたhookが、`path` について返す9ルールの指摘の行
 pub fn spacing_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
         format!(
-            "{path}:1:3: [no-mixed-zenkaku-and-hankaku-alphabet] 全角のアルファベット「Ｒｕｓｔ」を半角にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
+            "{path}:1:3: [alphabet-width] 全角のアルファベット「Ｒｕｓｔ」を半角にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
         format!(
             "{path}:1:8: [no-kangxi-radicals] 康熙部首「⼊」を漢字「入」にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
         format!(
-            "{path}:5:5: [ja-space-after-exclamation] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする"
+            "{path}:5:5: [ja-sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする"
         ),
     ]
 }
 
-/// 標準エラーの行のうち、`preset-ja-spacing` の11ルールと `no-mixed-zenkaku-and-hankaku-alphabet`・
+/// 標準エラーの行のうち、`preset-ja-spacing` の7ルールと `alphabet-width`・
 /// `no-kangxi-radicals` の行
 pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
-    const IDS: [&str; 13] = [
+    const IDS: [&str; 9] = [
         "ja-nakaguro-or-halfwidth-space-between-katakana",
-        "ja-no-space-around-parentheses",
+        "ja-paren-spacing",
         "ja-no-space-around-slash",
         "ja-no-space-between-full-width",
-        "ja-space-between-half-and-full-width",
-        "ja-space-after-exclamation",
-        "ja-space-after-question",
-        "ja-space-around-code",
-        "ja-space-around-emphasis",
-        "ja-space-around-link",
-        "ja-space-around-strong",
-        "no-mixed-zenkaku-and-hankaku-alphabet",
+        "ja-alnum-spacing",
+        "ja-sentence-marks",
+        "ja-inline-spacing",
+        "alphabet-width",
         "no-kangxi-radicals",
     ];
     stderr
@@ -341,9 +337,9 @@ pub const JTF_STYLE_RULES_CONFIG: &str = "[builtin]
 preset-jtf-style = true
 fullwidth-paren = false
 \"2.1.2.漢字\" = true
-\"2.1.5.カタカナ\" = true
+ja-katakana.spelling = true
 \"2.1.6.カタカナの長音\" = true
-\"2.2.1.ひらがなと漢字の使い分け\" = true
+ja-hiragana.dictionary = true
 ";
 
 /// 見出し・本文・リスト・`例:` のある行・全角の数字のある行・辞書の語のある行を持つ文書。3行目と7行目を対象行にする。
@@ -380,11 +376,9 @@ pub const JTF_STYLE_RULES_HOOK_FIXED: &str = "# 見出し。
 pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:7: [1.1.1.本文] 本文を敬体(ですます調)に揃える: 「だ。」は常体"),
+        format!("{path}:3:7: [ja-style] 本文を敬体(ですます調)に揃える: 「だ。」は常体"),
         format!("{path}:3:10: [4.2.7.コロン(：)] コロンは全角の「：」にする"),
-        format!(
-            "{path}:7:1: [1.1.3.箇条書き] 箇条書きの文末の「。」の有無を揃える: 「。」を付ける"
-        ),
+        format!("{path}:7:1: [ja-style] 箇条書きの文末の「。」の有無を揃える: 「。」を付ける"),
         format!("{path}:7:3: [2.1.6.カタカナの長音] 「サーバは7」を「サーバーは7」にする"),
     ]
 }
@@ -394,17 +388,15 @@ pub fn jtf_style_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
-            finding_rule(line).is_some_and(|id| id.starts_with(|c: char| c.is_ascii_digit()))
+            finding_rule(line)
+                .is_some_and(|id| id == "ja-style" || id.starts_with(|c: char| c.is_ascii_digit()))
         })
         .collect()
 }
 
-/// ひらがな系の4ルール、`@textlint-ja/no-insert-dropping-sa`、`@textlint-ja/no-synonyms`。どれも既定で無効である
-pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 6] = [
-    "ja-hiragana-hojodoushi",
-    "ja-keishikimeishi",
-    "ja-hiragana-fukushi",
-    "ja-hiragana-daimeishi",
+/// ひらがな表記、`@textlint-ja/no-insert-dropping-sa`、`@textlint-ja/no-synonyms`。どれも既定で無効である
+pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 3] = [
+    "ja-hiragana",
     "@textlint-ja/no-insert-dropping-sa",
     "@textlint-ja/no-synonyms",
 ];
@@ -418,7 +410,7 @@ pub fn hiragana_and_synonyms_rules_config() -> String {
     format!("[builtin]\n{enabled}")
 }
 
-/// `HIRAGANA_AND_SYNONYMS_RULES` の6つが3行目と5行目に当たり、対象行の外の1行目と7行目にも当たる文書。3行目と5行目を
+/// `HIRAGANA_AND_SYNONYMS_RULES` の3つが3行目と5行目に当たり、対象行の外の1行目と7行目にも当たる文書。3行目と5行目を
 /// 対象行にする。5行目の `サーバ` と、対象行の外の9行目の `サーバー` は、同じ同義語の集まりの別の表記である
 pub const HIRAGANA_AND_SYNONYMS_HOOK_INPUT: &str = "お願い致します。
 
@@ -431,27 +423,25 @@ pub const HIRAGANA_AND_SYNONYMS_HOOK_INPUT: &str = "お願い致します。
 サーバーを使う。
 ";
 
-/// `HIRAGANA_AND_SYNONYMS_HOOK_INPUT` の3行目と5行目を対象行にしたhookが、`path` について返す6ルールの指摘の行。
+/// `HIRAGANA_AND_SYNONYMS_HOOK_INPUT` の3行目と5行目を対象行にしたhookが、`path` について返す3ルールの指摘の行。
 /// 1行目と7行目の指摘と、9行目の `サーバー` の指摘は、対象行の外なので出ない
 pub fn hiragana_and_synonyms_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:3: [ja-keishikimeishi] 形式名詞「事」はひらがなの「こと」にする"),
-        format!("{path}:3:8: [ja-hiragana-fukushi] 副詞「既に」はひらがなの「すでに」にする"),
-        format!("{path}:3:15: [ja-hiragana-daimeishi] 代名詞「彼処」はひらがなの「あそこ」にする"),
+        format!("{path}:3:3: [ja-hiragana] 形式名詞「事」はひらがなの「こと」にする"),
+        format!("{path}:3:8: [ja-hiragana] 副詞「既に」はひらがなの「すでに」にする"),
+        format!("{path}:3:15: [ja-hiragana] 代名詞「彼処」はひらがなの「あそこ」にする"),
         format!(
             "{path}:5:8: [@textlint-ja/no-insert-dropping-sa] さ入れ言葉「辛さそう」は「辛そう」にする"
         ),
         format!(
             "{path}:5:13: [@textlint-ja/no-synonyms] 同義語の「サーバ」と「サーバー」が混ざっている"
         ),
-        format!(
-            "{path}:5:23: [ja-hiragana-hojodoushi] 補助動詞「致し」はひらがなの「いたし」にする"
-        ),
+        format!("{path}:5:23: [ja-hiragana] 補助動詞「致し」はひらがなの「いたし」にする"),
     ]
 }
 
-/// 標準エラーの行のうち、`HIRAGANA_AND_SYNONYMS_RULES` の6ルールの行
+/// 標準エラーの行のうち、`HIRAGANA_AND_SYNONYMS_RULES` の3ルールの行
 pub fn hiragana_and_synonyms_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()

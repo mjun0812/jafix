@@ -9,10 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "ja-sentence-marks"
 builtin = '''
-ja-space-after-exclamation = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-sentence-marks.afterExclamation = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 

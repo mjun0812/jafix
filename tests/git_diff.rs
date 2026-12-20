@@ -20,7 +20,7 @@ fn worktree_diff_limits_findings_and_fixes_to_added_lines_with_markdown_context(
     assert_eq!(clean.status.code(), Some(0), "{clean:?}");
     let report: serde_json::Value = serde_json::from_slice(&clean.stdout).unwrap();
     assert_eq!(report["checked_files"], 0);
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-chat-response = true\n");
+    sandbox.write_xdg_config("[builtin]\ndraft-residue.chat = true\n");
     fs::write(
         &path,
         concat!(
@@ -36,7 +36,7 @@ fn worktree_diff_limits_findings_and_fixes_to_added_lines_with_markdown_context(
     assert_eq!(lines.len(), 4, "{lines:?}");
     assert!(lines[..3].iter().all(|line| line.starts_with("t.txt:3:")));
     assert!(
-        lines[3].starts_with("t.txt:13:1: [yomiyasu-chat-response] "),
+        lines[3].starts_with("t.txt:13:1: [draft-residue] "),
         "{lines:?}"
     );
 

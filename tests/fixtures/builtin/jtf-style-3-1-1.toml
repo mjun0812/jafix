@@ -10,10 +10,10 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "3.1.1.全角文字と半角文字の間"
+rule = "ja-alnum-spacing"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
-space-between-ja-and-alnum = false
+ja-alnum-spacing.ascii = true
+ja-alnum-spacing.outer = false
 '''
 
 [[cases]]
@@ -114,9 +114,9 @@ fixed = "日本語 + Englishと日本語 - 1"
 [[cases]]
 name = "sp-halfwidth-katakana-is-not-japanese"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
-space-between-ja-and-alnum = false
-no-hankaku-kana = false
+ja-alnum-spacing.ascii = true
+ja-alnum-spacing.outer = false
+ja-katakana.width = false
 '''
 text = "\uff71\uff72\uff73 abc"
 findings = []
@@ -181,23 +181,25 @@ messages = ["全角文字と半角文字の間の空白を削除する", "全角
 fixed = "これはRustのコードです。次はGoのコードです"
 
 [[cases]]
-name = "sp-overlaps-space-between-ja-and-alnum"
-note = "`space-between-ja-and-alnum` が有効なら、同じ範囲の箇所はルールの一覧で前にある `space-between-ja-and-alnum` の箇所が残り、`3.1.1` の箇所は出ない。結果は同じである"
+name = "sp-overlaps-ja-alnum-spacing"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.ascii = true
 '''
 text = "日本語 Rust と Go です"
-findings = []
+findings = ["1:4", "1:9", "1:11", "1:14"]
 fixed = "日本語RustとGoです"
 
 [[cases]]
-name = "sp-long-vowel-is-removed-only-by-space-between-ja-and-alnum"
-note = "`ー` は `3.1.1` の日本語に含まれないので当たらない。`space-between-ja-and-alnum` の日本語には含まれるので、有効なら空白を消す。`3.1.1` の箇所は出ない"
+name = "sp-long-vowel-is-removed-only-by-ja-alnum-spacing"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"3.1.1.全角文字と半角文字の間" = true
+ja-alnum-spacing.outer = true
+ja-alnum-spacing.ascii = true
 '''
 text = "サーバー Linux"
-findings = []
+findings = ["1:5"]
 fixed = "サーバーLinux"
 
 [[cases]]

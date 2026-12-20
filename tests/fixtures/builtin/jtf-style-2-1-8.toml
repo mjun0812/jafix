@@ -112,8 +112,8 @@ messages = ["全角の数字「１」を半角にする"]
 fixed = "1．項目"
 
 [[cases]]
-name = "dg-repeats-with-space-between-ja-and-alnum"
-note = "`2.1.8` が `１２３` を半角にした後、`space-between-ja-and-alnum` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+name = "dg-repeats-with-ja-alnum-spacing"
+note = "`2.1.8` が `１２３` を半角にした後、`ja-alnum-spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
 "2.1.8.算用数字" = true
 '''

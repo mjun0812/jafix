@@ -10,9 +10,9 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "1.1.3.箇条書き"
+rule = "ja-style"
 builtin = '''
-"1.1.3.箇条書き" = true
+ja-style.list = true
 '''
 
 [[cases]]

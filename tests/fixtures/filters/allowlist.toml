@@ -241,11 +241,11 @@ fixed = "突き合わせする"
 
 [[cases]]
 name = "fix-builtin"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 filters = 'allowlist = { allow = ["日本語 Rust"] }'
@@ -256,11 +256,11 @@ fixed = "日本語 Rust\n\n日本語Go"
 
 [[cases]]
 name = "fix-builtin-space-only"
-rule = "ja-space-between-half-and-full-width"
+rule = "ja-alnum-spacing"
 builtin = '''
-ja-space-between-half-and-full-width = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.boundary = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 filters = 'allowlist = { allow = [" "] }'

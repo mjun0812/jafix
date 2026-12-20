@@ -2,11 +2,9 @@ mod common;
 
 use common::{Sandbox, read, stdout};
 
-const RULES: &str = "[builtin]\nyomiyasu-bold-not-rendered = true\nyomiyasu-instruction-residue = true\nyomiyasu-chat-response = true\n";
-const ANTI_AI_SLOP_RULES: [&str; 8] = [
-    "yomiyasu-instruction-residue",
-    "yomiyasu-placeholder-residue",
-    "yomiyasu-chat-response",
+const RULES: &str = "[builtin]\nyomiyasu-bold-not-rendered = true\ndraft-residue.instruction = true\ndraft-residue.chat = true\n";
+const ANTI_AI_SLOP_RULES: [&str; 6] = [
+    "draft-residue",
     "yomiyasu-meta-filler",
     "yomiyasu-summary-restatement",
     "yomiyasu-count-declaration",
@@ -28,8 +26,8 @@ fn yomiyasu_rules_are_opt_in_and_only_the_bold_rule_rewrites() {
     assert_eq!(
         stdout(&check),
         "t.md:1:5: [yomiyasu-bold-not-rendered] 太字の記号を括弧の内側に移す\n\
-         t.md:3:1: [yomiyasu-instruction-residue] 執筆時の指示が本文に残っていないか確認する\n\
-         t.md:5:1: [yomiyasu-chat-response] チャット応答の定型句が本文に残っていないか確認する\n"
+         t.md:3:1: [draft-residue] 執筆時の指示が本文に残っていないか確認する\n\
+         t.md:5:1: [draft-residue] チャット応答の定型句が本文に残っていないか確認する\n"
     );
     let fix = sandbox.run(&["fix", "t.md"]);
     assert_eq!(fix.status.code(), Some(0), "{fix:?}");
@@ -97,8 +95,8 @@ fn bold_findings_are_fixable_only_when_a_repair_is_confirmed() {
 fn bold_fix_and_space_around_strong_do_not_undo_each_other() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(concat!(
-        "[builtin]\nyomiyasu-bold-not-rendered = true\nja-space-around-strong = true\n",
-        "fullwidth-paren = false\nspace-between-ja-and-alnum = false\nspace-between-ja-and-paren = false\n",
+        "[builtin]\nyomiyasu-bold-not-rendered = true\nja-inline-spacing.strong = true\n",
+        "fullwidth-paren = false\nja-alnum-spacing.outer = false\nja-paren-spacing.outer = false\n",
         "no-nfd = false\nno-invalid-control-character = false\nno-zero-width-spaces = false\n",
         "no-kangxi-radicals = false\n",
     ));
@@ -135,7 +133,7 @@ fn broken_bold_checks_blocks_and_skips_markers_in_code_and_escaped_text() {
 #[test]
 fn instruction_residue_keeps_reader_scope_and_adjacent_references() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-instruction-residue = true\n");
+    sandbox.write_xdg_config("[builtin]\ndraft-residue.instruction = true\n");
     sandbox.write(
         "t.md",
         concat!(
@@ -155,7 +153,7 @@ fn instruction_residue_keeps_reader_scope_and_adjacent_references() {
 #[test]
 fn chat_response_detects_chat_formulas_without_flagging_regular_instructions() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nyomiyasu-chat-response = true\n");
+    sandbox.write_xdg_config("[builtin]\ndraft-residue.chat = true\n");
     sandbox.write(
         "t.md",
         concat!(
@@ -189,7 +187,7 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
         "yomiyasu-meta-intro",
         "yomiyasu-count-declaration",
         "yomiyasu-ai-phrase",
-        "yomiyasu-placeholder-residue",
+        "draft-residue",
     ];
     let sandbox = Sandbox::new();
     let states = |sandbox: &Sandbox| -> Vec<String> {
@@ -226,7 +224,7 @@ fn phrase_and_placeholder_rules_are_off_until_listed_in_builtin() {
     assert_eq!(
         stdout(&check),
         "t.md:1:1: [yomiyasu-meta-filler] 定型の前置きや結び「重要なのは」が本文に残っていないか確認する\n\
-         t.md:1:15: [yomiyasu-placeholder-residue] 仮置きの文字「〇〇」が本文に残っていないか確認する\n"
+         t.md:1:15: [draft-residue] 仮置きの文字「〇〇」が本文に残っていないか確認する\n"
     );
 
     sandbox.write_xdg_config("[builtin]\nyomiyasu-ai-phrase = { strict = true }\n");
@@ -281,22 +279,20 @@ fn sentence_shape_rules_are_off_until_listed_in_builtin() {
 }
 
 /// yomiyasu由来の指摘ルールのうち、太字、執筆時の指示、チャット応答の3つを除く19個
-const PORTED: [&str; 19] = [
+const PORTED: [&str; 17] = [
     "yomiyasu-meta-filler",
     "yomiyasu-summary-restatement",
     "yomiyasu-meta-intro",
     "yomiyasu-count-declaration",
     "yomiyasu-ai-phrase",
-    "yomiyasu-placeholder-residue",
+    "draft-residue",
     "yomiyasu-short-mochiron",
     "yomiyasu-say-hedge",
     "yomiyasu-fragment-run",
     "yomiyasu-cleft-list-ending",
     "yomiyasu-copy-comma-noun",
     "yomiyasu-bare-verb-chain",
-    "yomiyasu-dash-decoration",
-    "yomiyasu-dash-insertion",
-    "yomiyasu-dash-list-ending",
+    "ja-dash",
     "yomiyasu-emoji-prohibited",
     "yomiyasu-renyo-noun",
     "yomiyasu-slop-vocabulary",
@@ -327,6 +323,8 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
         assert_eq!(rule["enabled"], false, "{rule}");
         let presets = if ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()) {
             serde_json::json!(["preset-anti-ai-slop"])
+        } else if rule["id"] == "ja-dash" {
+            serde_json::json!(["preset-jtf-style"])
         } else {
             serde_json::json!([])
         };
@@ -342,10 +340,8 @@ fn ported_rules_are_off_without_presets_until_listed_in_builtin() {
 
 #[test]
 fn symbol_and_word_rules_report_without_rewriting_once_listed_in_builtin() {
-    const IDS: [&str; 7] = [
-        "yomiyasu-dash-decoration",
-        "yomiyasu-dash-insertion",
-        "yomiyasu-dash-list-ending",
+    const IDS: [&str; 5] = [
+        "ja-dash",
         "yomiyasu-emoji-prohibited",
         "yomiyasu-renyo-noun",
         "yomiyasu-slop-vocabulary",
@@ -358,15 +354,24 @@ fn symbol_and_word_rules_report_without_rewriting_once_listed_in_builtin() {
     let quiet = sandbox.run(&["check", "t.md"]);
     assert_eq!(quiet.status.code(), Some(0), "{quiet:?}");
 
-    let config: String = IDS.iter().map(|id| format!("{id} = true\n")).collect();
+    let config: String = IDS
+        .iter()
+        .map(|id| {
+            if *id == "ja-dash" {
+                "ja-dash = { decoration=true, insertion=true, listEnding=true }\n".to_owned()
+            } else {
+                format!("{id} = true\n")
+            }
+        })
+        .collect();
     sandbox.write_xdg_config(&format!("[builtin]\n{config}"));
     let check = sandbox.run(&["check", "t.md"]);
     assert_eq!(check.status.code(), Some(1), "{check:?}");
     assert_eq!(
         stdout(&check),
-        "t.md:1:7: [yomiyasu-dash-decoration] ダッシュ「——」を使っている\n\
-         t.md:3:3: [yomiyasu-dash-insertion] ダッシュで挟んだ挿入句を使っている\n\
-         t.md:5:10: [yomiyasu-dash-list-ending] 名詞の並びをダッシュで終えている\n\
+        "t.md:1:7: [ja-dash] ダッシュ「——」を使っている\n\
+         t.md:3:3: [ja-dash] ダッシュで挟んだ挿入句を使っている\n\
+         t.md:5:10: [ja-dash] 名詞の並びをダッシュで終えている\n\
          t.md:7:7: [yomiyasu-emoji-prohibited] 絵文字「🚀」を使っている\n\
          t.md:9:3: [yomiyasu-renyo-noun] 動詞の連用形を名詞にした「の確かめ」を使っている\n\
          t.md:11:1: [yomiyasu-slop-vocabulary] AIが多用する語「解像度」を使っている\n\

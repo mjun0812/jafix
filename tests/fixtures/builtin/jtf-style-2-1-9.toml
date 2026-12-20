@@ -10,9 +10,9 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "2.1.9.アルファベット"
+rule = "alphabet-width"
 builtin = '''
-"2.1.9.アルファベット" = true
+alphabet-width.half = true
 '''
 
 [[cases]]
@@ -117,10 +117,10 @@ messages = ["全角のアルファベット「ＡＢＣ」を半角にする"]
 fixed = "ABC**強調**"
 
 [[cases]]
-name = "al-repeats-with-space-between-ja-and-alnum"
-note = "`2.1.9` が `ＡＢＣ` を半角にした後、`space-between-ja-and-alnum` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+name = "al-repeats-with-ja-alnum-spacing"
+note = "`2.1.9` が `ＡＢＣ` を半角にした後、`ja-alnum-spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
-"2.1.9.アルファベット" = true
+alphabet-width.half = true
 '''
 text = "日本語 ＡＢＣ です"
 findings = ["1:5"]
@@ -128,14 +128,14 @@ messages = ["全角のアルファベット「ＡＢＣ」を半角にする"]
 fixed = "日本語ABCです"
 
 [[cases]]
-name = "al-overlaps-no-mixed-zenkaku-and-hankaku-alphabet"
-note = "`no-mixed-zenkaku-and-hankaku-alphabet` が有効(`prefer = \"半角\"`)で、同じ全角英字の続きに当たるなら、ルールの一覧で前にある `no-mixed-zenkaku-and-hankaku-alphabet` の箇所が残り、`2.1.9` の箇所は出ない。結果は同じである"
+name = "al-overlaps-alphabet-width"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-"2.1.9.アルファベット" = true
-no-mixed-zenkaku-and-hankaku-alphabet = true
+alphabet-width.half = true
+alphabet-width.preferWidth = true
 '''
 text = "これはＲＵＳＴです"
-findings = []
+findings = ["1:4"]
 fixed = "これはRUSTです"
 
 [[cases]]

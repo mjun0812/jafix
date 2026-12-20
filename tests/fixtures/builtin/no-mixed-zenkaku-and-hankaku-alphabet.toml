@@ -9,10 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "alphabet-width"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -26,9 +27,9 @@ fixed = "ABCは全角 abc１２３"
 [[cases]]
 name = "nm-explicit-halfwidth"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '半角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '半角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "ＡＢＣは全角 ａｂｃ"
@@ -260,9 +261,9 @@ fixed = "[ＡＢＣ][] と DEF\n\n[ＡＢＣ]: https://example.com"
 [[cases]]
 name = "nm-full-basic"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "ABCは半角 abc 123"
@@ -273,9 +274,9 @@ fixed = "ＡＢＣは半角 ａｂｃ 123"
 [[cases]]
 name = "nm-full-words"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "Hello World と Rust"
@@ -286,9 +287,9 @@ fixed = "Ｈｅｌｌｏ Ｗｏｒｌｄ と Ｒｕｓｔ"
 [[cases]]
 name = "nm-full-digits-and-symbols"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "123 + 45 - _ ! ABC"
@@ -299,9 +300,9 @@ fixed = "123 + 45 - _ ! ＡＢＣ"
 [[cases]]
 name = "nm-full-fullwidth-only"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "ＡＢＣ と 日本語"
@@ -311,9 +312,9 @@ fixed = "ＡＢＣ と 日本語"
 [[cases]]
 name = "nm-full-japanese-neighbors"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語Rust日本語"
@@ -324,9 +325,9 @@ fixed = "日本語Ｒｕｓｔ日本語"
 [[cases]]
 name = "nm-full-list"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "- Rust です"
@@ -337,9 +338,9 @@ fixed = "- Ｒｕｓｔ です"
 [[cases]]
 name = "nm-full-table"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "| a |\n| - |\n| Rust |"
@@ -350,9 +351,9 @@ fixed = "| ａ |\n| - |\n| Ｒｕｓｔ |"
 [[cases]]
 name = "nm-full-strong"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "**Rust** です"
@@ -364,9 +365,9 @@ fixed = "**Ｒｕｓｔ** です"
 name = "nm-full-heading"
 note = "見出しの中も見る。見出しの文字を変えるとアンカーが変わるので、直さずに指摘にする。textlintは見出しの文字も全角にする"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "# Rust です"
@@ -377,9 +378,9 @@ fixed = "# Rust です"
 [[cases]]
 name = "nm-full-quote"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "> Rust です"
@@ -389,9 +390,9 @@ fixed = "> Rust です"
 [[cases]]
 name = "nm-full-link-text"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[Rust](https://example.com) です"
@@ -401,9 +402,9 @@ fixed = "[Rust](https://example.com) です"
 [[cases]]
 name = "nm-full-emphasis"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "*Rust* です"
@@ -413,9 +414,9 @@ fixed = "*Rust* です"
 [[cases]]
 name = "nm-full-inline-code"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "`Rust` と 日本語"
@@ -425,9 +426,9 @@ fixed = "`Rust` と 日本語"
 [[cases]]
 name = "nm-full-urls-and-images"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+alphabet-width.preferWidth = { prefer = '全角' }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "<https://example.com> と https://example.com と ![alt](a.png) と [Rust](https://example.com \"title\")"
@@ -436,9 +437,9 @@ fixed = "<https://example.com> と https://example.com と ![alt](a.png) と [Ru
 
 [[cases]]
 name = "nm-repeat-ja-and-alnum"
-note = "繰り返し: 全角英字を半角にした結果の `日本語 Rust` の空白に、`space-between-ja-and-alnum` が当たる。1回の `jafix fix` で直り、`jafix check` は元の内容の箇所だけを出す"
+note = "繰り返し: 全角英字を半角にした結果の `日本語 Rust` の空白に、`ja-alnum-spacing` が当たる。1回の `jafix fix` で直り、`jafix check` は元の内容の箇所だけを出す"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = true
+alphabet-width.preferWidth = true
 '''
 text = "日本語 Ｒｕｓｔ です"
 findings = ["1:5"]
@@ -447,9 +448,9 @@ fixed = "日本語Rustです"
 
 [[cases]]
 name = "nm-repeat-fullwidth-first-pass"
-note = "同じ回に、`space-between-ja-and-alnum` が空白を消し、このルールが英字を全角にする。全角にした英字には、`space-between-ja-and-alnum` が当たらないので、2回目で止まる"
+note = "同じ回に、`ja-alnum-spacing` が空白を消し、このルールが英字を全角にする。全角にした英字には、`ja-alnum-spacing` が当たらないので、2回目で止まる"
 builtin = '''
-no-mixed-zenkaku-and-hankaku-alphabet = { prefer = '全角' }
+alphabet-width.preferWidth = { prefer = '全角' }
 '''
 text = "日本語 Rust です"
 findings = ["1:5"]

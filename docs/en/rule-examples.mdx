@@ -25,21 +25,35 @@ From top to bottom, an image shows the rule ID and kind, the example text, and w
 <img className="rule-example-dark" src="./rule-examples/fullwidth-paren.dark.svg" alt="Example of fullwidth-paren" width="720" height="204" loading="lazy" />
 </p>
 
-### `space-between-ja-and-alnum` \{#space-between-ja-and-alnum}
+### `ja-alnum-spacing` \{#ja-alnum-spacing}
 
 Spaces between English words stay.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/space-between-ja-and-alnum.svg" alt="Example of space-between-ja-and-alnum" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/space-between-ja-and-alnum.dark.svg" alt="Example of space-between-ja-and-alnum" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-alnum-spacing.svg" alt="Example of ja-alnum-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-alnum-spacing.dark.svg" alt="Example of ja-alnum-spacing" width="720" height="204" loading="lazy" />
 </p>
 
-### `space-between-ja-and-paren` \{#space-between-ja-and-paren}
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-alnum-spacing = { outer = true }
+```
+
+### `ja-paren-spacing` \{#ja-paren-spacing}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/space-between-ja-and-paren.svg" alt="Example of space-between-ja-and-paren" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/space-between-ja-and-paren.dark.svg" alt="Example of space-between-ja-and-paren" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-paren-spacing.svg" alt="Example of ja-paren-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-paren-spacing.dark.svg" alt="Example of ja-paren-spacing" width="720" height="204" loading="lazy" />
 </p>
+
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-paren-spacing = { outer = true }
+```
 
 ## Japanese technical writing \{#technical-writing}
 
@@ -57,12 +71,19 @@ This example uses the following configuration.
 sentence-length = { max = 30 }
 ```
 
-### `max-comma` \{#max-comma}
+### `ja-comma-count` \{#ja-comma-count}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/max-comma.svg" alt="Example of max-comma" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/max-comma.dark.svg" alt="Example of max-comma" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-comma-count.svg" alt="Example of ja-comma-count" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-comma-count.dark.svg" alt="Example of ja-comma-count" width="720" height="156" loading="lazy" />
 </p>
+
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-comma-count = { ascii = true }
+```
 
 ### `max-kanji-continuous-len` \{#max-kanji-continuous-len}
 
@@ -108,21 +129,35 @@ List items are not reported even without a period.
 <img className="rule-example-dark" src="./rule-examples/no-zero-width-spaces.dark.svg" alt="Example of no-zero-width-spaces" width="720" height="204" loading="lazy" />
 </p>
 
-### `no-exclamation-question-mark` \{#no-exclamation-question-mark}
+### `ja-sentence-marks` \{#ja-sentence-marks}
 
 A question mark inside a URL is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-exclamation-question-mark.svg" alt="Example of no-exclamation-question-mark" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-exclamation-question-mark.dark.svg" alt="Example of no-exclamation-question-mark" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-sentence-marks.svg" alt="Example of ja-sentence-marks" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-sentence-marks.dark.svg" alt="Example of ja-sentence-marks" width="720" height="192" loading="lazy" />
 </p>
 
-### `no-hankaku-kana` \{#no-hankaku-kana}
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-sentence-marks = { prohibit = true }
+```
+
+### `ja-katakana` \{#ja-katakana}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-hankaku-kana.svg" alt="Example of no-hankaku-kana" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-hankaku-kana.dark.svg" alt="Example of no-hankaku-kana" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-katakana.svg" alt="Example of ja-katakana" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-katakana.dark.svg" alt="Example of ja-katakana" width="720" height="204" loading="lazy" />
 </p>
+
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-katakana = { width = true }
+```
 
 ### `ja-unnatural-alphabet` \{#ja-unnatural-alphabet}
 
@@ -131,21 +166,19 @@ A question mark inside a URL is not reported.
 <img className="rule-example-dark" src="./rule-examples/ja-unnatural-alphabet.dark.svg" alt="Example of ja-unnatural-alphabet" width="720" height="156" loading="lazy" />
 </p>
 
-### `no-unmatched-pair` \{#no-unmatched-pair}
+### `ja-pairs` \{#ja-pairs}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-unmatched-pair.svg" alt="Example of no-unmatched-pair" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-unmatched-pair.dark.svg" alt="Example of no-unmatched-pair" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-pairs.svg" alt="Example of ja-pairs" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-pairs.dark.svg" alt="Example of ja-pairs" width="720" height="156" loading="lazy" />
 </p>
 
-### `max-ten` \{#max-ten}
+This example uses the following configuration.
 
-Commas that separate a list of nouns are not counted.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/max-ten.svg" alt="Example of max-ten" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/max-ten.dark.svg" alt="Example of max-ten" width="720" height="192" loading="lazy" />
-</p>
+```toml
+[builtin]
+ja-pairs = { sentence = true }
+```
 
 ### `no-doubled-joshi` \{#no-doubled-joshi}
 
@@ -168,12 +201,19 @@ Commas that separate a list of nouns are not counted.
 <img className="rule-example-dark" src="./rule-examples/no-doubled-conjunction.dark.svg" alt="Example of no-doubled-conjunction" width="720" height="212" loading="lazy" />
 </p>
 
-### `no-mix-dearu-desumasu` \{#no-mix-dearu-desumasu}
+### `ja-style` \{#ja-style}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-mix-dearu-desumasu.svg" alt="Example of no-mix-dearu-desumasu" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-mix-dearu-desumasu.dark.svg" alt="Example of no-mix-dearu-desumasu" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-style.svg" alt="Example of ja-style" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-style.dark.svg" alt="Example of ja-style" width="720" height="156" loading="lazy" />
 </p>
+
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-style = { consistency = true }
+```
 
 ### `no-double-negative-ja` \{#no-double-negative-ja}
 
@@ -283,21 +323,21 @@ A topic of six characters or more is not reported.
 <img className="rule-example-dark" src="./rule-examples/yomiyasu-bold-not-rendered.dark.svg" alt="Example of yomiyasu-bold-not-rendered" width="720" height="224" loading="lazy" />
 </p>
 
-### `yomiyasu-instruction-residue` \{#yomiyasu-instruction-residue}
+### `draft-residue` \{#draft-residue}
 
 An exclusion followed by a link to where the topic is covered is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-instruction-residue.svg" alt="Example of yomiyasu-instruction-residue" width="720" height="248" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-instruction-residue.dark.svg" alt="Example of yomiyasu-instruction-residue" width="720" height="248" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/draft-residue.svg" alt="Example of draft-residue" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/draft-residue.dark.svg" alt="Example of draft-residue" width="720" height="228" loading="lazy" />
 </p>
 
-### `yomiyasu-chat-response` \{#yomiyasu-chat-response}
+This example uses the following configuration.
 
-<p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-chat-response.svg" alt="Example of yomiyasu-chat-response" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-chat-response.dark.svg" alt="Example of yomiyasu-chat-response" width="720" height="192" loading="lazy" />
-</p>
+```toml
+[builtin]
+draft-residue = { instruction = true }
+```
 
 ### `yomiyasu-meta-filler` \{#yomiyasu-meta-filler}
 
@@ -332,13 +372,6 @@ An exclusion followed by a link to where the topic is covered is not reported.
 <p>
 <img className="rule-example-light" src="./rule-examples/yomiyasu-ai-phrase.svg" alt="Example of yomiyasu-ai-phrase" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="./rule-examples/yomiyasu-ai-phrase.dark.svg" alt="Example of yomiyasu-ai-phrase" width="720" height="156" loading="lazy" />
-</p>
-
-### `yomiyasu-placeholder-residue` \{#yomiyasu-placeholder-residue}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-placeholder-residue.svg" alt="Example of yomiyasu-placeholder-residue" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-placeholder-residue.dark.svg" alt="Example of yomiyasu-placeholder-residue" width="720" height="192" loading="lazy" />
 </p>
 
 ### `yomiyasu-short-mochiron` \{#yomiyasu-short-mochiron}
@@ -383,26 +416,19 @@ An exclusion followed by a link to where the topic is covered is not reported.
 <img className="rule-example-dark" src="./rule-examples/yomiyasu-bare-verb-chain.dark.svg" alt="Example of yomiyasu-bare-verb-chain" width="720" height="176" loading="lazy" />
 </p>
 
-### `yomiyasu-dash-decoration` \{#yomiyasu-dash-decoration}
+### `ja-dash` \{#ja-dash}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-dash-decoration.svg" alt="Example of yomiyasu-dash-decoration" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-dash-decoration.dark.svg" alt="Example of yomiyasu-dash-decoration" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-dash.svg" alt="Example of ja-dash" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-dash.dark.svg" alt="Example of ja-dash" width="720" height="156" loading="lazy" />
 </p>
 
-### `yomiyasu-dash-insertion` \{#yomiyasu-dash-insertion}
+This example uses the following configuration.
 
-<p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-dash-insertion.svg" alt="Example of yomiyasu-dash-insertion" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-dash-insertion.dark.svg" alt="Example of yomiyasu-dash-insertion" width="720" height="156" loading="lazy" />
-</p>
-
-### `yomiyasu-dash-list-ending` \{#yomiyasu-dash-list-ending}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/yomiyasu-dash-list-ending.svg" alt="Example of yomiyasu-dash-list-ending" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/yomiyasu-dash-list-ending.dark.svg" alt="Example of yomiyasu-dash-list-ending" width="720" height="156" loading="lazy" />
-</p>
+```toml
+[builtin]
+ja-dash = { decoration = true }
+```
 
 ### `yomiyasu-emoji-prohibited` \{#yomiyasu-emoji-prohibited}
 
@@ -441,15 +467,6 @@ An exclusion followed by a link to where the topic is covered is not reported.
 <img className="rule-example-dark" src="./rule-examples/ja-nakaguro-or-halfwidth-space-between-katakana.dark.svg" alt="Example of ja-nakaguro-or-halfwidth-space-between-katakana" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-no-space-around-parentheses` \{#ja-no-space-around-parentheses}
-
-Half-width round brackets are not checked.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-no-space-around-parentheses.svg" alt="Example of ja-no-space-around-parentheses" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-no-space-around-parentheses.dark.svg" alt="Example of ja-no-space-around-parentheses" width="720" height="204" loading="lazy" />
-</p>
-
 ### `ja-no-space-around-slash` \{#ja-no-space-around-slash}
 
 <p>
@@ -464,63 +481,33 @@ Half-width round brackets are not checked.
 <img className="rule-example-dark" src="./rule-examples/ja-no-space-between-full-width.dark.svg" alt="Example of ja-no-space-between-full-width" width="720" height="204" loading="lazy" />
 </p>
 
-### `ja-space-between-half-and-full-width` \{#ja-space-between-half-and-full-width}
-
-Spaces between English words stay.
+### `ja-inline-spacing` \{#ja-inline-spacing}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-space-between-half-and-full-width.svg" alt="Example of ja-space-between-half-and-full-width" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-between-half-and-full-width.dark.svg" alt="Example of ja-space-between-half-and-full-width" width="720" height="224" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-inline-spacing.svg" alt="Example of ja-inline-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-inline-spacing.dark.svg" alt="Example of ja-inline-spacing" width="720" height="204" loading="lazy" />
 </p>
 
-### `ja-space-after-exclamation` \{#ja-space-after-exclamation}
+This example uses the following configuration.
+
+```toml
+[builtin]
+ja-inline-spacing = { code = true }
+```
+
+### `alphabet-width` \{#alphabet-width}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-space-after-exclamation.svg" alt="Example of ja-space-after-exclamation" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-after-exclamation.dark.svg" alt="Example of ja-space-after-exclamation" width="720" height="176" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/alphabet-width.svg" alt="Example of alphabet-width" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/alphabet-width.dark.svg" alt="Example of alphabet-width" width="720" height="204" loading="lazy" />
 </p>
 
-### `ja-space-after-question` \{#ja-space-after-question}
+This example uses the following configuration.
 
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-space-after-question.svg" alt="Example of ja-space-after-question" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-after-question.dark.svg" alt="Example of ja-space-after-question" width="720" height="176" loading="lazy" />
-</p>
-
-### `ja-space-around-code` \{#ja-space-around-code}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-space-around-code.svg" alt="Example of ja-space-around-code" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-around-code.dark.svg" alt="Example of ja-space-around-code" width="720" height="224" loading="lazy" />
-</p>
-
-### `ja-space-around-emphasis` \{#ja-space-around-emphasis}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-space-around-emphasis.svg" alt="Example of ja-space-around-emphasis" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-around-emphasis.dark.svg" alt="Example of ja-space-around-emphasis" width="720" height="224" loading="lazy" />
-</p>
-
-### `ja-space-around-link` \{#ja-space-around-link}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-space-around-link.svg" alt="Example of ja-space-around-link" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-around-link.dark.svg" alt="Example of ja-space-around-link" width="720" height="224" loading="lazy" />
-</p>
-
-### `ja-space-around-strong` \{#ja-space-around-strong}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-space-around-strong.svg" alt="Example of ja-space-around-strong" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-space-around-strong.dark.svg" alt="Example of ja-space-around-strong" width="720" height="224" loading="lazy" />
-</p>
-
-### `no-mixed-zenkaku-and-hankaku-alphabet` \{#no-mixed-zenkaku-and-hankaku-alphabet}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/no-mixed-zenkaku-and-hankaku-alphabet.svg" alt="Example of no-mixed-zenkaku-and-hankaku-alphabet" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-mixed-zenkaku-and-hankaku-alphabet.dark.svg" alt="Example of no-mixed-zenkaku-and-hankaku-alphabet" width="720" height="204" loading="lazy" />
-</p>
+```toml
+[builtin]
+alphabet-width = { preferWidth = true }
+```
 
 ### `no-kangxi-radicals` \{#no-kangxi-radicals}
 
@@ -533,34 +520,11 @@ The two characters look the same but have different code points.
 
 ## Japanese translation style guide: prose style and punctuation \{#jtf-prose}
 
-### `1.1.1.本文` \{#1.1.1}
-
-The less common style is the one reported.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/1.1.1.svg" alt="Example of 1.1.1.本文" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/1.1.1.dark.svg" alt="Example of 1.1.1.本文" width="720" height="176" loading="lazy" />
-</p>
-
 ### `1.1.2.見出し` \{#1.1.2}
 
 <p>
 <img className="rule-example-light" src="./rule-examples/1.1.2.svg" alt="Example of 1.1.2.見出し" width="720" height="228" loading="lazy" />
 <img className="rule-example-dark" src="./rule-examples/1.1.2.dark.svg" alt="Example of 1.1.2.見出し" width="720" height="228" loading="lazy" />
-</p>
-
-### `1.1.3.箇条書き` \{#1.1.3}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/1.1.3.svg" alt="Example of 1.1.3.箇条書き" width="720" height="248" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/1.1.3.dark.svg" alt="Example of 1.1.3.箇条書き" width="720" height="248" loading="lazy" />
-</p>
-
-### `1.1.5.図表のキャプション` \{#1.1.5}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/1.1.5.svg" alt="Example of 1.1.5.図表のキャプション" width="720" height="228" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/1.1.5.dark.svg" alt="Example of 1.1.5.図表のキャプション" width="720" height="228" loading="lazy" />
 </p>
 
 ### `1.2.1.句点(。)と読点(、)` \{#1.2.1}
@@ -586,13 +550,6 @@ The less common style is the one reported.
 <img className="rule-example-dark" src="./rule-examples/2.1.2.dark.svg" alt="Example of 2.1.2.漢字" width="720" height="156" loading="lazy" />
 </p>
 
-### `2.1.5.カタカナ` \{#2.1.5}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/2.1.5.svg" alt="Example of 2.1.5.カタカナ" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/2.1.5.dark.svg" alt="Example of 2.1.5.カタカナ" width="720" height="204" loading="lazy" />
-</p>
-
 ### `2.1.6.カタカナの長音` \{#2.1.6}
 
 <p>
@@ -607,13 +564,6 @@ The less common style is the one reported.
 <img className="rule-example-dark" src="./rule-examples/2.1.8.dark.svg" alt="Example of 2.1.8.算用数字" width="720" height="204" loading="lazy" />
 </p>
 
-### `2.1.9.アルファベット` \{#2.1.9}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/2.1.9.svg" alt="Example of 2.1.9.アルファベット" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/2.1.9.dark.svg" alt="Example of 2.1.9.アルファベット" width="720" height="204" loading="lazy" />
-</p>
-
 ### `2.1.10.算用数字の位取りの表記` \{#2.1.10}
 
 A comma that separates thousands is not reported.
@@ -623,38 +573,11 @@ A comma that separates thousands is not reported.
 <img className="rule-example-dark" src="./rule-examples/2.1.10.dark.svg" alt="Example of 2.1.10.算用数字の位取りの表記" width="720" height="156" loading="lazy" />
 </p>
 
-### `2.2.1.ひらがなと漢字の使い分け` \{#2.2.1}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/2.2.1.svg" alt="Example of 2.2.1.ひらがなと漢字の使い分け" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/2.2.1.dark.svg" alt="Example of 2.2.1.ひらがなと漢字の使い分け" width="720" height="156" loading="lazy" />
-</p>
-
 ### `2.2.3.一部の助数詞の表記` \{#2.2.3}
 
 <p>
 <img className="rule-example-light" src="./rule-examples/2.2.3.svg" alt="Example of 2.2.3.一部の助数詞の表記" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="./rule-examples/2.2.3.dark.svg" alt="Example of 2.2.3.一部の助数詞の表記" width="720" height="156" loading="lazy" />
-</p>
-
-## Japanese translation style guide: spacing \{#jtf-spacing}
-
-### `3.1.1.全角文字と半角文字の間` \{#3.1.1}
-
-Spaces between English words stay.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/3.1.1.svg" alt="Example of 3.1.1.全角文字と半角文字の間" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/3.1.1.dark.svg" alt="Example of 3.1.1.全角文字と半角文字の間" width="720" height="224" loading="lazy" />
-</p>
-
-### `3.3.かっこ類と隣接する文字の間のスペースの有無` \{#3.3}
-
-Unless the setting is changed, spaces outside half-width round brackets stay.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/3.3.svg" alt="Example of 3.3.かっこ類と隣接する文字の間のスペースの有無" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/3.3.dark.svg" alt="Example of 3.3.かっこ類と隣接する文字の間のスペースの有無" width="720" height="224" loading="lazy" />
 </p>
 
 ## Japanese translation style guide: symbols and brackets \{#jtf-punctuation}
@@ -666,31 +589,6 @@ A period outside the brackets is not reported.
 <p>
 <img className="rule-example-light" src="./rule-examples/4.1.1.svg" alt="Example of 4.1.1.句点(。)" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="./rule-examples/4.1.1.dark.svg" alt="Example of 4.1.1.句点(。)" width="720" height="156" loading="lazy" />
-</p>
-
-### `4.2.1.感嘆符(！)` \{#4.2.1}
-
-An exclamation mark right after English is not reported.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.2.1.svg" alt="Example of 4.2.1.感嘆符(！)" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.2.1.dark.svg" alt="Example of 4.2.1.感嘆符(！)" width="720" height="176" loading="lazy" />
-</p>
-
-### `4.2.2.疑問符(？)` \{#4.2.2}
-
-A question mark right after English is not reported.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.2.2.svg" alt="Example of 4.2.2.疑問符(？)" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.2.2.dark.svg" alt="Example of 4.2.2.疑問符(？)" width="720" height="176" loading="lazy" />
-</p>
-
-### `4.2.4.中黒(・)` \{#4.2.4}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.2.4.svg" alt="Example of 4.2.4.中黒(・)" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.2.4.dark.svg" alt="Example of 4.2.4.中黒(・)" width="720" height="204" loading="lazy" />
 </p>
 
 ### `4.2.5.波線(〜)` \{#4.2.5}
@@ -725,13 +623,6 @@ A colon inside a URL is not reported.
 <img className="rule-example-dark" src="./rule-examples/4.2.8.dark.svg" alt="Example of 4.2.8.セミコロン(;)" width="720" height="156" loading="lazy" />
 </p>
 
-### `4.2.9.ダッシュ(-)` \{#4.2.9}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.2.9.svg" alt="Example of 4.2.9.ダッシュ(-)" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.2.9.dark.svg" alt="Example of 4.2.9.ダッシュ(-)" width="720" height="156" loading="lazy" />
-</p>
-
 ### `4.3.1.丸かっこ（）` \{#4.3.1}
 
 <p>
@@ -746,91 +637,23 @@ A colon inside a URL is not reported.
 <img className="rule-example-dark" src="./rule-examples/4.3.2.dark.svg" alt="Example of 4.3.2.大かっこ［］" width="720" height="156" loading="lazy" />
 </p>
 
-### `4.3.3.かぎかっこ「」` \{#4.3.3}
-
-Paired brackets are not reported, only the opening bracket that is never closed.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.3.3.svg" alt="Example of 4.3.3.かぎかっこ「」" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.3.3.dark.svg" alt="Example of 4.3.3.かぎかっこ「」" width="720" height="156" loading="lazy" />
-</p>
-
-### `4.3.4.二重かぎかっこ『』` \{#4.3.4}
-
-Paired brackets are not reported, only the opening bracket that is never closed.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.3.4.svg" alt="Example of 4.3.4.二重かぎかっこ『』" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.3.4.dark.svg" alt="Example of 4.3.4.二重かぎかっこ『』" width="720" height="156" loading="lazy" />
-</p>
-
-### `4.3.5.二重引用符` \{#4.3.5}
-
-Only when the number of quotation marks is odd, the unpaired one is reported.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.3.5.svg" alt="Example of 4.3.5.二重引用符" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.3.5.dark.svg" alt="Example of 4.3.5.二重引用符" width="720" height="156" loading="lazy" />
-</p>
-
-### `4.3.6.中かっこ{ }` \{#4.3.6}
-
-Paired braces are not reported, only the opening brace that is never closed.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.3.6.svg" alt="Example of 4.3.6.中かっこ{ }" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.3.6.dark.svg" alt="Example of 4.3.6.中かっこ{ }" width="720" height="156" loading="lazy" />
-</p>
-
-### `4.3.7.山かっこ<>` \{#4.3.7}
-
-Arrows and comparison operators are not counted as angle brackets.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/4.3.7.svg" alt="Example of 4.3.7.山かっこ&lt;&gt;" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/4.3.7.dark.svg" alt="Example of 4.3.7.山かっこ&lt;&gt;" width="720" height="176" loading="lazy" />
-</p>
-
 ## Hiragana, forms with `さ`, and synonyms \{#japanese-wording}
 
-### `ja-hiragana-hojodoushi` \{#ja-hiragana-hojodoushi}
+### `ja-hiragana` \{#ja-hiragana}
 
 A main verb such as `頂きました` is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-hiragana-hojodoushi.svg" alt="Example of ja-hiragana-hojodoushi" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-hiragana-hojodoushi.dark.svg" alt="Example of ja-hiragana-hojodoushi" width="720" height="156" loading="lazy" />
-</p>
-
-### `ja-keishikimeishi` \{#ja-keishikimeishi}
-
-The report for `うえ` is turned off by the setting, so `上` is not reported.
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-keishikimeishi.svg" alt="Example of ja-keishikimeishi" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-keishikimeishi.dark.svg" alt="Example of ja-keishikimeishi" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/ja-hiragana.svg" alt="Example of ja-hiragana" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/ja-hiragana.dark.svg" alt="Example of ja-hiragana" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
 [builtin]
-ja-keishikimeishi = { detection_ue = false }
+ja-hiragana = { auxiliary = true }
 ```
-
-### `ja-hiragana-fukushi` \{#ja-hiragana-fukushi}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-hiragana-fukushi.svg" alt="Example of ja-hiragana-fukushi" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-hiragana-fukushi.dark.svg" alt="Example of ja-hiragana-fukushi" width="720" height="156" loading="lazy" />
-</p>
-
-### `ja-hiragana-daimeishi` \{#ja-hiragana-daimeishi}
-
-<p>
-<img className="rule-example-light" src="./rule-examples/ja-hiragana-daimeishi.svg" alt="Example of ja-hiragana-daimeishi" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-hiragana-daimeishi.dark.svg" alt="Example of ja-hiragana-daimeishi" width="720" height="156" loading="lazy" />
-</p>
 
 ### `@textlint-ja/no-insert-dropping-sa` \{#textlint-ja-no-insert-dropping-sa}
 

@@ -11,8 +11,8 @@
 
 builtin = '''
 ja-nakaguro-or-halfwidth-space-between-katakana = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -76,10 +76,10 @@ messages = ["カタカナ語の間は、全角空白ではなく中黒か半角�
 name = "nk-halfwidth-kana"
 builtin = '''
 ja-nakaguro-or-halfwidth-space-between-katakana = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
-no-hankaku-kana = false
+ja-katakana.width = false
 '''
 text = "ｻｰﾊﾞｰ\u3000ｸﾗｲｱﾝﾄ"
 findings = []

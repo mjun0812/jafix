@@ -240,7 +240,7 @@ fn apply_patch_reports_a_builtin_report_rule_on_the_plus_line() {
     assert!(
         stderr
             .lines()
-            .any(|line| finding_rule(line) == Some("no-unmatched-pair")),
+            .any(|line| finding_rule(line) == Some("ja-pairs")),
         "{stderr}"
     );
 }

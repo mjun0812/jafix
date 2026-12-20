@@ -39,10 +39,7 @@ fn stdio_mcp_checks_and_fixes_the_supplied_text_with_project_rules() {
         }),
     );
     let findings = &checked["structuredContent"]["findings"];
-    assert_eq!(
-        findings[0]["rule_ids"],
-        json!(["space-between-ja-and-alnum"])
-    );
+    assert_eq!(findings[0]["rule_ids"], json!(["ja-alnum-spacing"]));
     assert_eq!(findings[0]["fixable"], true);
     assert_eq!(findings[1]["rule_ids"], json!(["ja-no-successive-word"]));
     assert_eq!(findings[1]["fixable"], false);

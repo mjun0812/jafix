@@ -8,6 +8,7 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "ja-sentence-marks"
 [[cases]]
 name = "eq-basic"
 text = "すごい!本当？はい?いいえ！"
@@ -46,43 +47,43 @@ findings = []
 
 [[cases]]
 name = "eq-half-ex"
-builtin = 'no-exclamation-question-mark = { allowHalfWidthExclamation = true }'
+builtin = 'ja-sentence-marks.prohibit = { allowHalfWidthExclamation = true }'
 text = "すごい!すごい！"
 findings = ["1:8"]
 
 [[cases]]
 name = "eq-full-ex"
-builtin = 'no-exclamation-question-mark = { allowFullWidthExclamation = true }'
+builtin = 'ja-sentence-marks.prohibit = { allowFullWidthExclamation = true }'
 text = "すごい!すごい！"
 findings = ["1:4"]
 
 [[cases]]
 name = "eq-half-q"
-builtin = 'no-exclamation-question-mark = { allowHalfWidthQuestion = true }'
+builtin = 'ja-sentence-marks.prohibit = { allowHalfWidthQuestion = true }'
 text = "本当?本当？"
 findings = ["1:6"]
 
 [[cases]]
 name = "eq-full-q"
-builtin = 'no-exclamation-question-mark = { allowFullWidthQuestion = true }'
+builtin = 'ja-sentence-marks.prohibit = { allowFullWidthQuestion = true }'
 text = "本当?本当？"
 findings = ["1:3"]
 
 [[cases]]
 name = "eq-allow"
-builtin = 'no-exclamation-question-mark = { allow = ["すごい！"] }'
+builtin = 'ja-sentence-marks.prohibit = { allow = ["すごい！"] }'
 text = "すごい！と驚き！"
 findings = ["1:8"]
 
 [[cases]]
 name = "eq-allow-regex"
-builtin = 'no-exclamation-question-mark = { allow = ["/No[!?]/"] }'
+builtin = 'ja-sentence-marks.prohibit = { allow = ["/No[!?]/"] }'
 text = "No!と言う。Yes!と言う。"
 findings = ["1:11"]
 
 [[cases]]
 name = "eq-allow-regex-i"
-builtin = 'no-exclamation-question-mark = { allow = ["/NO!/i"] }'
+builtin = 'ja-sentence-marks.prohibit = { allow = ["/NO!/i"] }'
 text = "no!と言う。"
 findings = []
 

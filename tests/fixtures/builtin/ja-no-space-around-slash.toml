@@ -11,8 +11,8 @@
 
 builtin = '''
 ja-no-space-around-slash = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -215,12 +215,12 @@ fixed = "日本語/English"
 
 [[cases]]
 name = "ns-parentheses-overlap"
-note = "重なり: `/` の一致が括弧の隣の空白を含み、先に始まって長いので `「/」` になる。`ja-no-space-around-parentheses` の箇所は残らない"
+note = "重なり: `/` の一致が括弧の隣の空白を含み、先に始まって長いので `「/」` になる。`ja-paren-spacing` の箇所は残らない"
 builtin = '''
 ja-no-space-around-slash = true
-ja-no-space-around-parentheses = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-paren-spacing.brackets = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "「 / 」"

@@ -34,13 +34,13 @@ A project level or preset therefore also overrides individual settings in the gl
 | Options of a rule              | Table. Options you omit return to their defaults  |
 | `exclude` and `report-exclude` | List                                              |
 
-In this example, the `sentence-length` limit becomes 100 (the default), and `no-unmatched-pair` stays off.
+In this example, the `sentence-length` limit becomes 100 (the default), and `ja-pairs` stays off.
 
 ```toml
 # ~/.config/jafix/config.toml
 [builtin]
 sentence-length = { max = 120 }
-no-unmatched-pair = false
+ja-pairs = false
 ```
 
 ```toml
@@ -54,13 +54,13 @@ sentence-length = { countBy = "codepoints" }
 | Rule ID                        | Action         | What it does                                                              |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------- |
 | `fullwidth-paren`              | Fix            | Converts full-width parentheses to half-width                             |
-| `space-between-ja-and-alnum`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
-| `space-between-ja-and-paren`   | Fix            | Removes spaces between Japanese and parentheses                           |
+| `ja-alnum-spacing.outer`   | Fix            | Removes spaces between Japanese and half-width alphanumerics              |
+| `ja-paren-spacing.outer`   | Fix            | Removes spaces between Japanese and parentheses                           |
 | `no-kangxi-radicals`           | Fix            | Replaces Kangxi radicals with the corresponding kanji                     |
 | `no-nfd`                       | Fix and report | Composes separate dakuten and handakuten. Reports pairs it cannot compose |
 | `no-invalid-control-character` | Fix            | Removes control characters                                                |
 | `no-zero-width-spaces`         | Fix            | Removes zero-width spaces                                                 |
-| `no-unmatched-pair`            | Report         | Unmatched brackets and quotation marks                                    |
+| `ja-pairs`            | Report         | Unmatched brackets and quotation marks                                    |
 | `ja-no-successive-word`        | Report         | The same word twice in a row                                              |
 | `date-weekday-mismatch`        | Report         | A date with the wrong weekday                                             |
 
@@ -85,7 +85,7 @@ A level changes the following five rules, using each rule's default options when
 | Rule ID | light | standard | strict |
 | --- | --- | --- | --- |
 | `sentence-length` | Off | On | On |
-| `no-mix-dearu-desumasu` | Off | On | On |
+| `ja-style.consistency` | Off | On | On |
 | `no-doubled-joshi` | Off | Off | On |
 | `no-doubled-conjunctive-particle-ga` | Off | Off | On |
 | `ja-no-redundant-expression` | Off | Off | On |
@@ -96,11 +96,13 @@ Other rules retain their defaults or global settings, so changing the level keep
 A project `light` overrides a global `strict` by disabling all five rules.
 Omitting `level` from a file leaves the level-controlled rules unchanged.
 
-Add `preset-anti-ai-slop` to any level to enable [ten checks for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
+Add `preset-anti-ai-slop` to any level to enable [eight rules for patterns such as draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop).
 Use individual rule IDs in the same `[builtin]` table to adjust the checks.
 Use a [filter](#filters) to skip phrases that fit the context.
 
 ## Turn individual rules on or off {#rules}
+
+For grouped rules, a table selects only the checks you list. See [settings and former IDs](./rule-options.md#groups).
 
 Use a [rule ID](./rules.md) as a key under `[builtin]`.
 
@@ -112,7 +114,7 @@ Use a [rule ID](./rules.md) as a key under `[builtin]`.
 
 ```toml
 [builtin]
-no-unmatched-pair = false # disable a default rule
+ja-pairs = false # disable a default rule
 common-misspellings = true # add a rule
 sentence-length = { max = 120 } # add a rule with an option
 ```
@@ -132,12 +134,12 @@ Its value is `true` or `false`.
 
 | Preset                           | Rules it enables                                                                             |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `preset-anti-ai-slop` | 10 jafix checks covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
-| `preset-ja-technical-writing`    | 23 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
+| `preset-anti-ai-slop` | 8 jafix rules covering [draft residue, stock phrases, exaggerated wording, and list formatting](./rules.md#anti-ai-slop) |
+| `preset-ja-technical-writing`    | 22 rules for [Japanese technical writing](./rules.md#technical-writing)                      |
 | `@textlint-ja/preset-ai-writing` | 5 rules for [patterns common in AI writing](./rules.md#ai-writing)                           |
 | `preset-ai-words-ja`             | `no-ai-words`                                                                                |
-| `preset-ja-spacing`              | 9 rules for [spacing](./rules.md#spacing)                                                    |
-| `preset-jtf-style`               | 31 rules based on the [Japan Translation Federation (JTF) style guide](./rules.md#jtf-style) |
+| `preset-ja-spacing` | Seven spacing rules, including code and links under `ja-inline-spacing` |
+| `preset-jtf-style` | 24 rules based on the [JTF style guide](./rules.md#jtf-style) |
 
 Within one file, jafix applies `false` presets first, then `true` presets, then individual rule settings.
 For example, combining `preset-anti-ai-slop = false` with `"@textlint-ja/preset-ai-writing" = true` enables their shared rules, `no-ai-hype-expressions` and `no-ai-list-formatting`.
@@ -182,13 +184,13 @@ comments = true
 allowlist = { allow = ["/TODO: remove after migration/"] }
 ```
 
-Comment rule IDs can include a preset name, such as `anti-ai-slop/yomiyasu-chat-response`.
-This also matches when `yomiyasu-chat-response` was enabled individually.
+Comment rule IDs can include a preset name, such as `anti-ai-slop/draft-residue`.
+This also matches when `draft-residue` was enabled individually.
 
 ```markdown
-<!-- textlint-disable anti-ai-slop/yomiyasu-chat-response -->
+<!-- textlint-disable anti-ai-slop/draft-residue -->
 ご質問ありがとうございます。
-<!-- textlint-enable anti-ai-slop/yomiyasu-chat-response -->
+<!-- textlint-enable anti-ai-slop/draft-residue -->
 ```
 
 See the [filter options and range boundaries](../configuration.md#filters) in Japanese.
@@ -218,11 +220,11 @@ The [configuration example](../configuration.md#example) combines rule options a
 
 ## Consolidated rule IDs {#consolidated-rules}
 
-Replace these IDs in `[builtin]` and in comments that disable rules. If both IDs appear, combine their settings under the current ID. If you use only presets, no changes are needed. Shared rules run once even when enabled by several presets.
+Replace old keys in `[builtin]` using this table and the [grouped settings](./rule-options.md#groups). Disable comments use the rule ID. For example, use `ja-hiragana` for `ja-hiragana.noun`. This disables all hiragana checks within that range. If you use only presets, no changes are needed. Shared rules run once even when enabled by several presets.
 
-| Previous ID | Current ID |
+| Previous ID | Current key |
 | --- | --- |
-| `ja-hiragana-keishikimeishi` | `ja-keishikimeishi` |
+| `ja-hiragana-keishikimeishi` | `ja-hiragana.noun` |
 | `2.2.2.算用数字と漢数字の使い分け` | `arabic-kanji-numbers` |
 | `3.1.2.全角文字どうし` | `ja-no-space-between-full-width` |
 | `3.2.カタカナ語間のスペースの有無` | `ja-nakaguro-or-halfwidth-space-between-katakana` |

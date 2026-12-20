@@ -243,7 +243,7 @@ fn write_of_a_new_heading_reports_the_space_and_leaves_the_file() {
     assert!(
         stderr(&output)
             .lines()
-            .any(|line| line.contains(":1:6: [space-between-ja-and-alnum] ")),
+            .any(|line| line.contains(":1:6: [ja-alnum-spacing] ")),
         "{}",
         stderr(&output)
     );
@@ -281,7 +281,7 @@ fn report_outside_the_changed_lines_is_not_returned() {
 #[test]
 fn edit_fixes_halfwidth_kana_only_on_the_changed_line() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nno-hankaku-kana = true\n");
+    sandbox.write_xdg_config("[builtin]\nja-katakana.width = true\n");
     let path = sandbox.write("t.md", "最初はﾊﾝｶｸです。\n\n次もﾊﾝｶｸです。\n");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
     assert_eq!(output.status.code(), Some(0));
@@ -306,7 +306,7 @@ fn edit_keeps_multiline_heading_spaces_and_fixes_only_targeted_brackets() {
     assert_eq!(
         stderr(&output).lines().skip(1).collect::<Vec<_>>(),
         [format!(
-            "{}:2:2: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
+            "{}:2:2: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する。見出しのアンカーが変わるので、見出しへのリンクも直す",
             path.display()
         )]
     );
@@ -367,7 +367,7 @@ fn edit_does_not_report_a_long_sentence_by_default() {
 fn edit_of_a_report_excluded_file_fixes_but_does_not_report_builtin_rules() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "report-exclude = [\"**/t.md\"]\n[builtin]\nno-hankaku-kana = true\nsentence-length = true\n",
+        "report-exclude = [\"**/t.md\"]\n[builtin]\nja-katakana.width = true\nsentence-length = true\n",
     );
     let path = write_long_sentence_file(&sandbox, "ﾊﾝｶｸと");
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3]));
@@ -399,7 +399,7 @@ fn edit_reports_a_doubled_particle_only_on_the_changed_line() {
 
 /// 1行目と3行目が「ですます」、5行目が「である」の文のファイル。本文で多いほうの文体を優先する設定で使う
 fn write_mixed_style_file(sandbox: &Sandbox) -> std::path::PathBuf {
-    sandbox.write_xdg_config("[builtin]\nno-mix-dearu-desumasu = { preferInBody = \"\" }\n");
+    sandbox.write_xdg_config("[builtin]\nja-style.consistency = { preferInBody = \"\" }\n");
     sandbox.write(
         "t.md",
         "これは本です。\n\nそれも本です。\n\nあれは本である。\n",
@@ -417,7 +417,7 @@ fn edit_reports_a_mixed_style_counted_over_the_whole_file_on_the_changed_line() 
         lines.get(1).copied(),
         Some(
             format!(
-                "{}:5:5: [no-mix-dearu-desumasu] 本文に「である」調が混ざっている",
+                "{}:5:5: [ja-style] 本文に「である」調が混ざっている",
                 path.display()
             )
             .as_str()

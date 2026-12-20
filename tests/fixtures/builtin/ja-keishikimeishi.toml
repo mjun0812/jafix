@@ -10,7 +10,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-builtin = 'ja-keishikimeishi = true'
+rule = "ja-hiragana"
+builtin = 'ja-hiragana.noun = true'
 
 [[cases]]
 name = "entry-00"
@@ -290,14 +291,14 @@ messages = ["形式名詞「方」はひらがなの「ほう」にする", "形
 
 [[cases]]
 name = "opts-empty-table"
-builtin = 'ja-keishikimeishi = {  }'
+builtin = 'ja-hiragana.noun = {  }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3", "1:10"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする", "形式名詞「上」はひらがなの「うえ」にする"]
 
 [[cases]]
 name = "opts-both-true"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = true, detection_ue = true }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = true, detection_ue = true }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3", "1:10"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする", "形式名詞「上」はひらがなの「うえ」にする"]
@@ -305,7 +306,7 @@ messages = ["形式名詞「方」はひらがなの「ほう」にする", "形
 [[cases]]
 name = "opts-hou-kata-false"
 note = "textlintは、オプションの表にキーが1つでもあると `true` を書かなかったほうも止める(`Object.keys(options).length && !options.detection_ue`)が、jafixは `false` にしたほうだけを止める"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = false }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = false }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:10"]
 messages = ["形式名詞「上」はひらがなの「うえ」にする"]
@@ -313,7 +314,7 @@ messages = ["形式名詞「上」はひらがなの「うえ」にする"]
 [[cases]]
 name = "opts-ue-false"
 note = "textlintは、オプションの表にキーが1つでもあると `true` を書かなかったほうも止める(`Object.keys(options).length && !options.detection_ue`)が、jafixは `false` にしたほうだけを止める"
-builtin = 'ja-keishikimeishi = { detection_ue = false }'
+builtin = 'ja-hiragana.noun = { detection_ue = false }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする"]
@@ -321,7 +322,7 @@ messages = ["形式名詞「方」はひらがなの「ほう」にする"]
 [[cases]]
 name = "opts-hou-kata-true-only"
 note = "textlintは、オプションの表にキーが1つでもあると `true` を書かなかったほうも止める(`Object.keys(options).length && !options.detection_ue`)が、jafixは `false` にしたほうだけを止める"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = true }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = true }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3", "1:10"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする", "形式名詞「上」はひらがなの「うえ」にする"]
@@ -329,56 +330,56 @@ messages = ["形式名詞「方」はひらがなの「ほう」にする", "形
 [[cases]]
 name = "opts-ue-true-only"
 note = "textlintは、オプションの表にキーが1つでもあると `true` を書かなかったほうも止める(`Object.keys(options).length && !options.detection_ue`)が、jafixは `false` にしたほうだけを止める"
-builtin = 'ja-keishikimeishi = { detection_ue = true }'
+builtin = 'ja-hiragana.noun = { detection_ue = true }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3", "1:10"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする", "形式名詞「上」はひらがなの「うえ」にする"]
 
 [[cases]]
 name = "opts-both-false"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = false, detection_ue = false }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = false, detection_ue = false }'
 text = "見た方が良い。見た上で確かめる。"
 findings = []
 messages = []
 
 [[cases]]
 name = "opts-hou-kata-false-ue-true"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = false, detection_ue = true }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = false, detection_ue = true }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:10"]
 messages = ["形式名詞「上」はひらがなの「うえ」にする"]
 
 [[cases]]
 name = "opts-hou-kata-true-ue-false"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = true, detection_ue = false }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = true, detection_ue = false }'
 text = "見た方が良い。見た上で確かめる。"
 findings = ["1:3"]
 messages = ["形式名詞「方」はひらがなの「ほう」にする"]
 
 [[cases]]
 name = "opts-hou-kata-false-only-hou-kata-text"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = false }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = false }'
 text = "見た方が良い。"
 findings = []
 messages = []
 
 [[cases]]
 name = "opts-ue-false-only-ue-text"
-builtin = 'ja-keishikimeishi = { detection_ue = false }'
+builtin = 'ja-hiragana.noun = { detection_ue = false }'
 text = "見た上で確かめる。"
 findings = []
 messages = []
 
 [[cases]]
 name = "opts-hou-kata-false-other-nouns"
-builtin = 'ja-keishikimeishi = { detection_hou_kata = false, detection_ue = true }'
+builtin = 'ja-hiragana.noun = { detection_hou_kata = false, detection_ue = true }'
 text = "見た事がある。見る時は確かめる。見た訳ではない。"
 findings = ["1:3", "1:10", "1:19"]
 messages = ["形式名詞「事」はひらがなの「こと」にする", "形式名詞「時」はひらがなの「とき」にする", "形式名詞「訳」はひらがなの「わけ」にする"]
 
 [[cases]]
 name = "opts-ue-false-other-nouns"
-builtin = 'ja-keishikimeishi = { detection_ue = false, detection_hou_kata = true }'
+builtin = 'ja-hiragana.noun = { detection_ue = false, detection_hou_kata = true }'
 text = "見た事がある。見る時は確かめる。見た訳ではない。"
 findings = ["1:3", "1:10", "1:19"]
 messages = ["形式名詞「事」はひらがなの「こと」にする", "形式名詞「時」はひらがなの「とき」にする", "形式名詞「訳」はひらがなの「わけ」にする"]

@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 use std::thread;
@@ -31,10 +31,8 @@ use self::builtin::Builtin;
 use self::general::Links;
 use self::jtf_style::JtfRule;
 
-/// 組み込みのルール。全角括弧と空白の3つ、およびyomiyasu由来のルール以外は、textlintのpreset (`preset-ja-technical-writing`・
-/// `@textlint-ja/preset-ai-writing`・`preset-ai-words-ja`・`preset-ja-spacing`・`preset-jtf-style`) の中の名前か、
-/// textlintの設定に書くルールの名前 (textlintが `textlint-rule-` を除いてruleIdとして出す名前) と同じIDである。宣言の順は `ALL` と同じで、組み込みの修正ルールの箇所の
-/// 範囲が同じときに、前にあるルールの箇所を残すのと、範囲が同じ指摘ルールの指摘のルールIDと文面を並べるのに使う
+/// 組み込みの判定。複数の判定を持つルールでは、presetとオプションが判定ごとに有効・無効を選ぶ。
+/// 宣言順は同じ範囲に当たる修正の優先順位でもある。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RuleId {
     FullwidthParen,
@@ -85,7 +83,7 @@ pub enum RuleId {
     JaSpaceAroundStrong,
     NoMixedZenkakuAndHankakuAlphabet,
     NoKangxiRadicals,
-    /// `preset-jtf-style` の32ルール
+    /// JTFの判定
     JtfStyle(JtfRule),
     JaHiraganaHojodoushi,
     JaKeishikimeishi,
@@ -125,7 +123,7 @@ pub enum RuleId {
 }
 
 impl RuleId {
-    /// 組み込みのルールのすべて。設定の `[builtin]` のキーをルールのIDとして読むのに使う
+    /// すべての判定を宣言順に並べる
     pub const ALL: [RuleId; 115] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
@@ -246,24 +244,43 @@ impl RuleId {
 
     /// `check` の出力の `[<rule-id>]` に使う名前
     pub fn name(self) -> &'static str {
+        self.parts().0
+    }
+
+    pub fn option(self) -> Option<&'static str> {
+        self.parts().1
+    }
+
+    // 数字で始まるJTFのIDはピリオドを含めて1つのキーとして扱う。
+    fn parts(self) -> (&'static str, Option<&'static str>) {
+        let path = self.path();
+        if !path.as_bytes()[0].is_ascii_digit()
+            && let Some((name, option)) = path.split_once('.')
+        {
+            return (name, Some(option));
+        }
+        (path, None)
+    }
+
+    pub fn path(self) -> &'static str {
         match self {
             RuleId::FullwidthParen => "fullwidth-paren",
-            RuleId::SpaceBetweenJaAndAlnum => "space-between-ja-and-alnum",
-            RuleId::SpaceBetweenJaAndParen => "space-between-ja-and-paren",
+            RuleId::SpaceBetweenJaAndAlnum => "ja-alnum-spacing.outer",
+            RuleId::SpaceBetweenJaAndParen => "ja-paren-spacing.outer",
             RuleId::SentenceLength => "sentence-length",
-            RuleId::MaxComma => "max-comma",
+            RuleId::MaxComma => "ja-comma-count.ascii",
             RuleId::MaxKanjiContinuousLen => "max-kanji-continuous-len",
             RuleId::ArabicKanjiNumbers => "arabic-kanji-numbers",
             RuleId::JaNoMixedPeriod => "ja-no-mixed-period",
             RuleId::NoNfd => "no-nfd",
             RuleId::NoInvalidControlCharacter => "no-invalid-control-character",
             RuleId::NoZeroWidthSpaces => "no-zero-width-spaces",
-            RuleId::NoExclamationQuestionMark => "no-exclamation-question-mark",
-            RuleId::NoHankakuKana => "no-hankaku-kana",
+            RuleId::NoExclamationQuestionMark => "ja-sentence-marks.prohibit",
+            RuleId::NoHankakuKana => "ja-katakana.width",
             RuleId::JaUnnaturalAlphabet => "ja-unnatural-alphabet",
-            RuleId::NoUnmatchedPair => "no-unmatched-pair",
-            RuleId::MaxTen => "max-ten",
-            RuleId::NoMixDearuDesumasu => "no-mix-dearu-desumasu",
+            RuleId::NoUnmatchedPair => "ja-pairs.sentence",
+            RuleId::MaxTen => "ja-comma-count.japanese",
+            RuleId::NoMixDearuDesumasu => "ja-style.consistency",
             RuleId::NoDoubledConjunction => "no-doubled-conjunction",
             RuleId::NoDoubledConjunctiveParticleGa => "no-doubled-conjunctive-particle-ga",
             RuleId::NoDoubleNegativeJa => "no-double-negative-ja",
@@ -285,23 +302,23 @@ impl RuleId {
             RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => {
                 "ja-nakaguro-or-halfwidth-space-between-katakana"
             }
-            RuleId::JaNoSpaceAroundParentheses => "ja-no-space-around-parentheses",
+            RuleId::JaNoSpaceAroundParentheses => "ja-paren-spacing.brackets",
             RuleId::JaNoSpaceAroundSlash => "ja-no-space-around-slash",
             RuleId::JaNoSpaceBetweenFullWidth => "ja-no-space-between-full-width",
-            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-space-between-half-and-full-width",
-            RuleId::JaSpaceAfterExclamation => "ja-space-after-exclamation",
-            RuleId::JaSpaceAfterQuestion => "ja-space-after-question",
-            RuleId::JaSpaceAroundCode => "ja-space-around-code",
-            RuleId::JaSpaceAroundEmphasis => "ja-space-around-emphasis",
-            RuleId::JaSpaceAroundLink => "ja-space-around-link",
-            RuleId::JaSpaceAroundStrong => "ja-space-around-strong",
-            RuleId::NoMixedZenkakuAndHankakuAlphabet => "no-mixed-zenkaku-and-hankaku-alphabet",
+            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-alnum-spacing.boundary",
+            RuleId::JaSpaceAfterExclamation => "ja-sentence-marks.afterExclamation",
+            RuleId::JaSpaceAfterQuestion => "ja-sentence-marks.afterQuestion",
+            RuleId::JaSpaceAroundCode => "ja-inline-spacing.code",
+            RuleId::JaSpaceAroundEmphasis => "ja-inline-spacing.emphasis",
+            RuleId::JaSpaceAroundLink => "ja-inline-spacing.link",
+            RuleId::JaSpaceAroundStrong => "ja-inline-spacing.strong",
+            RuleId::NoMixedZenkakuAndHankakuAlphabet => "alphabet-width.preferWidth",
             RuleId::NoKangxiRadicals => "no-kangxi-radicals",
-            RuleId::JtfStyle(rule) => rule.name(),
-            RuleId::JaHiraganaHojodoushi => "ja-hiragana-hojodoushi",
-            RuleId::JaKeishikimeishi => "ja-keishikimeishi",
-            RuleId::JaHiraganaFukushi => "ja-hiragana-fukushi",
-            RuleId::JaHiraganaDaimeishi => "ja-hiragana-daimeishi",
+            RuleId::JtfStyle(rule) => rule.path(),
+            RuleId::JaHiraganaHojodoushi => "ja-hiragana.auxiliary",
+            RuleId::JaKeishikimeishi => "ja-hiragana.noun",
+            RuleId::JaHiraganaFukushi => "ja-hiragana.adverb",
+            RuleId::JaHiraganaDaimeishi => "ja-hiragana.pronoun",
             RuleId::NoInsertDroppingSa => "@textlint-ja/no-insert-dropping-sa",
             RuleId::NoSynonyms => "@textlint-ja/no-synonyms",
             RuleId::NoTodo => "no-todo",
@@ -312,23 +329,23 @@ impl RuleId {
             RuleId::CommonMisspellings => "common-misspellings",
             RuleId::WriteGood => "write-good",
             RuleId::YomiyasuBoldNotRendered => "yomiyasu-bold-not-rendered",
-            RuleId::YomiyasuInstructionResidue => "yomiyasu-instruction-residue",
-            RuleId::YomiyasuChatResponse => "yomiyasu-chat-response",
+            RuleId::YomiyasuInstructionResidue => "draft-residue.instruction",
+            RuleId::YomiyasuChatResponse => "draft-residue.chat",
             RuleId::YomiyasuMetaFiller => "yomiyasu-meta-filler",
             RuleId::YomiyasuSummaryRestatement => "yomiyasu-summary-restatement",
             RuleId::YomiyasuMetaIntro => "yomiyasu-meta-intro",
             RuleId::YomiyasuCountDeclaration => "yomiyasu-count-declaration",
             RuleId::YomiyasuAiPhrase => "yomiyasu-ai-phrase",
-            RuleId::YomiyasuPlaceholderResidue => "yomiyasu-placeholder-residue",
+            RuleId::YomiyasuPlaceholderResidue => "draft-residue.placeholder",
             RuleId::YomiyasuShortMochiron => "yomiyasu-short-mochiron",
             RuleId::YomiyasuSayHedge => "yomiyasu-say-hedge",
             RuleId::YomiyasuFragmentRun => "yomiyasu-fragment-run",
             RuleId::YomiyasuCleftListEnding => "yomiyasu-cleft-list-ending",
             RuleId::YomiyasuCopyCommaNoun => "yomiyasu-copy-comma-noun",
             RuleId::YomiyasuBareVerbChain => "yomiyasu-bare-verb-chain",
-            RuleId::YomiyasuDashDecoration => "yomiyasu-dash-decoration",
-            RuleId::YomiyasuDashInsertion => "yomiyasu-dash-insertion",
-            RuleId::YomiyasuDashListEnding => "yomiyasu-dash-list-ending",
+            RuleId::YomiyasuDashDecoration => "ja-dash.decoration",
+            RuleId::YomiyasuDashInsertion => "ja-dash.insertion",
+            RuleId::YomiyasuDashListEnding => "ja-dash.listEnding",
             RuleId::YomiyasuEmojiProhibited => "yomiyasu-emoji-prohibited",
             RuleId::YomiyasuRenyoNoun => "yomiyasu-renyo-noun",
             RuleId::YomiyasuSlopVocabulary => "yomiyasu-slop-vocabulary",
@@ -454,8 +471,9 @@ pub fn report(
                 )),
             },
         ));
-        reports.extend(spacing::report(src, document, builtin));
-        reports.extend(jtf_style::report(src, document, builtin, &texts));
+        let spacing = spacing::report(src, document, builtin);
+        let jtf = jtf_style::report(src, document, builtin, &texts);
+        append_supplementary_reports(&mut reports, spacing, jtf);
         reports.extend(general::report(src, document, builtin, links, ignored));
         if let Some(english) = english {
             reports.extend(english.join().unwrap());
@@ -464,6 +482,39 @@ pub fn report(
     });
     reports.retain(|report| !ignored.covers(&report.range, report.rule));
     merge_same_range(reports, &image_ranges(document))
+}
+
+// 同じ語には品詞を示す指摘を優先し、使用を禁じた記号には字幅や直後の空白を指示しない。
+// 閉じ忘れは文単位の判定が開き括弧の直後を、JTFが括弧自体を指すため、末尾で照合する。
+fn append_supplementary_reports(reports: &mut Vec<Report>, spacing: Vec<Report>, jtf: Vec<Report>) {
+    if spacing.is_empty() && jtf.is_empty() {
+        return;
+    }
+    let mut prohibited = HashSet::new();
+    let mut openings = HashSet::new();
+    let mut hiragana = HashSet::new();
+    for report in reports.iter() {
+        if report.rule == RuleId::NoExclamationQuestionMark.name() {
+            prohibited.insert(report.range.end);
+        } else if report.rule == RuleId::NoUnmatchedPair.name() {
+            openings.insert(report.range.end);
+        } else if report.rule == RuleId::JaHiraganaHojodoushi.name() {
+            hiragana.insert(report.range.clone());
+        }
+    }
+    reports.extend(spacing.into_iter().filter(|report| {
+        report.rule != RuleId::JaSpaceAfterQuestion.name()
+            || !prohibited.contains(&report.range.start)
+    }));
+    reports.extend(jtf.into_iter().filter(|report| {
+        if report.rule == RuleId::NoExclamationQuestionMark.name() {
+            return !prohibited.contains(&report.range.end);
+        }
+        if report.rule == RuleId::NoUnmatchedPair.name() {
+            return !openings.contains(&report.range.end);
+        }
+        report.rule != RuleId::JaHiraganaHojodoushi.name() || !hiragana.contains(&report.range)
+    }));
 }
 
 /// 範囲が同じ指摘ルールの指摘を1件にまとめたもの
@@ -498,7 +549,7 @@ fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<Merged
             groups.push(vec![i]);
         }
     }
-    // 同じルールの指摘が2件ある範囲も、まとめない。`@textlint-rule/pattern` の複数の要素が同じ範囲に当たると、
+    // 個別の判定項目を持たないルールの指摘が2件ある範囲はまとめない。`@textlint-rule/pattern` の複数の要素が同じ範囲に当たると、
     // 要素ごとの指摘になる
     let mut groups: Vec<Vec<usize>> = groups
         .into_iter()
@@ -507,6 +558,9 @@ fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<Merged
                 group[..n]
                     .iter()
                     .any(|&other| reports[other].rule == reports[i].rule)
+                    && !RuleId::ALL
+                        .iter()
+                        .any(|id| id.name() == reports[i].rule && id.option().is_some())
             });
             if repeated {
                 group.into_iter().map(|i| vec![i]).collect()
@@ -551,7 +605,8 @@ fn image_ranges(document: &Document) -> Vec<Range<usize>> {
 fn merge_group(mut group: Vec<Report>) -> MergedReport {
     group.sort_by_key(|report| RuleId::ALL.iter().position(|id| id.name() == report.rule));
     let range = group[0].range.clone();
-    let rules = group.iter().map(|report| report.rule).collect();
+    let mut rules: Vec<_> = group.iter().map(|report| report.rule).collect();
+    rules.dedup();
     let mut messages: Vec<&str> = Vec::new();
     for report in &group {
         if !messages.contains(&report.message.as_ref()) {

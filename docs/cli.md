@@ -13,7 +13,7 @@
 ```console
 $ jafix check t.md
 t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語
-t.md:1:3: [space-between-ja-and-alnum] 日本語と英数字の間の空白を削除する
+t.md:1:3: [ja-alnum-spacing] 日本語と英数字の間の空白を削除する
 t.md:2:1: [sentence-length] 1文が100文字を超えている (101文字)
 t.md:4:8: [ja-no-mixed-period, no-ai-colon-continuation] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
 ```
@@ -64,7 +64,7 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
       "path": "notes.md",
       "line": 1,
       "column": 4,
-      "rule_ids": ["space-between-ja-and-alnum"],
+      "rule_ids": ["ja-alnum-spacing"],
       "message": "日本語と英数字の間の空白を削除する",
       "fixable": true
     }
@@ -160,7 +160,7 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 
 ## ルールの一覧 {#rules}
 
-`jafix rules`は組み込みのルール115個を定義の順で、1行に1つずつ標準出力へ書きます。各行はタブで区切った3つの欄からなります。
+`jafix rules`は組み込みのルール83個を定義の順で、1行に1つずつ標準出力へ書きます。各行はタブで区切った3つの欄からなります。
 
 | 欄     | 内容                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------ |
@@ -171,8 +171,8 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 ```console
 $ jafix rules
 fullwidth-paren	有効	-
-space-between-ja-and-alnum	有効	-
-space-between-ja-and-paren	有効	-
+ja-alnum-spacing	有効	preset-ja-spacing,preset-jtf-style
+ja-paren-spacing	有効	preset-ja-spacing,preset-jtf-style
 sentence-length	無効	preset-ja-technical-writing
 ```
 

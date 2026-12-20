@@ -11,8 +11,8 @@ const defaults = {
 test('exports a level with independent anti-AI-slop checks and rule overrides', () => {
   assert.equal(toToml({
     ...defaults, level: 'standard', presets: { 'preset-anti-ai-slop': true },
-    rules: { 'sentence-length': false, 'yomiyasu-chat-response': false },
-  }), 'level = "standard"\n\n[builtin]\npreset-anti-ai-slop = true\nsentence-length = false\nyomiyasu-chat-response = false\n')
+    rules: { 'sentence-length': false, 'draft-residue': false },
+  }), 'level = "standard"\n\n[builtin]\npreset-anti-ai-slop = true\nsentence-length = false\ndraft-residue = false\n')
 })
 
 test('clearing or switching the level preserves individual settings and options', () => {

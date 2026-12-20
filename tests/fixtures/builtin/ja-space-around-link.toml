@@ -9,10 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "ja-inline-spacing"
 builtin = '''
-ja-space-around-link = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -193,7 +194,7 @@ fixed = "~~日本語[x](https://example.com)日本語~~"
 [[cases]]
 name = "al-with-default-fix-rules"
 builtin = '''
-ja-space-around-link = true
+ja-inline-spacing.link = true
 '''
 text = "日本語 [x](https://example.com) 日本語"
 findings = ["1:4", "1:29"]
@@ -203,9 +204,9 @@ fixed = "日本語[x](https://example.com)日本語"
 [[cases]]
 name = "al-true-basic"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語[x](https://example.com)日本語"
@@ -215,9 +216,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-spaced"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 [x](https://example.com) 日本語"
@@ -226,9 +227,9 @@ findings = []
 [[cases]]
 name = "al-true-english"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "English[x](https://example.com)English と 日本語[x](https://example.com)English と English[x](https://example.com)日本語"
@@ -238,9 +239,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-fullwidth-space"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語\u3000[x](https://example.com)\u3000日本語"
@@ -249,9 +250,9 @@ findings = []
 [[cases]]
 name = "al-true-not-japanese-chars"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "ー[x](https://example.com)ー と 々[x](https://example.com)々 と 。[x](https://example.com)、"
@@ -260,9 +261,9 @@ findings = []
 [[cases]]
 name = "al-true-document-end"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語[x](https://example.com)"
@@ -272,9 +273,9 @@ messages = ["リンクの前に半角空白を入れる"]
 [[cases]]
 name = "al-true-document-start-after"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[x](https://example.com)日本語"
@@ -285,9 +286,9 @@ messages = ["リンクの後に半角空白を入れる"]
 name = "al-true-surrogate-kanji"
 note = "文字で日本語かを判定し、U+20000からU+2FFFFの漢字も日本語の文字に数える。textlintはUTF-16の1単位で判定するので、サロゲートペアの漢字の隣を見落とす"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "\U00020bb7[x](https://example.com)\U00020bb7"
@@ -297,9 +298,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-line-boundaries"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語\n[x](https://example.com)日本語\n日本語[x](https://example.com)\n日本語"
@@ -309,9 +310,9 @@ messages = ["リンクの後に半角空白を入れる", "リンクの前に半
 [[cases]]
 name = "al-true-list"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "- 日本語[x](https://example.com)日本語"
@@ -321,9 +322,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-quote"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "> 日本語[x](https://example.com)日本語"
@@ -333,9 +334,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-table"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "| a |\n| - |\n| 日本語[x](https://example.com)日本語 |"
@@ -346,9 +347,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 name = "al-true-heading"
 note = "指摘ルールなので、見出しの中でも `見出しのアンカーが変わるので…` の補足を付けない。textlintも見出しの中のnodeを指摘する"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "# 日本語[x](https://example.com)日本語"
@@ -358,9 +359,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-in-strong"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "**日本語[x](https://example.com)日本語**"
@@ -370,9 +371,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-in-emphasis"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "*日本語[x](https://example.com)日本語*"
@@ -382,9 +383,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-true-in-delete"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "~~日本語[x](https://example.com)日本語~~"
@@ -394,9 +395,9 @@ messages = ["リンクの前に半角空白を入れる", "リンクの後に半
 [[cases]]
 name = "al-before-true-only"
 builtin = '''
-ja-space-around-link = { before = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語[x](https://example.com) 日本語 と 日本語 [x](https://example.com)日本語"
@@ -407,9 +408,9 @@ fixed = "日本語[x](https://example.com)日本語 と 日本語 [x](https://ex
 [[cases]]
 name = "al-after-true-only"
 builtin = '''
-ja-space-around-link = { after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語[x](https://example.com) 日本語 と 日本語 [x](https://example.com)日本語 と 日本語[x](https://example.com)日本語"
@@ -420,9 +421,9 @@ fixed = "日本語[x](https://example.com) 日本語 と 日本語[x](https://ex
 [[cases]]
 name = "al-before-true-after-false"
 builtin = '''
-ja-space-around-link = { before = true, after = false }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = false }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語[x](https://example.com) 日本語"
@@ -433,9 +434,9 @@ fixed = "日本語[x](https://example.com)日本語"
 [[cases]]
 name = "al-before-false-after-true"
 builtin = '''
-ja-space-around-link = { before = false, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = false, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 [x](https://example.com)日本語"
@@ -446,9 +447,9 @@ fixed = "日本語[x](https://example.com)日本語"
 [[cases]]
 name = "al-before-true-after-false-spaced"
 builtin = '''
-ja-space-around-link = { before = true, after = false }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = false }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語 [x](https://example.com)日本語"
@@ -459,9 +460,9 @@ fixed = "日本語 [x](https://example.com)日本語"
 name = "al-document-start-inner-japanese"
 note = "前に文字が無い側は判定しない。textlintは `before: true` で、文書の先頭のリンクにも、リンクの中の文字を前の文字とみなして指摘を出す"
 builtin = '''
-ja-space-around-link = { before = true, after = false }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = false }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "[日本](https://example.com)の説明"
@@ -478,9 +479,9 @@ fixed = "日本語<https://example.com>日本語"
 [[cases]]
 name = "al-autolink-true"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "日本語<https://example.com>日本語"
@@ -497,9 +498,9 @@ fixed = "詳細は https://example.com/a です"
 [[cases]]
 name = "al-bare-url-true"
 builtin = '''
-ja-space-around-link = { before = true, after = true }
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-inline-spacing.link = { before = true, after = true }
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "詳細は https://example.com/a です"

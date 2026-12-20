@@ -255,11 +255,7 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
                 let space = i + mark.len_utf8();
                 let mut after = text[space..].chars();
                 if after.next() == Some(' ') && after.next().is_some_and(|c| c != '\n') {
-                    for rule in [spacing, jtf] {
-                        if builtin.is_enabled(rule) {
-                            reports.push(at(space, ' ', rule, message));
-                        }
-                    }
+                    reports.push(at(space, ' ', spacing, message));
                 }
             }
         }

@@ -8,6 +8,7 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの
 
+rule = "ja-comma-count"
 [[cases]]
 name = "mc-3"
 text = "a,b,c,d"
@@ -52,13 +53,13 @@ findings = []
 
 [[cases]]
 name = "mc-max-ok"
-builtin = 'max-comma = { max = 4 }'
+builtin = 'ja-comma-count.ascii = { max = 4 }'
 text = "a,b,c,d,e"
 findings = []
 
 [[cases]]
 name = "mc-max-ng"
-builtin = 'max-comma = { max = 4 }'
+builtin = 'ja-comma-count.ascii = { max = 4 }'
 text = "a,b,c,d,e,f"
 findings = ["1:10"]
 

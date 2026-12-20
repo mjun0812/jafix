@@ -7,7 +7,8 @@
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-builtin = 'yomiyasu-placeholder-residue = true'
+rule = "draft-residue"
+builtin = 'draft-residue.placeholder = true'
 
 [[cases]]
 name = "当たる-資料は〇〇に置く。"

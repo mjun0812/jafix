@@ -114,8 +114,8 @@ fixed = "これは**注(a)** です。"
 
 [[cases]]
 name = "空白-太字の前後の空白を削除するルールと組み合わせる"
-note = "ja-space-around-strong は、消すと太字でなくなる空白を消さないので、太字の修正が入れた空白は残る"
-builtin = "yomiyasu-bold-not-rendered = true\nja-space-around-strong = true"
+note = "ja-inline-spacing は、消すと太字でなくなる空白を消さないので、太字の修正が入れた空白は残る"
+builtin = "yomiyasu-bold-not-rendered = true\nja-inline-spacing.strong = true"
 text = "**注意：**ここです。"
 findings = ["1:1"]
 messages = ["太字の外側に空白を入れる"]

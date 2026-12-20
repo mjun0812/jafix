@@ -9,10 +9,11 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "ja-paren-spacing"
 builtin = '''
-ja-no-space-around-parentheses = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-paren-spacing.brackets = true
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 
@@ -209,33 +210,35 @@ fixed = "`「 x 」` と「y」"
 
 [[cases]]
 name = "np-overlap-fullwidth-paren"
-note = "重なり: 日本語と全角括弧の間の空白は `space-between-ja-and-paren` の箇所が残るので、このルールの箇所は出ない。全角括弧は `fullwidth-paren` が半角にする"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-no-space-around-parentheses = true
+ja-paren-spacing.outer = true
+ja-paren-spacing.brackets = true
 '''
 text = "日本語 （補足） です"
-findings = []
+findings = ["1:4", "1:9"]
 fixed = "日本語(補足)です"
 
 [[cases]]
 name = "np-overlap-inside-remains"
-note = "重なり: 括弧の外側の空白は `space-between-ja-and-paren` の箇所が残り、内側の空白はこのルールの箇所が残る"
+note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-no-space-around-parentheses = true
+ja-paren-spacing.outer = true
+ja-paren-spacing.brackets = true
 '''
 text = "日本語 （ 補足 ） です"
-findings = ["1:6", "1:9"]
-messages = ["括弧の外側と内側の空白を削除する", "括弧の外側と内側の空白を削除する"]
+findings = ["1:4", "1:6", "1:9", "1:11"]
+messages = ["日本語と括弧の間の空白を削除する", "括弧の外側と内側の空白を削除する", "括弧の外側と内側の空白を削除する", "日本語と括弧の間の空白を削除する"]
 fixed = "日本語(補足)です"
 
 [[cases]]
 name = "np-overlap-slash"
 note = "重なり: `ja-no-space-around-slash` の一致が括弧の隣の空白を含み、先に始まって長いので、このルールの箇所は出ない"
 builtin = '''
-ja-no-space-around-parentheses = true
+ja-paren-spacing.brackets = true
 ja-no-space-around-slash = true
-space-between-ja-and-alnum = false
-space-between-ja-and-paren = false
+ja-alnum-spacing.outer = false
+ja-paren-spacing.outer = false
 fullwidth-paren = false
 '''
 text = "「 / 」"
