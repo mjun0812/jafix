@@ -14,7 +14,7 @@ The hooks read the [same configuration files](./configuration.md) as `jafix chec
 ## Claude Code {#claude-code}
 
 Add this to `~/.claude/settings.json` or to `.claude/settings.json` in the project.
-jafix uses the `+` lines in the diff returned by `Edit` or `Write`. Every line in a newly created file is eligible for fixes.
+jafix uses the `+` lines in the diff returned by `Edit` or `Write`. For new files, jafix considers every line before [filtering by language](../reference/language.md#hooks-all-languages).
 
 ```json filename=".claude/settings.json"
 {
@@ -50,7 +50,9 @@ jafix locates the `+` lines of the patch in the edited file. It processes inputs
 }
 ```
 
-
+:::tip
+By default, `jafix hook` skips non-Japanese prose. Add `--all-languages` to include English paragraphs. See [Language detection](../reference/language.md#hooks-all-languages) for details.
+:::
 
 ## What the agent receives {#output}
 

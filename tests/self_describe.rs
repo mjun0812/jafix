@@ -152,34 +152,33 @@ fn usage_describes_arguments() {
 }
 
 #[test]
-fn hook_describes_skip_non_japanese_in_help_and_usage() {
+fn proofreading_commands_describe_all_languages_in_help_and_usage() {
     let sandbox = Sandbox::new();
-    let help = sandbox.run(&["hook", "--help"]);
-    assert!(
-        stdout(&help).contains("--skip-non-japanese"),
-        "{}",
-        stdout(&help)
-    );
-
     let usage = usage(&sandbox);
-    let hook = command(&usage, "hook");
-    let arg = hook["args"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|arg| arg["long"] == "--skip-non-japanese")
-        .unwrap();
-    assert_eq!(arg["takes_value"], false);
-    assert!(arg["help"].as_str().is_some_and(|help| !help.is_empty()));
-    assert!(hook["examples"].as_array().unwrap().iter().any(|example| {
-        example["command"]
-            .as_str()
+    for name in ["check", "fix", "hook"] {
+        let help = sandbox.run(&[name, "--help"]);
+        assert!(stdout(&help).contains("--all-languages"), "{help:?}");
+        let cmd = command(&usage, name);
+        let arg = cmd["args"]
+            .as_array()
             .unwrap()
-            .contains("--skip-non-japanese")
-    }));
+            .iter()
+            .find(|arg| arg["long"] == "--all-languages")
+            .unwrap();
+        assert_eq!(arg["takes_value"], false);
+        assert!(arg["help"].as_str().unwrap().contains("英語"));
+        assert!(cmd["examples"].as_array().unwrap().iter().any(|example| {
+            example["command"]
+                .as_str()
+                .unwrap()
+                .contains("--all-languages")
+        }));
+        let rejected = sandbox.run(&[name, "--skip-non-japanese", "--help"]);
+        assert!(!rejected.status.success(), "{rejected:?}");
+    }
 }
 
-/// 文書のhookの登録例にあるコマンドは、どれも実際に受け付けられ、日本語以外を飛ばす引数を付けた例もある
+/// 文書のhookの登録例にあるコマンドは、どれも実際に受け付けられ、日本語以外も対象にする引数を付けた例もある
 #[test]
 fn hook_commands_in_the_docs_are_accepted() {
     let sandbox = Sandbox::new();
@@ -202,7 +201,7 @@ fn hook_commands_in_the_docs_are_accepted() {
         assert!(
             commands
                 .iter()
-                .any(|command| command.contains("--skip-non-japanese")),
+                .any(|command| command.contains("--all-languages")),
             "{pages:?}: {commands:?}"
         );
         for command in commands {

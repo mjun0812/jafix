@@ -14,7 +14,7 @@ jafixをPostToolUse hookに登録すると、agentがUTF-8の `.md` ファイル
 
 `~/.claude/settings.json` またはプロジェクトの `.claude/settings.json` に書きます。
 EditとWriteの結果にある差分の `+` 行が対象です。
-新規作成したファイルは全行を直します。
+新規作成したファイルでは、全行から[言語の判定](../reference/language.md#hooks-all-languages)に従って対象行を絞ります。
 
 ```json filename=".claude/settings.json"
 {
@@ -51,7 +51,9 @@ jafixはパッチの `+` 行に対応する位置を編集後のファイルで�
 }
 ```
 
-
+:::tip
+`jafix hook`は日本語以外の本文を自動でスキップします。英語の段落も対象にする場合は`--all-languages`を付けてください。詳しくは[言語判定](../reference/language.md#hooks-all-languages)を参照してください。
+:::
 
 ## agentに返る内容 {#output}
 

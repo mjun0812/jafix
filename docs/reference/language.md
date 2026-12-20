@@ -2,20 +2,20 @@
 
 
 
-jafixのルールは日本語の本文を前提にしています。`--skip-non-japanese` で日本語以外の本文を飛ばす方法と、`jafix lang` による判定結果の確認方法を説明します。
+jafixは初期設定で日本語以外の本文を飛ばします。`--all-languages`で日本語以外の本文も校正する方法と、`jafix lang`による判定結果の確認方法を説明します。
 
-## 日本語以外の本文を飛ばす {#skip-non-japanese}
+## 日本語以外の本文も校正する {#all-languages}
 
-`check` と `fix` に `--skip-non-japanese` を付けると、日本語以外と判定した本文を直さず、指摘もしません。jafixのルールは日本語の本文を前提にしているので、引数が無いと、英語の段落の `See 日本語 and 英語 docs.` を `See日本語and英語docs.` に書き換えます。
+`check`と`fix`はオプションを指定しなくても日本語以外と判定した本文を直さず、指摘もしません。英語の段落も対象にするには`--all-languages`を付けます。
 
 ```console
 $ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix -
-See日本語and英語docs.
-$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix --skip-non-japanese -
 See 日本語 and 英語 docs.
+$ printf '%s\n' 'See 日本語 and 英語 docs.' | jafix fix --all-languages -
+See日本語and英語docs.
 ```
 
-言語は[本文の言語の判定](#lang)と同じ規則で判定し、[hookの `--skip-non-japanese`](#skip-non-japanese)と同じ規則で対象行を外します。
+言語は[本文の言語の判定](#lang)と同じ規則で判定し、[hook](#hooks-all-languages)と同じ規則で対象行を絞ります。
 
 - 文書全体が `other` なら、その入力を丸ごと飛ばします。
 - そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
@@ -25,27 +25,24 @@ See 日本語 and 英語 docs.
 
 丸ごと飛ばした入力は、`exclude` で外したファイルと同じく、どの出力にも現れません。`check` は指摘を出さず、`checked_files` に数えません。`fix` はファイルを書き換えず、`--list` と `--show-diff` に出さず、`--summary` の数にも `--timing` の表示にも含めません。標準入力でも同じで、`check -` の `checked_files` は0になり、`fix -` は入力した本文をそのまま書きます。終了コードの決め方は変わらず、外した行と飛ばした入力は指摘の有無に数えません。
 
-### hookで `--skip-non-japanese` を使う {#hooks-skip-non-japanese}
+### hookで`--all-languages`を使う {#hooks-all-languages}
 
-jafixのルールは日本語の本文を前提にしているので、英語の段落にも当てると `The word 日本語 means Japanese.` を `The word日本語means Japanese.` に書き換えます。
-英語の文書や段落をagentが編集するなら、hookのコマンドに `--skip-non-japanese` を付けます。`jafix hook claude` と `jafix hook codex` のどちらにも付けられます。
-
-引数を付けると、jafixは編集後のファイルの本文の言語を[本文の言語の判定](#lang)と同じ規則で判定し、日本語以外の本文を直さず、指摘もしません。
+`jafix hook claude`と`jafix hook codex`はオプションを指定しなくても日本語以外と判定した本文を直さず、指摘もしません。たとえば英語の段落の`The word 日本語 means Japanese.`は日本語の前後の空白を残します。編集後のファイルを対象に、[`jafix lang`と同じ規則](#lang)で言語を判定します。
 
 - 文書全体が `other`(日本語以外)なら、そのファイルを丸ごと飛ばします。
 - そうでなければ、`other` と判定した段落・見出し・表の行を対象行から外します。
-- `ja` と言語を決められない `unknown` のブロックの行は、引数が無いときと同じく直して指摘します。コードブロックや空行のように本文に入らない行も同じです。
+- 日本語と判定したブロック(`ja`)と言語を判定できないブロック(`unknown`)は校正の対象です。コードブロックや空行のように本文に入らない行も同じです。
 - 飛ばしたファイルや行については何も出力しません。ほかの行に指摘が無ければ終了コードは0で、標準エラーにも何も書かないので、英語の文書を編集してもagentへの出力は増えません。
 
-Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.json` の `command` を `jafix hook codex --skip-non-japanese` にします。
+英語向けルールを有効にしても、日本語以外の本文は初期設定で対象から外れます。日本語以外の本文も校正するには`--all-languages`を指定します。Codexのコマンドは`jafix hook codex --all-languages`です。Claude Codeでは次のように設定します。
 
-```json
+```json filename=".claude/settings.json"
 {
   "hooks": {
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "jafix hook claude --skip-non-japanese" }]
+        "hooks": [{ "type": "command", "command": "jafix hook claude --all-languages" }]
       }
     ]
   }
@@ -54,7 +51,7 @@ Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.js
 
 ## 本文の言語の判定 {#lang}
 
-`jafix lang` はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`jafix lang` を実行しても `check` と `fix` の対象は変わりません。複数のファイルと標準入力を表す `-` を受け付け、文字コードの判定と `--encoding` は `check` と同じです。Gitの差分を対象にする `--diff` と `--staged` は使えません。`check` と `fix` で日本語以外の本文を飛ばすには、`--skip-non-japanese` を付けます。 [日本語以外の本文を飛ばす](#skip-non-japanese)
+`jafix lang`はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかを確かめるためのコマンドで、`jafix lang`を実行しても`check`と`fix`の対象は変わりません。複数のファイルと標準入力を表す`-`を受け付け、文字コードの判定と`--encoding`は`check`と同じです。Gitの差分を対象にする`--diff`と`--staged`は使えません。`check`と`fix`で日本語以外の本文も校正するには、`--all-languages`を付けます。 [日本語以外の本文も校正する](#all-languages)
 
 本文の段落・見出し・表ごとに、含む文字の種類から言語を次の3つのどれかに決めます。コードブロックやfront matterなど、本文でない部分は判定しません。
 

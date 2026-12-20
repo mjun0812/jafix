@@ -73,8 +73,8 @@ pub const GUIDES: &[Guide] = &[
                 description: "ステージ済みの差分で追加・変更した行だけを確認する",
             },
             Example {
-                command: "jafix check --skip-non-japanese README.md",
-                description: "日本語以外と判定した本文を飛ばして、箇所と指摘を出力する",
+                command: "jafix check --all-languages README.md",
+                description: "日本語以外と判定した本文も含めて指摘を出力する",
             },
             Example {
                 command: "jafix check --output-format json notes.md",
@@ -105,7 +105,7 @@ pub const GUIDES: &[Guide] = &[
         examples: &[
             Example {
                 command: "jafix fix notes.md",
-                description: "ファイルの全行に修正ルールを適用して書き戻す",
+                description: "対象行に修正ルールを適用して書き戻す",
             },
             Example {
                 command: "jafix fix -",
@@ -120,8 +120,8 @@ pub const GUIDES: &[Guide] = &[
                 description: "ファイルを書き換えずに、直す内容の差分を表示する",
             },
             Example {
-                command: "jafix fix --skip-non-japanese README.md",
-                description: "日本語以外と判定した本文を直さずに、ほかの本文を直す",
+                command: "jafix fix --all-languages README.md",
+                description: "日本語以外と判定した本文も直す",
             },
             Example {
                 command: "jafix fix --list docs/guide.md",
@@ -213,8 +213,8 @@ pub const GUIDES: &[Guide] = &[
                 description: "CodexのPostToolUse hookの入力を標準入力から読む",
             },
             Example {
-                command: "jafix hook claude --skip-non-japanese",
-                description: "日本語以外と判定した本文を直さず、指摘もしない",
+                command: "jafix hook claude --all-languages",
+                description: "日本語以外と判定した本文も直して指摘する",
             },
         ],
         exit_codes: &[

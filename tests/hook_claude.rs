@@ -200,11 +200,17 @@ fn edit_changing_lines(path: &Path, changed: &[usize]) -> String {
 fn edit_reports_only_on_the_changed_line_to_stderr_and_exits_2() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(AI_WORDS_PATTERN);
-    let path = sandbox.write("t.md", "照合 Rust\n照合 Rust\n照合 Rust\n");
+    let path = sandbox.write(
+        "t.md",
+        "照合 Rust です。\n照合 Rust です。\n照合 Rust です。\n",
+    );
     let output = sandbox.hook("claude", &edit_changing_lines(&path, &[2]));
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(stdout(&output), "");
-    assert_eq!(read(&path), "照合 Rust\n照合Rust\n照合 Rust\n");
+    assert_eq!(
+        read(&path),
+        "照合 Rust です。\n照合Rustです。\n照合 Rust です。\n"
+    );
     let lines: Vec<&str> = stderr(&output).lines().collect();
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert!(
@@ -553,7 +559,11 @@ fn reports_english_findings_on_target_lines() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(ENGLISH_RULES_CONFIG);
     let path = sandbox.write("t.md", ENGLISH_RULES_HOOK_INPUT);
-    let output = sandbox.hook("claude", &edit_changing_lines(&path, &[3, 5]));
+    let output = sandbox.hook_with_args(
+        "claude",
+        &["--all-languages"],
+        &edit_changing_lines(&path, &[3, 5]),
+    );
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(read(&path), ENGLISH_RULES_HOOK_FIXED);
     assert_eq!(
@@ -582,29 +592,25 @@ fn new_file_input(path: &Path) -> String {
 }
 
 #[test]
-fn skip_non_japanese_leaves_the_english_paragraph_of_an_edit() {
+fn by_default_leaves_the_english_paragraph_of_an_edit() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
-    let output = sandbox.hook_with_args(
-        "claude",
-        &["--skip-non-japanese"],
-        &edit_changing_lines(&path, &[5, 7]),
-    );
+    let output = sandbox.hook("claude", &edit_changing_lines(&path, &[5, 7]));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
 }
 
 #[test]
-fn skip_non_japanese_leaves_the_english_paragraph_of_a_new_file() {
+fn by_default_leaves_the_english_paragraph_of_a_new_file() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH);
-    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    let output = sandbox.hook("claude", &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), JAPANESE_DOC_WITH_ENGLISH_PARAGRAPH_FIXED);
 }
 
 #[test]
-fn skip_non_japanese_leaves_an_english_paragraph_with_japanese_words() {
+fn by_default_leaves_an_english_paragraph_with_japanese_words() {
     let src = "# 概要
 
 これは日本語の本文（例）です。英語の段落は直さずに残します。
@@ -613,13 +619,12 @@ See 日本語 and 英語 docs.
 ";
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", src);
-    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    let output = sandbox.hook("claude", &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), src.replace("（例）", "(例)"));
 
-    // 引数が無ければ、英語の段落も日本語のルールで直す
     sandbox.write("t.md", src);
-    let output = sandbox.hook("claude", &new_file_input(&path));
+    let output = sandbox.hook_with_args("claude", &["--all-languages"], &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         read(&path),
@@ -629,7 +634,7 @@ See 日本語 and 英語 docs.
 }
 
 #[test]
-fn skip_non_japanese_skips_a_file_judged_other_without_output() {
+fn by_default_skips_a_file_judged_other_without_output() {
     let other = "# Guide
 
 This guide explains the tool in English.
@@ -640,19 +645,18 @@ It has several paragraphs written in English.
 ";
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", other);
-    let output = sandbox.hook_with_args("claude", &["--skip-non-japanese"], &new_file_input(&path));
+    let output = sandbox.hook("claude", &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stderr(&output), "");
     assert_eq!(read(&path), other);
 
-    // 引数が無ければ、同じファイルの日本語の行も直す
-    let output = sandbox.hook("claude", &new_file_input(&path));
+    let output = sandbox.hook_with_args("claude", &["--all-languages"], &new_file_input(&path));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), other.replace("日本語 Rust の", "日本語Rustの"));
 }
 
 #[test]
-fn skip_non_japanese_drops_reports_on_the_english_paragraph() {
+fn by_default_drops_reports_on_the_english_paragraph() {
     let run = |args: &[&str]| {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(ENGLISH_WORD_PATTERN);
@@ -661,7 +665,7 @@ fn skip_non_japanese_drops_reports_on_the_english_paragraph() {
         (path.display().to_string(), output)
     };
 
-    let (path, output) = run(&[]);
+    let (path, output) = run(&["--all-languages"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(
         stderr(&output).contains(&format!("{path}:5:")),
@@ -670,20 +674,16 @@ fn skip_non_japanese_drops_reports_on_the_english_paragraph() {
     );
     assert!(stderr(&output).contains("[custom.pattern] 「Japanese」: 英語の語"));
 
-    let (_, output) = run(&["--skip-non-japanese"]);
+    let (_, output) = run(&[]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stderr(&output), "");
 }
 
 #[test]
-fn skip_non_japanese_still_fixes_a_file_judged_unknown() {
+fn by_default_still_fixes_a_file_judged_unknown() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", "（1）（2）\n");
-    let output = sandbox.hook_with_args(
-        "claude",
-        &["--skip-non-japanese"],
-        &edit_changing_lines(&path, &[1]),
-    );
+    let output = sandbox.hook("claude", &edit_changing_lines(&path, &[1]));
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read(&path), "(1)(2)\n");
 }

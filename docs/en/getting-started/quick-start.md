@@ -120,7 +120,7 @@ Add this to `~/.codex/hooks.json`.
 </Tabs>
 
 :::tip
-Add `--skip-non-japanese` to the command if the agent also edits English documents.
+By default, jafix skips non-Japanese prose. Add `--all-languages` if you also want to proofread English paragraphs.
 :::
 
 ### MCP {#mcp}

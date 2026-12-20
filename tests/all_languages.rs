@@ -39,7 +39,7 @@ fn findings(output: &Output) -> Vec<(&str, &str)> {
 fn fix_leaves_the_english_paragraph_of_a_file() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("mixed.md", MIXED);
-    let output = sandbox.run(&["fix", "--skip-non-japanese", "mixed.md"]);
+    let output = sandbox.run(&["fix", "mixed.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(read(&path), MIXED.replace("（例）", "(例)"));
 }
@@ -48,7 +48,7 @@ fn fix_leaves_the_english_paragraph_of_a_file() {
 fn check_reports_only_the_japanese_paragraph_of_a_file() {
     let sandbox = Sandbox::new();
     sandbox.write("mixed.md", MIXED);
-    let output = sandbox.run(&["check", "--skip-non-japanese", "mixed.md"]);
+    let output = sandbox.run(&["check", "mixed.md"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(
         findings(&output),
@@ -63,13 +63,7 @@ fn check_reports_only_the_japanese_paragraph_of_a_file() {
 fn check_does_not_count_a_file_judged_other() {
     let sandbox = Sandbox::new();
     sandbox.write("english.md", ENGLISH);
-    let output = sandbox.run(&[
-        "check",
-        "--skip-non-japanese",
-        "--output-format",
-        "json",
-        "english.md",
-    ]);
+    let output = sandbox.run(&["check", "--output-format", "json", "english.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["checked_files"], 0, "{report}");
@@ -81,14 +75,7 @@ fn fix_does_not_list_or_count_a_file_judged_other() {
     let sandbox = Sandbox::new();
     let english = sandbox.write("english.md", ENGLISH);
     sandbox.write("mixed.md", MIXED);
-    let output = sandbox.run(&[
-        "fix",
-        "--skip-non-japanese",
-        "--list",
-        "--summary",
-        "english.md",
-        "mixed.md",
-    ]);
+    let output = sandbox.run(&["fix", "--list", "--summary", "english.md", "mixed.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(fs::read(&english).unwrap(), ENGLISH.as_bytes());
     assert_eq!(stdout(&output), "mixed.md\n");
@@ -118,7 +105,7 @@ fn worktree_diff_with_an_english_paragraph() -> Sandbox {
 #[test]
 fn check_diff_reports_only_the_japanese_lines_of_the_diff() {
     let sandbox = worktree_diff_with_an_english_paragraph();
-    let output = sandbox.run(&["check", "--diff", "--skip-non-japanese"]);
+    let output = sandbox.run(&["check", "--diff"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(
         findings(&output),
@@ -128,8 +115,7 @@ fn check_diff_reports_only_the_japanese_lines_of_the_diff() {
         ]
     );
 
-    // 引数が無ければ、差分の英語の段落も指摘する
-    let output = sandbox.run(&["check", "--diff"]);
+    let output = sandbox.run(&["check", "--diff", "--all-languages"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let lines: Vec<_> = findings(&output)
         .into_iter()
@@ -151,15 +137,20 @@ fn check_diff_reports_only_the_japanese_lines_of_the_diff() {
 #[test]
 fn fix_diff_fixes_only_the_japanese_lines_of_the_diff() {
     let sandbox = worktree_diff_with_an_english_paragraph();
-    let output = sandbox.run(&["fix", "--diff", "--skip-non-japanese"]);
+    let output = sandbox.run(&["fix", "--diff"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let expected = concat!(
+        "# 概要\n\nこれは既存の本文（旧）です。日本語の段落です。\n",
+        "\nこれは追加した本文(例)です。英語の段落は直さずに残します。\n",
+        "\nSee 日本語 and 英語 docs.\n",
+    );
+    assert_eq!(read(&sandbox.path("doc.md")), expected);
+
+    let output = sandbox.run(&["fix", "--diff", "--all-languages"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(
         read(&sandbox.path("doc.md")),
-        concat!(
-            "# 概要\n\nこれは既存の本文（旧）です。日本語の段落です。\n",
-            "\nこれは追加した本文(例)です。英語の段落は直さずに残します。\n",
-            "\nSee 日本語 and 英語 docs.\n",
-        )
+        expected.replace("See 日本語 and 英語 docs.", "See日本語and英語docs.")
     );
 }
 
@@ -177,7 +168,7 @@ fn check_staged_judges_the_language_of_the_index_content() {
         &MIXED.replace("See 日本語 and 英語 docs.", "これは日本語の段落です。"),
     );
 
-    let output = sandbox.run(&["check", "--staged", "--skip-non-japanese"]);
+    let output = sandbox.run(&["check", "--staged"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(
         findings(&output),
@@ -187,8 +178,7 @@ fn check_staged_judges_the_language_of_the_index_content() {
         ]
     );
 
-    // 引数が無ければ、インデックスの英語の段落も指摘する
-    let output = sandbox.run(&["check", "--staged"]);
+    let output = sandbox.run(&["check", "--staged", "--all-languages"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let line5: Vec<_> = stdout(&output)
         .lines()
@@ -206,7 +196,7 @@ fn check_staged_judges_the_language_of_the_index_content() {
 #[test]
 fn fix_stdin_leaves_the_english_paragraph() {
     let sandbox = Sandbox::new();
-    let output = sandbox.run_with_stdin(&["fix", "--skip-non-japanese", "-"], MIXED.as_bytes());
+    let output = sandbox.run_with_stdin(&["fix", "-"], MIXED.as_bytes());
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(stdout(&output), MIXED.replace("（例）", "(例)"));
 }
@@ -215,55 +205,46 @@ fn fix_stdin_leaves_the_english_paragraph() {
 fn check_stdin_does_not_count_input_judged_other() {
     let sandbox = Sandbox::new();
     let output = sandbox.run_with_stdin(
-        &[
-            "check",
-            "--skip-non-japanese",
-            "--output-format",
-            "json",
-            "-",
-        ],
+        &["check", "--output-format", "json", "-"],
         ENGLISH.as_bytes(),
     );
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["checked_files"], 0, "{report}");
     assert_eq!(report["findings"], serde_json::json!([]), "{report}");
+    let output = sandbox.run_with_stdin(
+        &["check", "--all-languages", "--output-format", "json", "-"],
+        ENGLISH.as_bytes(),
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["checked_files"], 1, "{report}");
 }
 
 #[test]
 fn fix_stdin_writes_input_judged_other_as_is_without_counting_it() {
     let sandbox = Sandbox::new();
-    let output = sandbox.run_with_stdin(
-        &["fix", "--skip-non-japanese", "--summary", "-"],
-        ENGLISH.as_bytes(),
-    );
+    let output = sandbox.run_with_stdin(&["fix", "--summary", "-"], ENGLISH.as_bytes());
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(output.stdout, ENGLISH.as_bytes());
     assert_eq!(stderr(&output), "修正: 0ファイル、変更なし: 0ファイル\n");
+    let output = sandbox.run_with_stdin(
+        &["fix", "--all-languages", "--summary", "-"],
+        ENGLISH.as_bytes(),
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(
+        stdout(&output),
+        ENGLISH.replace("See 日本語 and 英語 docs.", "See日本語and英語docs.")
+    );
+    assert_eq!(stderr(&output), "修正: 1ファイル、変更なし: 0ファイル\n");
 }
 
 #[test]
-fn check_and_fix_describe_skip_non_japanese_in_help() {
-    let sandbox = Sandbox::new();
-    for command in ["check", "fix"] {
-        let help = sandbox.run(&[command, "--help"]);
-        let help = stdout(&help);
-        let (_, after) = help
-            .split_once("--skip-non-japanese")
-            .unwrap_or_else(|| panic!("{command}: {help}"));
-        let description = after.lines().find(|line| !line.trim().is_empty());
-        assert!(
-            description.is_some_and(|line| line.contains("日本語以外")),
-            "{command}: {help}"
-        );
-    }
-}
-
-#[test]
-fn without_the_option_check_and_fix_still_apply_rules_to_the_english_paragraph() {
+fn with_the_option_check_and_fix_apply_rules_to_the_english_paragraph() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("mixed.md", MIXED);
-    let output = sandbox.run(&["check", "mixed.md"]);
+    let output = sandbox.run(&["check", "--all-languages", "mixed.md"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let line5: Vec<_> = findings(&output)
         .into_iter()
@@ -279,7 +260,7 @@ fn without_the_option_check_and_fix_still_apply_rules_to_the_english_paragraph()
         ]
     );
 
-    let output = sandbox.run(&["fix", "mixed.md"]);
+    let output = sandbox.run(&["fix", "--all-languages", "mixed.md"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(
         read(&path),
