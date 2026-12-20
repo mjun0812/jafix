@@ -196,7 +196,15 @@ function presetStates(rules) {
       members.push(rule.id)
     }
   }
-  return { rules: rules.map(({ id }) => id), presets }
+  // 空の表で全項目が無効になるルールと、既定のオプションで有効になるルールを区別する。
+  // 辞書やパターンを必須とするルールには空の表を指定できない。
+  const ids = rules.map(({ id }) => id)
+  const selectable = ids.filter((id) => !id.startsWith('custom.'))
+  const settings = selectable.map((id) => `${id} = {}`).join('\n')
+  writeFileSync(join(home, 'jafix/config.toml'), `[rules]\n${settings}\n`)
+  const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
+  const grouped = configured.filter(({ id, enabled }) => selectable.includes(id) && !enabled).map(({ id }) => id)
+  return { rules: ids, grouped, presets }
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる

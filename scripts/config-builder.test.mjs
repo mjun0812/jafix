@@ -100,3 +100,30 @@ test('category switches round-trip and expand when one rule changes', () => {
   assert.throws(() => fromToml('[builtin]\nja-brackets = true'))
   assert.throws(() => fromToml('[rules.typography]\nunknown = true'))
 })
+
+test('empty selections override presets and can be enabled again', () => {
+  for (const [id, selection] of [
+    ['expression.ai-vocabulary', '{ hype = false }'],
+    ['expression.ai-vocabulary', '{}'],
+    ['typography.brackets', '{ prefer = false, outer = false, sentence = false }'],
+  ]) {
+    const source = `presets = ["anti-ai-slop"]\n[rules]\n${id} = ${selection}`
+    const config = fromToml(source)
+    assert.equal(config.rules[id], false)
+    assert.deepEqual(parse(toToml(config)), parse(source))
+    config.rules = setRule(config.rules, id, true)
+    const [category, name] = id.split('.')
+    assert.equal(parse(toToml(config)).rules[category][name], true)
+  }
+})
+
+test('option tables and partially selected checks remain enabled', () => {
+  const source = `[rules]
+sentence.kanji-run = {}
+english.terminology = { defaultTerms = false }
+expression.ai-vocabulary = { words = {}, hype = false }
+typography.brackets = { prefer = "全角", outer = false }`
+  const config = fromToml(source)
+  assert.deepEqual(Object.values(config.rules), [true, true, true, true])
+  assert.deepEqual(parse(toToml(config)), parse(source))
+})

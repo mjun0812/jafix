@@ -45,6 +45,31 @@
     "sentence.enumeration",
     "wording.verbal-noun"
   ],
+  "grouped": [
+    "typography.brackets",
+    "typography.spacing",
+    "punctuation.comma-count",
+    "characters.number",
+    "punctuation.period",
+    "characters.invisible",
+    "punctuation.sentence-marks",
+    "typography.katakana",
+    "sentence.style",
+    "sentence.repetition",
+    "sentence.inflection",
+    "wording.hedging",
+    "markdown.emphasis",
+    "expression.ai-vocabulary",
+    "typography.inline-spacing",
+    "typography.alphabet-width",
+    "punctuation.marks",
+    "characters.hiragana",
+    "punctuation.dash",
+    "expression.draft-residue",
+    "english.spelling",
+    "expression.boilerplate",
+    "sentence.enumeration"
+  ],
   "presets": {
     "technical": [
       "typography.brackets",

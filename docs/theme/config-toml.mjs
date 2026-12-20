@@ -72,7 +72,7 @@ function isTable(value) {
 
 function enabled(value, id) {
   if (typeof value === 'boolean') return value
-  if (isTable(value)) return true
+  if (isTable(value)) return !catalog.grouped.includes(id) || Object.values(value).some((check) => check !== false)
   throw new Error(id)
 }
 
@@ -103,7 +103,7 @@ export function toToml({ original = {}, presets, rules, sentenceMax, exclude, re
     }
     const options = original.rules?.[category]?.[name]
     const group = settings[category] ??= {}
-    group[name] = active && isTable(options) ? options : active
+    group[name] = isTable(options) && enabled(options, id) === active ? options : active
   }
   if (rules['sentence.length']) {
     const options = { ...settings.sentence.length }
