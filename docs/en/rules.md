@@ -1,7 +1,7 @@
 # Rules
 
 jafix has 44 built-in rules.
-Switch them by rule ID or preset name under `[builtin]` in the [configuration](./configuration.md#rules).
+Switch them by rule ID or preset name under `[rules]` in the [configuration](./configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
 | ------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -24,94 +24,94 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`ja-brackets`](./rule-examples.mdx#ja-brackets) | Fix and report | On | Bracket width, spacing and matching brackets and quotes |
-| [`ja-spacing`](./rule-examples.mdx#ja-spacing) | Fix and report | On | Spacing around alphanumerics, full-width characters and slashes |
-| [`ja-inline-spacing`](./rule-examples.mdx#ja-inline-spacing) | Fix and report | - | Checks spacing around code, emphasis, links and bold text |
-| [`alphabet-width`](./rule-examples.mdx#alphabet-width) | Fix and report | - | Standardizes the width of Latin letters |
-| [`ja-katakana`](./rule-examples.mdx#ja-katakana) | Fix and report | - | Katakana width, spelling, long vowels, middle dots and spacing |
+| [`typography.brackets`](./rule-examples.mdx#typography.brackets) | Fix and report | On | Bracket width, spacing and matching brackets and quotes |
+| [`typography.spacing`](./rule-examples.mdx#typography.spacing) | Fix and report | On | Spacing around alphanumerics, full-width characters and slashes |
+| [`typography.inline-spacing`](./rule-examples.mdx#typography.inline-spacing) | Fix and report | - | Checks spacing around code, emphasis, links and bold text |
+| [`typography.alphabet-width`](./rule-examples.mdx#typography.alphabet-width) | Fix and report | - | Standardizes the width of Latin letters |
+| [`typography.katakana`](./rule-examples.mdx#typography.katakana) | Fix and report | - | Katakana width, spelling, long vowels, middle dots and spacing |
 
 ## Characters and numbers {#characters}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`ja-number`](./rule-examples.mdx#ja-number) | Fix and report | - | Numerals, digit width, decimal marks, counters and ranges |
-| [`ja-common-kanji`](./rule-examples.mdx#ja-common-kanji)                       | Report         | -       | Flags kanji outside the jōyō kanji list                                      |
-| [`ja-hiragana`](./rule-examples.mdx#ja-hiragana) | Report | - | Checks hiragana usage by part of speech or dictionary |
-| [`no-kangxi-radicals`](./rule-examples.mdx#no-kangxi-radicals)                                                           | Fix            | On      | Replaces Kangxi radical characters with their corresponding kanji                                                                  |
-| [`no-nfd`](./rule-examples.mdx#no-nfd)                                                         | Fix and report | On      | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose |
-| [`invisible-characters`](./rule-examples.mdx#invisible-characters) | Fix | On | Removal of control characters and zero-width spaces |
-| [`ja-unnatural-alphabet`](./rule-examples.mdx#ja-unnatural-alphabet)                           | Report         | -       | Flags a single Latin letter between Japanese characters                                                               |
+| [`characters.number`](./rule-examples.mdx#characters.number) | Fix and report | - | Numerals, digit width, decimal marks, counters and ranges |
+| [`characters.common-kanji`](./rule-examples.mdx#characters.common-kanji)                       | Report         | -       | Flags kanji outside the jōyō kanji list                                      |
+| [`characters.hiragana`](./rule-examples.mdx#characters.hiragana) | Report | - | Checks hiragana usage by part of speech or dictionary |
+| [`characters.kangxi-radicals`](./rule-examples.mdx#characters.kangxi-radicals)                                                           | Fix            | On      | Replaces Kangxi radical characters with their corresponding kanji                                                                  |
+| [`characters.normalization`](./rule-examples.mdx#characters.normalization)                                                         | Fix and report | On      | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose |
+| [`characters.invisible`](./rule-examples.mdx#characters.invisible) | Fix | On | Removal of control characters and zero-width spaces |
+| [`characters.unnatural-alphabet`](./rule-examples.mdx#characters.unnatural-alphabet)                           | Report         | -       | Flags a single Latin letter between Japanese characters                                                               |
 
 ## Punctuation and symbols {#punctuation}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`ja-period`](./rule-examples.mdx#ja-period) | Report | - | Periods at paragraph ends, in headings and before closing brackets |
-| [`ja-punctuation`](./rule-examples.mdx#ja-punctuation) | Report | - | Japanese punctuation, commas, periods, colons and semicolons |
-| [`ja-comma-count`](./rule-examples.mdx#ja-comma-count) | Report | - | Limits commas and Japanese commas separately |
-| [`no-short-topic-comma`](./rule-examples.mdx#no-short-topic-comma)           | Report | -       | Flags a Japanese comma immediately after `は` when it marks a short topic                                 |
-| [`ja-sentence-marks`](./rule-examples.mdx#ja-sentence-marks) | Report | - | Checks use, width and spacing of exclamation and question marks |
-| [`ja-dash`](./rule-examples.mdx#ja-dash) | Report | - | Dash and hyphen forms and usage |
+| [`punctuation.period`](./rule-examples.mdx#punctuation.period) | Report | - | Periods at paragraph ends, in headings and before closing brackets |
+| [`punctuation.marks`](./rule-examples.mdx#punctuation.marks) | Report | - | Japanese punctuation, commas, periods, colons and semicolons |
+| [`punctuation.comma-count`](./rule-examples.mdx#punctuation.comma-count) | Report | - | Limits commas and Japanese commas separately |
+| [`punctuation.short-topic-comma`](./rule-examples.mdx#punctuation.short-topic-comma)           | Report | -       | Flags a Japanese comma immediately after `は` when it marks a short topic                                 |
+| [`punctuation.sentence-marks`](./rule-examples.mdx#punctuation.sentence-marks) | Report | - | Checks use, width and spacing of exclamation and question marks |
+| [`punctuation.dash`](./rule-examples.mdx#punctuation.dash) | Report | - | Dash and hyphen forms and usage |
 
 ## Sentence structure and style {#technical-writing}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`sentence-length`](./rule-examples.mdx#sentence-length)                                       | Report         | -       | Flags sentences that exceed the length limit                                                                          |
-| [`max-kanji-continuous-len`](./rule-examples.mdx#max-kanji-continuous-len)                     | Report         | -       | Flags runs of consecutive kanji that exceed the limit                                                                 |
-| [`ja-style`](./rule-examples.mdx#ja-style) | Report | - | Checks prose style across headings, paragraphs, lists and captions |
-| [`ja-repetition`](./rule-examples.mdx#ja-repetition) | Report | - | Repeated particles, adversative が and conjunctions |
-| [`ja-no-successive-word`](./rule-examples.mdx#ja-no-successive-word)                           | Report         | On      | Flags repeated words and certain repeated marks, including brackets                                                   |
-| [`no-double-negative-ja`](./rule-examples.mdx#no-double-negative-ja)                           | Report         | -       | Flags double negatives such as `ないこともない`                                                                       |
-| [`ja-inflection`](./rule-examples.mdx#ja-inflection) | Report | - | Missing ら and extra or missing さ |
-| [`ja-enumeration`](./rule-examples.mdx#ja-enumeration) | Report | - | Runs of short sentences, noun and verb lists and noun endings |
+| [`sentence.length`](./rule-examples.mdx#sentence.length)                                       | Report         | -       | Flags sentences that exceed the length limit                                                                          |
+| [`sentence.kanji-run`](./rule-examples.mdx#sentence.kanji-run)                     | Report         | -       | Flags runs of consecutive kanji that exceed the limit                                                                 |
+| [`sentence.style`](./rule-examples.mdx#sentence.style) | Report | - | Checks prose style across headings, paragraphs, lists and captions |
+| [`sentence.repetition`](./rule-examples.mdx#sentence.repetition) | Report | - | Repeated particles, adversative が and conjunctions |
+| [`sentence.successive-word`](./rule-examples.mdx#sentence.successive-word)                           | Report         | On      | Flags repeated words and certain repeated marks, including brackets                                                   |
+| [`sentence.double-negative`](./rule-examples.mdx#sentence.double-negative)                           | Report         | -       | Flags double negatives such as `ないこともない`                                                                       |
+| [`sentence.inflection`](./rule-examples.mdx#sentence.inflection) | Report | - | Missing ら and extra or missing さ |
+| [`sentence.enumeration`](./rule-examples.mdx#sentence.enumeration) | Report | - | Runs of short sentences, noun and verb lists and noun endings |
 
 ## Wording {#japanese-wording}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`ja-no-abusage`](./rule-examples.mdx#ja-no-abusage)                                           | Report         | -       | Flags listed usage errors, such as `値を返却する`                                                                     |
-| [`ja-no-redundant-expression`](./rule-examples.mdx#ja-no-redundant-expression)                 | Report         | -       | Flags redundant expressions such as `することができる`                                                                |
-| [`ja-hedging`](./rule-examples.mdx#ja-hedging) | Report | - | Hedges and tentative endings |
-| [`ja-verbal-noun`](./rule-examples.mdx#ja-verbal-noun)                   | Report         | -       | Flags verb stems used as nouns after `の`, such as `結果の確かめ`                                               |
-| [`ja-synonyms`](./rule-examples.mdx#ja-synonyms)                     | Report | -       | Flags inconsistent forms for the same term in a document, such as `サーバ` and `サーバー` |
-| [`technical-style`](./rule-examples.mdx#technical-style) | Report | -       | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling                |
+| [`wording.misuse`](./rule-examples.mdx#wording.misuse)                                           | Report         | -       | Flags listed usage errors, such as `値を返却する`                                                                     |
+| [`wording.redundancy`](./rule-examples.mdx#wording.redundancy)                 | Report         | -       | Flags redundant expressions such as `することができる`                                                                |
+| [`wording.hedging`](./rule-examples.mdx#wording.hedging) | Report | - | Hedges and tentative endings |
+| [`wording.verbal-noun`](./rule-examples.mdx#wording.verbal-noun)                   | Report         | -       | Flags verb stems used as nouns after `の`, such as `結果の確かめ`                                               |
+| [`wording.synonyms`](./rule-examples.mdx#wording.synonyms)                     | Report | -       | Flags inconsistent forms for the same term in a document, such as `サーバ` and `サーバー` |
+| [`wording.technical-style`](./rule-examples.mdx#wording.technical-style) | Report | -       | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling                |
 
 ## AI vocabulary, boilerplate and drafts {#ai-writing}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`ai-vocabulary`](./rule-examples.mdx#ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, loanwords and hype |
-| [`ja-boilerplate`](./rule-examples.mdx#ja-boilerplate) | Report | - | Stock openers, previews, restatements and count announcements |
-| [`draft-residue`](./rule-examples.mdx#draft-residue) | Report | - | Draft instructions, placeholders, chat replies and unfinished tasks |
+| [`expression.ai-vocabulary`](./rule-examples.mdx#expression.ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, loanwords and hype |
+| [`expression.boilerplate`](./rule-examples.mdx#expression.boilerplate) | Report | - | Stock openers, previews, restatements and count announcements |
+| [`expression.draft-residue`](./rule-examples.mdx#expression.draft-residue) | Report | - | Draft instructions, placeholders, chat replies and unfinished tasks |
 
 ## Markdown, dates and links {#general}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`markdown-emphasis`](./rule-examples.mdx#markdown-emphasis) | Fix and report | - | Broken bold markup, list decoration, emphasis and emoji |
-| [`markdown-colon`](./rule-examples.mdx#markdown-colon)   | Report | -       | Flags paragraphs ending in a predicate and a colon before a code block, list, or similar block            |
-| [`date-weekday-mismatch`](./rule-examples.mdx#date-weekday-mismatch) | Report | On      | Flags dates followed by a weekday in parentheses that falls on a different day of the week                            |
-| [`no-dead-link`](./rule-examples.mdx#skipped)                        | Report | -       | Flags missing local link targets, failed URL requests, and redirects. External URLs are checked only by `jafix check` |
+| [`markdown.emphasis`](./rule-examples.mdx#markdown.emphasis) | Fix and report | - | Broken bold markup, list decoration, emphasis and emoji |
+| [`markdown.colon`](./rule-examples.mdx#markdown.colon)   | Report | -       | Flags paragraphs ending in a predicate and a colon before a code block, list, or similar block            |
+| [`markdown.date-weekday-mismatch`](./rule-examples.mdx#markdown.date-weekday-mismatch) | Report | On      | Flags dates followed by a weekday in parentheses that falls on a different day of the week                            |
+| [`markdown.links`](./rule-examples.mdx#skipped)                        | Report | -       | Flags missing local link targets, failed URL requests, and redirects. External URLs are checked only by `jafix check` |
 
 ## English spelling and style {#english}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`terminology`](./rule-examples.mdx#terminology)                 | Fix and report | -       | Checks the spelling and capitalization of technical terms, brands, and abbreviations. Applies replacements from your `terms` setting and reports matches from the built-in dictionary |
-| [`spelling`](./rule-examples.mdx#spelling) | Report | - | English dictionary and common spelling errors |
-| [`write-good`](./rule-examples.mdx#write-good)                   | Report         | -       | Flags patterns such as vague words, passive voice, and redundant phrases                                                                                                              |
+| [`english.terminology`](./rule-examples.mdx#english.terminology)                 | Fix and report | -       | Checks the spelling and capitalization of technical terms, brands, and abbreviations. Applies replacements from your `terms` setting and reports matches from the built-in dictionary |
+| [`english.spelling`](./rule-examples.mdx#english.spelling) | Report | - | English dictionary and common spelling errors |
+| [`english.write-good`](./rule-examples.mdx#english.write-good)                   | Report         | -       | Flags patterns such as vague words, passive voice, and redundant phrases                                                                                                              |
 
 ## Dictionaries and patterns {#custom-rules-and-filters}
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`prh`](./rule-examples.mdx#prh)                                      | Fix and report | -       | Applies replacements from the prh dictionaries specified in `rulePaths`                            |
-| [`@textlint-rule/pattern`](./rule-examples.mdx#textlint-rule-pattern) | Fix and report | -       | Applies the `replace` value to a match in `patterns` when provided and reports the match otherwise |
+| [`custom.prh`](./rule-examples.mdx#custom.prh)                                      | Fix and report | -       | Applies replacements from the prh dictionaries specified in `rulePaths`                            |
+| [`custom.pattern`](./rule-examples.mdx#custom.pattern) | Fix and report | -       | Applies the `replace` value to a match in `patterns` when provided and reports the match otherwise |
 
 ## Anti-AI-slop checks {#anti-ai-slop}
 
-`preset-anti-ai-slop = true` checks draft residue, stock openers and summaries, AI vocabulary and list decoration. Within `ai-vocabulary` it selects hype, metaphors and phrases.
+`preset-anti-ai-slop = true` checks draft residue, stock openers and summaries, AI vocabulary and list decoration. Within `expression.ai-vocabulary` it selects hype, metaphors and phrases.
 
 ## Japanese translation style guide {#jtf-style}
 

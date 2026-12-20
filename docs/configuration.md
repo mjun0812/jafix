@@ -25,13 +25,13 @@
 
 設定は既定値、共通設定、プロジェクト設定の順に適用します。
 同じ項目を複数の設定で指定した場合は、あとから適用する値が優先されます。
-各設定ファイルでは `level`、`[builtin]` のpreset、`[builtin]` のルールIDの順に適用します。
+各設定ファイルでは `level`、`[rules]` のpreset、`[rules]` の分野またはルールIDの順に適用します。
 プロジェクト設定のレベルやpresetは、共通設定の個別指定も上書きします。
 
 | 項目                          | 上書きの単位                                                 |
 | ----------------------------- | ------------------------------------------------------------ |
 | `level` | 校正のレベルが扱う5項目。指定がなければ前の設定を引き継ぐ |
-| `[builtin]` と `[filters]`    | ルールまたはfilterごと。指定がなければ前の設定を引き継ぐ     |
+| `[rules]` と `[filters]`    | ルールまたはfilterごと。指定がなければ前の設定を引き継ぐ     |
 | ルールとfilterのオプション    | 表全体。あとから適用する表で省略したオプションは既定値を使う |
 | `exclude` と `report-exclude` | 一覧ごと                                                     |
 
@@ -41,33 +41,33 @@
 共通設定の一覧を空にするには `[]` を指定します。
 設定ファイルがどちらも無ければ、ファイルの除外は行わず、2つのfilterも無効です。
 
-この例ではプロジェクト設定で `max` を省略しているため、`sentence-length` の上限は既定値の100です。
-`ja-brackets`はプロジェクト設定に指定がないため、共通設定を引き継いで無効になります。
+この例ではプロジェクト設定で `max` を省略しているため、`sentence.length` の上限は既定値の100です。
+`typography.brackets`はプロジェクト設定に指定がないため、共通設定を引き継いで無効になります。
 
 ```toml
 # ~/.config/jafix/config.toml
-[builtin]
-sentence-length = { max = 120 }
-ja-brackets = false
+[rules]
+sentence.length = { max = 120 }
+typography.brackets = false
 ```
 
 ```toml
 # .jafix.toml
-[builtin]
-sentence-length = { countBy = "codepoints" }
+[rules]
+sentence.length = { countBy = "codepoints" }
 ```
 
 ## 既定の7ルール {#defaults}
 
 | ルールID                       | 種類       | 内容                                                             |
 | ------------------------------ | ---------- | ---------------------------------------------------------------- |
-| `ja-brackets` | 修正と指摘 | 丸括弧を半角に直し、日本語と括弧の間の空白を削除し、閉じ忘れを指摘する |
-| `ja-spacing`   | 修正       | 日本語と半角英数字の間の空白を削除する                           |
-| `no-kangxi-radicals`           | 修正       | 康熙部首を対応する漢字にする                                     |
-| `no-nfd`                       | 修正と指摘 | 分離した濁点と半濁点を合成する。合成できない組み合わせは指摘する |
-| `invisible-characters` | 修正 | 制御文字とゼロ幅スペースを削除する |
-| `ja-no-successive-word`        | 指摘       | 同じ語の連続                                                     |
-| `date-weekday-mismatch`        | 指摘       | 日付と曜日の食い違い                                             |
+| `typography.brackets` | 修正と指摘 | 丸括弧を半角に直し、日本語と括弧の間の空白を削除し、閉じ忘れを指摘する |
+| `typography.spacing`   | 修正       | 日本語と半角英数字の間の空白を削除する                           |
+| `characters.kangxi-radicals`           | 修正       | 康熙部首を対応する漢字にする                                     |
+| `characters.normalization`                       | 修正と指摘 | 分離した濁点と半濁点を合成する。合成できない組み合わせは指摘する |
+| `characters.invisible` | 修正 | 制御文字とゼロ幅スペースを削除する |
+| `sentence.successive-word`        | 指摘       | 同じ語の連続                                                     |
+| `markdown.date-weekday-mismatch`        | 指摘       | 日付と曜日の食い違い                                             |
 
 「修正」は `jafix fix` とhookが書き換えるルール、「指摘」は報告だけをするルールです。
 
@@ -80,9 +80,9 @@ sentence-length = { countBy = "codepoints" }
 ```toml
 level = "standard"
 
-[builtin]
+[rules]
 preset-anti-ai-slop = true
-sentence-length = { max = 120 }
+sentence.length = { max = 120 }
 ```
 
 レベルが切り替えるのは次の5項目です。
@@ -90,26 +90,36 @@ sentence-length = { max = 120 }
 
 | ルールID | light | standard | strict |
 | --- | --- | --- | --- |
-| `sentence-length` | 無効 | 有効 | 有効 |
-| `ja-style.consistency` | 無効 | 有効 | 有効 |
-| `ja-repetition.particles` | 無効 | 無効 | 有効 |
-| `ja-repetition.ga` | 無効 | 無効 | 有効 |
-| `ja-no-redundant-expression` | 無効 | 無効 | 有効 |
+| `sentence.length` | 無効 | 有効 | 有効 |
+| `sentence.style.consistency` | 無効 | 有効 | 有効 |
+| `sentence.repetition.particles` | 無効 | 無効 | 有効 |
+| `sentence.repetition.ga` | 無効 | 無効 | 有効 |
+| `wording.redundancy` | 無効 | 無効 | 有効 |
 
 ほかの指定がなければ、有効なルールは `light` で7個、`standard` で9個、`strict` で11個です。
-5項目以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `ja-brackets` はレベルを変えても無効のままです。
+5項目以外は既定値や共通設定を引き継ぐため、共通設定で無効にした `typography.brackets` はレベルを変えても無効のままです。
 共通設定の `strict` をプロジェクト設定の `light` で上書きすると、5項目はすべて無効になります。
 `level` を省略した設定ファイルでは校正のレベルによる設定を上書きしません。
 
 AI slop対策の `preset-anti-ai-slop` はどのレベルにも追加できます。
 [下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する4ルール](./rules.md#anti-ai-slop)をまとめて有効にできます。
-文脈に合う語句への指摘を外すには、同じ `[builtin]` でルールを個別に無効にするか、[filter](#filters)を使います。
+文脈に合う語句への指摘を外すには、同じ `[rules]` でルールを個別に無効にするか、[filter](#filters)を使います。
 
-## ルールを個別にオン・オフする {#rules}
+## 分野ごと、ルールごとに設定する {#rules}
 
-複数の判定をまとめたルールは、表に書いた項目だけが有効になります。[設定キーの一覧](./rule-options.md#groups)で各項目を確認できます。
+[ルール一覧](./rules.md)、指摘、無効化コメントでは「分野.ルール」の形で同じIDを使います。`[rules]`に`typography.brackets`と書くか、次のように分野を見出しにしてルール名を書きます。複数の判定をまとめたルールに表を指定すると、[表に書いた項目](./rule-options.md#groups)だけが有効になります。
 
-`[builtin]` に[ルールID](./rules.md)をキーとして書きます。
+```toml
+[rules.typography]
+brackets = { prefer = "全角" }
+spacing = true
+
+[rules.expression]
+ai-vocabulary = true
+boilerplate = true
+```
+
+分野全体を有効にするには`[rules]`に`typography = true`、無効にするには`typography = false`と書きます。同じファイルで1つの分野に真偽値と表を両方指定できません。`custom.prh`と`custom.pattern`を有効にするときは、辞書やパターンを個別に指定します。
 
 | 値              | 意味                           |
 | --------------- | ------------------------------ |
@@ -118,65 +128,65 @@ AI slop対策の `preset-anti-ai-slop` はどのレベルにも追加できま�
 | `{ max = 120 }` | オプションを指定して有効にする |
 
 ```toml
-[builtin]
-ja-brackets = false # 既定のルールを無効にする
-spelling.common = true # ルールを追加する
-sentence-length = { max = 120 } # オプションを変えて追加する
+[rules]
+typography.brackets = false # 既定のルールを無効にする
+english.spelling.common = true # ルールを追加する
+sentence.length = { max = 120 } # オプションを変えて追加する
 ```
 
 `@`や`/`を含む名前は引用符で囲みます。項目を指定するドットは引用符の外に書きます。
 
 ```toml
-[builtin]
+[rules]
 "@textlint-ja/preset-ai-writing" = true
-ja-period.heading = true
+punctuation.period.heading = true
 ```
 
 ```toml
-[builtin]
-ja-brackets = false
-sentence-length = { max = 120, countBy = "codepoints" }
-max-kanji-continuous-len = { allow = ["情報処理推進機構"] }
-ja-no-redundant-expression = { dictOptions = { dict5 = { disabled = true } } }
+[rules]
+typography.brackets = false
+sentence.length = { max = 120, countBy = "codepoints" }
+sentence.kanji-run = { allow = ["情報処理推進機構"] }
+wording.redundancy = { dictOptions = { dict5 = { disabled = true } } }
 ```
 
-無効にした修正ルールは、`jafix fix`とhookが適用せず、`jafix check`では出しません。無効にした指摘ルールは、`jafix check`でもhookでも出しません。`ja-spacing.outer`と`ja-brackets.outer`を無効にすると、見出しの中の空白の指摘は出ません。
+無効にした修正ルールは、`jafix fix`とhookが適用せず、`jafix check`では出しません。無効にした指摘ルールは、`jafix check`でもhookでも出しません。`typography.spacing.outer`と`typography.brackets.outer`を無効にすると、見出しの中の空白の指摘は出ません。
 
 ## presetでまとめて有効にする {#presets}
 
-`[builtin]` のキーには、ルールのIDのほかに、textlint由来のpresetと、jafix独自の `preset-anti-ai-slop` の名前を書けます。値は `true` か `false` です。`@` と `/` を含む名前は、TOMLのキーとして引用符で囲みます。
+`[rules]` のキーには、ルールのIDのほかに、textlint由来のpresetと、jafix独自の `preset-anti-ai-slop` の名前を書けます。値は `true` か `false` です。`@` と `/` を含む名前は、TOMLのキーとして引用符で囲みます。
 
-同じ設定ファイルでは、`false` のpreset、`true` のpreset、ルールIDの順に適用します。たとえば `preset-anti-ai-slop = false` と `"@textlint-ja/preset-ai-writing" = true` を併用すると、両方に属する `ai-vocabulary.hype` と `markdown-emphasis.list` は有効です。
+同じ設定ファイルでは、`false` のpreset、`true` のpreset、ルールIDの順に適用します。たとえば `preset-anti-ai-slop = false` と `"@textlint-ja/preset-ai-writing" = true` を併用すると、両方に属する `expression.ai-vocabulary.hype` と `markdown.emphasis.list` は有効です。
 
 | presetの名前                     | 束ねるルール                                                                                                                                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `preset-anti-ai-slop` | [下書きの残り、定型句、誇張表現、箇条書きの装飾などを指摘する4ルール](./rules.md#anti-ai-slop) |
 | `preset-ja-technical-writing` | 日本語の技術文書を調べる19ルール |
 | `@textlint-ja/preset-ai-writing` | 誇張表現、装飾、コロン、技術文書の表現を調べる4ルール |
-| `preset-ai-words-ja`             | `ai-vocabulary.words` と `no-short-topic-comma`                                                                                                                                                      |
-| `preset-ja-spacing` | 空白の5ルール。`ja-inline-spacing`はコードとリンクだけを調べます |
+| `preset-ai-words-ja`             | `expression.ai-vocabulary.words` と `punctuation.short-topic-comma`                                                                                                                                                      |
+| `preset-ja-spacing` | 空白の5ルール。`typography.inline-spacing`はコードとリンクだけを調べます |
 | `preset-jtf-style` | [JTFスタイルガイド](./rules.md#jtf-style)に基づく10ルール |
 
-`true`は、presetのルールを、presetの既定の有効・無効とオプションで有効にします。`preset-ai-words-ja`の既定の設定は`no-short-topic-comma`を無効にするので、`preset-ai-words-ja = true`で有効になるのは`ai-vocabulary.words`だけです。`preset-ja-spacing = true`では、`ja-spacing.boundary`の`space`は`"never"`です。コードとリンクに加えて太字と強調も調べるには、`ja-inline-spacing = true`を指定します。`false`は、presetのルールをすべて無効にします。
+`true`は、presetのルールを、presetの既定の有効・無効とオプションで有効にします。`preset-ai-words-ja`の既定の設定は`punctuation.short-topic-comma`を無効にするので、`preset-ai-words-ja = true`で有効になるのは`expression.ai-vocabulary.words`だけです。`preset-ja-spacing = true`では、`typography.spacing.boundary`の`space`は`"never"`です。コードとリンクに加えて太字と強調も調べるには、`typography.inline-spacing = true`を指定します。`false`は、presetのルールをすべて無効にします。
 
 ```toml
-[builtin]
+[rules]
 "@textlint-ja/preset-ai-writing" = true
 preset-ai-words-ja = true
-ai-vocabulary.words = true
-no-short-topic-comma = { maxLength = 3 }
+expression.ai-vocabulary.words = true
+punctuation.short-topic-comma = { maxLength = 3 }
 ```
 
-この例では`ai-vocabulary`で語彙だけを選び、誇張表現の判定を外しています。
+この例では`expression.ai-vocabulary`で語彙だけを選び、誇張表現の判定を外しています。
 
-JTFのpresetでは`ja-common-kanji`、`ja-katakana.spelling`、`ja-katakana.longVowel`、`ja-hiragana.dictionary`を有効にしません。
+JTFのpresetでは`characters.common-kanji`、`typography.katakana.spelling`、`typography.katakana.longVowel`、`characters.hiragana.dictionary`を有効にしません。
 
 `preset-jtf-style = true`は和文の丸括弧を全角にそろえるため、既定の半角への修正を止めます。丸括弧を半角に直す場合は、たとえば次のように字幅と閉じ忘れの判定を選びます。
 
 ```toml
-[builtin]
+[rules]
 preset-jtf-style = true
-ja-brackets = { prefer = "半角", sentence = true }
+typography.brackets = { prefer = "半角", sentence = true }
 ```
 
 ## ファイルを除外する {#exclude}
@@ -206,7 +216,7 @@ Windowsの絶対パスは `C:/work/docs/**` のように書けます。
 
 ## パターン {#patterns}
 
-`sentence-length`の`skipPatterns`、`ja-sentence-marks.prohibit`・`ja-unnatural-alphabet`・`ja-no-successive-word`の`allow`、`ja-no-redundant-expression`の`dictOptions`の`allows`、AIらしい書き方を指摘する6ルール(`no-short-topic-comma`以外)と`ja-spacing.boundary`の`allows`は、パターンの配列です。各要素は、`/source/flags`の形なら正規表現、それ以外は書いた文字列そのものに当たります。正規表現は、`@textlint-rule/pattern`と同じくJavaScriptの正規表現(`u`フラグ付き)で読みます。`/source/flags`とみなすのは、`^/(.+)/([guimysd]*)$`に当たるときだけで、`/usr/bin`は文字列そのものです。`//`は、すべてに当たる空の正規表現ではなく、文字列そのものの`//`です。フラグは`i`・`m`・`s`を使えます。`g`・`u`・`d`は書いてよく、無視します。`y`は不正です。
+`sentence.length`の`skipPatterns`、`punctuation.sentence-marks.prohibit`・`characters.unnatural-alphabet`・`sentence.successive-word`の`allow`、`wording.redundancy`の`dictOptions`の`allows`、AIらしい書き方を指摘する6ルール(`punctuation.short-topic-comma`以外)と`typography.spacing.boundary`の`allows`は、パターンの配列です。各要素は、`/source/flags`の形なら正規表現、それ以外は書いた文字列そのものに当たります。正規表現は、`custom.pattern`と同じくJavaScriptの正規表現(`u`フラグ付き)で読みます。`/source/flags`とみなすのは、`^/(.+)/([guimysd]*)$`に当たるときだけで、`/usr/bin`は文字列そのものです。`//`は、すべてに当たる空の正規表現ではなく、文字列そのものの`//`です。フラグは`i`・`m`・`s`を使えます。`g`・`u`・`d`は書いてよく、無視します。`y`は不正です。
 
 JavaScriptの正規表現なので、後読み・先読み・後方参照を使え、`\p{sc=Han}` や `\p{Script=Han}` のようにscriptの名前を `sc=` か `Script=` 付きで書けます。`\d`・`\w`・`\b` はASCIIで判定するので、`/\d!/` は `1!` に当たり、`１!` に当たりません。行の区切りと空白の扱いもJavaScriptのとおりで、`.` は `\r`・U+2028・U+2029に当たらず、`m` 付きの `^`・`$` はこの3つも行の区切りとし、`\s` はU+FEFFを含みます。Rustの `regex` だけが読む書き方(`\p{Han}`・`(?i)`・`[[:alpha:]]`・`\z`)と、`u` 付きのJavaScriptが断る書き方(`\-` のような意味の無い退避、閉じていない `{`)は、設定の不正です。空の文字列も不正です。
 
@@ -237,7 +247,7 @@ filterは、指定した範囲に収まる指摘と修正を除きます。修�
 引用、リスト項目、表のセル、見出しの中にあるコメントも読みます。コードブロックとインラインコードの中は対象外です。
 
 ```markdown
-<!-- textlint-disable draft-residue.todo, sentence-length -- 移行の後に消す -->
+<!-- textlint-disable expression.draft-residue.todo, sentence.length -- 移行の後に消す -->
 
 TODO: この段落の指摘は出ません
 
@@ -246,16 +256,16 @@ TODO: この段落の指摘は出ません
 
 コメントの中身から指示の文字列を除き、`--` から後ろを捨てた残りを、カンマで区切ったものがルールのIDの一覧です。一覧が空なら、すべてのルールを外します。IDを書いた有効化は、そのIDの開いている無効化のうち最後のものを閉じ、IDの無い有効化は、開いている無効化をすべて閉じます。IDを書いた有効化は、IDを書かない無効化を閉じません。`textlint-disable-next-line` は、textlintと同じく、存在しないID `-next-line` の無効化になり、何も外しません。
 
-`anti-ai-slop/draft-residue`のように、jafix独自のpreset名を付けたIDも使えます。
-このIDは`draft-residue`を個別に有効にした場合にも当たります。
+`anti-ai-slop/expression.draft-residue`のように、jafix独自のpreset名を付けたIDも使えます。
+このIDは`expression.draft-residue`を個別に有効にした場合にも当たります。
 
 ```markdown
-<!-- textlint-disable anti-ai-slop/draft-residue -->
+<!-- textlint-disable anti-ai-slop/expression.draft-residue -->
 ご質問ありがとうございます。
-<!-- textlint-enable anti-ai-slop/draft-residue -->
+<!-- textlint-enable anti-ai-slop/expression.draft-residue -->
 ```
 
-IDはjafixのルールのID(`sentence-length`)でも、textlintがpresetの下のルールに付けるID(`ja-technical-writing/sentence-length`)でも書けます。textlintと同じく、presetの部分からは前置きの`preset-`・`textlint-rule-preset-`を、ルールの部分からは`textlint-rule-`を除いて比べます。そのため、`preset-ja-technical-writing/sentence-length`・`textlint-rule-draft-residue`・`@textlint-rule/textlint-rule-pattern`も当たります。presetの部分は、`ja-technical-writing`・`@textlint-ja/ai-writing`・`ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`のどれかで、そのpresetの束ねるルールに当たります。presetの名前で有効にしたかは問いません。どのルールにも当たらないIDは、何も外しません。無効化コメントで`ja-punctuation`を指定すると、句読点、コロン、セミコロンの判定をまとめて止められます。
+IDはjafixのルールのID(`sentence.length`)でも、textlintがpresetの下のルールに付けるID(`ja-technical-writing/sentence.length`)でも書けます。textlintと同じく、presetの部分からは前置きの`preset-`・`textlint-rule-preset-`を、ルールの部分からは`textlint-rule-`を除いて比べます。そのため、`preset-ja-technical-writing/sentence.length`・`textlint-rule-expression.draft-residue`・`textlint-rule-custom.pattern`も当たります。presetの部分は、`ja-technical-writing`・`@textlint-ja/ai-writing`・`ai-words-ja`・`ja-spacing`・`jtf-style`・`anti-ai-slop`のどれかで、そのpresetの束ねるルールに当たります。presetの名前で有効にしたかは問いません。どのルールにも当たらないIDは、何も外しません。無効化コメントで`punctuation.marks`を指定すると、句読点、コロン、セミコロンの判定をまとめて止められます。
 
 `allowlist` は、許可したパターンに一致した範囲を、すべてのルールについて外します。パターンは、`allow`(パターンの配列)と、`allowlistConfigPaths` のファイルの要素を、この順に合わせたものです。各要素は「[パターン](#patterns)」と同じく読み、空の文字列は不正です。パターンは、コード・URL・HTML・front matterを含む文書の元のソースの全体に当て、長さ0を含むすべての一致の範囲を外します。`^` は、`m` を付けなければ文書の先頭だけに当たります。`allowlistConfigPaths` は、文字列の配列を書いたJSONかYAMLのファイルのパスの配列で、空でない文字列です。拡張子は `.json`・`.yml`・`.yaml` のどれかです。相対パスは設定ファイルのあるディレクトリから解決し、`~/` で始まればホームディレクトリに展開します。
 
@@ -266,48 +276,48 @@ jafixは設定に誤りがあると、理由を表示して終了コード2を�
 
 ```console
 $ jafix check example.md
-jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのIDでもpresetの名前でもない
+jafix: /path/to/.jafix.toml: [rules]: `foo` はルールの分野でもpresetの名前でもない
 ```
 
 `level` に `light`、`standard`、`strict` 以外の文字列や、文字列以外の値を書くと、設定ファイルのパスと理由を返します。
 
-次のときは、設定ファイルが不正です。理由を標準エラーに書いて終え、終了コードは `jafix check`・`jafix fix`・`jafix rules` が2、hookが1です。`[builtin]` が不正なときは、理由にルールのIDかpresetの名前を含め、オプションの誤りでは、オプションの名前も含めます。
+次のときは、設定ファイルが不正です。理由を標準エラーに書いて終え、終了コードは `jafix check`・`jafix fix`・`jafix rules` が2、hookが1です。`[rules]` が不正なときは、理由にルールのIDかpresetの名前を含め、オプションの誤りでは、オプションの名前も含めます。
 
-- TOMLとして読めないか、`level`・`exclude`・`report-exclude`・`builtin`・`filters` 以外のキーがある。`rules` の表は、知らないキーなので不正です。利用者のパターンは `[builtin]` の `@textlint-rule/pattern` に書きます
+- TOMLとして読めないか、`level`・`exclude`・`report-exclude`・`rules`・`filters` 以外のキーがある。旧形式の `[builtin]` は使えません。利用者のパターンは `[rules]` の `custom.pattern` に書きます
 - `exclude` か `report-exclude` の値をglobとして読めない。または共通設定の値が絶対パスにも `~/`・`**/` から始まるパターンにも当たらない
-- `[builtin]` のキーが組み込みのルールのIDでもpresetの名前でもない
-- `[builtin]` のpresetの名前の値が、`true` か `false` でない
-- `[builtin]` のルールのIDの値が、`true`・`false`・表のどれでもない
-- `[builtin]` のルールの表に、そのルールの持たないオプションがある(オプションを持たないルールでは、どのキーも当たります)。textlintのオプションのうち `exclusionPatterns`・`forceAppendPeriod`・`checkFootnote`・`checkCode`・`checkImage`・`separatorChars` は、jafixが対応しないので、これに当たります
-- オプションの値の型か値が誤っている。`sentence-length`と`ja-comma-count.japanese`の`max`は0以上の整数、`ja-comma-count.ascii`と`max-kanji-continuous-len`の`max`と`ja-repetition.particles`の`min_interval`は1以上の整数、`countBy`は`"codeunits"`か`"codepoints"`、`invisible-characters.control`の`allow`の要素は1文字の文字列、パターンは「[パターン](#patterns)」のとおりに読めるもの
-- 形態素解析を使うルールのオプションの値が誤っている。`ja-comma-count.japanese`の`touten`と`kuten`は空でない文字列、`ja-repetition.particles`の`allow`・`separatorCharacters`・`commaCharacters`の要素は空でない文字列、`ja-style.consistency`の`prefer`で始まる3つは`""`・`"ですます"`・`"である"`のどれか、`allowNodeTypes`の要素は[ja-no-redundant-expression](./rule-options.md#ja-no-redundant-expression)に挙げた10の型のどれか、`dictOptions`のキーは`dict1`から`dict6`のどれかで、値は`disabled`と`allows`だけを持つ表
-- AIらしい書き方を指摘するルールのオプションの値が誤っている。`disable` で始まるオプションと `enableDocumentAnalysis` は真偽値、`allows` はパターンの配列、`ai-vocabulary.words` の `dictionaryPath` は空でない文字列で `dictionaryMode` は `"append"` か `"override"`、`no-short-topic-comma` の `maxLength` は1以上の整数。textlintの `severity` は、jafixが対応しないので、知らないオプションに当たります
-- `ja-brackets.adjacent`のオプションの値が誤っている。`allowOutsideHalfParentheses`と`requireOutsideHalfParentheses`は真偽値です。`allowOutsideHalfParentheses = false`と`requireOutsideHalfParentheses = true`の組も不正で、理由に2つのオプションの名前を含めます。前者が削除する半角の丸括弧の外側の空白を、後者が求めるためです。JTFスタイルガイドのほかの36ルールはオプションを持たないので、表にキーがあれば知らないオプションです
-- 空白と字種のルールのオプションの値が誤っている。`ja-spacing.boundary`の`space`は`"never"`・`"always"`か、`"alphabets"`・`"numbers"`・`"punctuation"`からなる配列、`lintStyledNode`と`ja-inline-spacing`の4項目の`before`・`after`は真偽値、`allows`はパターンの配列、`alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`。`exceptPunctuation`は、知らないオプションに当たります
-- `ai-vocabulary.words` の `dictionaryPath` のファイルが読めないか、JSONとして読めないか、利用者の辞書の形でない。`tokens` の要素に、上に挙げたトークンの項目の名前でも `_` で始まる名前でもないキー(kuromojiの `word_id`・`word_type`・`word_position` を含む)があるときも、これに当たります。理由には `dictionaryPath` とファイルのパスを含めます
-- `ai-vocabulary.words` の `dictionaryMode` が `"override"` なのに、`dictionaryPath` が無い
-- `ja-hiragana`・`ja-inflection.sa`・`ja-synonyms`のオプションの値が誤っている。`ja-hiragana.auxiliary`と`ja-hiragana.adverb`の`rulePath`は空でない文字列、`ja-hiragana.noun`の`detection_hou_kata`・`detection_ue`と、`ja-synonyms`の`allowAlphabet`・`allowNumber`・`allowLexeme`は真偽値、`allows`・`preferWords`は文字列の配列です。`ja-hiragana.pronoun`・`ja-inflection.sa`はオプションを持たないので、表にキーがあれば知らないオプションです
-- `ja-hiragana.auxiliary`か`ja-hiragana.adverb`の`rulePath`のファイルが読めないか、YAMLとして読めないか、辞書の形でない。辞書は、空でない文字列の`message`と空でない配列の`dict`を持つ表で、`dict`の各項目は文字列の`expected`と空でない配列の`tokens`を持ちます。`tokens`の要素は`ai-vocabulary.words`の利用者の辞書と同じく読むので、トークンの項目の名前でも`_`で始まる名前でもないキー(`word_id`・`word_type`・`word_position`を含む)があれば、これに当たります。理由には`rulePath`とファイルのパスを含めます
-- 言語によらない3ルールのオプションの値が誤っている。`date-weekday-mismatch` の `lang` は `"ja"` か `"en"`、`useCurrentYearIfMissing` は真偽値、`currentYear` は1以上の整数です。`no-dead-link` の `checkRelative`・`ignoreRedirects`・`httpOnly` は真偽値、`baseURI` と `userAgent` は空でない文字列、`ignore` はglobとして読める文字列の配列、`preferGET` はoriginを持つURLの配列です。`retry`・`maxRetryTime`・`maxRetryAfterTime` は0以上の整数、`concurrency` は1以上の整数です。textlintの `dotInIgnore`・`interval`・`intervalCap`・`linkMaxAge` は、jafixが対応しないので、知らないオプションに当たります。`draft-residue.todo` はオプションを持たないので、表にキーがあれば知らないオプションです
-- 英語の3ルールのオプションの値が誤っている。`terminology` の `defaultTerms`、`spelling.dictionary` の `suggestCorrections`、`write-good` の9つの判定の名前のキーは真偽値です。`terminology` の `exclude` と `spelling.common` の `ignore` は文字列の配列、`write-good` の `whitelist` は空でない文字列の配列、`spelling.dictionary` の `skipPatterns` はパターンの配列です。textlintの `write-good` の `checks` は、jafixが対応しないので、知らないオプションに当たります
-- `terminology` の `terms` が、項目の配列か空でない文字列でない。項目が、空でない文字列か2つの文字列の配列でないか、`i`・`m`・`u` を付けたJavaScriptの正規表現として読めない。理由には `terms` と何番目の要素かを含めます。`skip` の要素が、`@textlint-rule/pattern` の `allowNodeTypes` と同じ13の型の名前のどれでもないときも不正です
-- `terminology` の `terms` のファイルが読めないか、JSONかコメント付きのJSONとして読めないか、項目の配列でない。理由には `terms` とファイルのパスを含めます
-- `spelling.dictionary` の `language` が `"en"` でない。`wordDefinitionRegexp` が `/source/flags` の形でないか、正規表現として読めないか、`y` フラグを持つときも不正です
-- `prh` のオプションが誤っている。`rulePaths` と `ruleContents` に辞書が1つも無い(`prh = true` を含む)、`check` で始まるオプションが真偽値でない、`checkCodeComment`・`debug`・知らないオプションがある。理由には `prh` とオプションの名前を含めます
-- `prh` の `rulePaths` か `ruleContents` の辞書が誤っている。理由には `prh`、`rulePaths` か `ruleContents`、辞書のファイルのパス(`ruleContents` では何番目の要素か)を含めます。次のどれかに当たります
+- `[rules]` のキーが組み込みのルールのIDでもpresetの名前でもない
+- `[rules]` のpresetの名前の値が、`true` か `false` でない
+- `[rules]` のルールのIDの値が、`true`・`false`・表のどれでもない
+- `[rules]` のルールの表に、そのルールの持たないオプションがある(オプションを持たないルールでは、どのキーも当たります)。textlintのオプションのうち `exclusionPatterns`・`forceAppendPeriod`・`checkFootnote`・`checkCode`・`checkImage`・`separatorChars` は、jafixが対応しないので、これに当たります
+- オプションの値の型か値が誤っている。`sentence.length`と`punctuation.comma-count.japanese`の`max`は0以上の整数、`punctuation.comma-count.ascii`と`sentence.kanji-run`の`max`と`sentence.repetition.particles`の`min_interval`は1以上の整数、`countBy`は`"codeunits"`か`"codepoints"`、`characters.invisible.control`の`allow`の要素は1文字の文字列、パターンは「[パターン](#patterns)」のとおりに読めるもの
+- 形態素解析を使うルールのオプションの値が誤っている。`punctuation.comma-count.japanese`の`touten`と`kuten`は空でない文字列、`sentence.repetition.particles`の`allow`・`separatorCharacters`・`commaCharacters`の要素は空でない文字列、`sentence.style.consistency`の`prefer`で始まる3つは`""`・`"ですます"`・`"である"`のどれか、`allowNodeTypes`の要素は[ja-no-redundant-expression](./rule-options.md#ja-no-redundant-expression)に挙げた10の型のどれか、`dictOptions`のキーは`dict1`から`dict6`のどれかで、値は`disabled`と`allows`だけを持つ表
+- AIらしい書き方を指摘するルールのオプションの値が誤っている。`disable` で始まるオプションと `enableDocumentAnalysis` は真偽値、`allows` はパターンの配列、`expression.ai-vocabulary.words` の `dictionaryPath` は空でない文字列で `dictionaryMode` は `"append"` か `"override"`、`punctuation.short-topic-comma` の `maxLength` は1以上の整数。textlintの `severity` は、jafixが対応しないので、知らないオプションに当たります
+- `typography.brackets.adjacent`のオプションの値が誤っている。`allowOutsideHalfParentheses`と`requireOutsideHalfParentheses`は真偽値です。`allowOutsideHalfParentheses = false`と`requireOutsideHalfParentheses = true`の組も不正で、理由に2つのオプションの名前を含めます。前者が削除する半角の丸括弧の外側の空白を、後者が求めるためです。JTFスタイルガイドのほかの36ルールはオプションを持たないので、表にキーがあれば知らないオプションです
+- 空白と字種のルールのオプションの値が誤っている。`typography.spacing.boundary`の`space`は`"never"`・`"always"`か、`"alphabets"`・`"numbers"`・`"punctuation"`からなる配列、`lintStyledNode`と`typography.inline-spacing`の4項目の`before`・`after`は真偽値、`allows`はパターンの配列、`typography.alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`。`exceptPunctuation`は、知らないオプションに当たります
+- `expression.ai-vocabulary.words` の `dictionaryPath` のファイルが読めないか、JSONとして読めないか、利用者の辞書の形でない。`tokens` の要素に、上に挙げたトークンの項目の名前でも `_` で始まる名前でもないキー(kuromojiの `word_id`・`word_type`・`word_position` を含む)があるときも、これに当たります。理由には `dictionaryPath` とファイルのパスを含めます
+- `expression.ai-vocabulary.words` の `dictionaryMode` が `"override"` なのに、`dictionaryPath` が無い
+- `characters.hiragana`・`sentence.inflection.sa`・`wording.synonyms`のオプションの値が誤っている。`characters.hiragana.auxiliary`と`characters.hiragana.adverb`の`rulePath`は空でない文字列、`characters.hiragana.noun`の`detection_hou_kata`・`detection_ue`と、`wording.synonyms`の`allowAlphabet`・`allowNumber`・`allowLexeme`は真偽値、`allows`・`preferWords`は文字列の配列です。`characters.hiragana.pronoun`・`sentence.inflection.sa`はオプションを持たないので、表にキーがあれば知らないオプションです
+- `characters.hiragana.auxiliary`か`characters.hiragana.adverb`の`rulePath`のファイルが読めないか、YAMLとして読めないか、辞書の形でない。辞書は、空でない文字列の`message`と空でない配列の`dict`を持つ表で、`dict`の各項目は文字列の`expected`と空でない配列の`tokens`を持ちます。`tokens`の要素は`expression.ai-vocabulary.words`の利用者の辞書と同じく読むので、トークンの項目の名前でも`_`で始まる名前でもないキー(`word_id`・`word_type`・`word_position`を含む)があれば、これに当たります。理由には`rulePath`とファイルのパスを含めます
+- 言語によらない3ルールのオプションの値が誤っている。`markdown.date-weekday-mismatch` の `lang` は `"ja"` か `"en"`、`useCurrentYearIfMissing` は真偽値、`currentYear` は1以上の整数です。`markdown.links` の `checkRelative`・`ignoreRedirects`・`httpOnly` は真偽値、`baseURI` と `userAgent` は空でない文字列、`ignore` はglobとして読める文字列の配列、`preferGET` はoriginを持つURLの配列です。`retry`・`maxRetryTime`・`maxRetryAfterTime` は0以上の整数、`concurrency` は1以上の整数です。textlintの `dotInIgnore`・`interval`・`intervalCap`・`linkMaxAge` は、jafixが対応しないので、知らないオプションに当たります。`expression.draft-residue.todo` はオプションを持たないので、表にキーがあれば知らないオプションです
+- 英語の3ルールのオプションの値が誤っている。`english.terminology` の `defaultTerms`、`english.spelling.dictionary` の `suggestCorrections`、`english.write-good` の9つの判定の名前のキーは真偽値です。`english.terminology` の `exclude` と `english.spelling.common` の `ignore` は文字列の配列、`english.write-good` の `whitelist` は空でない文字列の配列、`english.spelling.dictionary` の `skipPatterns` はパターンの配列です。textlintの `english.write-good` の `checks` は、jafixが対応しないので、知らないオプションに当たります
+- `english.terminology` の `terms` が、項目の配列か空でない文字列でない。項目が、空でない文字列か2つの文字列の配列でないか、`i`・`m`・`u` を付けたJavaScriptの正規表現として読めない。理由には `terms` と何番目の要素かを含めます。`skip` の要素が、`custom.pattern` の `allowNodeTypes` と同じ13の型の名前のどれでもないときも不正です
+- `english.terminology` の `terms` のファイルが読めないか、JSONかコメント付きのJSONとして読めないか、項目の配列でない。理由には `terms` とファイルのパスを含めます
+- `english.spelling.dictionary` の `language` が `"en"` でない。`wordDefinitionRegexp` が `/source/flags` の形でないか、正規表現として読めないか、`y` フラグを持つときも不正です
+- `custom.prh` のオプションが誤っている。`rulePaths` と `ruleContents` に辞書が1つも無い(`custom.prh = true` を含む)、`check` で始まるオプションが真偽値でない、`checkCodeComment`・`debug`・知らないオプションがある。理由には `custom.prh` とオプションの名前を含めます
+- `custom.prh` の `rulePaths` か `ruleContents` の辞書が誤っている。理由には `custom.prh`、`rulePaths` か `ruleContents`、辞書のファイルのパス(`ruleContents` では何番目の要素か)を含めます。次のどれかに当たります
   - 辞書のファイルが読めないか、YAMLとして読めない。辞書の値の型が誤っている(`expected` が文字列でない、`rules` が配列でないなど)
   - ルールに `expected` が無いか、`pattern`・`patterns` の値か要素が空の文字列
   - `pattern`・`patterns` が正規表現として読めないか、配列の要素の `i` と `s` のフラグが食い違う。`regexpMustEmpty` が `$1` の形でない
   - `specs` の要素の `from` と `to` のどちらかが空、またはルールを `from` に当てた結果が `to` と違う。理由には、そのルールの `expected`、`from`、`to`、当てた結果を含めます
   - `imports` が循環する
-- `@textlint-rule/pattern` のオプションが誤っている。`patterns` が無いか空(`"@textlint-rule/pattern" = true` を含む)、要素に `message` か `pattern` が無い、要素の知らないキー(`forceCode` を含む)がある、`allowNodeTypes` の型の名前が上に挙げたもの以外、`pattern` と `allows` が正規表現として読めない、`y` フラグがある。理由にはルールのID、オプションの名前、何番目の要素かを含めます
-- 逆の書き方の設定。組み込みの修正ルールが直した書き方を、別のルールが元に戻すよう求める組を、両方とも有効にした場合です。hookが直した箇所への指摘が出続け、修正ルールどうしの組では修正の繰り返しが止まらないためです。理由には、2つのルールのIDと、逆の書き方を求める側の設定を含めます。`ja-inline-spacing`の4項目の`true`の側は、どの修正ルールともnodeとの境目の空白を取り合わないので、組み合わせを問わず読み込めます。組は次のとおりです
-  - 空白を求める設定(`space`が`"always"`か、`"alphabets"`か`"numbers"`を含む配列)の`ja-spacing.boundary`と、`ja-spacing.outer`
-  - 空白を求める設定の`ja-spacing.boundary`と、`ja-spacing.ascii`
-  - `requireOutsideHalfParentheses = true`の`ja-brackets.adjacent`と、`ja-brackets.outer`
-  - `prefer = "全角"`の`alphabet-width.preferWidth`と、`alphabet-width.half`。どちらも修正ルールなので、修正を繰り返すたびに英字が全角と半角を行き来します
+- `custom.pattern` のオプションが誤っている。`patterns` が無いか空(`custom.pattern = true` を含む)、要素に `message` か `pattern` が無い、要素の知らないキー(`forceCode` を含む)がある、`allowNodeTypes` の型の名前が上に挙げたもの以外、`pattern` と `allows` が正規表現として読めない、`y` フラグがある。理由にはルールのID、オプションの名前、何番目の要素かを含めます
+- 逆の書き方の設定。組み込みの修正ルールが直した書き方を、別のルールが元に戻すよう求める組を、両方とも有効にした場合です。hookが直した箇所への指摘が出続け、修正ルールどうしの組では修正の繰り返しが止まらないためです。理由には、2つのルールのIDと、逆の書き方を求める側の設定を含めます。`typography.inline-spacing`の4項目の`true`の側は、どの修正ルールともnodeとの境目の空白を取り合わないので、組み合わせを問わず読み込めます。組は次のとおりです
+  - 空白を求める設定(`space`が`"always"`か、`"alphabets"`か`"numbers"`を含む配列)の`typography.spacing.boundary`と、`typography.spacing.outer`
+  - 空白を求める設定の`typography.spacing.boundary`と、`typography.spacing.ascii`
+  - `requireOutsideHalfParentheses = true`の`typography.brackets.adjacent`と、`typography.brackets.outer`
+  - `prefer = "全角"`の`typography.alphabet-width.preferWidth`と、`typography.alphabet-width.half`。どちらも修正ルールなので、修正を繰り返すたびに英字が全角と半角を行き来します
 - 逆の置き換え。利用者の置き換えの固定の部分を、有効な組み込みの修正ルールが直す場合です。理由にはルールのID、その置き換え(`expected`・`replace`・`terms` の項目)、組み込みの修正ルールのIDを含めます。同じ箇所に当たる組み込みの修正ルールが2つ以上あれば、重なりを解く前のものをすべて挙げます
-- 辞書の指摘ルールと逆の置き換え。利用者の置き換えの固定の部分を、捕捉参照に接する端を除いて、段落の直下にある本文の範囲1つだけの文書とみなし、辞書で語を別の書き方にするよう求める有効な組み込みの指摘ルールが指摘する場合です。ルールは辞書の4項目(`ja-katakana.spelling`の辞書の部分・`ja-katakana.longVowel`・`ja-hiragana.dictionary`・`ja-number.counter`)、`ja-hiragana`、`ja-no-abusage`、`preferWords`を書いた`ja-synonyms`、`terminology`の組み込みの辞書、`spelling.common`です。理由にはルールのIDとその置き換え、指摘ルールのID、無効にする書き方を含めます。`terminology`の組み込みの辞書は、`defaultTerms = false`で無効にする書き方を示します。品詞や前後の語で決まる指摘は、固定の部分だけでは出ないことがあり、そのときは不正にしません。ほかの指摘ルール(`4.2.7`などの記号のルール、`spelling.dictionary`、`preferWords`を書かない`ja-synonyms`など)は別の書き方で両方を満たせるので、判定に入りません
+- 辞書の指摘ルールと逆の置き換え。利用者の置き換えの固定の部分を、捕捉参照に接する端を除いて、段落の直下にある本文の範囲1つだけの文書とみなし、辞書で語を別の書き方にするよう求める有効な組み込みの指摘ルールが指摘する場合です。ルールは辞書の4項目(`typography.katakana.spelling`の辞書の部分・`typography.katakana.longVowel`・`characters.hiragana.dictionary`・`characters.number.counter`)、`characters.hiragana`、`wording.misuse`、`preferWords`を書いた`wording.synonyms`、`english.terminology`の組み込みの辞書、`english.spelling.common`です。理由にはルールのIDとその置き換え、指摘ルールのID、無効にする書き方を含めます。`english.terminology`の組み込みの辞書は、`defaultTerms = false`で無効にする書き方を示します。品詞や前後の語で決まる指摘は、固定の部分だけでは出ないことがあり、そのときは不正にしません。ほかの指摘ルール(`4.2.7`などの記号のルール、`english.spelling.dictionary`、`preferWords`を書かない`wording.synonyms`など)は別の書き方で両方を満たせるので、判定に入りません
 - `[filters]` のキーが、`comments`・`allowlist` のどちらでもない。値が `true`・`false`・表のどれでもない。`comments` に知らないオプションがあるか、`disablingComment`・`enablingComment` が空でない文字列でない。`allowlist` に知らないオプションがあるか、`allow` の要素が「[パターン](#patterns)」のとおりに読めない(空の文字列を含む)。理由には `filters`、filterのID、オプションの名前を含めます
 - `allowlistConfigPaths` が、空でない文字列の配列でない。またはそのファイルが、読めない・拡張子が `.json`・`.yml`・`.yaml` のどれでもない・中身が文字列の配列でない・要素がパターンとして読めない(空の文字列を含む)のどれかに当たる。ファイルの誤りでは、理由にファイルのパスを含めます
 
@@ -317,15 +327,15 @@ jafix: /path/to/.jafix.toml: [builtin]: `foo` は組み込みのルールのID�
 exclude = ["~/.dotfiles/docs/bad-examples.md", "**/drafts/**"]
 report-exclude = ["**/notes/**"]
 
-[builtin]
-ja-brackets = false
-sentence-length = { max = 120, countBy = "codepoints" }
+[rules]
+typography.brackets = false
+sentence.length = { max = 120, countBy = "codepoints" }
 
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "AIが多用する語"
 pattern = "/照合|正本/"
 
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "感嘆符を使わない"
 pattern = "/[!！]/"
 ```
@@ -338,15 +348,31 @@ pattern = "/[!！]/"
 
 ## 統合したルールID {#consolidated-rules}
 
-`[builtin]`で旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`ja-hiragana.noun`の指摘を無効にするには、コメントに`ja-hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。presetだけを指定している場合は変更不要です。複数のpresetで同じルールを有効にしても、判定は1回です。
+`[builtin]`を`[rules]`に変更します。旧IDを使っている場合は、下表と[目的ごとの設定キー一覧](./rule-options.md#groups)に従って変更してください。無効化コメントにはルールIDを指定します。たとえば`characters.hiragana.noun`の指摘を無効にするには、コメントに`characters.hiragana`と書きます。ほかのひらがなの判定も同じ範囲で無効になります。presetの名前は変わりません。複数のpresetで同じルールを有効にしても、判定は1回です。
 
 | 旧ID | 現在の設定キー |
 | --- | --- |
-| `ja-hiragana-keishikimeishi` | `ja-hiragana.noun` |
-| `2.2.2.算用数字と漢数字の使い分け` | `ja-number.notation` |
-| `3.1.2.全角文字どうし` | `ja-spacing.fullWidth` |
-| `3.2.カタカナ語間のスペースの有無` | `ja-katakana.spacing` |
-| `4.1.3.ピリオド(.)、カンマ(,)` | `ja-punctuation.japanese` |
+| `sentence-length` | `sentence.length` |
+| `max-kanji-continuous-len` | `sentence.kanji-run` |
+| `no-nfd` | `characters.normalization` |
+| `ja-unnatural-alphabet` | `characters.unnatural-alphabet` |
+| `no-double-negative-ja` | `sentence.double-negative` |
+| `ja-no-successive-word` | `sentence.successive-word` |
+| `ja-no-abusage` | `wording.misuse` |
+| `ja-no-redundant-expression` | `wording.redundancy` |
+| `no-short-topic-comma` | `punctuation.short-topic-comma` |
+| `no-kangxi-radicals` | `characters.kangxi-radicals` |
+| `date-weekday-mismatch` | `markdown.date-weekday-mismatch` |
+| `no-dead-link` | `markdown.links` |
+| `terminology` | `english.terminology` |
+| `write-good` | `english.write-good` |
+| `prh` | `custom.prh` |
+| `@textlint-rule/pattern` | `custom.pattern` |
+| `ja-hiragana-keishikimeishi` | `characters.hiragana.noun` |
+| `2.2.2.算用数字と漢数字の使い分け` | `characters.number.notation` |
+| `3.1.2.全角文字どうし` | `typography.spacing.fullWidth` |
+| `3.2.カタカナ語間のスペースの有無` | `typography.katakana.spacing` |
+| `4.1.3.ピリオド(.)、カンマ(,)` | `punctuation.marks.japanese` |
 | `4.3.8.一重引用符` | 設定を削除 |
 
-`ja-number.notation`は例外と重ならない箇所をすべて指摘します。`一つ返事で三つ`では`三つ`だけを指摘します。`ja-punctuation.japanese`は日本語の文字に隣接する半角ピリオドと半角カンマを調べます。
+`characters.number.notation`は例外と重ならない箇所をすべて指摘します。`一つ返事で三つ`では`三つ`だけを指摘します。`punctuation.marks.japanese`は日本語の文字に隣接する半角ピリオドと半角カンマを調べます。

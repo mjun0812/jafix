@@ -3,7 +3,7 @@ import { useLang } from '@rspress/core/runtime'
 import { Badge, Link } from '@rspress/core/theme'
 import { catalog } from './config-catalog.mjs'
 import levelStates from './config-levels.json'
-import { jtfPreset, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
+import { setRule as updateRule, jtfPreset, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
 import './ConfigBuilder.css'
 
 const labels = {
@@ -28,7 +28,7 @@ const labels = {
     rules: 'ルールを個別に指定',
     ruleHint: '個別の指定は校正のレベルやpresetより優先します。指定を省いたルールには既定値や他の設定を使います。',
     search: 'ルールの検索',
-    searchPlaceholder: '括弧、sentence-length など',
+    searchPlaceholder: '括弧、sentence.length など',
     visibilityLabel: 'ルールの表示',
     visibility: { enabled: '有効のみ', disabled: '無効のみ' },
     noResults: '一致するルールがありません。',
@@ -78,7 +78,7 @@ const labels = {
     rules: 'Configure individual rules',
     ruleHint: 'Individual settings override the level and presets. Rules you leave unspecified inherit their values from defaults or other settings.',
     search: 'Search rules',
-    searchPlaceholder: 'e.g. parentheses, sentence-length',
+    searchPlaceholder: 'e.g. parentheses, sentence.length',
     visibilityLabel: 'Show rules',
     visibility: { enabled: 'Enabled only', disabled: 'Disabled only' },
     noResults: 'No rules match your search.',
@@ -117,7 +117,7 @@ const presetOptions = [
   ['preset-ja-spacing', '空白の書き方', 'Japanese spacing'],
   [jtfPreset, '日本語標準スタイルガイド', 'Japanese translation style guide'],
 ]
-const rulesWithRequiredOptions = new Set(['prh', '@textlint-rule/pattern'])
+const rulesWithRequiredOptions = new Set(['custom.prh', 'custom.pattern'])
 
 export default function ConfigBuilder() {
   const locale = useLang() === 'en' ? 'en' : 'ja'
@@ -144,7 +144,7 @@ export default function ConfigBuilder() {
   const query = search.trim().toLowerCase()
   const presetRules = selectedPresetStates(presets)
   const isRuleEnabled = (rule) =>
-    rules[rule.id] ?? presetRules[rule.id] ?? levelStates[level]?.[rule.id] ?? rule.enabled
+    rules[rule.id] ?? rules[rule.id.split('.')[0]] ?? presetRules[rule.id] ?? levelStates[level]?.[rule.id] ?? rule.enabled
   const requestedState = ruleVisibility === 'all' ? undefined : ruleVisibility === 'enabled'
   const filteredGroups = catalog[locale]
     .map((group) => ({
@@ -158,7 +158,7 @@ export default function ConfigBuilder() {
   const filename = project ? '.jafix.toml' : 'config.toml'
   const globs = inputLines(exclude)
   const reportGlobs = inputLines(reportExclude)
-  const invalidSentenceMax = rules['sentence-length'] === true && sentenceMax !== '' &&
+  const invalidSentenceMax = rules['sentence.length'] === true && sentenceMax !== '' &&
     (!Number.isSafeInteger(sentenceMax) || sentenceMax < 0)
   const invalidGlobalPath = !project && hasRelativeGlob([...globs, ...reportGlobs])
   const canExport = !invalidSentenceMax && !invalidGlobalPath
@@ -214,10 +214,16 @@ export default function ConfigBuilder() {
   }
 
   function setRule(id, value) {
-    setRules((current) => {
-      const { [id]: _, ...others } = current
-      return value === undefined ? others : { ...others, [id]: value }
-    })
+    setRules((current) => updateRule(current, id, value))
+  }
+
+  function toggleCategory(category, value) {
+    if (category === 'sentence') setSentenceMax('')
+    if (category !== 'custom' && original.rules?.[category]) {
+      const { [category]: _, ...remaining } = original.rules
+      setOriginal({ ...original, rules: remaining })
+    }
+    setRule(category, value)
   }
 
   function togglePreset(id, checked) {
@@ -227,7 +233,7 @@ export default function ConfigBuilder() {
 
   function resetRule(id) {
     setRule(id, undefined)
-    if (id === 'sentence-length') setSentenceMax('')
+    if (id === 'sentence.length') setSentenceMax('')
   }
 
   async function copyToml() {
@@ -256,7 +262,7 @@ export default function ConfigBuilder() {
     return (
       <div className="config-rule-group">
         {group.rules.map((rule) => {
-          const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.builtin?.[rule.id] !== 'object'
+          const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.rules?.custom?.[rule.id.split('.')[1]] !== 'object'
           const toggleLabel = requiresOptions ? text.disable : text.enable
           return (
             <div key={rule.id} className="config-rule">
@@ -274,7 +280,7 @@ export default function ConfigBuilder() {
               </div>
               <div className="config-rule-controls">
                 <label className="config-check">
-                  <input type="checkbox" checked={requiresOptions ? rules[rule.id] === false : isRuleEnabled(rule)} aria-label={`${rule.id} ${toggleLabel}`}
+                  <input type="checkbox" checked={requiresOptions ? (rules[rule.id] ?? rules.custom) === false : isRuleEnabled(rule)} aria-label={`${rule.id} ${toggleLabel}`}
                     onChange={(event) => {
                       const checked = event.target.checked
                       setRule(rule.id, requiresOptions ? (checked ? false : undefined) : checked)
@@ -288,7 +294,7 @@ export default function ConfigBuilder() {
                   </button>
                 )}
               </div>
-              {rule.id === 'sentence-length' && isRuleEnabled(rule) && (
+              {rule.id === 'sentence.length' && isRuleEnabled(rule) && (
                 <label className="config-field config-rule-option">
                   {text.sentenceMax}
                   <input type="number" min="0" step="1" placeholder="100" value={sentenceMax}
@@ -400,7 +406,20 @@ export default function ConfigBuilder() {
           <div className="config-rule-panels">
             {filteredGroups.map((group) => (
               <details key={group.id} className="config-rule-panel config-rule-details" open={query !== ''}>
-                <summary>{group.title}</summary>
+                <summary>{group.title} ({group.category})</summary>
+                <div className="config-rule-controls">
+                  {group.category !== 'custom' && (
+                    <button type="button" className="config-reset" onClick={() => toggleCategory(group.category, true)}>
+                      {locale === 'ja' ? '分野全体を有効にする' : 'Enable category'}
+                    </button>
+                  )}
+                  <button type="button" className="config-reset" onClick={() => toggleCategory(group.category, false)}>
+                    {locale === 'ja' ? '分野全体を無効にする' : 'Disable category'}
+                  </button>
+                  <button type="button" className="config-reset" onClick={() => toggleCategory(group.category, undefined)}>
+                    {locale === 'ja' ? '分野全体をリセット' : 'Reset category'}
+                  </button>
+                </div>
                 {ruleList(group)}
               </details>
             ))}

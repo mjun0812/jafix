@@ -9,25 +9,25 @@ use common::{
 use serde_json::json;
 
 const DEFAULT_RULES: [&str; 7] = [
-    "ja-brackets",
-    "ja-spacing",
-    "no-nfd",
-    "invisible-characters",
-    "ja-no-successive-word",
-    "no-kangxi-radicals",
-    "date-weekday-mismatch",
+    "typography.brackets",
+    "typography.spacing",
+    "characters.normalization",
+    "characters.invisible",
+    "sentence.successive-word",
+    "characters.kangxi-radicals",
+    "markdown.date-weekday-mismatch",
 ];
 const LEVEL_RULES: [&str; 4] = [
-    "sentence-length",
-    "ja-style",
-    "ja-repetition",
-    "ja-no-redundant-expression",
+    "sentence.length",
+    "sentence.style",
+    "sentence.repetition",
+    "wording.redundancy",
 ];
 const ANTI_AI_SLOP_RULES: [&str; 4] = [
-    "draft-residue",
-    "ja-boilerplate",
-    "ai-vocabulary",
-    "markdown-emphasis",
+    "expression.draft-residue",
+    "expression.boilerplate",
+    "expression.ai-vocabulary",
+    "markdown.emphasis",
 ];
 
 #[test]
@@ -108,11 +108,13 @@ fn invalid_levels_report_the_config_path_and_reason() {
 #[test]
 fn a_project_level_replaces_only_level_checks() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"strict\"\n[builtin]\nja-brackets = false\n");
+    sandbox.write_xdg_config("level = \"strict\"\n[rules]\ntypography.brackets = false\n");
     sandbox.write("project/.jafix.toml", "level = \"light\"\n");
     let rules = configured_rules(&sandbox, &["project"]);
     for rule in rules {
-        if LEVEL_RULES.contains(&rule["id"].as_str().unwrap()) || rule["id"] == "ja-brackets" {
+        if LEVEL_RULES.contains(&rule["id"].as_str().unwrap())
+            || rule["id"] == "typography.brackets"
+        {
             assert_eq!(rule["enabled"], false, "{rule}");
         }
     }
@@ -121,16 +123,21 @@ fn a_project_level_replaces_only_level_checks() {
 #[test]
 fn presets_override_the_level_and_individual_rules_override_presets() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"light\"\n[builtin]\npreset-ja-technical-writing = true\nsentence-length = false\n");
+    sandbox.write_xdg_config(
+        "level = \"light\"\n[rules]\npreset-ja-technical-writing = true\nsentence.length = false\n",
+    );
     let rules = configured_rules(&sandbox, &[]);
     assert_eq!(
-        rules.iter().find(|rule| rule["id"] == "ja-style").unwrap()["enabled"],
+        rules
+            .iter()
+            .find(|rule| rule["id"] == "sentence.style")
+            .unwrap()["enabled"],
         true
     );
     assert_eq!(
         rules
             .iter()
-            .find(|rule| rule["id"] == "sentence-length")
+            .find(|rule| rule["id"] == "sentence.length")
             .unwrap()["enabled"],
         false
     );
@@ -139,8 +146,11 @@ fn presets_override_the_level_and_individual_rules_override_presets() {
 #[test]
 fn an_omitted_project_level_inherits_global_rules_and_level_options_reset_to_defaults() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"strict\"\n[builtin]\nsentence-length = { max = 3 }\n");
-    sandbox.write("project/.jafix.toml", "[builtin]\nja-brackets = false\n");
+    sandbox.write_xdg_config("level = \"strict\"\n[rules]\nsentence.length = { max = 3 }\n");
+    sandbox.write(
+        "project/.jafix.toml",
+        "[rules]\ntypography.brackets = false\n",
+    );
     let rules = configured_rules(&sandbox, &["project"]);
     for id in LEVEL_RULES {
         assert_eq!(
@@ -170,7 +180,7 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
         .collect();
     assert_eq!(members, ANTI_AI_SLOP_RULES.into_iter().collect());
     for value in ["true", "false"] {
-        sandbox.write_xdg_config(&format!("[builtin]\npreset-anti-ai-slop = {value}\n"));
+        sandbox.write_xdg_config(&format!("[rules]\npreset-anti-ai-slop = {value}\n"));
         let rules = configured_rules(&sandbox, &[]);
         for rule in rules
             .iter()
@@ -179,17 +189,23 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
             assert_eq!(rule["enabled"], value == "true", "{rule}");
         }
     }
-    sandbox.write_xdg_config("[builtin]\npreset-anti-ai-slop = true\ndraft-residue = false\n");
+    sandbox.write_xdg_config(
+        "[rules]\npreset-anti-ai-slop = true\nexpression.draft-residue = false\n",
+    );
     let rules = configured_rules(&sandbox, &[]);
     for rule in rules
         .iter()
         .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
     {
-        assert_eq!(rule["enabled"], rule["id"] != "draft-residue", "{rule}");
+        assert_eq!(
+            rule["enabled"],
+            rule["id"] != "expression.draft-residue",
+            "{rule}"
+        );
     }
     sandbox.write(
         "project/.jafix.toml",
-        "[builtin]\npreset-anti-ai-slop = false\n",
+        "[rules]\npreset-anti-ai-slop = false\n",
     );
     let rules = configured_rules(&sandbox, &["project"]);
     for rule in rules
@@ -203,7 +219,7 @@ fn anti_ai_slop_membership_and_overrides_apply_to_exactly_ten_rules() {
 #[test]
 fn standard_and_anti_ai_slop_report_findings_from_both() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("level = \"standard\"\n[builtin]\npreset-anti-ai-slop = true\n");
+    sandbox.write_xdg_config("level = \"standard\"\n[rules]\npreset-anti-ai-slop = true\n");
     sandbox.write(
         "t.md",
         &format!(
@@ -215,10 +231,10 @@ fn standard_and_anti_ai_slop_report_findings_from_both() {
     assert_eq!(output.status.code(), Some(1));
     let found = stdout(&output);
     for rule in [
-        "sentence-length",
-        "draft-residue",
-        "ai-vocabulary",
-        "markdown-emphasis",
+        "sentence.length",
+        "expression.draft-residue",
+        "expression.ai-vocabulary",
+        "markdown.emphasis",
     ] {
         assert_eq!(findings_of(found, rule).len(), 1, "{rule}: {found}");
     }
@@ -230,14 +246,14 @@ fn either_ai_preset_can_enable_shared_rules_unless_individually_disabled() {
     sandbox.write("t.md", "革命的な機能です。\n\n- **項目**: 説明\n");
     for (slop, writing) in [(false, false), (false, true), (true, false), (true, true)] {
         sandbox.write_xdg_config(&format!(
-            "[builtin]\npreset-anti-ai-slop = {slop}\n\"@textlint-ja/preset-ai-writing\" = {writing}\nai-vocabulary.hype = false\n"
+            "[rules]\npreset-anti-ai-slop = {slop}\n\"@textlint-ja/preset-ai-writing\" = {writing}\nexpression.ai-vocabulary.hype = false\n"
         ));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(i32::from(slop || writing)));
         let found = stdout(&output);
-        assert!(findings_of(found, "ai-vocabulary").is_empty());
+        assert!(findings_of(found, "expression.ai-vocabulary").is_empty());
         assert_eq!(
-            findings_of(found, "markdown-emphasis").len(),
+            findings_of(found, "markdown.emphasis").len(),
             usize::from(slop || writing),
             "{slop}, {writing}: {found}"
         );
@@ -247,11 +263,13 @@ fn either_ai_preset_can_enable_shared_rules_unless_individually_disabled() {
 #[test]
 fn anti_ai_slop_comment_ids_filter_individually_enabled_rules() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\ndraft-residue.chat = true\n[filters]\ncomments = true\n");
-    sandbox.write("t.md", "ご質問ありがとうございます。\n\n<!-- textlint-disable anti-ai-slop/draft-residue -->\n\nご質問ありがとうございます。\n");
+    sandbox.write_xdg_config(
+        "[rules]\nexpression.draft-residue.chat = true\n[filters]\ncomments = true\n",
+    );
+    sandbox.write("t.md", "ご質問ありがとうございます。\n\n<!-- textlint-disable anti-ai-slop/expression.draft-residue -->\n\nご質問ありがとうございます。\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
-    let findings = findings_of(stdout(&output), "draft-residue");
+    let findings = findings_of(stdout(&output), "expression.draft-residue");
     assert_eq!(findings.len(), 1);
     assert!(findings[0].starts_with("t.md:1:"), "{findings:?}");
 }
@@ -260,16 +278,17 @@ fn anti_ai_slop_comment_ids_filter_individually_enabled_rules() {
 fn the_new_default_rules_can_be_disabled() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", "⼈を待つ。2024年4月23日(月)に会う。\n");
-    sandbox
-        .write_xdg_config("[builtin]\nno-kangxi-radicals = false\ndate-weekday-mismatch = false\n");
+    sandbox.write_xdg_config(
+        "[rules]\ncharacters.kangxi-radicals = false\nmarkdown.date-weekday-mismatch = false\n",
+    );
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert!(
-        findings_of(found, "no-kangxi-radicals").is_empty(),
+        findings_of(found, "characters.kangxi-radicals").is_empty(),
         "{found}"
     );
     assert!(
-        findings_of(found, "date-weekday-mismatch").is_empty(),
+        findings_of(found, "markdown.date-weekday-mismatch").is_empty(),
         "{found}"
     );
     assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
@@ -279,25 +298,25 @@ fn the_new_default_rules_can_be_disabled() {
 #[test]
 fn check_and_fix_use_the_project_of_each_file() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nja-spacing.outer = false\n");
+    sandbox.write_xdg_config("[rules]\ntypography.spacing.outer = false\n");
     sandbox.write(
         "a/.jafix.toml",
-        "[builtin]\nja-spacing.outer = true\nja-brackets = false\n",
+        "[rules]\ntypography.spacing.outer = true\ntypography.brackets = false\n",
     );
     let a = sandbox.write("a/docs/a.md", "日本語 Rust（補足）\n");
     let b = sandbox.write("b/b.md", "日本語 Rust（補足）\n");
     let output = sandbox.run(&["check", "a/docs/a.md", "b/b.md"]);
     let found = stdout(&output);
     assert!(
-        found.lines().any(
-            |line| line.starts_with("a/docs/a.md:") && finding_rule(line) == Some("ja-spacing")
-        ),
+        found.lines().any(|line| line.starts_with("a/docs/a.md:")
+            && finding_rule(line) == Some("typography.spacing")),
         "{found}"
     );
     assert!(
         found
             .lines()
-            .any(|line| line.starts_with("b/b.md:") && finding_rule(line) == Some("ja-brackets")),
+            .any(|line| line.starts_with("b/b.md:")
+                && finding_rule(line) == Some("typography.brackets")),
         "{found}"
     );
     assert_eq!(
@@ -311,15 +330,15 @@ fn check_and_fix_use_the_project_of_each_file() {
 #[test]
 fn project_preset_overrides_a_global_rule_setting() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nsentence-length = { max = 3 }\n");
+    sandbox.write_xdg_config("[rules]\nsentence.length = { max = 3 }\n");
     sandbox.write(
         "project/.jafix.toml",
-        "[builtin]\npreset-ja-technical-writing = false\n",
+        "[rules]\npreset-ja-technical-writing = false\n",
     );
     sandbox.write("project/a.md", "やや長い日本語の文です。\n");
     sandbox.write("b.md", "やや長い日本語の文です。\n");
     let output = sandbox.run(&["check", "project/a.md", "b.md"]);
-    let found = findings_of(stdout(&output), "sentence-length");
+    let found = findings_of(stdout(&output), "sentence.length");
     assert_eq!(found.len(), 1);
     assert!(found[0].starts_with("b.md:"));
 }
@@ -327,8 +346,11 @@ fn project_preset_overrides_a_global_rule_setting() {
 #[test]
 fn nearest_project_config_stops_at_the_git_boundary() {
     let sandbox = Sandbox::new();
-    sandbox.write(".jafix.toml", "[builtin]\nja-brackets = false\n");
-    sandbox.write("root/sub/.jafix.toml", "[builtin]\nja-brackets = true\n");
+    sandbox.write(".jafix.toml", "[rules]\ntypography.brackets = false\n");
+    sandbox.write(
+        "root/sub/.jafix.toml",
+        "[rules]\ntypography.brackets = true\n",
+    );
     sandbox.write("root/nested/.git", "gitdir: /tmp/elsewhere\n");
     let root = sandbox.write("root/a.md", "（補足）\n");
     let sub = sandbox.write("root/sub/deep/b.md", "（補足）\n");
@@ -363,7 +385,7 @@ fn project_file_patterns_replace_global_patterns_and_match_relative_to_the_proje
 #[test]
 fn each_dictionary_path_is_relative_to_the_config_that_sets_it() {
     let sandbox = Sandbox::new();
-    let config = "[builtin.prh]\nrulePaths = [\"terms.yml\"]\n";
+    let config = "[rules.custom.prh]\nrulePaths = [\"terms.yml\"]\n";
     sandbox.write_xdg_config(config);
     sandbox.write(
         "xdg/jafix/terms.yml",
@@ -385,15 +407,15 @@ fn each_dictionary_path_is_relative_to_the_config_that_sets_it() {
 #[test]
 fn project_settings_can_override_global_bracket_width() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nja-brackets.prefer = \"半角\"\n");
+    sandbox.write_xdg_config("[rules]\ntypography.brackets.prefer = \"半角\"\n");
     sandbox.write(
         "project/.jafix.toml",
-        "[builtin]\nja-brackets.prefer = \"全角\"\n",
+        "[rules]\ntypography.brackets.prefer = \"全角\"\n",
     );
     sandbox.write("project/a.md", "和文(補足)です。\n");
     let check = sandbox.run(&["check", "project/a.md"]);
     assert_eq!(check.status.code(), Some(1));
-    assert_eq!(findings_of(stdout(&check), "ja-brackets").len(), 2);
+    assert_eq!(findings_of(stdout(&check), "typography.brackets").len(), 2);
 }
 
 #[test]
@@ -705,7 +727,10 @@ fn check_reports_only_fix_rules_for_a_report_excluded_file() {
     assert_eq!(output.status.code(), Some(1));
     let lines: Vec<&str> = stdout(&output).lines().collect();
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(finding_rule(lines[0]) == Some("ja-spacing"), "{lines:?}");
+    assert!(
+        finding_rule(lines[0]) == Some("typography.spacing"),
+        "{lines:?}"
+    );
 }
 
 #[test]
@@ -745,15 +770,15 @@ fn check_exits_2_on_a_relative_report_exclude_and_accepts_a_double_star_one() {
 fn check_reports_a_builtin_report_rule_only_while_it_is_enabled() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "すごい！\n");
-    sandbox.write_xdg_config("[builtin]\nja-sentence-marks.prohibit = true\n");
+    sandbox.write_xdg_config("[rules]\npunctuation.sentence-marks.prohibit = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [ja-sentence-marks] 「！」を使わない\n"
+        "t.md:1:4: [punctuation.sentence-marks] 「！」を使わない\n"
     );
 
-    sandbox.write_xdg_config("[builtin]\nja-sentence-marks.prohibit = false\n");
+    sandbox.write_xdg_config("[rules]\npunctuation.sentence-marks.prohibit = false\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
@@ -765,7 +790,7 @@ fn a_disabled_fullwidth_paren_is_neither_fixed_nor_reported() {
     let path = sandbox.write("t.md", "注（補足）です。\n");
     assert_eq!(sandbox.run(&["check", "t.md"]).status.code(), Some(1));
 
-    sandbox.write_xdg_config("[builtin]\nja-brackets = false\n");
+    sandbox.write_xdg_config("[rules]\ntypography.brackets = false\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
@@ -777,11 +802,11 @@ fn a_disabled_fullwidth_paren_is_neither_fixed_nor_reported() {
 fn a_disabled_no_hankaku_kana_is_not_fixed() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", "ﾊﾝｶｸです。\n");
-    sandbox.write_xdg_config("[builtin]\nja-katakana.width = false\n");
+    sandbox.write_xdg_config("[rules]\ntypography.katakana.width = false\n");
     assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
     assert_eq!(read(&path), "ﾊﾝｶｸです。\n");
 
-    sandbox.write_xdg_config("[builtin]\nja-katakana.width = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.katakana.width = true\n");
     assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
     assert_eq!(read(&path), "ハンカクです。\n");
 }
@@ -792,17 +817,17 @@ fn a_disabled_space_rule_is_not_reported_inside_a_heading() {
     sandbox.write("t.md", "# API の設計\n");
     assert_eq!(sandbox.run(&["check", "t.md"]).status.code(), Some(1));
 
-    sandbox.write_xdg_config("[builtin]\nja-spacing.outer = false\n");
+    sandbox.write_xdg_config("[rules]\ntypography.spacing.outer = false\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
 }
 
-/// `builtin` を `[builtin]` の表に書いた設定で `jafix check` を実行し、exit 2で標準エラーに `expected` をすべて含むことを確かめる
+/// `builtin` を `[rules]` の表に書いた設定で `jafix check` を実行し、exit 2で標準エラーに `expected` をすべて含むことを確かめる
 fn assert_check_rejects_builtin(builtin: &str, expected: &[&str]) {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語Rust\n");
-    sandbox.write_xdg_config(&format!("[builtin]\n{builtin}\n"));
+    sandbox.write_xdg_config(&format!("[rules]\n{builtin}\n"));
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(2), "{builtin}");
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -818,39 +843,42 @@ fn check_exits_2_on_an_unknown_builtin_rule() {
 
 #[test]
 fn check_exits_2_on_a_builtin_value_that_is_neither_bool_nor_table() {
-    assert_check_rejects_builtin("sentence-length = 5", &["sentence-length"]);
+    assert_check_rejects_builtin("sentence.length = 5", &["sentence.length"]);
 }
 
 #[test]
 fn check_exits_2_on_an_unknown_builtin_option() {
     assert_check_rejects_builtin(
-        "sentence-length = { maxx = 5 }",
-        &["sentence-length", "maxx"],
+        "sentence.length = { maxx = 5 }",
+        &["sentence.length", "maxx"],
     );
-    assert_check_rejects_builtin("no-nfd = { x = 1 }", &["no-nfd", "x"]);
+    assert_check_rejects_builtin(
+        "characters.normalization = { x = 1 }",
+        &["characters.normalization", "x"],
+    );
 }
 
 #[test]
 fn check_exits_2_on_textlint_options_that_jafix_does_not_support() {
     for (builtin, option) in [
         (
-            "ja-period.paragraph = { forceAppendPeriod = true }",
+            "punctuation.period.paragraph = { forceAppendPeriod = true }",
             "forceAppendPeriod",
         ),
         (
-            "ja-period.paragraph = { checkFootnote = true }",
+            "punctuation.period.paragraph = { checkFootnote = true }",
             "checkFootnote",
         ),
         (
-            "sentence-length = { exclusionPatterns = [] }",
+            "sentence.length = { exclusionPatterns = [] }",
             "exclusionPatterns",
         ),
         (
-            "invisible-characters.control = { checkCode = true }",
+            "characters.invisible.control = { checkCode = true }",
             "checkCode",
         ),
         (
-            "invisible-characters.control = { checkImage = false }",
+            "characters.invisible.control = { checkImage = false }",
             "checkImage",
         ),
     ] {
@@ -861,20 +889,20 @@ fn check_exits_2_on_textlint_options_that_jafix_does_not_support() {
 #[test]
 fn check_exits_2_on_a_builtin_option_of_the_wrong_type_or_value() {
     assert_check_rejects_builtin(
-        "sentence-length = { max = \"a\" }",
-        &["sentence-length", "max"],
+        "sentence.length = { max = \"a\" }",
+        &["sentence.length", "max"],
     );
     assert_check_rejects_builtin(
-        "ja-comma-count.ascii = { max = 0 }",
-        &["ja-comma-count", "max"],
+        "punctuation.comma-count.ascii = { max = 0 }",
+        &["punctuation.comma-count", "max"],
     );
     assert_check_rejects_builtin(
-        "max-kanji-continuous-len = { max = 0 }",
-        &["max-kanji-continuous-len", "max"],
+        "sentence.kanji-run = { max = 0 }",
+        &["sentence.kanji-run", "max"],
     );
-    assert_check_rejects_builtin("sentence-length = { countBy = \"bytes\" }", &["countBy"]);
+    assert_check_rejects_builtin("sentence.length = { countBy = \"bytes\" }", &["countBy"]);
     assert_check_rejects_builtin(
-        "invisible-characters.control = { allow = [\"ab\"] }",
+        "characters.invisible.control = { allow = [\"ab\"] }",
         &["allow"],
     );
 }
@@ -883,18 +911,50 @@ fn check_exits_2_on_a_builtin_option_of_the_wrong_type_or_value() {
 fn check_accepts_zero_as_the_sentence_length_max() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語Rust\n");
-    sandbox.write_xdg_config("[builtin]\nsentence-length = { max = 0 }\n");
+    sandbox.write_xdg_config("[rules]\nsentence.length = { max = 0 }\n");
     assert_ne!(sandbox.run(&["check", "t.md"]).status.code(), Some(2));
+}
+
+#[test]
+fn categories_control_all_their_rules_and_individual_tables_select_checks() {
+    let (_, found) = check_with_builtin(
+        "preset-ja-spacing = true\ntypography = false",
+        "例（説明）と Rust です。\n",
+    );
+    assert!(found.is_empty(), "{found}");
+    let (code, found) = check_with_builtin(
+        "expression = true",
+        "革命的な技術です。\n\nTODO: 手順を書く\n",
+    );
+    assert_eq!(code, Some(1));
+    assert!(found.contains("[expression.ai-vocabulary]"), "{found}");
+    assert!(found.contains("[expression.draft-residue]"), "{found}");
+    let (_, found) = check_with_builtin(
+        "[rules.typography]\nbrackets = { prefer = \"全角\" }",
+        "本文(説明)です。\n",
+    );
+    assert!(found.contains("[typography.brackets]"), "{found}");
+}
+
+#[test]
+fn rejects_old_rule_tables_and_unknown_rules() {
+    assert_check_rejects_builtin("typography.unknown = true", &["typography.unknown"]);
+    let sandbox = Sandbox::new();
+    sandbox.write("t.md", "本文。\n");
+    sandbox.write_xdg_config("[builtin]\nja-brackets = true\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("builtin"));
 }
 
 #[test]
 fn check_exits_2_on_a_pattern_that_cannot_be_read() {
     assert_check_rejects_builtin(
-        "sentence-length = { skipPatterns = [\"/(/\"] }",
+        "sentence.length = { skipPatterns = [\"/(/\"] }",
         &["skipPatterns"],
     );
     assert_check_rejects_builtin(
-        "ja-sentence-marks.prohibit = { allow = [\"/a/y\"] }",
+        "punctuation.sentence-marks.prohibit = { allow = [\"/a/y\"] }",
         &["allow"],
     );
 }
@@ -902,7 +962,7 @@ fn check_exits_2_on_a_pattern_that_cannot_be_read() {
 fn check_with_builtin(builtin: &str, text: &str) -> (Option<i32>, String) {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", text);
-    sandbox.write_xdg_config(&format!("[builtin]\n{builtin}\n"));
+    sandbox.write_xdg_config(&format!("[rules]\n{builtin}\n"));
     let output = sandbox.run(&["check", "t.md"]);
     (output.status.code(), stdout(&output).to_owned())
 }
@@ -911,17 +971,17 @@ fn check_with_builtin(builtin: &str, text: &str) -> (Option<i32>, String) {
 fn builtin_option_patterns_use_javascript_regex() {
     // 後読みで `a` の直後の `b` だけを取り除くので、1つ目の段落は3文字になり、2つ目の段落は4文字のまま残る
     let (code, stdout) = check_with_builtin(
-        r"sentence-length = { max = 3, skipPatterns = ['/(?<=a)b/'] }",
+        r"sentence.length = { max = 3, skipPatterns = ['/(?<=a)b/'] }",
         "abcd\n\nxbcd\n",
     );
     assert_eq!(code, Some(1));
     assert_eq!(
         stdout,
-        "t.md:3:1: [sentence-length] 1文が3文字を超えている (4文字)\n"
+        "t.md:3:1: [sentence.length] 1文が3文字を超えている (4文字)\n"
     );
 
     assert_check_rejects_builtin(
-        r"ja-sentence-marks.prohibit = { allow = ['/\-/'] }",
+        r"punctuation.sentence-marks.prohibit = { allow = ['/\-/'] }",
         &["allow"],
     );
 }
@@ -929,23 +989,26 @@ fn builtin_option_patterns_use_javascript_regex() {
 #[test]
 fn builtin_option_digit_class_is_ascii() {
     let (code, stdout) = check_with_builtin(
-        r"ja-sentence-marks.prohibit = { allow = ['/\d!/'] }",
+        r"punctuation.sentence-marks.prohibit = { allow = ['/\d!/'] }",
         "1!\n１!\n",
     );
     assert_eq!(code, Some(1));
-    assert_eq!(stdout, "t.md:2:2: [ja-sentence-marks] 「!」を使わない\n");
+    assert_eq!(
+        stdout,
+        "t.md:2:2: [punctuation.sentence-marks] 「!」を使わない\n"
+    );
 }
 
 #[test]
 fn builtin_option_patterns_reject_rust_only_syntax() {
     for pattern in [r"/\p{Han}/", "/(?i)a/", "/[[:alpha:]]/", "/a{/"] {
         assert_check_rejects_builtin(
-            &format!("ja-unnatural-alphabet = {{ allow = ['{pattern}'] }}"),
-            &["ja-unnatural-alphabet", "allow", pattern],
+            &format!("characters.unnatural-alphabet = {{ allow = ['{pattern}'] }}"),
+            &["characters.unnatural-alphabet", "allow", pattern],
         );
     }
     let (code, _) = check_with_builtin(
-        r"ja-unnatural-alphabet = { allow = ['/\p{sc=Han}/'] }",
+        r"characters.unnatural-alphabet = { allow = ['/\p{sc=Han}/'] }",
         "日本語\n",
     );
     assert_ne!(code, Some(2));
@@ -954,14 +1017,19 @@ fn builtin_option_patterns_reject_rust_only_syntax() {
 #[test]
 fn builtin_option_slash_form_follows_pattern_rule() {
     // `//` はすべてを許す空の正規表現ではなく、文字列そのものの `//` である
-    let (code, stdout) =
-        check_with_builtin(r#"ja-sentence-marks.prohibit = { allow = ["//"] }"#, "a!\n");
+    let (code, stdout) = check_with_builtin(
+        r#"punctuation.sentence-marks.prohibit = { allow = ["//"] }"#,
+        "a!\n",
+    );
     assert_eq!(code, Some(1));
-    assert_eq!(stdout, "t.md:1:2: [ja-sentence-marks] 「!」を使わない\n");
+    assert_eq!(
+        stdout,
+        "t.md:1:2: [punctuation.sentence-marks] 「!」を使わない\n"
+    );
 
     // フラグ `d` を受けて無視するので、`/a!/d` は正規表現 `a!` になる
     let (code, stdout) = check_with_builtin(
-        r#"ja-sentence-marks.prohibit = { allow = ["/a!/d"] }"#,
+        r#"punctuation.sentence-marks.prohibit = { allow = ["/a!/d"] }"#,
         "a!\n",
     );
     assert_eq!((code, stdout.as_str()), (Some(0), ""));
@@ -971,7 +1039,7 @@ fn builtin_option_slash_form_follows_pattern_rule() {
 fn hook_exits_1_on_an_unknown_builtin_rule_without_changing_files() {
     let sandbox = Sandbox::new();
     let path = sandbox.write("t.md", "日本語 Rust\n");
-    sandbox.write_xdg_config("[builtin]\nno-such-rule = false\n");
+    sandbox.write_xdg_config("[rules]\nno-such-rule = false\n");
     let output = sandbox.hook("claude", &claude_edit_input(&path, true));
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -987,12 +1055,12 @@ fn check_reports_a_morphological_builtin_rule_when_enabled() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
 
-    sandbox.write_xdg_config("[builtin]\nja-repetition.particles = true\n");
+    sandbox.write_xdg_config("[rules]\nsentence.repetition.particles = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [ja-repetition] 同じ助詞「は」が続いている\n"
+        "t.md:1:4: [sentence.repetition] 同じ助詞「は」が続いている\n"
     );
 }
 
@@ -1000,36 +1068,36 @@ fn check_reports_a_morphological_builtin_rule_when_enabled() {
 fn check_exits_2_on_an_invalid_option_of_a_morphological_builtin_rule() {
     for (builtin, expected) in [
         (
-            "ja-comma-count.japanese = { max = -1 }",
-            ["ja-comma-count", "max"],
+            "punctuation.comma-count.japanese = { max = -1 }",
+            ["punctuation.comma-count", "max"],
         ),
         (
-            "ja-comma-count.japanese = { touten = \"\" }",
-            ["ja-comma-count", "touten"],
+            "punctuation.comma-count.japanese = { touten = \"\" }",
+            ["punctuation.comma-count", "touten"],
         ),
         (
-            "ja-repetition.particles = { min_interval = 0 }",
-            ["ja-repetition", "min_interval"],
+            "sentence.repetition.particles = { min_interval = 0 }",
+            ["sentence.repetition", "min_interval"],
         ),
         (
-            "ja-style.consistency = { preferInBody = \"敬体\" }",
-            ["ja-style", "preferInBody"],
+            "sentence.style.consistency = { preferInBody = \"敬体\" }",
+            ["sentence.style", "preferInBody"],
         ),
         (
-            "ja-no-redundant-expression = { allowNodeTypes = [\"Str\"] }",
-            ["ja-no-redundant-expression", "allowNodeTypes"],
+            "wording.redundancy = { allowNodeTypes = [\"Str\"] }",
+            ["wording.redundancy", "allowNodeTypes"],
         ),
         (
-            "ja-no-redundant-expression = { dictOptions = { dict7 = { disabled = true } } }",
-            ["ja-no-redundant-expression", "dict7"],
+            "wording.redundancy = { dictOptions = { dict7 = { disabled = true } } }",
+            ["wording.redundancy", "dict7"],
         ),
         (
-            "ja-repetition.ga = { separatorChars = [\"。\"] }",
-            ["ja-repetition", "separatorChars"],
+            "sentence.repetition.ga = { separatorChars = [\"。\"] }",
+            ["sentence.repetition", "separatorChars"],
         ),
         (
-            "ja-no-successive-word = { allow = [\"\"] }",
-            ["ja-no-successive-word", "allow"],
+            "sentence.successive-word = { allow = [\"\"] }",
+            ["sentence.successive-word", "allow"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -1037,15 +1105,15 @@ fn check_exits_2_on_an_invalid_option_of_a_morphological_builtin_rule() {
 }
 
 const MORPHOLOGICAL_RULES: [&str; 9] = [
-    "ja-comma-count",
-    "ja-repetition",
-    "ja-style",
-    "no-double-negative-ja",
-    "ja-inflection",
-    "ja-hedging",
-    "ja-no-successive-word",
-    "ja-no-abusage",
-    "ja-no-redundant-expression",
+    "punctuation.comma-count",
+    "sentence.repetition",
+    "sentence.style",
+    "sentence.double-negative",
+    "sentence.inflection",
+    "wording.hedging",
+    "sentence.successive-word",
+    "wording.misuse",
+    "wording.redundancy",
 ];
 
 /// 形態素解析を使う11項目のそれぞれに当たり、ほかの組み込みのルールには当たらない文書。
@@ -1082,7 +1150,7 @@ fn check_reports_nothing_when_every_morphological_builtin_rule_is_disabled() {
         .map(|rule| format!("{rule} = false\n"))
         .collect();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\npreset-ja-technical-writing = true\n{disabled}"
+        "[rules]\npreset-ja-technical-writing = true\n{disabled}"
     ));
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
@@ -1092,7 +1160,7 @@ fn check_reports_nothing_when_every_morphological_builtin_rule_is_disabled() {
 #[test]
 fn fix_does_not_change_text_that_only_morphological_builtin_rules_report() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\npreset-ja-technical-writing = true\n");
+    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = true\n");
     let path = sandbox.write("t.md", MORPHOLOGICAL_RULES_INPUT);
     assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
     assert_eq!(read(&path), MORPHOLOGICAL_RULES_INPUT);
@@ -1102,15 +1170,17 @@ fn fix_does_not_change_text_that_only_morphological_builtin_rules_report() {
 fn max_ten_resets_the_count_at_the_kuten_before_comparing_it_with_max() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "あ、い。\n");
-    sandbox.write_xdg_config("[builtin]\nja-comma-count.japanese = { max = 0 }\n");
+    sandbox.write_xdg_config("[rules]\npunctuation.comma-count.japanese = { max = 0 }\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:2: [ja-comma-count] 1文の「、」が0個を超えている\n"
+        "t.md:1:2: [punctuation.comma-count] 1文の「、」が0個を超えている\n"
     );
 
     // 読点と句点が同じ文字なら、数えた直後に0に戻るので、上限の0を超えない
-    sandbox.write_xdg_config("[builtin]\nja-comma-count.japanese = { max = 0, touten = \"。\" }\n");
+    sandbox.write_xdg_config(
+        "[rules]\npunctuation.comma-count.japanese = { max = 0, touten = \"。\" }\n",
+    );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
@@ -1125,19 +1195,19 @@ fn findings_of<'a>(stdout: &'a str, rule: &str) -> Vec<&'a str> {
 }
 
 const AI_WRITING_RULES: [&str; 4] = [
-    "markdown-emphasis",
-    "ai-vocabulary",
-    "markdown-colon",
-    "technical-style",
+    "markdown.emphasis",
+    "expression.ai-vocabulary",
+    "markdown.colon",
+    "wording.technical-style",
 ];
 
 /// `AI_RULES_INPUT` に当たる5ルール
 const AI_RULES: [&str; 5] = [
-    "markdown-emphasis",
-    "ai-vocabulary",
-    "markdown-colon",
-    "technical-style",
-    "no-short-topic-comma",
+    "markdown.emphasis",
+    "expression.ai-vocabulary",
+    "markdown.colon",
+    "wording.technical-style",
+    "punctuation.short-topic-comma",
 ];
 
 #[test]
@@ -1155,7 +1225,7 @@ fn new_rules_are_off_by_default() {
         .iter()
         .map(|rule| format!("{rule} = true\n"))
         .collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{enabled}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{enabled}"));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in AI_RULES {
@@ -1166,20 +1236,23 @@ fn new_rules_are_off_by_default() {
 #[test]
 fn ai_vocabulary_selects_checks_and_uses_one_id_for_comments() {
     let input = "通信経路を確認する。\n\nこれは革命的なです。\n\n解像度を上げる。\n\nシナジーを生む。\n\n今回の見立てです。\n";
-    let (code, all) = check_with_builtin("ai-vocabulary = true", input);
+    let (code, all) = check_with_builtin("expression.ai-vocabulary = true", input);
     assert_eq!(code, Some(1));
-    assert_eq!(finding_lines(&all, "ai-vocabulary"), [1, 3, 5, 7, 9]);
+    assert_eq!(
+        finding_lines(&all, "expression.ai-vocabulary"),
+        [1, 3, 5, 7, 9]
+    );
 
     let (code, selected) = check_with_builtin(
-        "preset-anti-ai-slop = true\nai-vocabulary = { words = true, phrases = true }",
+        "preset-anti-ai-slop = true\nexpression.ai-vocabulary = { words = true, phrases = true }",
         input,
     );
     assert_eq!(code, Some(1));
-    assert_eq!(finding_lines(&selected, "ai-vocabulary"), [1, 9]);
+    assert_eq!(finding_lines(&selected, "expression.ai-vocabulary"), [1, 9]);
 
     let (code, hidden) = check_with_builtin(
-        "ai-vocabulary = true\n[filters]\ncomments = true",
-        &format!("<!-- textlint-disable ai-vocabulary -->\n\n{input}"),
+        "expression.ai-vocabulary = true\n[filters]\ncomments = true",
+        &format!("<!-- textlint-disable expression.ai-vocabulary -->\n\n{input}"),
     );
     assert_eq!(code, Some(0), "{hidden}");
     assert!(hidden.is_empty());
@@ -1189,31 +1262,31 @@ fn ai_vocabulary_selects_checks_and_uses_one_id_for_comments() {
 fn preset_ai_writing_enables_its_rules() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", AI_RULES_INPUT);
-    sandbox.write_xdg_config("[builtin]\n\"@textlint-ja/preset-ai-writing\" = true\n");
+    sandbox.write_xdg_config("[rules]\n\"@textlint-ja/preset-ai-writing\" = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in AI_WRITING_RULES {
         assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
     assert!(!found.contains("AIが多用する語"), "{found}");
-    assert!(findings_of(found, "no-short-topic-comma").is_empty());
+    assert!(findings_of(found, "punctuation.short-topic-comma").is_empty());
 }
 
 #[test]
 fn rule_key_overrides_preset_key() {
     for builtin in [
-        "\"@textlint-ja/preset-ai-writing\" = true\nai-vocabulary.hype = false\n",
-        "ai-vocabulary.hype = false\n\"@textlint-ja/preset-ai-writing\" = true\n",
+        "\"@textlint-ja/preset-ai-writing\" = true\nexpression.ai-vocabulary.hype = false\n",
+        "expression.ai-vocabulary.hype = false\n\"@textlint-ja/preset-ai-writing\" = true\n",
     ] {
         let sandbox = Sandbox::new();
         sandbox.write("t.md", AI_RULES_INPUT);
-        sandbox.write_xdg_config(&format!("[builtin]\n{builtin}"));
+        sandbox.write_xdg_config(&format!("[rules]\n{builtin}"));
         let output = sandbox.run(&["check", "t.md"]);
         let found = stdout(&output);
         for rule in AI_WRITING_RULES {
             assert_eq!(
                 findings_of(found, rule).is_empty(),
-                rule == "ai-vocabulary",
+                rule == "expression.ai-vocabulary",
                 "{builtin}: {rule}: {found}"
             );
         }
@@ -1224,60 +1297,60 @@ fn rule_key_overrides_preset_key() {
 fn new_rule_options_are_validated() {
     for (builtin, expected) in [
         (
-            "markdown-emphasis.list = { disableBoldListItem = true }",
-            ["markdown-emphasis", "disableBoldListItem"],
+            "markdown.emphasis.list = { disableBoldListItem = true }",
+            ["markdown.emphasis", "disableBoldListItem"],
         ),
         (
-            "markdown-emphasis.list = { disableEmojiListItems = \"yes\" }",
-            ["markdown-emphasis", "disableEmojiListItems"],
+            "markdown.emphasis.list = { disableEmojiListItems = \"yes\" }",
+            ["markdown.emphasis", "disableEmojiListItems"],
         ),
         (
-            "ai-vocabulary.hype = { disablePredictivePatterns = true }",
-            ["ai-vocabulary", "disablePredictivePatterns"],
+            "expression.ai-vocabulary.hype = { disablePredictivePatterns = true }",
+            ["expression.ai-vocabulary", "disablePredictivePatterns"],
         ),
         (
-            "ai-vocabulary.hype = { allows = \"許可\" }",
-            ["ai-vocabulary", "allows"],
+            "expression.ai-vocabulary.hype = { allows = \"許可\" }",
+            ["expression.ai-vocabulary", "allows"],
         ),
         (
-            "markdown-emphasis.emphasis = { disableHeadingPatterns = true }",
-            ["markdown-emphasis", "disableHeadingPatterns"],
+            "markdown.emphasis.emphasis = { disableHeadingPatterns = true }",
+            ["markdown.emphasis", "disableHeadingPatterns"],
         ),
         (
-            "markdown-emphasis.emphasis = { disableInfoPatterns = 1 }",
-            ["markdown-emphasis", "disableInfoPatterns"],
+            "markdown.emphasis.emphasis = { disableInfoPatterns = 1 }",
+            ["markdown.emphasis", "disableInfoPatterns"],
         ),
         (
-            "markdown-colon = { disableHeading = true }",
-            ["markdown-colon", "disableHeading"],
+            "markdown.colon = { disableHeading = true }",
+            ["markdown.colon", "disableHeading"],
         ),
         (
-            "markdown-colon = { disableTable = \"true\" }",
-            ["markdown-colon", "disableTable"],
+            "markdown.colon = { disableTable = \"true\" }",
+            ["markdown.colon", "disableTable"],
         ),
         (
-            "technical-style = { severity = \"warning\" }",
-            ["technical-style", "severity"],
+            "wording.technical-style = { severity = \"warning\" }",
+            ["wording.technical-style", "severity"],
         ),
         (
-            "technical-style = { enableDocumentAnalysis = 1 }",
-            ["technical-style", "enableDocumentAnalysis"],
+            "wording.technical-style = { enableDocumentAnalysis = 1 }",
+            ["wording.technical-style", "enableDocumentAnalysis"],
         ),
         (
-            "ai-vocabulary.words = { dictionary = \"dict.json\" }",
-            ["ai-vocabulary", "dictionary"],
+            "expression.ai-vocabulary.words = { dictionary = \"dict.json\" }",
+            ["expression.ai-vocabulary", "dictionary"],
         ),
         (
-            "ai-vocabulary.words = { dictionaryMode = \"replace\" }",
-            ["ai-vocabulary", "dictionaryMode"],
+            "expression.ai-vocabulary.words = { dictionaryMode = \"replace\" }",
+            ["expression.ai-vocabulary", "dictionaryMode"],
         ),
         (
-            "no-short-topic-comma = { max = 3 }",
-            ["no-short-topic-comma", "max"],
+            "punctuation.short-topic-comma = { max = 3 }",
+            ["punctuation.short-topic-comma", "max"],
         ),
         (
-            "no-short-topic-comma = { maxLength = 0 }",
-            ["no-short-topic-comma", "maxLength"],
+            "punctuation.short-topic-comma = { maxLength = 0 }",
+            ["punctuation.short-topic-comma", "maxLength"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -1288,54 +1361,59 @@ fn new_rule_options_are_validated() {
 fn preset_ai_words_ja_enables_only_no_ai_words() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", AI_RULES_INPUT);
-    sandbox.write_xdg_config("[builtin]\npreset-ai-words-ja = true\n");
+    sandbox.write_xdg_config("[rules]\npreset-ai-words-ja = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
-    assert!(!findings_of(found, "ai-vocabulary").is_empty(), "{found}");
+    assert!(
+        !findings_of(found, "expression.ai-vocabulary").is_empty(),
+        "{found}"
+    );
     assert!(!found.contains("誇張した表現"), "{found}");
     for rule in AI_WRITING_RULES
         .iter()
-        .chain(&["no-short-topic-comma"])
-        .filter(|&&id| id != "ai-vocabulary")
+        .chain(&["punctuation.short-topic-comma"])
+        .filter(|&&id| id != "expression.ai-vocabulary")
     {
         assert!(findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
 
-    // 同じ文書に `no-short-topic-comma` が当たることを、ルールのIDのキーで有効にして確かめる
-    sandbox.write_xdg_config("[builtin]\npreset-ai-words-ja = true\nno-short-topic-comma = true\n");
+    // 同じ文書に `punctuation.short-topic-comma` が当たることを、ルールのIDのキーで有効にして確かめる
+    sandbox.write_xdg_config(
+        "[rules]\npreset-ai-words-ja = true\npunctuation.short-topic-comma = true\n",
+    );
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert_eq!(
-        findings_of(found, "no-short-topic-comma"),
-        ["t.md:17:4: [no-short-topic-comma] 主題を3文字示しただけで読点を打っている"]
+        findings_of(found, "punctuation.short-topic-comma"),
+        ["t.md:17:4: [punctuation.short-topic-comma] 主題を3文字示しただけで読点を打っている"]
     );
 }
 
 /// `preset-ja-technical-writing` の19ルール
 const TECHNICAL_WRITING_RULES: [&str; 19] = [
-    "sentence-length",
-    "ja-comma-count",
-    "max-kanji-continuous-len",
-    "ja-number",
-    "ja-period",
-    "no-nfd",
-    "invisible-characters",
-    "ja-sentence-marks",
-    "ja-katakana",
-    "ja-unnatural-alphabet",
-    "ja-brackets",
-    "ja-style",
-    "ja-repetition",
-    "no-double-negative-ja",
-    "ja-inflection",
-    "ja-hedging",
-    "ja-no-successive-word",
-    "ja-no-abusage",
-    "ja-no-redundant-expression",
+    "sentence.length",
+    "punctuation.comma-count",
+    "sentence.kanji-run",
+    "characters.number",
+    "punctuation.period",
+    "characters.normalization",
+    "characters.invisible",
+    "punctuation.sentence-marks",
+    "typography.katakana",
+    "characters.unnatural-alphabet",
+    "typography.brackets",
+    "sentence.style",
+    "sentence.repetition",
+    "sentence.double-negative",
+    "sentence.inflection",
+    "wording.hedging",
+    "sentence.successive-word",
+    "wording.misuse",
+    "wording.redundancy",
 ];
 
 /// jafix独自の修正ルール
-const JAFIX_FIX_RULES: [&str; 2] = ["ja-brackets", "ja-spacing"];
+const JAFIX_FIX_RULES: [&str; 2] = ["typography.brackets", "typography.spacing"];
 
 /// 技術文書向けの19ルールと、初期状態で有効な残りのルールのそれぞれに当たる文書
 fn technical_writing_rules_input() -> String {
@@ -1365,14 +1443,15 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", &technical_writing_rules_input());
     let default_technical_rules = [
-        "no-nfd",
-        "invisible-characters",
-        "ja-brackets",
-        "ja-no-successive-word",
+        "characters.normalization",
+        "characters.invisible",
+        "typography.brackets",
+        "sentence.successive-word",
     ];
-    let default_rules_outside_preset = JAFIX_FIX_RULES
-        .into_iter()
-        .chain(["no-kangxi-radicals", "date-weekday-mismatch"]);
+    let default_rules_outside_preset = JAFIX_FIX_RULES.into_iter().chain([
+        "characters.kangxi-radicals",
+        "markdown.date-weekday-mismatch",
+    ]);
 
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
@@ -1387,7 +1466,7 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
         assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
 
-    sandbox.write_xdg_config("[builtin]\npreset-ja-technical-writing = true\n");
+    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in TECHNICAL_WRITING_RULES
@@ -1397,13 +1476,13 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
         assert!(!findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
 
-    sandbox.write_xdg_config("[builtin]\npreset-ja-technical-writing = false\n");
+    sandbox.write_xdg_config("[rules]\npreset-ja-technical-writing = false\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert!(!found.contains("に対応する"), "{found}");
     for rule in TECHNICAL_WRITING_RULES {
         assert_eq!(
-            rule != "ja-brackets",
+            rule != "typography.brackets",
             findings_of(found, rule).is_empty(),
             "{rule}: {found}"
         );
@@ -1417,15 +1496,14 @@ fn technical_writing_preset_can_enable_and_disable_its_rules() {
 fn rule_key_enables_a_rule_of_a_disabled_preset() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", &technical_writing_rules_input());
-    sandbox.write_xdg_config(
-        "[builtin]\npreset-ja-technical-writing = false\nsentence-length = true\n",
-    );
+    sandbox
+        .write_xdg_config("[rules]\npreset-ja-technical-writing = false\nsentence.length = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in TECHNICAL_WRITING_RULES {
         assert_eq!(
             findings_of(found, rule).is_empty(),
-            !["sentence-length", "ja-brackets"].contains(&rule),
+            !["sentence.length", "typography.brackets"].contains(&rule),
             "{rule}: {found}"
         );
     }
@@ -1454,14 +1532,15 @@ fn no_ai_words_appends_user_dictionary() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "再考と照合を行う。\n");
     write_user_dictionary(&sandbox);
-    sandbox
-        .write_xdg_config("[builtin]\nai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n");
+    sandbox.write_xdg_config(
+        "[rules]\nexpression.ai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n",
+    );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "ai-vocabulary"),
+        findings_of(stdout(&output), "expression.ai-vocabulary"),
         [
-            "t.md:1:1: [ai-vocabulary] 「再考」は言い換える",
-            "t.md:1:4: [ai-vocabulary] AIが多用する語「照合」を使っている",
+            "t.md:1:1: [expression.ai-vocabulary] 「再考」は言い換える",
+            "t.md:1:4: [expression.ai-vocabulary] AIが多用する語「照合」を使っている",
         ]
     );
 }
@@ -1472,12 +1551,12 @@ fn no_ai_words_override_uses_only_user_dictionary() {
     sandbox.write("t.md", "再考と照合を行う。\n");
     write_user_dictionary(&sandbox);
     sandbox.write_xdg_config(
-        "[builtin]\nai-vocabulary.words = { dictionaryPath = \"dict.json\", dictionaryMode = \"override\" }\n",
+        "[rules]\nexpression.ai-vocabulary.words = { dictionaryPath = \"dict.json\", dictionaryMode = \"override\" }\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "ai-vocabulary"),
-        ["t.md:1:1: [ai-vocabulary] 「再考」は言い換える"]
+        findings_of(stdout(&output), "expression.ai-vocabulary"),
+        ["t.md:1:1: [expression.ai-vocabulary] 「再考」は言い換える"]
     );
 }
 
@@ -1498,7 +1577,7 @@ fn no_ai_words_rejects_invalid_user_dictionary() {
             sandbox.write("xdg/jafix/dict.json", dictionary);
         }
         sandbox.write_xdg_config(
-            "[builtin]\nai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n",
+            "[rules]\nexpression.ai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n",
         );
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(2), "{dictionary:?}");
@@ -1513,7 +1592,7 @@ fn no_ai_words_rejects_invalid_user_dictionary() {
 #[test]
 fn no_ai_words_override_requires_dictionary_path() {
     assert_check_rejects_builtin(
-        "ai-vocabulary.words = { dictionaryMode = \"override\" }",
+        "expression.ai-vocabulary.words = { dictionaryMode = \"override\" }",
         &["dictionaryMode"],
     );
 }
@@ -1527,12 +1606,12 @@ fn no_ai_words_expands_tilde_in_dictionary_path() {
     });
     sandbox.write("home/dict.json", &dictionary.to_string());
     sandbox.write_xdg_config(
-        "[builtin]\nai-vocabulary.words = { dictionaryPath = \"~/dict.json\" }\n",
+        "[rules]\nexpression.ai-vocabulary.words = { dictionaryPath = \"~/dict.json\" }\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "ai-vocabulary"),
-        ["t.md:1:1: [ai-vocabulary] 「再考」は言い換える"]
+        findings_of(stdout(&output), "expression.ai-vocabulary"),
+        ["t.md:1:1: [expression.ai-vocabulary] 「再考」は言い換える"]
     );
 }
 
@@ -1544,8 +1623,9 @@ fn no_ai_words_rejects_a_skippable_that_is_not_boolean() {
         "entries": [{ "message": "m", "tokens": [{ "basic_form": "再考", "_skippable": "yes" }] }]
     });
     sandbox.write("xdg/jafix/dict.json", &dictionary.to_string());
-    sandbox
-        .write_xdg_config("[builtin]\nai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n");
+    sandbox.write_xdg_config(
+        "[rules]\nexpression.ai-vocabulary.words = { dictionaryPath = \"dict.json\" }\n",
+    );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(2));
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -1557,16 +1637,13 @@ fn no_ai_words_rejects_a_skippable_that_is_not_boolean() {
 
 #[test]
 fn replacement_rules_require_options() {
-    assert_check_rejects_builtin("prh = true", &["prh", "rulePaths"]);
-    assert_check_rejects_builtin(
-        "\"@textlint-rule/pattern\" = true",
-        &["@textlint-rule/pattern", "patterns"],
-    );
+    assert_check_rejects_builtin("custom.prh = true", &["custom.prh", "rulePaths"]);
+    assert_check_rejects_builtin("custom.pattern = true", &["custom.pattern", "patterns"]);
 }
 
-/// `rulePaths` に `path` だけを書いた `prh` の設定
+/// `rulePaths` に `path` だけを書いた `custom.prh` の設定
 fn prh_rule_paths(path: &str) -> String {
-    format!("[builtin]\nprh = {{ rulePaths = [{path:?}] }}\n")
+    format!("[rules]\ncustom.prh = {{ rulePaths = [{path:?}] }}\n")
 }
 
 /// `content` の `t.md` に `jafix fix` を実行し、直した後の内容を返す
@@ -1657,7 +1734,7 @@ fn prh_keeps_the_first_rule_with_the_same_expected() {
         "rules:\n  - expected: Cookie\n    pattern: クッキー\n",
     );
     sandbox.write_xdg_config(
-        r#"[builtin.prh]
+        r#"[rules.custom.prh]
 rulePaths = ["prh.yml"]
 ruleContents = ["""
 rules:
@@ -1678,7 +1755,7 @@ rules:
 fn prh_keeps_rules_with_the_same_expected_in_one_dictionary() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        r#"[builtin.prh]
+        r#"[rules.custom.prh]
 ruleContents = ["""
 rules:
   - expected: Cookie
@@ -1718,7 +1795,7 @@ fn prh_rejects_invalid_dictionaries() {
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(2), "{dictionary:?}");
         let stderr = String::from_utf8(output.stderr).unwrap();
-        for needle in ["prh", "rulePaths", &path.display().to_string()] {
+        for needle in ["custom.prh", "rulePaths", &path.display().to_string()] {
             assert!(stderr.contains(needle), "{dictionary:?}: {stderr}");
         }
     }
@@ -1727,15 +1804,15 @@ fn prh_rejects_invalid_dictionaries() {
 #[test]
 fn prh_names_the_invalid_rule_contents() {
     assert_check_rejects_builtin(
-        "prh = { ruleContents = [\"rules: []\", \"rules: [\"] }",
-        &["prh", "ruleContents", "2番目"],
+        "custom.prh = { ruleContents = [\"rules: []\", \"rules: [\"] }",
+        &["custom.prh", "ruleContents", "2番目"],
     );
 }
 
 #[test]
 fn prh_reports_failed_specs() {
     assert_check_rejects_builtin(
-        r#"[builtin.prh]
+        r#"[rules.custom.prh]
 ruleContents = ["""
 rules:
   - expected: Cookie
@@ -1762,8 +1839,8 @@ fn prh_options_are_validated() {
         ("checkHeader = \"yes\"", "checkHeader"),
     ] {
         assert_check_rejects_builtin(
-            &format!("prh = {{ ruleContents = [\"rules: []\"], {option} }}"),
-            &["prh", name],
+            &format!("custom.prh = {{ ruleContents = [\"rules: []\"], {option} }}"),
+            &["custom.prh", name],
         );
     }
 }
@@ -1789,17 +1866,17 @@ fn textlint_rule_pattern_options_are_validated() {
         ),
     ] {
         assert_check_rejects_builtin(
-            &format!("\"@textlint-rule/pattern\" = {{ patterns = [{{ {element} }}] }}"),
-            &["@textlint-rule/pattern", name],
+            &format!("custom.pattern = {{ patterns = [{{ {element} }}] }}"),
+            &["custom.pattern", name],
         );
     }
     assert_check_rejects_builtin(
-        "\"@textlint-rule/pattern\" = { patterns = [] }",
-        &["@textlint-rule/pattern", "patterns"],
+        "custom.pattern = { patterns = [] }",
+        &["custom.pattern", "patterns"],
     );
 }
 
-const FULLWIDTH_PAREN_DICTIONARY: &str = r#"[builtin.prh]
+const FULLWIDTH_PAREN_DICTIONARY: &str = r#"[rules.custom.prh]
 ruleContents = ['''
 rules:
   - expected: （$1）
@@ -1809,11 +1886,14 @@ rules:
 
 #[test]
 fn prh_rejects_a_replacement_opposite_to_a_fix_rule() {
-    assert_check_rejects_builtin(FULLWIDTH_PAREN_DICTIONARY, &["（$1）", "ja-brackets"]);
+    assert_check_rejects_builtin(
+        FULLWIDTH_PAREN_DICTIONARY,
+        &["（$1）", "typography.brackets"],
+    );
 
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nja-brackets = false\n{FULLWIDTH_PAREN_DICTIONARY}"
+        "[rules]\ntypography.brackets = false\n{FULLWIDTH_PAREN_DICTIONARY}"
     ));
     assert_eq!(
         fix_with_config(&sandbox, "いいね(笑)ね\n"),
@@ -1824,8 +1904,8 @@ fn prh_rejects_a_replacement_opposite_to_a_fix_rule() {
 #[test]
 fn textlint_rule_pattern_rejects_a_replacement_opposite_to_a_fix_rule() {
     assert_check_rejects_builtin(
-        "\"@textlint-rule/pattern\" = { patterns = [{ message = \"m\", pattern = \"Rust言語\", replace = \"Rust 言語\" }] }",
-        &["@textlint-rule/pattern", "Rust 言語", "ja-spacing"],
+        "custom.pattern = { patterns = [{ message = \"m\", pattern = \"Rust言語\", replace = \"Rust 言語\" }] }",
+        &["custom.pattern", "Rust 言語", "typography.spacing"],
     );
 }
 
@@ -1842,11 +1922,12 @@ fn prh_ignore_rules_skip_the_opposite_check() {
 ",
     );
     sandbox.write("t.md", "クッキー(笑)\n");
-    sandbox.write_xdg_config("[builtin]\nprh = { ruleContents = [\"imports: [paren.yml]\"] }\n");
+    sandbox
+        .write_xdg_config("[rules]\ncustom.prh = { ruleContents = [\"imports: [paren.yml]\"] }\n");
     assert_eq!(sandbox.run(&["check", "t.md"]).status.code(), Some(2));
 
     sandbox.write_xdg_config(
-        r#"[builtin.prh]
+        r#"[rules.custom.prh]
 ruleContents = ["""
 imports:
   - path: paren.yml
@@ -1871,19 +1952,19 @@ fn rules_table_is_rejected() {
 
 /// 同じIDの別の対象も、それぞれの段落で確認する。
 const SPACING_RULES: [&str; 13] = [
-    "ja-katakana",
-    "ja-brackets",
-    "ja-spacing",
-    "ja-spacing",
-    "ja-spacing",
-    "ja-sentence-marks",
-    "ja-sentence-marks",
-    "ja-inline-spacing",
-    "ja-inline-spacing",
-    "ja-inline-spacing",
-    "ja-inline-spacing",
-    "alphabet-width",
-    "no-kangxi-radicals",
+    "typography.katakana",
+    "typography.brackets",
+    "typography.spacing",
+    "typography.spacing",
+    "typography.spacing",
+    "punctuation.sentence-marks",
+    "punctuation.sentence-marks",
+    "typography.inline-spacing",
+    "typography.inline-spacing",
+    "typography.inline-spacing",
+    "typography.inline-spacing",
+    "typography.alphabet-width",
+    "characters.kangxi-radicals",
 ];
 
 /// `SPACING_RULES` のそれぞれに当たる段落を、同じ順に並べた文書。`i` 番目の段落は `2 * i + 1` 行目にある
@@ -1933,19 +2014,19 @@ fn spacing_targets_follow_defaults_presets_and_individual_settings() {
             &[1, 3, 5, 7, 9, 11, 13, 15, 19, 25],
         ),
         (
-            "preset-ja-spacing = true\nja-inline-spacing.strong = true",
+            "preset-ja-spacing = true\ntypography.inline-spacing.strong = true",
             &[1, 3, 5, 7, 9, 11, 13, 21, 25],
         ),
         (
-            "preset-ja-spacing = false\nja-spacing.slash = true",
+            "preset-ja-spacing = false\ntypography.spacing.slash = true",
             &[5, 25],
         ),
         (
-            "preset-ja-spacing = true\nja-inline-spacing = true\nalphabet-width = true",
+            "preset-ja-spacing = true\ntypography.inline-spacing = true\ntypography.alphabet-width = true",
             &[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25],
         ),
     ] {
-        sandbox.write_xdg_config(&format!("[builtin]\n{config}\n"));
+        sandbox.write_xdg_config(&format!("[rules]\n{config}\n"));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let found = stdout(&output);
@@ -1964,68 +2045,68 @@ fn spacing_targets_follow_defaults_presets_and_individual_settings() {
 fn spacing_rule_options_are_validated() {
     for (builtin, expected) in [
         (
-            "ja-spacing.boundary = { spaces = \"never\" }",
-            ["ja-spacing", "spaces"],
+            "typography.spacing.boundary = { spaces = \"never\" }",
+            ["typography.spacing", "spaces"],
         ),
         (
-            "ja-spacing.boundary = { exceptPunctuation = true }",
-            ["ja-spacing", "exceptPunctuation"],
+            "typography.spacing.boundary = { exceptPunctuation = true }",
+            ["typography.spacing", "exceptPunctuation"],
         ),
         (
-            "ja-spacing.boundary = { space = true }",
-            ["ja-spacing", "space"],
+            "typography.spacing.boundary = { space = true }",
+            ["typography.spacing", "space"],
         ),
         (
-            "ja-spacing.boundary = { space = \"sometimes\" }",
-            ["ja-spacing", "space"],
+            "typography.spacing.boundary = { space = \"sometimes\" }",
+            ["typography.spacing", "space"],
         ),
         (
-            "ja-spacing.boundary = { space = [\"letters\"] }",
-            ["ja-spacing", "space"],
+            "typography.spacing.boundary = { space = [\"letters\"] }",
+            ["typography.spacing", "space"],
         ),
         (
-            "ja-spacing.boundary = { lintStyledNode = \"yes\" }",
-            ["ja-spacing", "lintStyledNode"],
+            "typography.spacing.boundary = { lintStyledNode = \"yes\" }",
+            ["typography.spacing", "lintStyledNode"],
         ),
         (
-            "ja-spacing.boundary = { allows = \"Rust\" }",
-            ["ja-spacing", "allows"],
+            "typography.spacing.boundary = { allows = \"Rust\" }",
+            ["typography.spacing", "allows"],
         ),
         (
-            "ja-spacing.boundary = { allows = [\"/(/\"] }",
-            ["ja-spacing", "allows"],
+            "typography.spacing.boundary = { allows = [\"/(/\"] }",
+            ["typography.spacing", "allows"],
         ),
         (
-            "ja-inline-spacing.unknown = true",
-            ["ja-inline-spacing", "unknown"],
+            "typography.inline-spacing.unknown = true",
+            ["typography.inline-spacing", "unknown"],
         ),
         (
-            "ja-inline-spacing.code = { beforeSpace = true }",
-            ["ja-inline-spacing", "beforeSpace"],
+            "typography.inline-spacing.code = { beforeSpace = true }",
+            ["typography.inline-spacing", "beforeSpace"],
         ),
         (
-            "ja-inline-spacing.link = { before = 1 }",
-            ["ja-inline-spacing", "before"],
+            "typography.inline-spacing.link = { before = 1 }",
+            ["typography.inline-spacing", "before"],
         ),
         (
-            "ja-inline-spacing.strong = { after = \"true\" }",
-            ["ja-inline-spacing", "after"],
+            "typography.inline-spacing.strong = { after = \"true\" }",
+            ["typography.inline-spacing", "after"],
         ),
         (
-            "ja-inline-spacing.emphasis = { before = [true] }",
-            ["ja-inline-spacing", "before"],
+            "typography.inline-spacing.emphasis = { before = [true] }",
+            ["typography.inline-spacing", "before"],
         ),
         (
-            "alphabet-width.preferWidth = { prefer = \"zenkaku\" }",
-            ["alphabet-width", "prefer"],
+            "typography.alphabet-width.preferWidth = { prefer = \"zenkaku\" }",
+            ["typography.alphabet-width", "prefer"],
         ),
         (
-            "alphabet-width.preferWidth = { prefer = 1 }",
-            ["alphabet-width", "prefer"],
+            "typography.alphabet-width.preferWidth = { prefer = 1 }",
+            ["typography.alphabet-width", "prefer"],
         ),
         (
-            "alphabet-width.preferWidth = { preferred = \"全角\" }",
-            ["alphabet-width", "preferred"],
+            "typography.alphabet-width.preferWidth = { preferred = \"全角\" }",
+            ["typography.alphabet-width", "preferred"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -2036,24 +2117,27 @@ fn spacing_rule_options_are_validated() {
 fn half_and_full_width_space_is_opposite_to_space_between_ja_and_alnum() {
     for space in ["\"always\"", "[\"numbers\"]"] {
         assert_check_rejects_builtin(
-            &format!("ja-spacing.outer = true\nja-spacing.boundary = {{ space = {space} }}"),
-            &["ja-spacing", "space", "ja-spacing"],
+            &format!(
+                "typography.spacing.outer = true\ntypography.spacing.boundary = {{ space = {space} }}"
+            ),
+            &["typography.spacing", "space", "typography.spacing"],
         );
     }
 
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語Rust\n");
     sandbox.write_xdg_config(
-        "[builtin]\nja-spacing.boundary = { space = \"always\" }\nja-spacing.outer = false\n",
+        "[rules]\ntypography.spacing.boundary = { space = \"always\" }\ntypography.spacing.outer = false\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
-        findings_of(stdout(&output), "ja-spacing"),
-        ["t.md:1:3: [ja-spacing] 全角文字と半角文字の間に半角空白を入れる"]
+        findings_of(stdout(&output), "typography.spacing"),
+        ["t.md:1:3: [typography.spacing] 全角文字と半角文字の間に半角空白を入れる"]
     );
 
-    sandbox.write_xdg_config("[builtin]\nja-spacing.boundary = { space = [\"punctuation\"] }\n");
+    sandbox
+        .write_xdg_config("[rules]\ntypography.spacing.boundary = { space = [\"punctuation\"] }\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_ne!(
         output.status.code(),
@@ -2068,19 +2152,19 @@ fn space_around_true_is_not_opposite_to_fix_rules() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語`code`日本語\n");
     let enabled: String = [
-        "ja-inline-spacing.code",
-        "ja-inline-spacing.strong",
-        "ja-inline-spacing.link",
-        "ja-inline-spacing.emphasis",
+        "typography.inline-spacing.code",
+        "typography.inline-spacing.strong",
+        "typography.inline-spacing.link",
+        "typography.inline-spacing.emphasis",
     ]
     .iter()
     .map(|rule| format!("{rule} = {{ before = true, after = true }}\n"))
     .collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{enabled}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{enabled}"));
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
-        findings_of(stdout(&output), "ja-inline-spacing").len(),
+        findings_of(stdout(&output), "typography.inline-spacing").len(),
         2,
         "{}",
         stdout(&output)
@@ -2091,23 +2175,23 @@ fn space_around_true_is_not_opposite_to_fix_rules() {
 fn overlapping_fix_rules_fix_once() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語 Rust と語 （補足） です\n");
-    sandbox.write_xdg_config("[builtin]\npreset-ja-spacing = true\n");
+    sandbox.write_xdg_config("[rules]\npreset-ja-spacing = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert_eq!(
-        findings_of(found, "ja-spacing"),
+        findings_of(found, "typography.spacing"),
         [
-            "t.md:1:4: [ja-spacing] 日本語と英数字の間の空白を削除する",
-            "t.md:1:9: [ja-spacing] 日本語と英数字の間の空白を削除する",
+            "t.md:1:4: [typography.spacing] 日本語と英数字の間の空白を削除する",
+            "t.md:1:9: [typography.spacing] 日本語と英数字の間の空白を削除する",
         ]
     );
     assert_eq!(
-        findings_of(found, "ja-brackets"),
+        findings_of(found, "typography.brackets"),
         [
-            "t.md:1:12: [ja-brackets] 日本語と括弧の間の空白を削除する",
-            "t.md:1:13: [ja-brackets] 全角括弧を半角にする",
-            "t.md:1:16: [ja-brackets] 全角括弧を半角にする",
-            "t.md:1:17: [ja-brackets] 日本語と括弧の間の空白を削除する",
+            "t.md:1:12: [typography.brackets] 日本語と括弧の間の空白を削除する",
+            "t.md:1:13: [typography.brackets] 全角括弧を半角にする",
+            "t.md:1:16: [typography.brackets] 全角括弧を半角にする",
+            "t.md:1:17: [typography.brackets] 日本語と括弧の間の空白を削除する",
         ]
     );
     assert_eq!(
@@ -2119,7 +2203,7 @@ fn overlapping_fix_rules_fix_once() {
 #[test]
 fn fix_rules_repeat_until_the_content_is_stable() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nalphabet-width.preferWidth = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width.preferWidth = true\n");
     assert_eq!(
         fix_with_config(&sandbox, "日本語 Ｒｕｓｔ です\n"),
         "日本語Rustです\n"
@@ -2132,10 +2216,10 @@ fn fix_rules_repeat_until_the_content_is_stable() {
     );
 }
 
-/// `expected` が `expected` で、`pattern` が `pattern` のルールを1つ持つ `prh` の辞書
+/// `expected` が `expected` で、`pattern` が `pattern` のルールを1つ持つ `custom.prh` の辞書
 fn prh_rule(expected: &str, pattern: &str) -> String {
     format!(
-        "[builtin.prh]\nruleContents = ['''\nrules:\n  - expected: {expected}\n    pattern: {pattern}\n''']\n"
+        "[rules.custom.prh]\nruleContents = ['''\nrules:\n  - expected: {expected}\n    pattern: {pattern}\n''']\n"
     )
 }
 
@@ -2143,11 +2227,11 @@ fn prh_rule(expected: &str, pattern: &str) -> String {
 fn prh_rejects_a_replacement_opposite_to_a_ported_fix_rule() {
     let fullwidth_alphabets = prh_rule("ＡＢＣ", "エービーシー");
     assert_check_rejects_builtin(
-        &format!("alphabet-width.preferWidth = true\n{fullwidth_alphabets}"),
-        &["ＡＢＣ", "alphabet-width"],
+        &format!("typography.alphabet-width.preferWidth = true\n{fullwidth_alphabets}"),
+        &["ＡＢＣ", "typography.alphabet-width"],
     );
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(&format!("[builtin]\n{fullwidth_alphabets}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{fullwidth_alphabets}"));
     assert_eq!(
         fix_with_config(&sandbox, "エービーシーを使う。\n"),
         "ＡＢＣを使う。\n"
@@ -2158,7 +2242,7 @@ fn prh_rejects_a_replacement_opposite_to_a_ported_fix_rule() {
             "preset-ja-spacing = true\n{}",
             prh_rule("日本語 Rust", "日本語Rust")
         ),
-        &["ja-spacing", "ja-spacing"],
+        &["typography.spacing", "typography.spacing"],
     );
 }
 
@@ -2168,14 +2252,14 @@ fn prh_rejects_a_replacement_that_the_bold_fix_rewrites() {
     // 直した後の `注意` にまた辞書が当たり、直すたびに記号が増える
     assert_check_rejects_builtin(
         &format!(
-            "markdown-emphasis.bold = true\n{}",
+            "markdown.emphasis.bold = true\n{}",
             prh_rule("'**「注意」**'", "注意")
         ),
-        &["**「注意」**", "markdown-emphasis"],
+        &["**「注意」**", "markdown.emphasis"],
     );
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nmarkdown-emphasis.bold = true\n{}",
+        "[rules]\nmarkdown.emphasis.bold = true\n{}",
         prh_rule("'「**注意**」'", "注意")
     ));
     assert_eq!(
@@ -2200,17 +2284,17 @@ fn replacements_reject_a_bold_pair_that_no_reference_content_renders() {
             "**「注意」**$1**「要点」**$2",
         ),
         (
-            r#""@textlint-rule/pattern" = { patterns = [{ message = "m", pattern = "/(注意)/", replace = "**「$1」**" }] }"#.to_owned(),
+            r#"custom.pattern = { patterns = [{ message = "m", pattern = "/(注意)/", replace = "**「$1」**" }] }"#.to_owned(),
             "**「$1」**",
         ),
         (
-            r#"terminology = { terms = [["注意(?=)", "**「$&」**"]] }"#.to_owned(),
+            r#"english.terminology = { terms = [["注意(?=)", "**「$&」**"]] }"#.to_owned(),
             "**「$&」**",
         ),
     ] {
         assert_check_rejects_builtin(
-            &format!("markdown-emphasis.bold = true\n{user}"),
-            &[shown, "markdown-emphasis"],
+            &format!("markdown.emphasis.bold = true\n{user}"),
+            &[shown, "markdown.emphasis"],
         );
     }
 }
@@ -2249,7 +2333,7 @@ fn replacements_load_when_a_reference_decides_whether_the_bold_pair_renders() {
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(&format!(
-            "[builtin]\nmarkdown-emphasis.bold = true\n{}",
+            "[rules]\nmarkdown.emphasis.bold = true\n{}",
             prh_rule(expected, pattern)
         ));
         assert_eq!(fix_with_config(&sandbox, input), fixed, "{expected}");
@@ -2257,44 +2341,51 @@ fn replacements_load_when_a_reference_decides_whether_the_bold_pair_renders() {
     }
 }
 
-const JTF_PARENTHESES: &str = "ja-brackets";
+const JTF_PARENTHESES: &str = "typography.brackets";
 
 #[test]
 fn bracket_width_is_exclusive_and_can_override_the_preset() {
     for (config, input, message) in [
         ("preset-jtf-style = true", "日本語(例)です。", "全角"),
-        ("ja-brackets.prefer = \"全角\"", "日本語(例)です。", "全角"),
         (
-            "preset-jtf-style = true\nja-brackets.prefer = \"半角\"",
+            "typography.brackets.prefer = \"全角\"",
+            "日本語(例)です。",
+            "全角",
+        ),
+        (
+            "preset-jtf-style = true\ntypography.brackets.prefer = \"半角\"",
             "日本語（例）です。",
             "半角",
         ),
     ] {
         let (code, found) = check_with_builtin(config, input);
         assert_eq!(code, Some(1), "{config}");
-        assert_eq!(found.matches("[ja-brackets]").count(), 2, "{found}");
+        assert_eq!(found.matches("[typography.brackets]").count(), 2, "{found}");
         assert!(found.contains(message), "{found}");
     }
-    assert_check_rejects_builtin("ja-brackets.prefer = true", &["ja-brackets.prefer"]);
     assert_check_rejects_builtin(
-        "ja-spacing.outer = true\nja-spacing.boundary = { space = \"always\" }",
-        &["`ja-spacing.outer = false` か `ja-spacing.boundary = false` にする"],
+        "typography.brackets.prefer = true",
+        &["typography.brackets.prefer"],
+    );
+    assert_check_rejects_builtin(
+        "typography.spacing.outer = true\ntypography.spacing.boundary = { space = \"always\" }",
+        &["`typography.spacing.outer = false` か `typography.spacing.boundary = false` にする"],
     );
 }
 
 const JTF_STYLE_RULES: [&str; 12] = [
-    "ja-style",
-    "ja-period",
-    "ja-punctuation",
-    "ja-common-kanji",
-    "ja-katakana",
-    "ja-number",
-    "alphabet-width",
-    "ja-hiragana",
-    "ja-spacing",
-    "ja-sentence-marks",
-    "ja-dash",
-    "ja-brackets",
+    "sentence.style",
+    "punctuation.period",
+    "punctuation.marks",
+    "characters.common-kanji",
+    "typography.katakana",
+    "characters.number",
+    "typography.alphabet-width",
+    "characters.hiragana",
+    "typography.spacing",
+    "punctuation.sentence-marks",
+    "punctuation.dash",
+    "typography.brackets",
 ];
 
 const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体である。
@@ -2370,7 +2461,7 @@ const JTF_STYLE_RULES_INPUT: &str = "本文は敬体です。本文は常体で�
 ";
 
 /// `preset-jtf-style = true` でも有効にならない、presetの既定で無効な2ルール
-const JTF_STYLE_PRESET_OFF_RULES: [&str; 2] = ["ja-common-kanji", "ja-hiragana"];
+const JTF_STYLE_PRESET_OFF_RULES: [&str; 2] = ["characters.common-kanji", "characters.hiragana"];
 
 #[test]
 fn jtf_style_preserves_default_spacing_and_pair_checks() {
@@ -2381,7 +2472,7 @@ fn jtf_style_preserves_default_spacing_and_pair_checks() {
     for rule in JTF_STYLE_RULES {
         assert_eq!(
             !findings_of(found, rule).is_empty(),
-            ["ja-spacing", "ja-brackets"].contains(&rule),
+            ["typography.spacing", "typography.brackets"].contains(&rule),
             "{rule}: {found}"
         );
     }
@@ -2391,7 +2482,7 @@ fn jtf_style_preserves_default_spacing_and_pair_checks() {
 fn preset_jtf_style_enables_its_rules() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", JTF_STYLE_RULES_INPUT);
-    let preset = "[builtin]\npreset-jtf-style = true\n";
+    let preset = "[rules]\npreset-jtf-style = true\n";
     sandbox.write_xdg_config(preset);
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
@@ -2404,10 +2495,13 @@ fn preset_jtf_style_enables_its_rules() {
         );
     }
 
-    sandbox.write_xdg_config(&format!("{preset}ja-spacing.ascii = true\n"));
+    sandbox.write_xdg_config(&format!("{preset}typography.spacing.ascii = true\n"));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
-    assert!(!findings_of(found, "ja-spacing").is_empty(), "{found}");
+    assert!(
+        !findings_of(found, "typography.spacing").is_empty(),
+        "{found}"
+    );
     for rule in JTF_STYLE_PRESET_OFF_RULES {
         assert!(findings_of(found, rule).is_empty(), "{rule}: {found}");
     }
@@ -2417,14 +2511,14 @@ fn preset_jtf_style_enables_its_rules() {
 fn individual_rules_override_all_three_presets() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[builtin]
+        "[rules]
 preset-jtf-style = true
 preset-ja-spacing = true
 preset-ja-technical-writing = true
-ja-brackets = false
-ja-number.notation = false
-ja-spacing.fullWidth = false
-ja-katakana.spacing = false
+typography.brackets = false
+characters.number.notation = false
+typography.spacing.fullWidth = false
+typography.katakana.spacing = false
 ",
     );
     sandbox.write("t.md", "三回。日本 語。テスト　ケース。\n");
@@ -2437,19 +2531,32 @@ fn rule_key_overrides_preset_jtf_style() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", JTF_STYLE_RULES_INPUT);
     let preset = "preset-jtf-style = true\n";
-    sandbox.write_xdg_config(&format!("[builtin]\n{preset}\"ja-common-kanji\" = true\n"));
+    sandbox.write_xdg_config(&format!(
+        "[rules]\n{preset}characters.common-kanji = true\n"
+    ));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
-    assert!(!findings_of(found, "ja-common-kanji").is_empty(), "{found}");
-    assert!(!findings_of(found, "ja-punctuation").is_empty(), "{found}");
+    assert!(
+        !findings_of(found, "characters.common-kanji").is_empty(),
+        "{found}"
+    );
+    assert!(
+        !findings_of(found, "punctuation.marks").is_empty(),
+        "{found}"
+    );
 
-    sandbox.write_xdg_config("[builtin]\npreset-jtf-style = false\nja-punctuation.colon = true\n");
+    sandbox.write_xdg_config("[rules]\npreset-jtf-style = false\npunctuation.marks.colon = true\n");
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for rule in JTF_STYLE_RULES {
         assert_eq!(
             findings_of(found, rule).is_empty(),
-            !["ja-punctuation", "ja-spacing", "ja-brackets"].contains(&rule),
+            ![
+                "punctuation.marks",
+                "typography.spacing",
+                "typography.brackets"
+            ]
+            .contains(&rule),
             "{rule}: {found}"
         );
     }
@@ -2459,8 +2566,8 @@ fn rule_key_overrides_preset_jtf_style() {
 fn jtf_style_rule_options_are_validated() {
     for (builtin, expected) in [
         (
-            "ja-punctuation.colon = { allowOutsideHalfParentheses = true }".to_owned(),
-            vec!["ja-punctuation", "allowOutsideHalfParentheses"],
+            "punctuation.marks.colon = { allowOutsideHalfParentheses = true }".to_owned(),
+            vec!["punctuation.marks", "allowOutsideHalfParentheses"],
         ),
         (
             format!("{JTF_PARENTHESES}.adjacent = {{ allowOutside = true }}"),
@@ -2472,7 +2579,7 @@ fn jtf_style_rule_options_are_validated() {
         ),
         (
             format!(
-                "{JTF_PARENTHESES}.adjacent = {{ allowOutsideHalfParentheses = false, requireOutsideHalfParentheses = true }}\nja-brackets.outer = false"
+                "{JTF_PARENTHESES}.adjacent = {{ allowOutsideHalfParentheses = false, requireOutsideHalfParentheses = true }}\ntypography.brackets.outer = false"
             ),
             vec![
                 JTF_PARENTHESES,
@@ -2489,27 +2596,27 @@ fn jtf_style_rule_options_are_validated() {
 fn jtf_style_opposite_pairs_are_rejected() {
     let parentheses =
         format!("{JTF_PARENTHESES}.adjacent = {{ requireOutsideHalfParentheses = true }}");
-    let half_and_full_width = "ja-spacing.boundary = { space = \"always\" }";
-    let alphabet = "alphabet-width.preferWidth = { prefer = \"全角\" }";
+    let half_and_full_width = "typography.spacing.boundary = { space = \"always\" }";
+    let alphabet = "typography.alphabet-width.preferWidth = { prefer = \"全角\" }";
     // 組の2つのルールの設定、組に関わらない共通の設定、理由に出る2つのルールのID
     for (rule, fix_rule, common, ids) in [
         (
             parentheses.as_str(),
-            "ja-brackets.outer = true",
+            "typography.brackets.outer = true",
             "",
-            [JTF_PARENTHESES, "ja-brackets"],
+            [JTF_PARENTHESES, "typography.brackets"],
         ),
         (
             half_and_full_width,
-            "ja-spacing.ascii = true",
-            "ja-spacing.outer = false",
-            ["ja-spacing", "ja-spacing"],
+            "typography.spacing.ascii = true",
+            "typography.spacing.outer = false",
+            ["typography.spacing", "typography.spacing"],
         ),
         (
             alphabet,
-            "alphabet-width.half = true",
+            "typography.alphabet-width.half = true",
             "",
-            ["alphabet-width", "alphabet-width"],
+            ["typography.alphabet-width", "typography.alphabet-width"],
         ),
     ] {
         assert_check_rejects_builtin(&format!("{rule}\n{fix_rule}\n{common}"), &ids);
@@ -2520,7 +2627,7 @@ fn jtf_style_opposite_pairs_are_rejected() {
         ] {
             let sandbox = Sandbox::new();
             sandbox.write("t.md", "日本語Rust\n");
-            sandbox.write_xdg_config(&format!("[builtin]\n{loadable}\n"));
+            sandbox.write_xdg_config(&format!("[rules]\n{loadable}\n"));
             let output = sandbox.run(&["check", "t.md"]);
             assert_ne!(
                 output.status.code(),
@@ -2531,7 +2638,7 @@ fn jtf_style_opposite_pairs_are_rejected() {
         }
     }
     assert_check_rejects_builtin(
-        &format!("{parentheses}\nja-brackets.outer = true"),
+        &format!("{parentheses}\ntypography.brackets.outer = true"),
         &["requireOutsideHalfParentheses"],
     );
 }
@@ -2539,7 +2646,7 @@ fn jtf_style_opposite_pairs_are_rejected() {
 #[test]
 fn jtf_style_fix_rules_repeat_with_other_fix_rules() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nalphabet-width.half = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width.half = true\n");
     assert_eq!(
         fix_with_config(&sandbox, "日本語 ＡＢＣ です\n"),
         "日本語ABCです\n"
@@ -2549,25 +2656,25 @@ fn jtf_style_fix_rules_repeat_with_other_fix_rules() {
 #[test]
 fn overlapping_jtf_style_fix_rules_fix_once() {
     let sandbox = Sandbox::new();
-    let config = "[builtin]\npreset-jtf-style = true\nja-katakana.spelling = true\n";
-    sandbox.write_xdg_config(&format!("{config}ja-katakana.width = true\n"));
+    let config = "[rules]\npreset-jtf-style = true\ntypography.katakana.spelling = true\n";
+    sandbox.write_xdg_config(&format!("{config}typography.katakana.width = true\n"));
     let input = "日本語 Rust、ｻｰﾊﾞｰ、項目 （補足）\n";
     sandbox.write("t.md", input);
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert_eq!(
-        findings_of(found, "ja-spacing"),
-        ["t.md:1:4: [ja-spacing] 日本語と英数字の間の空白を削除する"],
+        findings_of(found, "typography.spacing"),
+        ["t.md:1:4: [typography.spacing] 日本語と英数字の間の空白を削除する"],
         "{found}"
     );
     assert_eq!(
-        findings_of(found, "ja-katakana"),
-        ["t.md:1:10: [ja-katakana] 半角カナを全角にする"],
+        findings_of(found, "typography.katakana"),
+        ["t.md:1:10: [typography.katakana] 半角カナを全角にする"],
         "{found}"
     );
     assert_eq!(
-        findings_of(found, "ja-brackets"),
-        ["t.md:1:18: [ja-brackets] 日本語と括弧の間の空白を削除する"],
+        findings_of(found, "typography.brackets"),
+        ["t.md:1:18: [typography.brackets] 日本語と括弧の間の空白を削除する"],
         "{found}"
     );
     assert_eq!(
@@ -2575,13 +2682,13 @@ fn overlapping_jtf_style_fix_rules_fix_once() {
         "日本語Rust、サーバー、項目（補足）\n"
     );
 
-    sandbox.write_xdg_config(&format!("{config}ja-katakana.width = false\n"));
+    sandbox.write_xdg_config(&format!("{config}typography.katakana.width = false\n"));
     sandbox.write("t.md", input);
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     assert_eq!(
-        findings_of(found, "ja-katakana"),
-        ["t.md:1:10: [ja-katakana] 半角カナ「ｻｰﾊﾞｰ」を全角にする"],
+        findings_of(found, "typography.katakana"),
+        ["t.md:1:10: [typography.katakana] 半角カナ「ｻｰﾊﾞｰ」を全角にする"],
         "{found}"
     );
 }
@@ -2590,11 +2697,11 @@ fn overlapping_jtf_style_fix_rules_fix_once() {
 fn prh_rejects_a_replacement_opposite_to_a_jtf_style_fix_rule() {
     let fullwidth_digits = prh_rule("１２３", "いちにさん");
     assert_check_rejects_builtin(
-        &format!("ja-number.width = true\n{fullwidth_digits}"),
-        &["１２３", "`ja-number = false`"],
+        &format!("characters.number.width = true\n{fullwidth_digits}"),
+        &["１２３", "`characters.number = false`"],
     );
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(&format!("[builtin]\n{fullwidth_digits}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{fullwidth_digits}"));
     assert_eq!(fix_with_config(&sandbox, "いちにさん\n"), "１２３\n");
 }
 
@@ -2647,49 +2754,52 @@ fn hiragana_and_synonyms_rules_do_not_fix() {
 fn hiragana_and_synonyms_rule_options_are_validated() {
     for (builtin, expected) in [
         (
-            "ja-hiragana.auxiliary = { dictPath = \"hojo.yml\" }",
-            ["ja-hiragana", "dictPath"],
+            "characters.hiragana.auxiliary = { dictPath = \"hojo.yml\" }",
+            ["characters.hiragana", "dictPath"],
         ),
         (
-            "ja-hiragana.auxiliary = { rulePath = 1 }",
-            ["ja-hiragana", "rulePath"],
+            "characters.hiragana.auxiliary = { rulePath = 1 }",
+            ["characters.hiragana", "rulePath"],
         ),
         (
-            "ja-hiragana.adverb = { dictPath = \"fukushi.yml\" }",
-            ["ja-hiragana", "dictPath"],
+            "characters.hiragana.adverb = { dictPath = \"fukushi.yml\" }",
+            ["characters.hiragana", "dictPath"],
         ),
         (
-            "ja-hiragana.adverb = { rulePath = 1 }",
-            ["ja-hiragana", "rulePath"],
+            "characters.hiragana.adverb = { rulePath = 1 }",
+            ["characters.hiragana", "rulePath"],
         ),
         (
-            "ja-hiragana.noun = { detection_hou = false }",
-            ["ja-hiragana", "detection_hou"],
+            "characters.hiragana.noun = { detection_hou = false }",
+            ["characters.hiragana", "detection_hou"],
         ),
         (
-            "ja-hiragana.noun = { detection_ue = \"false\" }",
-            ["ja-hiragana", "detection_ue"],
-        ),
-        ("\"ja-synonyms\" = { allow = [] }", ["ja-synonyms", "allow"]),
-        (
-            "\"ja-synonyms\" = { allows = [1] }",
-            ["ja-synonyms", "allows"],
+            "characters.hiragana.noun = { detection_ue = \"false\" }",
+            ["characters.hiragana", "detection_ue"],
         ),
         (
-            "\"ja-synonyms\" = { preferWords = [true] }",
-            ["ja-synonyms", "preferWords"],
+            "wording.synonyms = { allow = [] }",
+            ["wording.synonyms", "allow"],
         ),
         (
-            "\"ja-synonyms\" = { allowLexeme = \"true\" }",
-            ["ja-synonyms", "allowLexeme"],
+            "wording.synonyms = { allows = [1] }",
+            ["wording.synonyms", "allows"],
         ),
         (
-            "ja-hiragana.pronoun = { rulePath = \"daimeishi.yml\" }",
-            ["ja-hiragana", "rulePath"],
+            "wording.synonyms = { preferWords = [true] }",
+            ["wording.synonyms", "preferWords"],
         ),
         (
-            "ja-inflection.sa = { strict = true }",
-            ["ja-inflection", "strict"],
+            "wording.synonyms = { allowLexeme = \"true\" }",
+            ["wording.synonyms", "allowLexeme"],
+        ),
+        (
+            "characters.hiragana.pronoun = { rulePath = \"daimeishi.yml\" }",
+            ["characters.hiragana", "rulePath"],
+        ),
+        (
+            "sentence.inflection.sa = { strict = true }",
+            ["sentence.inflection", "strict"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -2705,13 +2815,13 @@ dict:
       - basic_form: 再考
 ";
     for option in ["auxiliary", "adverb"] {
-        let rule = "ja-hiragana";
+        let rule = "characters.hiragana";
         let sandbox = Sandbox::new();
         // `致し` は補助動詞の、`既に` は副詞の組み込みの辞書の語である
         sandbox.write("t.md", "再考する。お願い致します。既に終わった。\n");
         sandbox.write("xdg/jafix/hiragana.yml", dictionary);
         sandbox.write_xdg_config(&format!(
-            "[builtin]\n{rule}.{option} = {{ rulePath = \"hiragana.yml\" }}\n"
+            "[rules]\n{rule}.{option} = {{ rulePath = \"hiragana.yml\" }}\n"
         ));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(
@@ -2755,7 +2865,7 @@ fn hiragana_rule_path_rejects_invalid_dictionary() {
             sandbox.write("xdg/jafix/hojo.yml", dictionary);
         }
         sandbox.write_xdg_config(&format!(
-            "[builtin]\nja-hiragana.auxiliary = {{ rulePath = \"{rule_path}\" }}\n"
+            "[rules]\ncharacters.hiragana.auxiliary = {{ rulePath = \"{rule_path}\" }}\n"
         ));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(2), "{dictionary:?}");
@@ -2770,15 +2880,15 @@ fn hiragana_rule_path_rejects_invalid_dictionary() {
 #[test]
 fn grouped_checks_report_each_unmatched_quote_and_prohibited_mark_once() {
     let (code, found) = check_with_builtin(
-        "ja-brackets = true\nja-sentence-marks = true",
+        "typography.brackets = true\npunctuation.sentence-marks = true",
         "「閉じ忘れ\n\n本当? 驚き！ 続き。\n",
     );
     assert_eq!(code, Some(1));
     assert_eq!(
         found,
-        "t.md:1:2: [ja-brackets] 「 に対応する 」 が無い\n\
-        t.md:3:3: [ja-sentence-marks] 「?」を使わない\n\
-        t.md:3:7: [ja-sentence-marks] 「！」を使わない\n"
+        "t.md:1:2: [typography.brackets] 「 に対応する 」 が無い\n\
+        t.md:3:3: [punctuation.sentence-marks] 「?」を使わない\n\
+        t.md:3:7: [punctuation.sentence-marks] 「！」を使わない\n"
     );
 }
 
@@ -2787,18 +2897,22 @@ fn hiragana_prefers_the_part_of_speech_over_the_dictionary() {
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "提出して下さい。\n");
     sandbox.write_xdg_config(
-        "[builtin]\nja-hiragana.dictionary = true\nja-hiragana.auxiliary = true\n",
+        "[rules]\ncharacters.hiragana.dictionary = true\ncharacters.hiragana.auxiliary = true\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         stdout(&output),
-        "t.md:1:5: [ja-hiragana] 補助動詞「下さい」はひらがなの「ください」にする\n"
+        "t.md:1:5: [characters.hiragana] 補助動詞「下さい」はひらがなの「ください」にする\n"
     );
 }
 
 /// 言語によらない3つの指摘ルール。どれも既定で無効である
-const GENERAL_RULES: [&str; 3] = ["draft-residue", "date-weekday-mismatch", "no-dead-link"];
+const GENERAL_RULES: [&str; 3] = [
+    "expression.draft-residue",
+    "markdown.date-weekday-mismatch",
+    "markdown.links",
+];
 
 /// 1行目・3行目・5行目が `GENERAL_RULES` の3つのそれぞれに当たり、`<!-- textlint-disable -->` の後の9行目が修正ルールと
 /// 指摘ルールに当たる文書
@@ -2822,7 +2936,7 @@ fn date_check_is_on_by_default_and_filters_are_off() {
     for rule in GENERAL_RULES {
         assert_eq!(
             findings_of(found, rule).is_empty(),
-            rule != "date-weekday-mismatch",
+            rule != "markdown.date-weekday-mismatch",
             "{rule}: {found}"
         );
     }
@@ -2834,10 +2948,10 @@ fn date_check_is_on_by_default_and_filters_are_off() {
     assert_eq!(
         after_comment,
         [
-            "t.md:9:4: [ja-spacing] 日本語と英数字の間の空白を削除する",
-            "t.md:9:9: [ja-spacing] 日本語と英数字の間の空白を削除する",
-            "t.md:9:11: [ja-brackets] 全角括弧を半角にする",
-            "t.md:9:14: [ja-brackets] 全角括弧を半角にする",
+            "t.md:9:4: [typography.spacing] 日本語と英数字の間の空白を削除する",
+            "t.md:9:9: [typography.spacing] 日本語と英数字の間の空白を削除する",
+            "t.md:9:11: [typography.brackets] 全角括弧を半角にする",
+            "t.md:9:14: [typography.brackets] 全角括弧を半角にする",
         ],
         "{found}"
     );
@@ -2847,7 +2961,7 @@ fn date_check_is_on_by_default_and_filters_are_off() {
         .iter()
         .map(|rule| format!("{rule} = true\n"))
         .collect();
-    sandbox.write_xdg_config(&format!("[builtin]\n{enabled}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{enabled}"));
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for (rule, line) in GENERAL_RULES.iter().zip([1, 3, 5]) {
@@ -2864,81 +2978,84 @@ fn date_check_is_on_by_default_and_filters_are_off() {
 fn general_rule_options_are_validated() {
     for (builtin, expected) in [
         (
-            "draft-residue.todo = { allow = [] }",
-            ["draft-residue", "allow"],
+            "expression.draft-residue.todo = { allow = [] }",
+            ["expression.draft-residue", "allow"],
         ),
         (
-            "date-weekday-mismatch = { locale = \"ja\" }",
-            ["date-weekday-mismatch", "locale"],
+            "markdown.date-weekday-mismatch = { locale = \"ja\" }",
+            ["markdown.date-weekday-mismatch", "locale"],
         ),
         (
-            "date-weekday-mismatch = { lang = \"es\" }",
-            ["date-weekday-mismatch", "lang"],
+            "markdown.date-weekday-mismatch = { lang = \"es\" }",
+            ["markdown.date-weekday-mismatch", "lang"],
         ),
         (
-            "date-weekday-mismatch = { useCurrentYearIfMissing = \"true\" }",
-            ["date-weekday-mismatch", "useCurrentYearIfMissing"],
+            "markdown.date-weekday-mismatch = { useCurrentYearIfMissing = \"true\" }",
+            ["markdown.date-weekday-mismatch", "useCurrentYearIfMissing"],
         ),
         (
-            "date-weekday-mismatch = { currentYear = 0 }",
-            ["date-weekday-mismatch", "currentYear"],
+            "markdown.date-weekday-mismatch = { currentYear = 0 }",
+            ["markdown.date-weekday-mismatch", "currentYear"],
         ),
         (
-            "no-dead-link = { dotInIgnore = true }",
-            ["no-dead-link", "dotInIgnore"],
+            "markdown.links = { dotInIgnore = true }",
+            ["markdown.links", "dotInIgnore"],
         ),
         (
-            "no-dead-link = { interval = 1 }",
-            ["no-dead-link", "interval"],
+            "markdown.links = { interval = 1 }",
+            ["markdown.links", "interval"],
         ),
         (
-            "no-dead-link = { intervalCap = 1 }",
-            ["no-dead-link", "intervalCap"],
+            "markdown.links = { intervalCap = 1 }",
+            ["markdown.links", "intervalCap"],
         ),
         (
-            "no-dead-link = { linkMaxAge = 1 }",
-            ["no-dead-link", "linkMaxAge"],
+            "markdown.links = { linkMaxAge = 1 }",
+            ["markdown.links", "linkMaxAge"],
         ),
         (
-            "no-dead-link = { checkRelative = 1 }",
-            ["no-dead-link", "checkRelative"],
+            "markdown.links = { checkRelative = 1 }",
+            ["markdown.links", "checkRelative"],
         ),
         (
-            "no-dead-link = { baseURI = \"\" }",
-            ["no-dead-link", "baseURI"],
+            "markdown.links = { baseURI = \"\" }",
+            ["markdown.links", "baseURI"],
         ),
         (
-            "no-dead-link = { ignore = [1] }",
-            ["no-dead-link", "ignore"],
+            "markdown.links = { ignore = [1] }",
+            ["markdown.links", "ignore"],
         ),
         (
-            "no-dead-link = { ignore = [\"[\"] }",
-            ["no-dead-link", "ignore"],
+            "markdown.links = { ignore = [\"[\"] }",
+            ["markdown.links", "ignore"],
         ),
         (
-            "no-dead-link = { preferGET = [\"example.com\"] }",
-            ["no-dead-link", "preferGET"],
-        ),
-        ("no-dead-link = { retry = -1 }", ["no-dead-link", "retry"]),
-        (
-            "no-dead-link = { concurrency = 0 }",
-            ["no-dead-link", "concurrency"],
+            "markdown.links = { preferGET = [\"example.com\"] }",
+            ["markdown.links", "preferGET"],
         ),
         (
-            "no-dead-link = { userAgent = \"\" }",
-            ["no-dead-link", "userAgent"],
+            "markdown.links = { retry = -1 }",
+            ["markdown.links", "retry"],
         ),
         (
-            "no-dead-link = { maxRetryTime = 1.5 }",
-            ["no-dead-link", "maxRetryTime"],
+            "markdown.links = { concurrency = 0 }",
+            ["markdown.links", "concurrency"],
         ),
         (
-            "no-dead-link = { maxRetryAfterTime = \"10\" }",
-            ["no-dead-link", "maxRetryAfterTime"],
+            "markdown.links = { userAgent = \"\" }",
+            ["markdown.links", "userAgent"],
         ),
         (
-            "no-dead-link = { httpOnly = \"false\" }",
-            ["no-dead-link", "httpOnly"],
+            "markdown.links = { maxRetryTime = 1.5 }",
+            ["markdown.links", "maxRetryTime"],
+        ),
+        (
+            "markdown.links = { maxRetryAfterTime = \"10\" }",
+            ["markdown.links", "maxRetryAfterTime"],
+        ),
+        (
+            "markdown.links = { httpOnly = \"false\" }",
+            ["markdown.links", "httpOnly"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -2995,12 +3112,12 @@ fn allowlist_reads_config_paths() {
     sandbox.write("xdg/jafix/a.json", "[\"TODO: a\"]\n");
     sandbox.write("xdg/jafix/b.yml", "- \"TODO: b\"\n");
     sandbox.write_xdg_config(
-        "[builtin]\ndraft-residue.todo = true\n\n[filters]\nallowlist = { allowlistConfigPaths = [\"a.json\", \"b.yml\"] }\n",
+        "[rules]\nexpression.draft-residue.todo = true\n\n[filters]\nallowlist = { allowlistConfigPaths = [\"a.json\", \"b.yml\"] }\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "draft-residue"),
-        ["t.md:5:1: [draft-residue] TODOが残っている: 「TODO: c」"]
+        findings_of(stdout(&output), "expression.draft-residue"),
+        ["t.md:5:1: [expression.draft-residue] TODOが残っている: 「TODO: c」"]
     );
 }
 
@@ -3017,7 +3134,7 @@ fn allowlist_rejects_invalid_config_paths() {
         }
         sandbox.write("t.md", "TODO: a\n");
         sandbox.write_xdg_config(&format!(
-            "[builtin]\ndraft-residue.todo = true\n\n[filters]\nallowlist = {{ allowlistConfigPaths = [\"{name}\"] }}\n"
+            "[rules]\nexpression.draft-residue.todo = true\n\n[filters]\nallowlist = {{ allowlistConfigPaths = [\"{name}\"] }}\n"
         ));
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(output.status.code(), Some(2), "{name}");
@@ -3049,13 +3166,13 @@ fn comments_filter_keeps_fixes_inside_disabled_range() {
 #[test]
 fn disabling_a_spacing_rule_covers_all_its_checks() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\npreset-ja-spacing = true\n[filters]\ncomments = true\n");
-    let text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing -->\n\n日本語 Rust\n";
+    sandbox.write_xdg_config("[rules]\npreset-ja-spacing = true\n[filters]\ncomments = true\n");
+    let text = "日本語 Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust\n";
     sandbox.write("t.md", text);
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
         stdout(&output),
-        "t.md:1:4: [ja-spacing] 日本語と英数字の間の空白を削除する\n"
+        "t.md:1:4: [typography.spacing] 日本語と英数字の間の空白を削除する\n"
     );
     assert_eq!(
         fix_with_config(&sandbox, text),
@@ -3068,20 +3185,20 @@ fn comments_filter_accepts_textlint_rule_ids() {
     let long_sentence = format!("{}。", "あ".repeat(101));
     for (id, rule, body) in [
         (
-            "ja-technical-writing/sentence-length",
-            "sentence-length",
+            "ja-technical-writing/sentence.length",
+            "sentence.length",
             long_sentence.as_str(),
         ),
-        ("sentence-length", "sentence-length", long_sentence.as_str()),
+        ("sentence.length", "sentence.length", long_sentence.as_str()),
         (
-            "textlint-rule-draft-residue",
-            "draft-residue",
+            "textlint-rule-expression.draft-residue",
+            "expression.draft-residue",
             "TODO: 手順を書く",
         ),
     ] {
         let sandbox = Sandbox::new();
         sandbox.write_xdg_config(
-            "[builtin]\nsentence-length = true\ndraft-residue.todo = true\n\n[filters]\ncomments = true\n",
+            "[rules]\nsentence.length = true\nexpression.draft-residue.todo = true\n\n[filters]\ncomments = true\n",
         );
         sandbox.write("t.md", &format!("{body}\n"));
         let output = sandbox.run(&["check", "t.md"]);
@@ -3101,9 +3218,13 @@ fn comments_filter_accepts_textlint_rule_ids() {
 }
 
 /// 英語の4つのルール
-const ENGLISH_RULES: [&str; 3] = ["terminology", "spelling", "write-good"];
+const ENGLISH_RULES: [&str; 3] = [
+    "english.terminology",
+    "english.spelling",
+    "english.write-good",
+];
 
-/// `terminology` (`github`)、`spelling` (`recieve`)、`spelling` (`teh`)、`write-good` (`clearly`) の
+/// `english.terminology` (`github`)、`english.spelling` (`recieve`)、`english.spelling` (`teh`)、`english.write-good` (`clearly`) の
 /// それぞれに当たる英語の行
 const ENGLISH_RULES_INPUT: &str = "Use github here.
 
@@ -3126,15 +3247,15 @@ fn english_rules_are_off_by_default() {
 
     // 同じ文書に当たることを、有効にして確かめる
     sandbox.write_xdg_config(
-        "[builtin]\nterminology = true\nspelling.dictionary = true\nspelling.common = true\nwrite-good = true\n",
+        "[rules]\nenglish.terminology = true\nenglish.spelling.dictionary = true\nenglish.spelling.common = true\nenglish.write-good = true\n",
     );
     let output = sandbox.run(&["check", "t.md"]);
     let found = stdout(&output);
     for (rule, line) in [
-        ("terminology", 1),
-        ("spelling", 3),
-        ("spelling", 5),
-        ("write-good", 7),
+        ("english.terminology", 1),
+        ("english.spelling", 3),
+        ("english.spelling", 5),
+        ("english.write-good", 7),
     ] {
         assert!(
             findings_of(found, rule)
@@ -3148,48 +3269,57 @@ fn english_rules_are_off_by_default() {
 #[test]
 fn english_rule_options_are_validated() {
     for (builtin, expected) in [
-        ("terminology = { term = [] }", ["terminology", "term"]),
         (
-            "terminology = { defaultTerms = \"false\" }",
-            ["terminology", "defaultTerms"],
+            "english.terminology = { term = [] }",
+            ["english.terminology", "term"],
         ),
         (
-            "terminology = { exclude = \"GitHub\" }",
-            ["terminology", "exclude"],
-        ),
-        ("terminology = { terms = 1 }", ["terminology", "terms"]),
-        (
-            "spelling.dictionary = { dictionary = \"en\" }",
-            ["spelling", "dictionary"],
+            "english.terminology = { defaultTerms = \"false\" }",
+            ["english.terminology", "defaultTerms"],
         ),
         (
-            "spelling.dictionary = { suggestCorrections = 1 }",
-            ["spelling", "suggestCorrections"],
+            "english.terminology = { exclude = \"GitHub\" }",
+            ["english.terminology", "exclude"],
         ),
         (
-            "spelling.dictionary = { skipPatterns = \"a\" }",
-            ["spelling", "skipPatterns"],
+            "english.terminology = { terms = 1 }",
+            ["english.terminology", "terms"],
         ),
         (
-            "spelling.common = { ignores = [] }",
-            ["spelling", "ignores"],
+            "english.spelling.dictionary = { dictionary = \"en\" }",
+            ["english.spelling", "dictionary"],
         ),
         (
-            "spelling.common = { ignore = \"teh\" }",
-            ["spelling", "ignore"],
-        ),
-        ("write-good = { checks = [] }", ["write-good", "checks"]),
-        (
-            "write-good = { weasel = \"false\" }",
-            ["write-good", "weasel"],
+            "english.spelling.dictionary = { suggestCorrections = 1 }",
+            ["english.spelling", "suggestCorrections"],
         ),
         (
-            "write-good = { whitelist = [1] }",
-            ["write-good", "whitelist"],
+            "english.spelling.dictionary = { skipPatterns = \"a\" }",
+            ["english.spelling", "skipPatterns"],
         ),
         (
-            "write-good = { whitelist = [\"\"] }",
-            ["write-good", "whitelist"],
+            "english.spelling.common = { ignores = [] }",
+            ["english.spelling", "ignores"],
+        ),
+        (
+            "english.spelling.common = { ignore = \"teh\" }",
+            ["english.spelling", "ignore"],
+        ),
+        (
+            "english.write-good = { checks = [] }",
+            ["english.write-good", "checks"],
+        ),
+        (
+            "english.write-good = { weasel = \"false\" }",
+            ["english.write-good", "weasel"],
+        ),
+        (
+            "english.write-good = { whitelist = [1] }",
+            ["english.write-good", "whitelist"],
+        ),
+        (
+            "english.write-good = { whitelist = [\"\"] }",
+            ["english.write-good", "whitelist"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -3199,22 +3329,25 @@ fn english_rule_options_are_validated() {
 #[test]
 fn terminology_rejects_invalid_terms() {
     for (builtin, expected) in [
-        ("terminology = { terms = [1] }", ["terminology", "terms"]),
         (
-            "terminology = { terms = [[\"a\", \"b\", \"c\"]] }",
-            ["terminology", "terms"],
+            "english.terminology = { terms = [1] }",
+            ["english.terminology", "terms"],
         ),
         (
-            "terminology = { terms = [\"(\"] }",
-            ["terminology", "terms"],
+            "english.terminology = { terms = [[\"a\", \"b\", \"c\"]] }",
+            ["english.terminology", "terms"],
         ),
         (
-            "terminology = { terms = [[\"a\", \"b\"], [\"[\", \"c\"]] }",
-            ["terminology", "terms"],
+            "english.terminology = { terms = [\"(\"] }",
+            ["english.terminology", "terms"],
         ),
         (
-            "terminology = { skip = [\"Code\"] }",
-            ["terminology", "skip"],
+            "english.terminology = { terms = [[\"a\", \"b\"], [\"[\", \"c\"]] }",
+            ["english.terminology", "terms"],
+        ),
+        (
+            "english.terminology = { skip = [\"Code\"] }",
+            ["english.terminology", "skip"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -3233,7 +3366,7 @@ fn terminology_reads_terms_file() {
 ]
 "#,
     );
-    sandbox.write_xdg_config("[builtin]\nterminology = { terms = \"terms.jsonc\" }\n");
+    sandbox.write_xdg_config("[rules]\nenglish.terminology = { terms = \"terms.jsonc\" }\n");
     assert_eq!(
         fix_with_config(&sandbox, "Use jafix for front-ends.\n"),
         "Use Jafix for frontends.\n"
@@ -3251,17 +3384,17 @@ fn terminology_reads_terms_file() {
         let path = sandbox.path("xdg").join("jafix").join(name);
         assert_check_rejects_builtin_in(
             &sandbox,
-            &format!("terminology = {{ terms = {name:?} }}"),
-            &["terminology", "terms", &path.display().to_string()],
+            &format!("english.terminology = {{ terms = {name:?} }}"),
+            &["english.terminology", "terms", &path.display().to_string()],
         );
     }
 }
 
-/// `sandbox` に `builtin` を `[builtin]` の表に書いた設定で `jafix check` を実行し、exit 2で標準エラーに `expected` を
+/// `sandbox` に `builtin` を `[rules]` の表に書いた設定で `jafix check` を実行し、exit 2で標準エラーに `expected` を
 /// すべて含むことを確かめる
 fn assert_check_rejects_builtin_in(sandbox: &Sandbox, builtin: &str, expected: &[&str]) {
     sandbox.write("t.md", "Use jafix.\n");
-    sandbox.write_xdg_config(&format!("[builtin]\n{builtin}\n"));
+    sandbox.write_xdg_config(&format!("[rules]\n{builtin}\n"));
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(output.status.code(), Some(2), "{builtin}");
     let stderr = String::from_utf8(output.stderr).unwrap();
@@ -3274,19 +3407,19 @@ fn assert_check_rejects_builtin_in(sandbox: &Sandbox, builtin: &str, expected: &
 fn terminology_user_terms_are_user_replacements() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        r#"[builtin]
-terminology = { terms = ["GitHub", ["front[- ]end(\\w*)", "frontend$1"]] }
+        r#"[rules]
+english.terminology = { terms = ["GitHub", ["front[- ]end(\\w*)", "frontend$1"]] }
 "#,
     );
     let input = "# Use github\n\nUse github for the front-end.\n";
     sandbox.write("t.md", input);
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "terminology"),
+        findings_of(stdout(&output), "english.terminology"),
         [
-            "t.md:1:7: [terminology] 「github」を「GitHub」にする。見出しのアンカーが変わるので、見出しへのリンクも直す",
-            "t.md:3:5: [terminology] 「github」を「GitHub」にする",
-            "t.md:3:20: [terminology] 「front-end」を「frontend」にする",
+            "t.md:1:7: [english.terminology] 「github」を「GitHub」にする。見出しのアンカーが変わるので、見出しへのリンクも直す",
+            "t.md:3:5: [english.terminology] 「github」を「GitHub」にする",
+            "t.md:3:20: [english.terminology] 「front-end」を「frontend」にする",
         ],
         "{}",
         stdout(&output)
@@ -3300,39 +3433,42 @@ terminology = { terms = ["GitHub", ["front[- ]end(\\w*)", "frontend$1"]] }
 #[test]
 fn terminology_rejects_opposite_user_terms() {
     assert_check_rejects_builtin(
-        "terminology = { terms = [\"Ｗｅｂ\"] }\nalphabet-width.preferWidth = true",
-        &["terminology", "Ｗｅｂ", "alphabet-width"],
+        "english.terminology = { terms = [\"Ｗｅｂ\"] }\ntypography.alphabet-width.preferWidth = true",
+        &["english.terminology", "Ｗｅｂ", "typography.alphabet-width"],
     );
 
-    let (code, _) = check_with_builtin("terminology = { terms = [\"Ｗｅｂ\"] }", "Use Ｗｅｂ.\n");
+    let (code, _) = check_with_builtin(
+        "english.terminology = { terms = [\"Ｗｅｂ\"] }",
+        "Use Ｗｅｂ.\n",
+    );
     assert_ne!(code, Some(2));
 }
 
 #[test]
 fn terminology_default_terms_are_reported() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nterminology = true\n");
+    sandbox.write_xdg_config("[rules]\nenglish.terminology = true\n");
     let input = "Use javascript here.\n";
     assert_eq!(fix_with_config(&sandbox, input), input);
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "terminology"),
-        ["t.md:1:5: [terminology] 「javascript」を「JavaScript」にする"]
+        findings_of(stdout(&output), "english.terminology"),
+        ["t.md:1:5: [english.terminology] 「javascript」を「JavaScript」にする"]
     );
 }
 
 #[test]
 fn terminology_matches_after_space_removal() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nterminology = true\n");
+    sandbox.write_xdg_config("[rules]\nenglish.terminology = true\n");
     assert_eq!(
         fix_with_config(&sandbox, "日本語の javascript を使う\n"),
         "日本語のjavascriptを使う\n"
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "terminology"),
-        ["t.md:1:5: [terminology] 「javascript」を「JavaScript」にする"]
+        findings_of(stdout(&output), "english.terminology"),
+        ["t.md:1:5: [english.terminology] 「javascript」を「JavaScript」にする"]
     );
 }
 
@@ -3343,12 +3479,14 @@ fn terminology_user_term_same_as_a_default_term_is_one_fix() {
         r#"[["java[ -]?script", "JavaScript"]]"#,
     ] {
         let sandbox = Sandbox::new();
-        sandbox.write_xdg_config(&format!("[builtin]\nterminology = {{ terms = {terms} }}\n"));
+        sandbox.write_xdg_config(&format!(
+            "[rules]\nenglish.terminology = {{ terms = {terms} }}\n"
+        ));
         sandbox.write("t.md", "Use javascript here.\n");
         let output = sandbox.run(&["check", "t.md"]);
         assert_eq!(
-            findings_of(stdout(&output), "terminology"),
-            ["t.md:1:5: [terminology] 「javascript」を「JavaScript」にする"],
+            findings_of(stdout(&output), "english.terminology"),
+            ["t.md:1:5: [english.terminology] 「javascript」を「JavaScript」にする"],
             "{terms}"
         );
         assert_eq!(
@@ -3360,13 +3498,14 @@ fn terminology_user_term_same_as_a_default_term_is_one_fix() {
 
     // 組み込みの辞書の文字列の項目 `GitHub` と、利用者の配列の項目が同じ箇所に当たる
     let sandbox = Sandbox::new();
-    sandbox
-        .write_xdg_config("[builtin]\nterminology = { terms = [[\"git[ -]?hub\", \"GitHub\"]] }\n");
+    sandbox.write_xdg_config(
+        "[rules]\nenglish.terminology = { terms = [[\"git[ -]?hub\", \"GitHub\"]] }\n",
+    );
     sandbox.write("t.md", "Use github here.\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "terminology"),
-        ["t.md:1:5: [terminology] 「github」を「GitHub」にする"]
+        findings_of(stdout(&output), "english.terminology"),
+        ["t.md:1:5: [english.terminology] 「github」を「GitHub」にする"]
     );
     assert_eq!(
         fix_with_config(&sandbox, "Use github here.\n"),
@@ -3378,24 +3517,24 @@ fn terminology_user_term_same_as_a_default_term_is_one_fix() {
 fn spelling_rejects_unsupported_options() {
     for (builtin, expected) in [
         (
-            "spelling.dictionary = { language = \"en-GB\" }",
-            ["spelling", "language"],
+            "english.spelling.dictionary = { language = \"en-GB\" }",
+            ["english.spelling", "language"],
         ),
         (
-            "spelling.dictionary = { wordDefinitionRegexp = \"[a-z]+\" }",
-            ["spelling", "wordDefinitionRegexp"],
+            "english.spelling.dictionary = { wordDefinitionRegexp = \"[a-z]+\" }",
+            ["english.spelling", "wordDefinitionRegexp"],
         ),
         (
-            "spelling.dictionary = { wordDefinitionRegexp = \"/[a-z/g\" }",
-            ["spelling", "wordDefinitionRegexp"],
+            "english.spelling.dictionary = { wordDefinitionRegexp = \"/[a-z/g\" }",
+            ["english.spelling", "wordDefinitionRegexp"],
         ),
         (
-            "spelling.dictionary = { wordDefinitionRegexp = \"/[a-z]+/y\" }",
-            ["spelling", "wordDefinitionRegexp"],
+            "english.spelling.dictionary = { wordDefinitionRegexp = \"/[a-z]+/y\" }",
+            ["english.spelling", "wordDefinitionRegexp"],
         ),
         (
-            "spelling.dictionary = { skipPatterns = [\"/(/\"] }",
-            ["spelling", "skipPatterns"],
+            "english.spelling.dictionary = { skipPatterns = [\"/(/\"] }",
+            ["english.spelling", "skipPatterns"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -3405,13 +3544,13 @@ fn spelling_rejects_unsupported_options() {
 #[test]
 fn spelling_skips_identifiers_and_abbreviations() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = true",
+        "english.spelling.dictionary = true",
         "We recieve x86_64 50ms README PostToolUse macOS ruleId.\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:1:4: [spelling] 英語の辞書に無い語「recieve」を使っている。候補: receive、relieve、reverie"
+            "t.md:1:4: [english.spelling] 英語の辞書に無い語「recieve」を使っている。候補: receive、relieve、reverie"
         ]
     );
 }
@@ -3420,29 +3559,29 @@ fn spelling_skips_identifiers_and_abbreviations() {
 fn spelling_suggests_candidates() {
     let input = "Run jafix to recieve it.\n";
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { skipPatterns = [\"jafix\"] }",
+        "english.spelling.dictionary = { skipPatterns = [\"jafix\"] }",
         input,
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:1:14: [spelling] 英語の辞書に無い語「recieve」を使っている。候補: receive、relieve、reverie"
+            "t.md:1:14: [english.spelling] 英語の辞書に無い語「recieve」を使っている。候補: receive、relieve、reverie"
         ]
     );
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { skipPatterns = [\"jafix\"], suggestCorrections = false }",
+        "english.spelling.dictionary = { skipPatterns = [\"jafix\"], suggestCorrections = false }",
         input,
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:14: [spelling] 英語の辞書に無い語「recieve」を使っている"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:14: [english.spelling] 英語の辞書に無い語「recieve」を使っている"]
     );
 }
 
 #[test]
 fn spelling_candidates_are_stable_across_runs() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nspelling.dictionary = true\n");
+    sandbox.write_xdg_config("[rules]\nenglish.spelling.dictionary = true\n");
     sandbox.write(
         "t.md",
         "Use textlint to seperate the colour of hyperfine untill now.\n",
@@ -3450,7 +3589,7 @@ fn spelling_candidates_are_stable_across_runs() {
     let first = sandbox.run(&["check", "t.md"]);
     let second = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&first), "spelling").len(),
+        findings_of(stdout(&first), "english.spelling").len(),
         5,
         "{}",
         stdout(&first)
@@ -3461,19 +3600,19 @@ fn spelling_candidates_are_stable_across_runs() {
 #[test]
 fn spelling_does_not_report_empty_words() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = \"/[a-z]*/g\" }",
+        "english.spelling.dictionary = { suggestCorrections = false, wordDefinitionRegexp = \"/[a-z]*/g\" }",
         "日本語のteh、é\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:5: [spelling] 英語の辞書に無い語「teh」を使っている"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:5: [english.spelling] 英語の辞書に無い語「teh」を使っている"]
     );
 }
 
 #[test]
 fn spelling_skips_character_reference_names() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "Hello&nbsp;world&mdash;and &copy; here.
 
 We recieve&nbsp;it &#x2014;teh &#160;and &pacakge; here.
@@ -3483,78 +3622,81 @@ We recieve&nbsp;it &#x2014;teh &#160;and &pacakge; here.
     );
     // `&pacakge;` は実在しない名前なので文字参照でなく、範囲の末尾の `&nbsp` は `;` が無いので文字参照でない
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:3:4: [spelling] 英語の辞書に無い語「recieve」を使っている",
-            "t.md:3:28: [spelling] 英語の辞書に無い語「teh」を使っている",
-            "t.md:3:43: [spelling] 英語の辞書に無い語「pacakge」を使っている",
-            "t.md:5:17: [spelling] 英語の辞書に無い語「nbsp」を使っている",
+            "t.md:3:4: [english.spelling] 英語の辞書に無い語「recieve」を使っている",
+            "t.md:3:28: [english.spelling] 英語の辞書に無い語「teh」を使っている",
+            "t.md:3:43: [english.spelling] 英語の辞書に無い語「pacakge」を使っている",
+            "t.md:5:17: [english.spelling] 英語の辞書に無い語「nbsp」を使っている",
         ]
     );
 }
 
 #[test]
 fn common_misspellings_and_write_good_skip_character_reference_names() {
-    let (_, found) = check_with_builtin("spelling.common = true", "Use &andd; and andd here.\n");
+    let (_, found) = check_with_builtin(
+        "english.spelling.common = true",
+        "Use &andd; and andd here.\n",
+    );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:16: [spelling] よくある綴りの誤り「andd」を使っている。正しくは「and」"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:16: [english.spelling] よくある綴りの誤り「andd」を使っている。正しくは「and」"]
     );
     let (_, found) = check_with_builtin(
-        "write-good = true",
+        "english.write-good = true",
         "We said &therefore; and therefore left.\n",
     );
     assert_eq!(
-        findings_of(&found, "write-good"),
-        ["t.md:1:25: [write-good] 「therefore」は冗長か不要な句である(tooWordy)"]
+        findings_of(&found, "english.write-good"),
+        ["t.md:1:25: [english.write-good] 「therefore」は冗長か不要な句である(tooWordy)"]
     );
 }
 
 #[test]
 fn terminology_does_not_fix_inside_character_references() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[builtin]\nterminology = { terms = [\"Copy\"] }\n");
+    sandbox.write_xdg_config("[rules]\nenglish.terminology = { terms = [\"Copy\"] }\n");
     sandbox.write("t.md", "&copy; copy\n");
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "terminology"),
-        ["t.md:1:8: [terminology] 「copy」を「Copy」にする"]
+        findings_of(stdout(&output), "english.terminology"),
+        ["t.md:1:8: [english.terminology] 「copy」を「Copy」にする"]
     );
     assert_eq!(fix_with_config(&sandbox, "&copy; copy\n"), "&copy; Copy\n");
 }
 
 #[test]
 fn user_replacements_leave_text_already_in_the_replaced_form() {
-    let pattern = r#""@textlint-rule/pattern" = { patterns = [{ message = "m", pattern = "/JS/", replace = "JavaScript (JS)" }] }"#;
-    let terminology = r#"terminology = { terms = [["JS", "JavaScript (JS)"]] }"#;
+    let pattern = r#"custom.pattern = { patterns = [{ message = "m", pattern = "/JS/", replace = "JavaScript (JS)" }] }"#;
+    let terminology = r#"english.terminology = { terms = [["JS", "JavaScript (JS)"]] }"#;
     for (builtin, rule, input, fixed) in [
         (
             prh_rule("サーバー", "サーバ"),
-            "prh",
+            "custom.prh",
             "サーバーとサーバを使う。\n",
             "サーバーとサーバーを使う。\n",
         ),
         (
             prh_rule("Node.js", "Node"),
-            "prh",
+            "custom.prh",
             "Node.jsとNodeを使う。\n",
             "Node.jsとNode.jsを使う。\n",
         ),
         (
             pattern.to_owned(),
-            "@textlint-rule/pattern",
+            "custom.pattern",
             "Use JavaScript (JS) and JS.\n",
             "Use JavaScript (JS) and JavaScript (JS).\n",
         ),
         (
             terminology.to_owned(),
-            "terminology",
+            "english.terminology",
             "Use JavaScript (JS) and JS.\n",
             "Use JavaScript (JS) and JavaScript (JS).\n",
         ),
     ] {
         let sandbox = Sandbox::new();
-        sandbox.write_xdg_config(&format!("[builtin]\n{builtin}\n"));
+        sandbox.write_xdg_config(&format!("[rules]\n{builtin}\n"));
         assert_eq!(fix_with_config(&sandbox, input), fixed, "{builtin}");
         let path = sandbox.path("t.md");
         assert_eq!(sandbox.run(&["fix", "t.md"]).status.code(), Some(0));
@@ -3571,12 +3713,12 @@ fn user_replacements_leave_text_already_in_the_replaced_form() {
 #[test]
 fn jtf_style_angle_brackets_do_not_count_arrows() {
     let (_, found) = check_with_builtin(
-        "ja-brackets.angles = true",
+        "typography.brackets.angles = true",
         "処理A -> 処理B => C <- D <= E <a\n",
     );
     assert_eq!(
-        findings_of(&found, "ja-brackets"),
-        ["t.md:1:27: [ja-brackets] < に対応する > が無い"]
+        findings_of(&found, "typography.brackets"),
+        ["t.md:1:27: [typography.brackets] < に対応する > が無い"]
     );
 }
 
@@ -3595,11 +3737,11 @@ fn no_todo_reports_an_unchecked_box_whatever_follows_it() {
         ("- a [ ]\n\n  b\n", "1:5"),
         ("- a [ ] b\n", "1:5"),
     ] {
-        let (_, found) = check_with_builtin("draft-residue.todo = true", input);
+        let (_, found) = check_with_builtin("expression.draft-residue.todo = true", input);
         assert_eq!(
-            findings_of(&found, "draft-residue"),
+            findings_of(&found, "expression.draft-residue"),
             [format!(
-                "t.md:{position}: [draft-residue] 未完了のタスクが残っている"
+                "t.md:{position}: [expression.draft-residue] 未完了のタスクが残っている"
             )],
             "{input:?}"
         );
@@ -3609,9 +3751,9 @@ fn no_todo_reports_an_unchecked_box_whatever_follows_it() {
         "- a [ ](https://example.com)\n",
         "- a `[ ]`\n",
     ] {
-        let (_, found) = check_with_builtin("draft-residue.todo = true", input);
+        let (_, found) = check_with_builtin("expression.draft-residue.todo = true", input);
         assert_eq!(
-            findings_of(&found, "draft-residue"),
+            findings_of(&found, "expression.draft-residue"),
             Vec::<&str>::new(),
             "{input:?}"
         );
@@ -3625,20 +3767,20 @@ fn sentence_length_ends_sentences_at_hard_breaks() {
         format!("{line}  \n{line}  \n{line}\n"),
         format!("{line}\\\n{line}\\\n{line}\n"),
     ] {
-        let (_, found) = check_with_builtin("sentence-length = true", &input);
+        let (_, found) = check_with_builtin("sentence.length = true", &input);
         assert_eq!(
-            findings_of(&found, "sentence-length"),
+            findings_of(&found, "sentence.length"),
             Vec::<&str>::new(),
             "{input:?}"
         );
     }
     let (_, found) = check_with_builtin(
-        "sentence-length = true",
+        "sentence.length = true",
         &format!("{line}{}\n", "い".repeat(40)),
     );
     assert_eq!(
-        findings_of(&found, "sentence-length"),
-        ["t.md:1:1: [sentence-length] 1文が100文字を超えている (102文字)"]
+        findings_of(&found, "sentence.length"),
+        ["t.md:1:1: [sentence.length] 1文が100文字を超えている (102文字)"]
     );
 }
 
@@ -3646,31 +3788,31 @@ fn sentence_length_ends_sentences_at_hard_breaks() {
 fn sentence_length_does_not_count_the_indentation_of_continuation_lines() {
     let half = "あ".repeat(40);
     let indented = format!("- {half}\n{}{half}\n", " ".repeat(30));
-    let (_, found) = check_with_builtin("sentence-length = true", &indented);
+    let (_, found) = check_with_builtin("sentence.length = true", &indented);
     assert_eq!(
-        findings_of(&found, "sentence-length"),
+        findings_of(&found, "sentence.length"),
         Vec::<&str>::new(),
         "{indented:?}"
     );
     let long = format!("- {half}\n{}{half}{}\n", " ".repeat(30), "い".repeat(20));
-    let (_, found) = check_with_builtin("sentence-length = true", &long);
+    let (_, found) = check_with_builtin("sentence.length = true", &long);
     assert_eq!(
-        findings_of(&found, "sentence-length"),
-        ["t.md:1:3: [sentence-length] 1文が100文字を超えている (101文字)"]
+        findings_of(&found, "sentence.length"),
+        ["t.md:1:3: [sentence.length] 1文が100文字を超えている (101文字)"]
     );
 }
 
 #[test]
 fn terminology_suggests_colocated_for_co_located() {
     let (_, found) = check_with_builtin(
-        "terminology = true",
+        "english.terminology = true",
         "Use co-located files and co-location.\n",
     );
     assert_eq!(
-        findings_of(&found, "terminology"),
+        findings_of(&found, "english.terminology"),
         [
-            "t.md:1:5: [terminology] 「co-located」を「colocated」にする",
-            "t.md:1:26: [terminology] 「co-location」を「colocation」にする",
+            "t.md:1:5: [english.terminology] 「co-located」を「colocated」にする",
+            "t.md:1:26: [english.terminology] 「co-location」を「colocation」にする",
         ]
     );
 }
@@ -3683,25 +3825,27 @@ fn no_unmatched_pair_does_not_split_sentences_at_hard_breaks() {
         "「a  \n「b」」と書いた。\n",
         "（注：詳細は  \n（別表）を参照）。\n",
     ] {
-        let (_, found) =
-            check_with_builtin("ja-brackets.sentence = true\nja-brackets = false", input);
+        let (_, found) = check_with_builtin(
+            "typography.brackets.sentence = true\ntypography.brackets = false",
+            input,
+        );
         assert_eq!(
-            findings_of(&found, "ja-brackets"),
+            findings_of(&found, "typography.brackets"),
             Vec::<&str>::new(),
             "{input:?}"
         );
     }
-    let (_, found) = check_with_builtin("ja-brackets.sentence = true", "(注記  \n続き\n");
+    let (_, found) = check_with_builtin("typography.brackets.sentence = true", "(注記  \n続き\n");
     assert_eq!(
-        findings_of(&found, "ja-brackets"),
-        ["t.md:1:2: [ja-brackets] ( に対応する ) が無い"]
+        findings_of(&found, "typography.brackets"),
+        ["t.md:1:2: [typography.brackets] ( に対応する ) が無い"]
     );
 }
 
 #[test]
 fn spelling_skips_words_in_file_names_paths_and_domains() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "Open README.md, src/rules/foo.rs and references/stop-ai-slop-jp.md at example.com.
 
 Edit ~/.bashrc, .env and owner/zuikaku, then recieve. Use recieve/send and e.g. this.
@@ -3711,11 +3855,11 @@ Edit ~/.bashrc, .env and owner/zuikaku, then recieve. Use recieve/send and e.g. 
     );
     // 文末の `.` の前の語と、日本語の文字の前の `.` の前の語は、名前の並びにしない
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:3:46: [spelling] 英語の辞書に無い語「recieve」を使っている",
-            "t.md:3:59: [spelling] 英語の辞書に無い語「recieve」を使っている",
-            "t.md:5:17: [spelling] 英語の辞書に無い語「teh」を使っている",
+            "t.md:3:46: [english.spelling] 英語の辞書に無い語「recieve」を使っている",
+            "t.md:3:59: [english.spelling] 英語の辞書に無い語「recieve」を使っている",
+            "t.md:5:17: [english.spelling] 英語の辞書に無い語「teh」を使っている",
         ]
     );
 }
@@ -3723,47 +3867,47 @@ Edit ~/.bashrc, .env and owner/zuikaku, then recieve. Use recieve/send and e.g. 
 #[test]
 fn spelling_skips_words_joined_by_an_escaped_underscore() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "Set mytoken\\_value and \\_mytoken now, then recieve\\-it.\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:44: [spelling] 英語の辞書に無い語「recieve」を使っている"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:44: [english.spelling] 英語の辞書に無い語「recieve」を使っている"]
     );
 }
 
 #[test]
 fn english_rules_read_the_name_after_an_escaped_ampersand_as_words() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "Use \\&nbsp; here and &nbsp; there.\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:7: [spelling] 英語の辞書に無い語「nbsp」を使っている"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:7: [english.spelling] 英語の辞書に無い語「nbsp」を使っている"]
     );
-    let (_, found) = check_with_builtin("spelling.common = true", "Use \\&andd; here.\n");
+    let (_, found) = check_with_builtin("english.spelling.common = true", "Use \\&andd; here.\n");
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:1:7: [spelling] よくある綴りの誤り「andd」を使っている。正しくは「and」"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:1:7: [english.spelling] よくある綴りの誤り「andd」を使っている。正しくは「and」"]
     );
 }
 
 #[test]
 fn write_good_does_not_end_sentences_at_character_references() {
     let (_, found) = check_with_builtin(
-        "write-good = true",
+        "english.write-good = true",
         "Read x &amp; so it works.\n\nRead x &amp; there is a cat.\n\nRead x; so it works.\n\nRead x; there is a cat.\n",
     );
-    let starts: Vec<&str> = findings_of(&found, "write-good")
+    let starts: Vec<&str> = findings_of(&found, "english.write-good")
         .into_iter()
         .filter(|line| line.contains("(so)") || line.contains("(thereIs)"))
         .collect();
     assert_eq!(
         starts,
         [
-            "t.md:5:9: [write-good] 「so」は意味を足さない文頭の語である(so)",
-            "t.md:7:9: [write-good] 「there is」は冗長な文頭の句である(thereIs)",
+            "t.md:5:9: [english.write-good] 「so」は意味を足さない文頭の語である(so)",
+            "t.md:7:9: [english.write-good] 「there is」は冗長な文頭の句である(thereIs)",
         ]
     );
 }
@@ -3771,7 +3915,7 @@ fn write_good_does_not_end_sentences_at_character_references() {
 #[test]
 fn image_alts_leave_out_the_destinations_and_titles_of_nested_links_and_images() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "![a ![x](recieve.png) c](d.png)
 
 ![alpha [link](https://example.com/recieve.html \"titel\") gamma](d.png)
@@ -3780,27 +3924,29 @@ fn image_alts_leave_out_the_destinations_and_titles_of_nested_links_and_images()
 ",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:5:3: [spelling] 英語の辞書に無い語「teh」を使っている",
-            "t.md:5:9: [spelling] 英語の辞書に無い語「recieve」を使っている",
+            "t.md:5:3: [english.spelling] 英語の辞書に無い語「teh」を使っている",
+            "t.md:5:9: [english.spelling] 英語の辞書に無い語「recieve」を使っている",
         ]
     );
 
-    let caption = "ja-style.caption = true";
+    let caption = "sentence.style.caption = true";
     let (_, found) = check_with_builtin(
         caption,
         "![図はペンです。![図](a/である。.png \"これはである。\")](d.png)\n\n![これはペンです。](y.png)\n",
     );
-    assert_eq!(findings_of(&found, "ja-style"), Vec::<&str>::new());
+    assert_eq!(findings_of(&found, "sentence.style"), Vec::<&str>::new());
     // 入れ子の画像のaltの敬体は1回だけ数えるので、敬体1つと常体2つで、敬体を指摘する
     let (_, found) = check_with_builtin(
         caption,
         "![図![これはペンです。](1.png)](2.png)\n\n![これはペンである。](3.png)\n\n![これはペンである。](4.png)\n",
     );
     assert_eq!(
-        findings_of(&found, "ja-style"),
-        ["t.md:1:11: [ja-style] 図表のキャプションを常体(である調)に揃える: 「です。」は敬体"]
+        findings_of(&found, "sentence.style"),
+        [
+            "t.md:1:11: [sentence.style] 図表のキャプションを常体(である調)に揃える: 「です。」は敬体"
+        ]
     );
 }
 
@@ -3808,57 +3954,57 @@ fn image_alts_leave_out_the_destinations_and_titles_of_nested_links_and_images()
 fn prh_splits_two_digit_references_in_the_same_way_as_the_replacement() {
     // `$01` は1番目のグループを参照するので、固定の部分は ` 言語` で、どの修正ルールにも当たらない
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(&format!("[builtin]\n{}", prh_rule("$01 言語", "/(あ)い/")));
+    sandbox.write_xdg_config(&format!("[rules]\n{}", prh_rule("$01 言語", "/(あ)い/")));
     assert_eq!(fix_with_config(&sandbox, "あい\n"), "あ 言語\n");
-    // `$10` はグループの数を超えるので書いたまま残り、`0 言語` の空白を `ja-spacing` が消す
+    // `$10` はグループの数を超えるので書いたまま残り、`0 言語` の空白を `typography.spacing` が消す
     assert_check_rejects_builtin(
         &prh_rule("$10 言語", "/(あ)い/"),
-        &["$10 言語", "ja-spacing"],
+        &["$10 言語", "typography.spacing"],
     );
 }
 
 #[test]
 fn user_replacements_are_rejected_when_a_dictionary_report_rule_rewrites_their_result() {
-    let synonyms = r#""ja-synonyms" = { preferWords = ["サーバー"] }"#;
+    let synonyms = r#"wording.synonyms = { preferWords = ["サーバー"] }"#;
     let to_server = prh_rule("サーバ", "サーバー");
     for (builtin, expected) in [
         (
-            format!("ja-katakana.longVowel = true\n{to_server}"),
+            format!("typography.katakana.longVowel = true\n{to_server}"),
             vec![
                 "「サーバ」",
-                "`ja-katakana`",
-                "`ja-katakana = false`",
+                "`typography.katakana`",
+                "`typography.katakana = false`",
             ],
         ),
         (
             format!("{synonyms}\n{to_server}"),
             vec![
-                "`ja-synonyms`",
-                "`ja-synonyms = false`",
+                "`wording.synonyms`",
+                "`wording.synonyms = false`",
             ],
         ),
         (
             format!(
-                "ja-hiragana.auxiliary = true\n{}",
+                "characters.hiragana.auxiliary = true\n{}",
                 prh_rule("お願い致します", "お願いいたします")
             ),
-            vec!["「お願い致します」", "`ja-hiragana = false`"],
+            vec!["「お願い致します」", "`characters.hiragana = false`"],
         ),
         (
-            format!("ja-no-abusage = true\n{}", prh_rule("例外を補足", "例外を捕捉")),
-            vec!["「例外を補足」", "`ja-no-abusage = false`"],
+            format!("wording.misuse = true\n{}", prh_rule("例外を補足", "例外を捕捉")),
+            vec!["「例外を補足」", "`wording.misuse = false`"],
         ),
         (
-            r#"terminology = true
-"@textlint-rule/pattern" = { patterns = [{ message = "m", pattern = "JavaScript", replace = "Javascript" }] }"#
+            r#"english.terminology = true
+custom.pattern = { patterns = [{ message = "m", pattern = "JavaScript", replace = "Javascript" }] }"#
                 .to_owned(),
-            vec!["「Javascript」", "`terminology`"],
+            vec!["「Javascript」", "`english.terminology`"],
         ),
         (
-            r#"terminology = { terms = [["thee", "teh"]] }
-spelling.common = true"#
+            r#"english.terminology = { terms = [["thee", "teh"]] }
+english.spelling.common = true"#
                 .to_owned(),
-            vec!["「teh」", "`spelling = false`"],
+            vec!["「teh」", "`english.spelling = false`"],
         ),
     ] {
         assert_check_rejects_builtin(&builtin, &expected);
@@ -3868,7 +4014,7 @@ spelling.common = true"#
     let sandbox = Sandbox::new();
     sandbox.write("t.md", "日本語Rust\n");
     sandbox.write_xdg_config(
-        "[builtin]\nja-katakana.longVowel = true\n[builtin.prh]\nruleContents = ['''
+        "[rules]\ntypography.katakana.longVowel = true\n[rules.custom.prh]\nruleContents = ['''
 rules:
   - expected: 確認
     pattern: かくにん
@@ -3890,7 +4036,7 @@ rules:
 
     // 指摘ルールを無効にすれば読み込める
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config(&format!("[builtin]\n{to_server}"));
+    sandbox.write_xdg_config(&format!("[rules]\n{to_server}"));
     assert_eq!(
         fix_with_config(&sandbox, "サーバーを使う。\n"),
         "サーバを使う。\n"
@@ -3899,10 +4045,10 @@ rules:
 
 #[test]
 fn user_replacements_whose_result_is_reported_only_in_context_are_accepted() {
-    // `致します` だけでは補助動詞と分からないので、`ja-hiragana` が文脈で指摘しても設定の不正にしない
+    // `致します` だけでは補助動詞と分からないので、`characters.hiragana` が文脈で指摘しても設定の不正にしない
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nja-hiragana.auxiliary = true\n{}",
+        "[rules]\ncharacters.hiragana.auxiliary = true\n{}",
         prh_rule("致します", "いたします")
     ));
     assert_eq!(
@@ -3911,7 +4057,7 @@ fn user_replacements_whose_result_is_reported_only_in_context_are_accepted() {
     );
     let output = sandbox.run(&["check", "t.md"]);
     assert_eq!(
-        findings_of(stdout(&output), "ja-hiragana").len(),
+        findings_of(stdout(&output), "characters.hiragana").len(),
         1,
         "{}",
         stdout(&output)
@@ -3920,17 +4066,17 @@ fn user_replacements_whose_result_is_reported_only_in_context_are_accepted() {
 
 #[test]
 fn replacement_references_do_not_create_document_boundaries() {
-    // terminologyは先読みを含む項目を語境界で包まないので、日本語に当てる項目に空の先読みを添える。
+    // english.terminologyは先読みを含む項目を語境界で包まないので、日本語に当てる項目に空の先読みを添える。
     for (user, input, expected) in [
         (prh_rule("サーバ$1", "/サーバー(ラック)/"), "サーバーラック\n", "サーバラック\n"),
-        (r#""@textlint-rule/pattern" = { patterns = [{ message = "m", pattern = "/サーバー(ラック)/", replace = "サーバ$1" }] }"#.to_owned(), "サーバーラック\n", "サーバラック\n"),
-        (r#"terminology = { terms = [["サーバー(ラック)(?=)", "サーバ$1"]] }"#.to_owned(), "サーバーラック\n", "サーバラック\n"),
+        (r#"custom.pattern = { patterns = [{ message = "m", pattern = "/サーバー(ラック)/", replace = "サーバ$1" }] }"#.to_owned(), "サーバーラック\n", "サーバラック\n"),
+        (r#"english.terminology = { terms = [["サーバー(ラック)(?=)", "サーバ$1"]] }"#.to_owned(), "サーバーラック\n", "サーバラック\n"),
     ] {
         let sandbox = Sandbox::new();
-        sandbox.write_xdg_config(&format!("[builtin]\nja-katakana.longVowel = true\n{user}"));
+        sandbox.write_xdg_config(&format!("[rules]\ntypography.katakana.longVowel = true\n{user}"));
         assert_eq!(fix_with_config(&sandbox, input), expected, "{user}");
         let output = sandbox.run(&["check", "t.md"]);
-        assert!(findings_of(stdout(&output), "ja-katakana").is_empty(), "{}", stdout(&output));
+        assert!(findings_of(stdout(&output), "typography.katakana").is_empty(), "{}", stdout(&output));
     }
 }
 
@@ -3938,12 +4084,15 @@ fn replacement_references_do_not_create_document_boundaries() {
 fn replacement_references_preserve_conflicts_inside_fixed_parts() {
     for user in [
         prh_rule("$1。サーバ。です$2", "/(前)サーバー(後)/"),
-        r#""@textlint-rule/pattern" = { patterns = [{ message = "m", pattern = "/(前)サーバー(後)/", replace = "$1。サーバ。です$2" }] }"#.to_owned(),
-        r#"terminology = { terms = [["(前)サーバー(後)(?=)", "$1。サーバ。です$2"]] }"#.to_owned(),
+        r#"custom.pattern = { patterns = [{ message = "m", pattern = "/(前)サーバー(後)/", replace = "$1。サーバ。です$2" }] }"#.to_owned(),
+        r#"english.terminology = { terms = [["(前)サーバー(後)(?=)", "$1。サーバ。です$2"]] }"#.to_owned(),
     ] {
-        assert_check_rejects_builtin(&format!("ja-katakana.longVowel = true\n{user}"), &["ja-katakana"]);
+        assert_check_rejects_builtin(&format!("typography.katakana.longVowel = true\n{user}"), &["typography.katakana"]);
     }
-    assert_check_rejects_builtin(&prh_rule("（$1）", "/\\((.+)\\)/"), &["ja-brackets"]);
+    assert_check_rejects_builtin(
+        &prh_rule("（$1）", "/\\((.+)\\)/"),
+        &["typography.brackets"],
+    );
 }
 
 #[test]
@@ -3951,7 +4100,7 @@ fn replacement_references_do_not_make_spaces_unconditionally_removable() {
     // 参照は改行にもなる。固定の部分の先頭の空白が字下げかは、参照なしでは決まらない。
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(&format!(
-        "[builtin]\nja-spacing.slash = true\n{}",
+        "[rules]\ntypography.spacing.slash = true\n{}",
         prh_rule("$1 /", r"/(\n)スラッシュ/")
     ));
     sandbox.write("t.md", "文。\n /\n");
@@ -3962,7 +4111,7 @@ fn replacement_references_do_not_make_spaces_unconditionally_removable() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(findings_of(stdout(&output), "ja-spacing").is_empty());
+    assert!(findings_of(stdout(&output), "typography.spacing").is_empty());
 }
 
 #[test]
@@ -3974,14 +4123,14 @@ fn sentence_length_keeps_wrapped_sentences_but_splits_pseudo_list_items() {
             format!("– {half}{br}続き{half}。\n"),
             format!("「{half}{br}{half}」。\n"),
         ] {
-            let (_, found) = check_with_builtin("sentence-length = true", &input);
-            assert_eq!(findings_of(&found, "sentence-length").len(), 1, "{input:?}");
+            let (_, found) = check_with_builtin("sentence.length = true", &input);
+            assert_eq!(findings_of(&found, "sentence.length").len(), 1, "{input:?}");
         }
         for marker in ["– ", "• ", "・", "1.", "（１）"] {
             let input = format!("{marker}{half}{br}{marker}{half}\n");
-            let (_, found) = check_with_builtin("sentence-length = true", &input);
+            let (_, found) = check_with_builtin("sentence.length = true", &input);
             assert!(
-                findings_of(&found, "sentence-length").is_empty(),
+                findings_of(&found, "sentence.length").is_empty(),
                 "{input:?}"
             );
         }
@@ -3991,16 +4140,16 @@ fn sentence_length_keeps_wrapped_sentences_but_splits_pseudo_list_items() {
 #[test]
 fn spelling_checks_slash_separated_words_but_preserves_names_and_paths() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "Demo/visualizaion bicubic/lighweight/real-world recieve/send\n\nowner/repo owner/zuikaku obra/superpowers uid/gid src/recieve.rs /recieve/send ./recieve/send ../recieve/send\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
+        findings_of(&found, "english.spelling"),
         [
-            "t.md:1:6: [spelling] 英語の辞書に無い語「visualizaion」を使っている",
-            "t.md:1:19: [spelling] 英語の辞書に無い語「bicubic」を使っている",
-            "t.md:1:27: [spelling] 英語の辞書に無い語「lighweight」を使っている",
-            "t.md:1:49: [spelling] 英語の辞書に無い語「recieve」を使っている",
+            "t.md:1:6: [english.spelling] 英語の辞書に無い語「visualizaion」を使っている",
+            "t.md:1:19: [english.spelling] 英語の辞書に無い語「bicubic」を使っている",
+            "t.md:1:27: [english.spelling] 英語の辞書に無い語「lighweight」を使っている",
+            "t.md:1:49: [english.spelling] 英語の辞書に無い語「recieve」を使っている",
         ]
     );
 }
@@ -4039,62 +4188,65 @@ fn ja_no_successive_word_reports_only_configured_repeated_marks() {
         ("7:6", '。'),
     ]
     .map(|(position, mark)| {
-        format!("t.md:{position}: [ja-no-successive-word] 「{mark}」が2回続いている")
+        format!("t.md:{position}: [sentence.successive-word] 「{mark}」が2回続いている")
     });
-    assert_eq!(findings_of(&found, "ja-no-successive-word"), expected);
+    assert_eq!(findings_of(&found, "sentence.successive-word"), expected);
 }
 
 #[test]
 fn spelling_preserves_repository_names_confirmed_by_link_destinations() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "[google/automl](https://github.com/google/automl) and google/automl.\n\n[Demo/visualizaion](#demo)\n",
     );
     assert_eq!(
-        findings_of(&found, "spelling"),
-        ["t.md:3:7: [spelling] 英語の辞書に無い語「visualizaion」を使っている"]
+        findings_of(&found, "english.spelling"),
+        ["t.md:3:7: [english.spelling] 英語の辞書に無い語「visualizaion」を使っている"]
     );
 }
 
 #[test]
 fn sentence_length_separates_metadata_labels_from_following_prose() {
     let (_, found) = check_with_builtin(
-        "sentence-length = true",
+        "sentence.length = true",
         &format!(
             "**Location**: `template/file.md`  \n{}。\n",
             "あ".repeat(90)
         ),
     );
-    assert!(findings_of(&found, "sentence-length").is_empty());
+    assert!(findings_of(&found, "sentence.length").is_empty());
 }
 
 #[test]
 fn sentence_rules_keep_a_url_introduction_separate_from_its_destination() {
     let (_, found) = check_with_builtin(
-        "ja-style.consistency = true",
+        "sentence.style.consistency = true",
         "説明します。コードは以下で公開中である：  \nhttps://example.com/project\n",
     );
-    assert_eq!(findings_of(&found, "ja-style").len(), 1, "{found}");
+    assert_eq!(findings_of(&found, "sentence.style").len(), 1, "{found}");
 }
 
 #[test]
 fn spelling_preserves_system_identifiers_and_module_paths() {
     let (_, found) = check_with_builtin(
-        "spelling.dictionary = { suggestCorrections = false }",
+        "english.spelling.dictionary = { suggestCorrections = false }",
         "snap/overlay/cgroup/tmpfs/devtmpfs/squashfs/fuse shell/stdin topics/submodules\n",
     );
-    assert!(findings_of(&found, "spelling").is_empty(), "{found}");
+    assert!(
+        findings_of(&found, "english.spelling").is_empty(),
+        "{found}"
+    );
 }
 
 #[test]
 fn sentence_length_separates_pseudo_list_mapping_rows() {
     let (_, found) = check_with_builtin(
-        "sentence-length = true",
+        "sentence.length = true",
         &format!(
             "設定の対応表  \napi -> {}  \nadmin -> {}\n",
             "a".repeat(60),
             "b".repeat(60)
         ),
     );
-    assert!(findings_of(&found, "sentence-length").is_empty(), "{found}");
+    assert!(findings_of(&found, "sentence.length").is_empty(), "{found}");
 }

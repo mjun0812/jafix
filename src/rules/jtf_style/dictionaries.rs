@@ -129,7 +129,8 @@ mod tests {
             ),
             (JtfRule::R2_2_1, vec!["何時間", "何時代", "最早期"]),
         ] {
-            let table = Table::from_iter([(rule.name().to_owned(), Value::Boolean(true))]);
+            let mut table = Table::new();
+            insert(&mut table, rule.name(), Value::Boolean(true));
             let mut builtin = Builtin::default();
             builtin.apply_table(&table, Path::new(".")).unwrap();
             builtin.validate().unwrap();
@@ -156,7 +157,7 @@ mod tests {
                 if !matches!(id, RuleId::Prh | RuleId::TextlintRulePattern)
                     && !DICTIONARY_REPORT_RULES.contains(&id)
                 {
-                    table.insert(id.name().to_owned(), Value::Boolean(true));
+                    insert(&mut table, id.name(), Value::Boolean(true));
                 }
             }
             let mut prh = Table::new();
@@ -164,7 +165,7 @@ mod tests {
                 "ruleContents".to_owned(),
                 Value::Array(vec![Value::String(yaml.to_owned())]),
             );
-            table.insert(RuleId::Prh.name().to_owned(), Value::Table(prh));
+            insert(&mut table, RuleId::Prh.name(), Value::Table(prh));
             let mut builtin = Builtin::default();
             if let Err(reason) = builtin
                 .apply_table(&table, Path::new("."))
@@ -173,5 +174,15 @@ mod tests {
                 panic!("{}: {reason}", rule.name());
             }
         }
+    }
+
+    fn insert(table: &mut Table, id: &str, value: Value) {
+        let (category, rule) = id.split_once('.').unwrap();
+        table
+            .entry(category.to_owned())
+            .or_insert_with(|| Value::Table(Table::new()))
+            .as_table_mut()
+            .unwrap()
+            .insert(rule.to_owned(), value);
     }
 }

@@ -7,15 +7,15 @@
 `jafix check` はファイルを書き換えず、修正ルールに当たる箇所と指摘ルールの指摘を、ファイル内の位置の順に1件1行で出力します。
 書式は `パス:行:列: [ルールID] 文面` です。列は文字単位で数え、先頭の列は1です。
 範囲の始まりと終わりが同じ指摘ルールの指摘は、1件にまとめて1行で出力します。ルールIDは `[ルールID, ルールID]` のように `, ` でつなぎ、文面は同じ順に ` / ` でつなぎます。始まりだけが同じ指摘や、一部だけ重なる指摘は、別の行です。修正ルールに当たる箇所も、指摘ルールの指摘とはまとめません。 [まとめ方](./rule-behavior.md#report-merge)
-`@textlint-rule/pattern` の行では一致した文字列を `「」` で囲み、要素の `message` を続けます。
+`custom.pattern` の行では一致した文字列を `「」` で囲み、要素の `message` を続けます。
 ほかのルールは1行の文面を出します。
 
 ```console
 $ jafix check t.md
-t.md:1:1: [@textlint-rule/pattern] 「照合」: AIが多用する語
-t.md:1:3: [ja-spacing] 日本語と英数字の間の空白を削除する
-t.md:2:1: [sentence-length] 1文が100文字を超えている (101文字)
-t.md:4:8: [ja-period, markdown-colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
+t.md:1:1: [custom.pattern] 「照合」: AIが多用する語
+t.md:1:3: [typography.spacing] 日本語と英数字の間の空白を削除する
+t.md:2:1: [sentence.length] 1文が100文字を超えている (101文字)
+t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わっていない / 述語の後のコロンでコードブロックを続けている
 ```
 
 `jafix fix` はファイルの全行を修正ルールの判定対象にし、修正した内容を書き戻します。指摘は `jafix check` で確認できます。
@@ -26,7 +26,7 @@ jafix fix t.md
 
 どちらのコマンドにもテキストファイルを複数指定できます。jafixは拡張子を問わずMarkdownの構文に従って本文を判定します。
 
-形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`ai-vocabulary` に追加した利用者の辞書は、設定に従って適用します。
+形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと、`expression.ai-vocabulary` に追加した利用者の辞書は、設定に従って適用します。
 
 ## 文字コード {#encoding}
 
@@ -64,7 +64,7 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
       "path": "notes.md",
       "line": 1,
       "column": 4,
-      "rule_ids": ["ja-spacing"],
+      "rule_ids": ["typography.spacing"],
       "message": "日本語と英数字の間の空白を削除する",
       "fixable": true
     }
@@ -109,8 +109,8 @@ NUL (U+0000)を含むファイルは、自動判定の対象外です。この�
 
 ```console
 $ printf '%s\n' '本文（補足）です。' | jafix check -
-<stdin>:1:3: [ja-brackets] 全角括弧を半角にする
-<stdin>:1:6: [ja-brackets] 全角括弧を半角にする
+<stdin>:1:3: [typography.brackets] 全角括弧を半角にする
+<stdin>:1:6: [typography.brackets] 全角括弧を半角にする
 $ printf '%s\n' '本文（補足）です。' | jafix fix -
 本文(補足)です。
 ```
@@ -149,7 +149,7 @@ Windowsコンソールから直接入力するときは、`--encoding` を省き
 
 ### 設定の探索と引数の制約 {#stdin-config}
 
-jafixは共通設定を読み、カレントディレクトリからプロジェクト設定を探します。ファイルを対象とする `exclude`、`report-exclude`、`no-dead-link` は標準入力には適用しません。 [設定ファイルの場所](./configuration.md#files)
+jafixは共通設定を読み、カレントディレクトリからプロジェクト設定を探します。ファイルを対象とする `exclude`、`report-exclude`、`markdown.links` は標準入力には適用しません。 [設定ファイルの場所](./configuration.md#files)
 
 次の組み合わせは、標準入力を読む前に終了コード2を返します。
 
@@ -170,9 +170,9 @@ jafixは共通設定を読み、カレントディレクトリからプロジェ
 
 ```console
 $ jafix rules
-ja-brackets	有効	preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style
-ja-spacing	有効	preset-ja-spacing,preset-jtf-style
-sentence-length	無効	preset-ja-technical-writing
+typography.brackets	有効	preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style
+typography.spacing	有効	preset-ja-spacing,preset-jtf-style
+sentence.length	無効	preset-ja-technical-writing
 ```
 
 3つ目の欄の `-` は、presetに属さないことを表します。[ルール一覧](./rules.md)の表では、初期状態の `-` は無効を表します。
@@ -185,8 +185,8 @@ sentence-length	無効	preset-ja-technical-writing
 {
   "schema_version": 1,
   "rules": [
-    { "id": "ja-brackets", "enabled": true, "presets": ["preset-ja-technical-writing", "preset-ja-spacing", "preset-jtf-style"] },
-    { "id": "sentence-length", "enabled": false, "presets": ["preset-ja-technical-writing"] }
+    { "id": "typography.brackets", "enabled": true, "presets": ["preset-ja-technical-writing", "preset-ja-spacing", "preset-jtf-style"] },
+    { "id": "sentence.length", "enabled": false, "presets": ["preset-ja-technical-writing"] }
   ]
 }
 ```

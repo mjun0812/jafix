@@ -4,13 +4,13 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当てる
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当てる
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "draft-residue"
-builtin = 'draft-residue.todo = true'
+rule = "expression.draft-residue"
+builtin = 'expression.draft-residue.todo = true'
 
 [[cases]]
 name = "td-basic"

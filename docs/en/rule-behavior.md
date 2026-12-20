@@ -8,7 +8,7 @@ The [rule list](./rules.md) shows the type and default state of each built-in ru
 
 ## Replacement order and conflicts {#application}
 
-`jafix fix` and the hooks apply custom replacements once, then repeat built-in fixes until the document stops changing. When replacements overlap, jafix chooses the earlier start, then the longer match. If both are the same, it prefers `prh`, then `@textlint-rule/pattern`, then `terminology`.
+`jafix fix` and the hooks apply custom replacements once, then repeat built-in fixes until the document stops changing. When replacements overlap, jafix chooses the earlier start, then the longer match. If both are the same, it prefers `custom.prh`, then `custom.pattern`, then `english.terminology`.
 
 Matches in headings and replacements that include a newline produce findings. A configured replacement can conflict with a built-in fix or dictionary. See the [full application rules](../rule-behavior.md#application) and the [rule options](./rule-options.md#custom-rules).
 

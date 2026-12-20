@@ -43,7 +43,7 @@ fn check_reads_stdin_and_labels_findings() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let lines: Vec<&str> = stdout(&output).lines().collect();
     assert!(
-        lines[0].starts_with("<stdin>:1:3: [ja-brackets] "),
+        lines[0].starts_with("<stdin>:1:3: [typography.brackets] "),
         "{lines:?}"
     );
     assert!(lines.iter().all(|line| line.starts_with("<stdin>:")));
@@ -324,7 +324,7 @@ fn fix_stdin_does_not_count_text_a_closed_pipe_did_not_take() {
 fn fix_stdin_exits_2_when_a_pipe_cannot_take_the_result_in_the_input_encoding() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[[builtin.\"@textlint-rule/pattern\".patterns]]\npattern = \"校正\"\nreplace = \"😀\"\nmessage = \"置き換える\"\n",
+        "[[rules.custom.pattern.patterns]]\npattern = \"校正\"\nreplace = \"😀\"\nmessage = \"置き換える\"\n",
     );
     // Shift_JISの「日本語の文章を校正します。」
     let input = b"\x93\xfa\x96\x7b\x8c\xea\x82\xcc\x95\xb6\x8f\xcd\x82\xf0\x8d\x5a\x90\xb3\x82\xb5\x82\xdc\x82\xb7\x81\x42";
@@ -471,7 +471,7 @@ fn empty_stdin_is_a_document_without_findings() {
 fn fix_dry_run_stdin_exits_2_when_the_result_cannot_be_encoded() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(
-        "[[builtin.\"@textlint-rule/pattern\".patterns]]\npattern = \"校正\"\nreplace = \"😀\"\nmessage = \"置き換える\"\n",
+        "[[rules.custom.pattern.patterns]]\npattern = \"校正\"\nreplace = \"😀\"\nmessage = \"置き換える\"\n",
     );
     // Shift_JISの「日本語の文章を校正します。」
     let input = b"\x93\xfa\x96\x7b\x8c\xea\x82\xcc\x95\xb6\x8f\xcd\x82\xf0\x8d\x5a\x90\xb3\x82\xb5\x82\xdc\x82\xb7\x81\x42";
@@ -626,7 +626,10 @@ fn concurrent_checks_keep_each_finding_on_its_own_line() {
             position.split(':').all(|n| n.parse::<usize>().is_ok()),
             "{line:?}"
         );
-        assert_eq!(finding, "[ja-brackets] 全角括弧を半角にする", "{line:?}");
+        assert_eq!(
+            finding, "[typography.brackets] 全角括弧を半角にする",
+            "{line:?}"
+        );
     }
 }
 
@@ -636,7 +639,7 @@ fn stdin_uses_project_config_from_current_directory() {
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(1), "{output:?}");
 
-    sandbox.write(".jafix.toml", "[builtin]\nja-brackets = false\n");
+    sandbox.write(".jafix.toml", "[rules]\ntypography.brackets = false\n");
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(stdout(&output), "");
@@ -671,7 +674,7 @@ fn stdin_ignores_exclude() {
 
     let output = sandbox.run_with_stdin(&["check", "-"], PAREN_TEXT.as_bytes());
     assert_eq!(output.status.code(), Some(1), "{output:?}");
-    assert!(stdout(&output).starts_with("<stdin>:1:3: [ja-brackets] "));
+    assert!(stdout(&output).starts_with("<stdin>:1:3: [typography.brackets] "));
 }
 
 #[test]
@@ -693,7 +696,7 @@ fn dash_file_is_readable_with_a_directory_prefix() {
     let output = sandbox.run(&["check", "./-"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(
-        stdout(&output).starts_with("./-:1:3: [ja-brackets] "),
+        stdout(&output).starts_with("./-:1:3: [typography.brackets] "),
         "{output:?}"
     );
 }

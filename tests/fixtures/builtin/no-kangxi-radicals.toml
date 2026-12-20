@@ -3,16 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
+rule = "characters.kangxi-radicals"
 builtin = '''
-no-kangxi-radicals = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+characters.kangxi-radicals = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -251,9 +252,9 @@ fixed = "[⼈][] と 口\n\n[⼈]: https://example.com"
 
 [[cases]]
 name = "nr-with-space-rule"
-note = "同じ回に、このルールが `⼈` を `人` にし、`ja-spacing` が `⼈` と英字の間の空白を消す。`⼈` も日本語の文字なので、`日本語 ⼈` の間の空白は残る"
+note = "同じ回に、このルールが `⼈` を `人` にし、`typography.spacing` が `⼈` と英字の間の空白を消す。`⼈` も日本語の文字なので、`日本語 ⼈` の間の空白は残る"
 builtin = '''
-no-kangxi-radicals = true
+characters.kangxi-radicals = true
 '''
 text = "日本語 ⼈ English"
 findings = ["1:5"]

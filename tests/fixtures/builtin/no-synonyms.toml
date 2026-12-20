@@ -6,13 +6,13 @@
 # rule:     指摘の行の `[<rule-id>]` に出るルールのID。ファイル名と違うので書く (省略するとファイル名)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "ja-synonyms"
-builtin = '"ja-synonyms" = true'
+rule = "wording.synonyms"
+builtin = 'wording.synonyms = true'
 
 [[cases]]
 name = "basic-pair"
@@ -281,7 +281,7 @@ messages = []
 [[cases]]
 name = "lexeme-false-different-lexemes"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowLexeme = false }'
+builtin = 'wording.synonyms = { allowLexeme = false }'
 text = "ルームを予約する。部屋を掃除する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「ルーム」と「部屋」が混ざっている", "同義語の「ルーム」と「部屋」が混ざっている"]
@@ -289,7 +289,7 @@ messages = ["同義語の「ルーム」と「部屋」が混ざっている", "
 [[cases]]
 name = "lexeme-false-mail"
 note = "textlintは tiny-segmenter で2文目の `電子メール` を `電子|メール` に割り、見出しの `電子メール` に当たらないが、jafixは lindera のトークン `電子` `メール` をつなげて見出しに当たるので指摘する"
-builtin = '"ja-synonyms" = { allowLexeme = false }'
+builtin = 'wording.synonyms = { allowLexeme = false }'
 text = "メールを送る。電子メールを送る。"
 findings = ["1:1", "1:8"]
 messages = ["同義語の「メール」と「電子メール」が混ざっている", "同義語の「メール」と「電子メール」が混ざっている"]
@@ -297,14 +297,14 @@ messages = ["同義語の「メール」と「電子メール」が混ざって�
 [[cases]]
 name = "lexeme-false-same-lexeme"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowLexeme = false }'
+builtin = 'wording.synonyms = { allowLexeme = false }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
 
 [[cases]]
 name = "lexeme-true-explicit"
-builtin = '"ja-synonyms" = { allowLexeme = true }'
+builtin = 'wording.synonyms = { allowLexeme = true }'
 text = "ルームを予約する。部屋を掃除する。"
 findings = []
 messages = []
@@ -318,7 +318,7 @@ messages = []
 [[cases]]
 name = "alphabet-false-server"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowAlphabet = false }'
+builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "サーバーを起動する。serverを停止する。"
 findings = ["1:1", "1:11"]
 messages = ["同義語の「サーバー」と「server」が混ざっている", "同義語の「サーバー」と「server」が混ざっている"]
@@ -326,7 +326,7 @@ messages = ["同義語の「サーバー」と「server」が混ざっている"
 [[cases]]
 name = "alphabet-false-blog"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowAlphabet = false }'
+builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "ブログを書く。blogを読む。"
 findings = ["1:1", "1:8"]
 messages = ["同義語の「ブログ」と「blog」が混ざっている", "同義語の「ブログ」と「blog」が混ざっている"]
@@ -346,7 +346,7 @@ messages = []
 [[cases]]
 name = "alphabet-abbreviation-false"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowAlphabet = false }'
+builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "OSを選ぶ。オペレーティングシステムを選ぶ。"
 findings = ["1:1", "1:7"]
 messages = ["同義語の「OS」と「オペレーティングシステム」が混ざっている", "同義語の「OS」と「オペレーティングシステム」が混ざっている"]
@@ -354,14 +354,14 @@ messages = ["同義語の「OS」と「オペレーティングシステム」�
 [[cases]]
 name = "alphabet-false-three-spellings"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowAlphabet = false }'
+builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "サーバを起動する。サーバーを停止する。serverを確認する。"
 findings = ["1:1", "1:10", "1:20"]
 messages = ["同義語の「サーバ」と「サーバー」と「server」が混ざっている", "同義語の「サーバ」と「サーバー」と「server」が混ざっている", "同義語の「サーバ」と「サーバー」と「server」が混ざっている"]
 
 [[cases]]
 name = "alphabet-true-explicit"
-builtin = '"ja-synonyms" = { allowAlphabet = true }'
+builtin = 'wording.synonyms = { allowAlphabet = true }'
 text = "サーバーを起動する。serverを停止する。"
 findings = []
 messages = []
@@ -382,7 +382,7 @@ messages = []
 [[cases]]
 name = "number-false-digit-kanji"
 note = "textlintは tiny-segmenter で2文目の `一位` を `一|位` に割り、見出しの `一位` に当たらないが、jafixは lindera のトークン `一位` が見出しに当たるので指摘する"
-builtin = '"ja-synonyms" = { allowNumber = false }'
+builtin = 'wording.synonyms = { allowNumber = false }'
 text = "1位を取る。一位を取る。"
 findings = ["1:1", "1:7"]
 messages = ["同義語の「1位」と「一位」が混ざっている", "同義語の「1位」と「一位」が混ざっている"]
@@ -396,7 +396,7 @@ messages = []
 [[cases]]
 name = "number-false-single-digit"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowNumber = false }'
+builtin = 'wording.synonyms = { allowNumber = false }'
 text = "3を選ぶ。三を選ぶ。"
 findings = ["1:1", "1:6"]
 messages = ["同義語の「3」と「三」が混ざっている", "同義語の「3」と「三」が混ざっている"]
@@ -404,28 +404,28 @@ messages = ["同義語の「3」と「三」が混ざっている", "同義語�
 [[cases]]
 name = "number-false-unrelated"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowNumber = false }'
+builtin = 'wording.synonyms = { allowNumber = false }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
 
 [[cases]]
 name = "number-true-explicit"
-builtin = '"ja-synonyms" = { allowNumber = true }'
+builtin = 'wording.synonyms = { allowNumber = true }'
 text = "1位を取る。一位を取る。"
 findings = []
 messages = []
 
 [[cases]]
 name = "allows-one-spelling"
-builtin = '"ja-synonyms" = { allows = ["サーバ"] }'
+builtin = 'wording.synonyms = { allows = ["サーバ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = []
 messages = []
 
 [[cases]]
 name = "allows-other-spelling"
-builtin = '"ja-synonyms" = { allows = ["サーバー"] }'
+builtin = 'wording.synonyms = { allows = ["サーバー"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = []
 messages = []
@@ -433,14 +433,14 @@ messages = []
 [[cases]]
 name = "allows-unrelated-word"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allows = ["ユーザ"] }'
+builtin = 'wording.synonyms = { allows = ["ユーザ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
 
 [[cases]]
 name = "allows-both-spellings"
-builtin = '"ja-synonyms" = { allows = ["サーバ", "サーバー"] }'
+builtin = 'wording.synonyms = { allows = ["サーバ", "サーバー"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = []
 messages = []
@@ -448,7 +448,7 @@ messages = []
 [[cases]]
 name = "allows-exact-match-only"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allows = ["サ"] }'
+builtin = 'wording.synonyms = { allows = ["サ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
@@ -456,7 +456,7 @@ messages = ["同義語の「サーバ」と「サーバー」が混ざってい�
 [[cases]]
 name = "allows-three-spellings"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allows = ["インタフェース"] }'
+builtin = 'wording.synonyms = { allows = ["インタフェース"] }'
 text = "インターフェースを作る。インタフェースを作る。インターフェイスを作る。"
 findings = ["1:1", "1:24"]
 messages = ["同義語の「インターフェース」と「インターフェイス」が混ざっている", "同義語の「インターフェース」と「インターフェイス」が混ざっている"]
@@ -464,70 +464,70 @@ messages = ["同義語の「インターフェース」と「インターフェ�
 [[cases]]
 name = "allows-empty"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allows = [] }'
+builtin = 'wording.synonyms = { allows = [] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
 
 [[cases]]
 name = "allows-with-alphabet-false"
-builtin = '"ja-synonyms" = { allows = ["server"], allowAlphabet = false }'
+builtin = 'wording.synonyms = { allows = ["server"], allowAlphabet = false }'
 text = "サーバーを起動する。serverを停止する。"
 findings = []
 messages = []
 
 [[cases]]
 name = "prefer-denied-only"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"] }'
 text = "サーバを起動する。"
 findings = ["1:1"]
 messages = ["「サーバ」は同義語の「サーバー」にする"]
 
 [[cases]]
 name = "prefer-preferred-only"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"] }'
 text = "サーバーを起動する。"
 findings = []
 messages = []
 
 [[cases]]
 name = "prefer-both-used"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1"]
 messages = ["「サーバ」は同義語の「サーバー」にする"]
 
 [[cases]]
 name = "prefer-both-used-other-side"
-builtin = '"ja-synonyms" = { preferWords = ["サーバ"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:10"]
 messages = ["「サーバー」は同義語の「サーバ」にする"]
 
 [[cases]]
 name = "prefer-last-occurrence"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"] }'
 text = "サーバを起動する。サーバーを停止する。サーバを再起動する。"
 findings = ["1:20"]
 messages = ["「サーバ」は同義語の「サーバー」にする"]
 
 [[cases]]
 name = "prefer-three-spellings"
-builtin = '"ja-synonyms" = { preferWords = ["インターフェース"] }'
+builtin = 'wording.synonyms = { preferWords = ["インターフェース"] }'
 text = "インターフェースを作る。インタフェースを作る。インターフェイスを作る。"
 findings = ["1:13", "1:24"]
 messages = ["「インタフェース」は同義語の「インターフェース」にする", "「インターフェイス」は同義語の「インターフェース」にする"]
 
 [[cases]]
 name = "prefer-first-word-in-array-wins"
-builtin = '"ja-synonyms" = { preferWords = ["サーバ", "サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバ", "サーバー"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:10"]
 messages = ["「サーバー」は同義語の「サーバ」にする"]
 
 [[cases]]
 name = "prefer-first-word-in-array-wins-reversed"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー", "サーバ"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー", "サーバ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1"]
 messages = ["「サーバ」は同義語の「サーバー」にする"]
@@ -535,21 +535,21 @@ messages = ["「サーバ」は同義語の「サーバー」にする"]
 [[cases]]
 name = "prefer-other-collection-ignored"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { preferWords = ["ユーザー"] }'
+builtin = 'wording.synonyms = { preferWords = ["ユーザー"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「サーバ」と「サーバー」が混ざっている", "同義語の「サーバ」と「サーバー」が混ざっている"]
 
 [[cases]]
 name = "prefer-with-allows-for-denied"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"], allows = ["サーバ"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"], allows = ["サーバ"] }'
 text = "サーバを起動する。"
 findings = []
 messages = []
 
 [[cases]]
 name = "prefer-with-allows-other"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"], allows = ["ユーザ"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"], allows = ["ユーザ"] }'
 text = "サーバを起動する。サーバーを停止する。"
 findings = ["1:1"]
 messages = ["「サーバ」は同義語の「サーバー」にする"]
@@ -557,42 +557,42 @@ messages = ["「サーバ」は同義語の「サーバー」にする"]
 [[cases]]
 name = "prefer-with-allows-same-collection-and-two-denied"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { preferWords = ["インターフェース"], allows = ["インタフェース"] }'
+builtin = 'wording.synonyms = { preferWords = ["インターフェース"], allows = ["インタフェース"] }'
 text = "インターフェースを作る。インタフェースを作る。インターフェイスを作る。"
 findings = ["1:1", "1:24"]
 messages = ["同義語の「インターフェース」と「インターフェイス」が混ざっている", "同義語の「インターフェース」と「インターフェイス」が混ざっている"]
 
 [[cases]]
 name = "prefer-alphabet-excluded"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"] }'
 text = "serverを起動する。"
 findings = []
 messages = []
 
 [[cases]]
 name = "prefer-alphabet-included"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー"], allowAlphabet = false }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー"], allowAlphabet = false }'
 text = "serverを起動する。"
 findings = ["1:1"]
 messages = ["「server」は同義語の「サーバー」にする"]
 
 [[cases]]
 name = "prefer-number-excluded"
-builtin = '"ja-synonyms" = { preferWords = ["一位"] }'
+builtin = 'wording.synonyms = { preferWords = ["一位"] }'
 text = "1位を取る。"
 findings = []
 messages = []
 
 [[cases]]
 name = "prefer-number-included"
-builtin = '"ja-synonyms" = { preferWords = ["一位"], allowNumber = false }'
+builtin = 'wording.synonyms = { preferWords = ["一位"], allowNumber = false }'
 text = "1位を取る。"
 findings = ["1:1"]
 messages = ["「1位」は同義語の「一位」にする"]
 
 [[cases]]
 name = "prefer-two-collections"
-builtin = '"ja-synonyms" = { preferWords = ["サーバー", "ユーザー"] }'
+builtin = 'wording.synonyms = { preferWords = ["サーバー", "ユーザー"] }'
 text = "サーバを起動する。ユーザを追加する。"
 findings = ["1:1", "1:10"]
 messages = ["「サーバ」は同義語の「サーバー」にする", "「ユーザ」は同義語の「ユーザー」にする"]
@@ -600,28 +600,28 @@ messages = ["「サーバ」は同義語の「サーバー」にする", "「ユ
 [[cases]]
 name = "prefer-kanji-hiragana"
 note = "textlintは tiny-segmenter で `全て` を `全|て` に割り、見出しの `全て` に当たらないが、jafixは lindera のトークン `全て` が見出しに当たるので指摘する"
-builtin = '"ja-synonyms" = { preferWords = ["すべて"] }'
+builtin = 'wording.synonyms = { preferWords = ["すべて"] }'
 text = "全て完了した。"
 findings = ["1:1"]
 messages = ["「全て」は同義語の「すべて」にする"]
 
 [[cases]]
 name = "prefer-memory-two-collections"
-builtin = '"ja-synonyms" = { preferWords = ["メモリー"] }'
+builtin = 'wording.synonyms = { preferWords = ["メモリー"] }'
 text = "メモリを増設する。"
 findings = ["1:1"]
 messages = ["「メモリ」は同義語の「メモリー」にする"]
 
 [[cases]]
 name = "prefer-lexeme-false"
-builtin = '"ja-synonyms" = { preferWords = ["部屋"], allowLexeme = false }'
+builtin = 'wording.synonyms = { preferWords = ["部屋"], allowLexeme = false }'
 text = "ルームを予約する。"
 findings = ["1:1"]
 messages = ["「ルーム」は同義語の「部屋」にする"]
 
 [[cases]]
 name = "prefer-lexeme-default"
-builtin = '"ja-synonyms" = { preferWords = ["部屋"] }'
+builtin = 'wording.synonyms = { preferWords = ["部屋"] }'
 text = "ルームを予約する。"
 findings = []
 messages = []
@@ -858,7 +858,7 @@ messages = ["同義語の「サーバ」と「サーバー」が混ざってい�
 [[cases]]
 name = "dup-heading-archive"
 note = "textlintは同義語の集まりにつき1件を、最初に出たのが最も遅い表記の最後の出現に指摘するが、jafixは使われた表記ごとに、その表記が文書の中で最後に出た位置に1件ずつ指摘する"
-builtin = '"ja-synonyms" = { allowAlphabet = false }'
+builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "アーカイブを作る。archiveを作る。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「アーカイブ」と「archive」が混ざっている", "同義語の「アーカイブ」と「archive」が混ざっている"]

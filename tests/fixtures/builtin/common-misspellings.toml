@@ -6,13 +6,13 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を、builtin を持たない全caseに当てる
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を、builtin を持たない全caseに当てる
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "spelling"
-builtin = 'spelling.common = true'
+rule = "english.spelling"
+builtin = 'english.spelling.common = true'
 
 [[cases]]
 name = "m-basic"
@@ -183,20 +183,20 @@ messages = ["よくある綴りの誤り「instutions」を使っている。正
 
 [[cases]]
 name = "opt-ignore"
-builtin = 'spelling.common = { ignore = ["teh"] }'
+builtin = 'english.spelling.common = { ignore = ["teh"] }'
 text = "I saw teh cat and recieve it."
 findings = ["1:19"]
 messages = ["よくある綴りの誤り「recieve」を使っている。正しくは「receive」"]
 
 [[cases]]
 name = "opt-ignore-case"
-builtin = 'spelling.common = { ignore = ["TEH"] }'
+builtin = 'english.spelling.common = { ignore = ["TEH"] }'
 text = "I saw Teh cat."
 findings = []
 
 [[cases]]
 name = "opt-ignore-empty"
-builtin = 'spelling.common = { ignore = [] }'
+builtin = 'english.spelling.common = { ignore = [] }'
 text = "I saw teh cat."
 findings = ["1:7"]
 messages = ["よくある綴りの誤り「teh」を使っている。正しくは「the」"]

@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "alphabet-width"
+rule = "typography.alphabet-width"
 builtin = '''
-alphabet-width.preferWidth = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -26,9 +26,9 @@ fixed = "ABCは全角 abc１２３"
 [[cases]]
 name = "nm-explicit-halfwidth"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '半角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '半角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "ＡＢＣは全角 ａｂｃ"
 findings = ["1:1", "1:8"]
@@ -259,9 +259,9 @@ fixed = "[ＡＢＣ][] と DEF\n\n[ＡＢＣ]: https://example.com"
 [[cases]]
 name = "nm-full-basic"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "ABCは半角 abc 123"
 findings = ["1:1", "1:8"]
@@ -271,9 +271,9 @@ fixed = "ＡＢＣは半角 ａｂｃ 123"
 [[cases]]
 name = "nm-full-words"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "Hello World と Rust"
 findings = ["1:1", "1:7", "1:15"]
@@ -283,9 +283,9 @@ fixed = "Ｈｅｌｌｏ Ｗｏｒｌｄ と Ｒｕｓｔ"
 [[cases]]
 name = "nm-full-digits-and-symbols"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "123 + 45 - _ ! ABC"
 findings = ["1:16"]
@@ -295,9 +295,9 @@ fixed = "123 + 45 - _ ! ＡＢＣ"
 [[cases]]
 name = "nm-full-fullwidth-only"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "ＡＢＣ と 日本語"
 findings = []
@@ -306,9 +306,9 @@ fixed = "ＡＢＣ と 日本語"
 [[cases]]
 name = "nm-full-japanese-neighbors"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語Rust日本語"
 findings = ["1:4"]
@@ -318,9 +318,9 @@ fixed = "日本語Ｒｕｓｔ日本語"
 [[cases]]
 name = "nm-full-list"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "- Rust です"
 findings = ["1:3"]
@@ -330,9 +330,9 @@ fixed = "- Ｒｕｓｔ です"
 [[cases]]
 name = "nm-full-table"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "| a |\n| - |\n| Rust |"
 findings = ["1:3", "3:3"]
@@ -342,9 +342,9 @@ fixed = "| ａ |\n| - |\n| Ｒｕｓｔ |"
 [[cases]]
 name = "nm-full-strong"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "**Rust** です"
 findings = ["1:3"]
@@ -355,9 +355,9 @@ fixed = "**Ｒｕｓｔ** です"
 name = "nm-full-heading"
 note = "見出しの中も見る。見出しの文字を変えるとアンカーが変わるので、直さずに指摘にする。textlintは見出しの文字も全角にする"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "# Rust です"
 findings = ["1:3"]
@@ -367,9 +367,9 @@ fixed = "# Rust です"
 [[cases]]
 name = "nm-full-quote"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "> Rust です"
 findings = []
@@ -378,9 +378,9 @@ fixed = "> Rust です"
 [[cases]]
 name = "nm-full-link-text"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "[Rust](https://example.com) です"
 findings = []
@@ -389,9 +389,9 @@ fixed = "[Rust](https://example.com) です"
 [[cases]]
 name = "nm-full-emphasis"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "*Rust* です"
 findings = []
@@ -400,9 +400,9 @@ fixed = "*Rust* です"
 [[cases]]
 name = "nm-full-inline-code"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "`Rust` と 日本語"
 findings = []
@@ -411,9 +411,9 @@ fixed = "`Rust` と 日本語"
 [[cases]]
 name = "nm-full-urls-and-images"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.alphabet-width.preferWidth = { prefer = '全角' }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "<https://example.com> と https://example.com と ![alt](a.png) と [Rust](https://example.com \"title\")"
 findings = []
@@ -421,9 +421,9 @@ fixed = "<https://example.com> と https://example.com と ![alt](a.png) と [Ru
 
 [[cases]]
 name = "nm-repeat-ja-and-alnum"
-note = "繰り返し: 全角英字を半角にした結果の `日本語 Rust` の空白に、`ja-spacing` が当たる。1回の `jafix fix` で直り、`jafix check` は元の内容の箇所だけを出す"
+note = "繰り返し: 全角英字を半角にした結果の `日本語 Rust` の空白に、`typography.spacing` が当たる。1回の `jafix fix` で直り、`jafix check` は元の内容の箇所だけを出す"
 builtin = '''
-alphabet-width.preferWidth = true
+typography.alphabet-width.preferWidth = true
 '''
 text = "日本語 Ｒｕｓｔ です"
 findings = ["1:5"]
@@ -432,9 +432,9 @@ fixed = "日本語Rustです"
 
 [[cases]]
 name = "nm-repeat-fullwidth-first-pass"
-note = "同じ回に、`ja-spacing` が空白を消し、このルールが英字を全角にする。全角にした英字には、`ja-spacing` が当たらないので、2回目で止まる"
+note = "同じ回に、`typography.spacing` が空白を消し、このルールが英字を全角にする。全角にした英字には、`typography.spacing` が当たらないので、2回目で止まる"
 builtin = '''
-alphabet-width.preferWidth = { prefer = '全角' }
+typography.alphabet-width.preferWidth = { prefer = '全角' }
 '''
 text = "日本語 Rust です"
 findings = ["1:5"]

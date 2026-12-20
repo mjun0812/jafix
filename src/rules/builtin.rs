@@ -217,10 +217,7 @@ impl Builtin {
         Ok(())
     }
 
-    /// 設定の `[builtin]` の表を適用する。キーはルールのIDかpresetの名前である。ルールのIDの値は `false` (無効)・
-    /// `true` (既定のオプションで有効)・オプションの表 (有効)、presetの名前の値は `true` か `false` である。
-    /// `config_dir` は設定ファイルのあるディレクトリで、オプションの相対パスをここから解決する。
-    /// 未知のキー、値の型の誤り、未知のオプション、値の誤りは、キーとオプションの名前を含む理由を返す
+    /// 同じ設定ファイルではpresetの後に分野と個別ルールを適用する。
     pub fn apply_table(&mut self, table: &Table, config_dir: &Path) -> Result<(), String> {
         // 共有するルールは、有効にするpresetがあればその設定を使う。ルールIDでの指定はその後に当てる
         let presets = || {
@@ -235,67 +232,91 @@ impl Builtin {
                 .map_err(|reason| format!("`{}`: {reason}", preset.name()))?;
         }
         let defaults = Table::new();
-        for (key, value) in table
+        for (category, setting) in table
             .iter()
             .filter(|(key, _)| Preset::from_name(key).is_none())
         {
-            let mut checks = RuleId::ALL
+            let mut members = RuleId::ALL
                 .into_iter()
-                .filter(|id| id.name() == key)
+                .filter(|id| id.name().split_once('.').unwrap().0 == category)
                 .peekable();
-            let Some(first) = checks.peek() else {
+            if members.peek().is_none() {
                 return Err(format!(
-                    "`{key}` は組み込みのルールのIDでもpresetの名前でもない"
+                    "`{category}` はルールの分野でもpresetの名前でもない"
                 ));
+            }
+            match setting {
+                Value::Boolean(active) => {
+                    for id in members {
+                        // 一括指定では丸括弧の字幅を半角にそろえる。
+                        let enabled = *active && id != RuleId::JtfStyle(JtfRule::R4_3_1);
+                        self.set(id, enabled.then_some(&defaults), config_dir)
+                            .map_err(|reason| format!("`{}`: {reason}", id.path()))?;
+                    }
+                }
+                Value::Table(rules) => {
+                    for (rule, value) in rules {
+                        self.apply_rule(&format!("{category}.{rule}"), value, config_dir)?;
+                    }
+                }
+                _ => return Err(format!("`{category}`: 真偽値かルールの表で書く")),
+            }
+        }
+        Ok(())
+    }
+
+    fn apply_rule(&mut self, key: &str, value: &Value, config_dir: &Path) -> Result<(), String> {
+        let defaults = Table::new();
+        let mut checks = RuleId::ALL
+            .into_iter()
+            .filter(|id| id.name() == key)
+            .peekable();
+        let Some(first) = checks.peek() else {
+            return Err(format!("`{key}` は未知のルール"));
+        };
+        // 表で対象を選んだ場合、presetや共通設定で有効だった対象も含めて選び直す。
+        let selection = value.as_table().filter(|_| first.option().is_some());
+        if let Some(selection) = selection {
+            for option in selection.keys() {
+                if !checks.clone().any(|id| id.option() == Some(option)) {
+                    return Err(format!("`{key}`: {}", unknown_option(option)));
+                }
+            }
+        }
+        for id in checks {
+            let value = match (selection, id.option()) {
+                (Some(table), Some(option)) => table.get(option),
+                _ => Some(value),
             };
-            // 表で対象を選んだ場合、presetや共通設定で有効だった対象も含めて選び直す。
-            let selection = value.as_table().filter(|_| first.option().is_some());
-            if let Some(selection) = selection {
-                for option in selection.keys() {
-                    if !checks.clone().any(|id| id.option() == Some(option)) {
-                        return Err(format!("`{key}`: {}", unknown_option(option)));
-                    }
-                }
-            }
-            for id in checks {
-                let value = match (selection, id.option()) {
-                    (Some(table), Some(option)) => table.get(option),
-                    _ => Some(value),
+            // 丸括弧の両方向を同じキーで選び、同時には有効にしない。
+            if matches!(
+                id,
+                RuleId::FullwidthParen | RuleId::JtfStyle(JtfRule::R4_3_1)
+            ) {
+                let half = id == RuleId::FullwidthParen;
+                let enabled = match value {
+                    None | Some(Value::Boolean(false)) => false,
+                    Some(Value::Boolean(true)) if selection.is_none() => half,
+                    Some(Value::String(width)) if selection.is_some() && width == "半角" => half,
+                    Some(Value::String(width)) if selection.is_some() && width == "全角" => !half,
+                    _ => return Err(format!("`{key}.prefer`: 「半角」か「全角」を指定する")),
                 };
-                // 丸括弧の両方向を同じキーで選び、同時には有効にしない。
-                if matches!(
-                    id,
-                    RuleId::FullwidthParen | RuleId::JtfStyle(JtfRule::R4_3_1)
-                ) {
-                    let half = id == RuleId::FullwidthParen;
-                    let enabled = match value {
-                        None | Some(Value::Boolean(false)) => false,
-                        Some(Value::Boolean(true)) if selection.is_none() => half,
-                        Some(Value::String(width)) if selection.is_some() && width == "半角" => {
-                            half
-                        }
-                        Some(Value::String(width)) if selection.is_some() && width == "全角" => {
-                            !half
-                        }
-                        _ => return Err(format!("`{key}.prefer`: 「半角」か「全角」を指定する")),
-                    };
-                    self.set(id, enabled.then_some(&defaults), config_dir)?;
-                    continue;
-                }
-                let options = match value {
-                    None | Some(Value::Boolean(false)) => None,
-                    Some(Value::Boolean(true)) => Some(&defaults),
-                    Some(Value::Table(options)) => Some(options),
-                    _ => {
-                        return Err(format!(
-                            "`{}`: 値は `true`・`false`・オプションの表のどれかで書く",
-                            id.path()
-                        ));
-                    }
-                };
-                self.set(id, options, config_dir)
-                    .map_err(|reason| format!("`{}`: {reason}", id.path()))?;
+                self.set(id, enabled.then_some(&defaults), config_dir)?;
+                continue;
             }
+            let options = match value {
+                None | Some(Value::Boolean(false)) => None,
+                Some(Value::Boolean(true)) => Some(&defaults),
+                Some(Value::Table(options)) => Some(options),
+                _ => {
+                    return Err(format!(
+                        "`{}`: 値は `true`・`false`・オプションの表のどれかで書く",
+                        id.path()
+                    ));
+                }
+            };
+            self.set(id, options, config_dir)
+                .map_err(|reason| format!("`{}`: {reason}", id.path()))?;
         }
         Ok(())
     }
@@ -415,8 +436,8 @@ impl Builtin {
                     pair.rule.path(),
                     pair.fix_rule.path(),
                     pair.fixes,
-                    pair.fix_rule.toml_key(),
-                    pair.rule.toml_key()
+                    pair.fix_rule.path(),
+                    pair.rule.path()
                 ));
             }
         }
@@ -760,24 +781,7 @@ const OPPOSITE_RULES: [OppositeRules; 4] = [
     },
 ];
 
-/// 逆の書き方の理由の最後の文に書く、ルールのIDの設定のキー。TOMLの裸のキー (英数字・`-`・`_` だけ) に書けない
-/// IDは引用符で囲む (例: `"@textlint-rule/pattern"`)
-impl RuleId {
-    fn toml_key(self) -> Cow<'static, str> {
-        let name = self.path();
-        if self.option().is_some()
-            || name
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        {
-            Cow::Borrowed(name)
-        } else {
-            Cow::Owned(format!("\"{name}\""))
-        }
-    }
-}
-
-/// `ja-spacing.boundary` が有効で、`space` が英字か数字の隣に空白を求めるなら、その文面を返す
+/// `typography.spacing.boundary` が有効で、`space` が英字か数字の隣に空白を求めるなら、その文面を返す
 fn half_and_full_width_demands_space(builtin: &Builtin) -> Option<String> {
     let space = &builtin.ja_space_between_half_and_full_width.as_ref()?.space;
     space.demands_space().then(|| {
@@ -809,7 +813,7 @@ impl<'de> Deserialize<'de> for Level {
     }
 }
 
-/// `[builtin]` に名前で書けるpreset。textlint由来のpresetは元の設定と同じ名前を使う
+/// `[rules]` に名前で書けるpreset。textlint由来のpresetは元の設定と同じ名前を使う
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
     AntiAiSlop,
@@ -830,7 +834,7 @@ impl Preset {
         Preset::JtfStyle,
     ];
 
-    /// `[builtin]` のキーに使う名前
+    /// `[rules]` のキーに使う名前
     pub fn name(self) -> &'static str {
         match self {
             Preset::AntiAiSlop => "preset-anti-ai-slop",
@@ -2039,15 +2043,8 @@ fn opposite_reason(fixes: &[RuleId], reports: &[RuleId]) -> Option<String> {
         .iter()
         .map(|&rule| match rule {
             // 指摘したのは組み込みの辞書なので、利用者の `terms` を残して組み込みの辞書だけを切る
-            RuleId::Terminology => "`terminology` の `defaultTerms = false`".to_owned(),
-            _ => format!(
-                "`{} = false`",
-                if rule.option().is_some() {
-                    Cow::Borrowed(rule.name())
-                } else {
-                    rule.toml_key()
-                }
-            ),
+            RuleId::Terminology => "`english.terminology` の `defaultTerms = false`".to_owned(),
+            _ => format!("`{} = false`", rule.name()),
         })
         .collect();
     Some(format!(
@@ -2063,7 +2060,7 @@ pub struct TextlintRulePattern {
     pub patterns: Vec<UserPattern>,
 }
 
-/// `@textlint-rule/pattern` の `patterns` の1つの要素
+/// `custom.pattern` の `patterns` の1つの要素
 #[derive(Debug)]
 pub struct UserPattern {
     pub message: String,
@@ -2076,7 +2073,7 @@ pub struct UserPattern {
     pub allow_node_types: Vec<PatternNodeType>,
 }
 
-/// `@textlint-rule/pattern` の `allowNodeTypes` に書けるtextlintのnodeの型。本文の範囲の祖先になりうる型だけを持つ
+/// `custom.pattern` の `allowNodeTypes` に書けるtextlintのnodeの型。本文の範囲の祖先になりうる型だけを持つ
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PatternNodeType {
     Paragraph,
@@ -2620,7 +2617,7 @@ impl NoSynonyms {
     }
 }
 
-/// `date-weekday-mismatch` のオプション
+/// `markdown.date-weekday-mismatch` のオプション
 #[derive(Debug, Default)]
 pub struct DateWeekdayMismatch {
     /// `lang`。あれば、その言語の曜日だけを確かめ、無ければ日本語と英語の両方の曜日を確かめる
@@ -2654,14 +2651,14 @@ impl DateWeekdayMismatch {
     }
 }
 
-/// `date-weekday-mismatch` が確かめる曜日の言語
+/// `markdown.date-weekday-mismatch` が確かめる曜日の言語
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeekdayLang {
     Ja,
     En,
 }
 
-/// `no-dead-link` のオプション。時間は秒である
+/// `markdown.links` のオプション。時間は秒である
 #[derive(Debug)]
 pub struct NoDeadLink {
     /// `checkRelative`。偽なら、相対のリンクを確かめない。`/` で始まる絶対パスは、偽でも確かめる
@@ -2776,7 +2773,7 @@ fn link_globs(key: &str, value: &Value) -> Result<GlobSet, String> {
         .map_err(|e| format!("`{key}` をglobとして読めない: {e}"))
 }
 
-/// `terminology` のオプションを読んだ結果。利用者の `terms` の項目と組み込みの辞書の項目を `exclude` と `defaultTerms` を
+/// `english.terminology` のオプションを読んだ結果。利用者の `terms` の項目と組み込みの辞書の項目を `exclude` と `defaultTerms` を
 /// 当てて並べてある。組み込みの辞書の配列の項目の正規表現は、最初に当てるときに読む
 #[derive(Debug)]
 pub struct Terminology {
@@ -2792,7 +2789,7 @@ pub struct Terminology {
     pub skip: Vec<PatternNodeType>,
 }
 
-/// `terminology` の文字列の項目
+/// `english.terminology` の文字列の項目
 #[derive(Debug)]
 pub struct WordTerm {
     /// 正しい表記
@@ -2801,7 +2798,7 @@ pub struct WordTerm {
     pub user: bool,
 }
 
-/// `terminology` の配列の項目
+/// `english.terminology` の配列の項目
 #[derive(Debug)]
 pub struct PairTerm {
     /// 1つ目の要素 (正規表現の元の文字列)
@@ -3001,7 +2998,7 @@ impl Terminology {
     }
 }
 
-/// `terminology` の項目の正規表現のフラグ。textlint-rule-terminologyと同じ `i`・`m` に、`u` を付ける
+/// `english.terminology` の項目の正規表現のフラグ。textlint-rule-terminologyと同じ `i`・`m` に、`u` を付ける
 const TERM_FLAGS: js_regex::Flags = js_regex::Flags {
     ignore_case: true,
     multiline: true,
@@ -3015,7 +3012,7 @@ const REPLACEMENT_FLAGS: js_regex::Flags = js_regex::Flags {
     dot_all: false,
 };
 
-/// 読み込んだ `terminology` の1項目
+/// 読み込んだ `english.terminology` の1項目
 enum RawTerm {
     /// 正しい表記
     Word(Cow<'static, str>),
@@ -3177,7 +3174,7 @@ fn wrap_term(source: &str) -> String {
     )
 }
 
-/// `spelling` のオプション
+/// `english.spelling` のオプション
 #[derive(Debug)]
 pub struct Spelling {
     /// `skipPatterns`。一致の範囲のどれかと重なる (端が接するものを含む) 語は指摘しない
@@ -3250,7 +3247,7 @@ impl CommonMisspellings {
     }
 }
 
-/// `write-good` の検査。宣言の順は、`write-good` 1.0.8 が検査を当てる順である
+/// `english.write-good` の検査。宣言の順は、`english.write-good` 1.0.8 が検査を当てる順である
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WriteGoodCheck {
     Weasel,
@@ -3293,7 +3290,7 @@ impl WriteGoodCheck {
     }
 }
 
-/// `write-good` のオプション
+/// `english.write-good` のオプション
 #[derive(Debug)]
 pub struct WriteGood {
     /// 有効な検査。`WriteGoodCheck::ALL` の順に並ぶ

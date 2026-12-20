@@ -242,14 +242,14 @@ fn rules_lists_all_rules_with_defaults() {
     let output = rules_text(&sandbox, &[]);
     assert_eq!(output.lines().count(), 44);
     assert_eq!(
-        rule_line(&output, "ja-brackets"),
+        rule_line(&output, "typography.brackets"),
         (
             "有効",
             "preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style"
         )
     );
     assert_eq!(
-        rule_line(&output, "sentence-length"),
+        rule_line(&output, "sentence.length"),
         ("無効", "preset-ja-technical-writing")
     );
 }
@@ -259,24 +259,24 @@ fn rules_reflects_project_config() {
     let sandbox = Sandbox::new();
     sandbox.write(
         ".jafix.toml",
-        "[builtin]\nsentence-length = true\nja-brackets = false\n",
+        "[rules]\nsentence.length = true\ntypography.brackets = false\n",
     );
     let output = rules_text(&sandbox, &[]);
-    assert_eq!(rule_line(&output, "sentence-length").0, "有効");
-    assert_eq!(rule_line(&output, "ja-brackets").0, "無効");
+    assert_eq!(rule_line(&output, "sentence.length").0, "有効");
+    assert_eq!(rule_line(&output, "typography.brackets").0, "無効");
 }
 
 #[test]
 fn rules_reflects_presets() {
     let sandbox = Sandbox::new();
-    sandbox.write(".jafix.toml", "[builtin]\npreset-ja-spacing = true\n");
+    sandbox.write(".jafix.toml", "[rules]\npreset-ja-spacing = true\n");
     let output = rules_text(&sandbox, &[]);
     assert_eq!(
-        rule_line(&output, "ja-inline-spacing"),
+        rule_line(&output, "typography.inline-spacing"),
         ("有効", "preset-ja-spacing")
     );
     assert_eq!(
-        rule_line(&output, "ja-sentence-marks"),
+        rule_line(&output, "punctuation.sentence-marks"),
         (
             "有効",
             "preset-ja-technical-writing,preset-ja-spacing,preset-jtf-style"
@@ -287,7 +287,7 @@ fn rules_reflects_presets() {
 #[test]
 fn rules_finds_config_from_path() {
     let sandbox = Sandbox::new();
-    sandbox.write("project/.jafix.toml", "[builtin]\nsentence-length = true\n");
+    sandbox.write("project/.jafix.toml", "[rules]\nsentence.length = true\n");
     sandbox.write("project/docs/guide.md", "本文。\n");
     sandbox.write("elsewhere/.keep", "");
 
@@ -297,7 +297,7 @@ fn rules_finds_config_from_path() {
         .arg("rules");
     let output = in_subdirectory.output().unwrap();
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(rule_line(stdout(&output), "sentence-length").0, "有効");
+    assert_eq!(rule_line(stdout(&output), "sentence.length").0, "有効");
 
     let mut from_elsewhere = sandbox.command();
     from_elsewhere
@@ -305,10 +305,10 @@ fn rules_finds_config_from_path() {
         .args(["rules", "../project/docs/guide.md"]);
     let output = from_elsewhere.output().unwrap();
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(rule_line(stdout(&output), "sentence-length").0, "有効");
+    assert_eq!(rule_line(stdout(&output), "sentence.length").0, "有効");
 
     let without_config = rules_text(&sandbox, &["elsewhere"]);
-    assert_eq!(rule_line(&without_config, "sentence-length").0, "無効");
+    assert_eq!(rule_line(&without_config, "sentence.length").0, "無効");
 }
 
 #[test]
@@ -323,7 +323,7 @@ fn rules_json_lists_all_rules() {
     assert_eq!(enabled, 7);
     let sentence_length = rules
         .iter()
-        .find(|rule| rule["id"] == "sentence-length")
+        .find(|rule| rule["id"] == "sentence.length")
         .unwrap();
     assert_eq!(
         sentence_length["presets"],
@@ -334,7 +334,7 @@ fn rules_json_lists_all_rules() {
 #[test]
 fn rules_exits_2_for_invalid_config() {
     let sandbox = Sandbox::new();
-    sandbox.write(".jafix.toml", "[builtin]\nunknown-rule = true\n");
+    sandbox.write(".jafix.toml", "[rules]\nunknown-rule = true\n");
     for format in ["text", "json"] {
         let output = sandbox.run(&["rules", "--output-format", format]);
         assert_eq!(output.status.code(), Some(2), "{format}");

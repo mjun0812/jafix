@@ -3,14 +3,14 @@
 # kuromojinとlinderaのトークンが同じ入力のものから作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "ai-vocabulary"
-builtin = 'ai-vocabulary.words = true'
+rule = "expression.ai-vocabulary"
+builtin = 'expression.ai-vocabulary.words = true'
 
 [[cases]]
 name = "verb-01-kiku"
@@ -1013,78 +1013,78 @@ messages = ["AIが多用する語「死活」を使っている"]
 
 [[cases]]
 name = "allows-string"
-builtin = 'ai-vocabulary.words = { allows = ["経路"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["経路"] }'
 text = "経路は許可されている。"
 findings = []
 
 [[cases]]
 name = "allows-string-other-word-still-reported"
-builtin = 'ai-vocabulary.words = { allows = ["経路"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["経路"] }'
 text = "経路と照合を確認する。"
 findings = ["1:4"]
 messages = ["AIが多用する語「照合」を使っている"]
 
 [[cases]]
 name = "allows-no-match"
-builtin = 'ai-vocabulary.words = { allows = ["許可", "/v\\d+/"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["許可", "/v\\d+/"] }'
 text = "経路を確認する。"
 findings = ["1:1"]
 messages = ["AIが多用する語「経路」を使っている"]
 
 [[cases]]
 name = "allows-regex"
-builtin = 'ai-vocabulary.words = { allows = ["/経.*/"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["/経.*/"] }'
 text = "経路を確認する。"
 findings = []
 
 [[cases]]
 name = "allows-regex-flag-i"
-builtin = 'ai-vocabulary.words = { allows = ["/ゲ/i"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["/ゲ/i"] }'
 text = "ゲートを確認する。"
 findings = []
 
 [[cases]]
 name = "allows-substring-of-the-match"
-builtin = 'ai-vocabulary.words = { allows = ["落ちる"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["落ちる"] }'
 text = "腑に落ちる。"
 findings = []
 
 [[cases]]
 name = "allows-the-whole-match-of-a-pair"
-builtin = 'ai-vocabulary.words = { allows = ["に落ちる"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["に落ちる"] }'
 text = "腑に落ちる。"
 findings = []
 
 [[cases]]
 name = "allows-text-around-the-match-is-not-checked"
-builtin = 'ai-vocabulary.words = { allows = ["許可"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["許可"] }'
 text = "許可された経路を確認する。"
 findings = ["1:6"]
 messages = ["AIが多用する語「経路」を使っている"]
 
 [[cases]]
 name = "allows-regex-around-the-match-is-not-checked"
-builtin = 'ai-vocabulary.words = { allows = ["/v\\d+/"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["/v\\d+/"] }'
 text = "v12の経路を確認する。"
 findings = ["1:5"]
 messages = ["AIが多用する語「経路」を使っている"]
 
 [[cases]]
 name = "allows-long-match-allowed-short-match-reported"
-builtin = 'ai-vocabulary.words = { allows = ["静かに壊れる"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["静かに壊れる"] }'
 text = "静かに壊れる。"
 findings = ["1:4"]
 messages = ["AIが多用する語「壊れる」を使っている"]
 
 [[cases]]
 name = "allows-two-patterns"
-builtin = 'ai-vocabulary.words = { allows = ["経路", "照合"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["経路", "照合"] }'
 text = "経路と照合を確認する。"
 findings = []
 
 [[cases]]
 name = "allows-checked-per-word"
-builtin = 'ai-vocabulary.words = { allows = ["照合"] }'
+builtin = 'expression.ai-vocabulary.words = { allows = ["照合"] }'
 text = "経路と照合を確認する。"
 findings = ["1:1"]
 messages = ["AIが多用する語「経路」を使っている"]

@@ -1,14 +1,14 @@
 # yomiyasu-placeholder-residue の例。yomiyasuのlintには無いjafix独自の判定で、yomiyasu 3.4.1 の `references/slop-catalog.md` が
 # 「仮置きの残り」に挙げる4つの形を指摘する。期待値はこの4つの形とjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容
+# builtin:  設定ファイルの [rules] の表に書く内容
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面
 
-rule = "draft-residue"
-builtin = 'draft-residue.placeholder = true'
+rule = "expression.draft-residue"
+builtin = 'expression.draft-residue.placeholder = true'
 
 [[cases]]
 name = "当たる-資料は〇〇に置く。"

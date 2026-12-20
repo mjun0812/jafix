@@ -154,7 +154,7 @@ try {
   } else {
     checkCoverage(rules)
     files.set('docs/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
-    files.set('docs/theme/config-levels.json', `${JSON.stringify(levelStates(rules), null, 2)}\n`)
+    files.set('docs/theme/config-levels.json', `${JSON.stringify(levelStates(), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -194,7 +194,7 @@ function presetStates(rules) {
   return Object.fromEntries(presets.map((preset) => {
     // presetを無効にしても、同じルール内の別の判定が既定で有効な場合がある。
     const states = [false, true].map((active) => {
-      writeFileSync(join(home, 'jafix/config.toml'), `[builtin]\n${key(preset)} = ${active}\n`)
+      writeFileSync(join(home, 'jafix/config.toml'), `[rules]\n${key(preset)} = ${active}\n`)
       const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
       return Object.fromEntries(configured.filter((rule) => rule.presets.includes(preset))
         .map(({ id, enabled }) => [id, enabled]))
@@ -203,16 +203,13 @@ function presetStates(rules) {
   }))
 }
 
-function levelStates(rules) {
+function levelStates() {
   const configured = Object.fromEntries(['light', 'standard', 'strict'].map((level) => {
     writeFileSync(join(home, 'jafix/config.toml'), `level = "${level}"\n`)
     return [level, JSON.parse(run(['rules', '--output-format', 'json'])).rules]
   }))
-  const changed = new Set(rules.filter((rule) => Object.values(configured)
-    .some((states) => states.find(({ id }) => id === rule.id).enabled !== rule.enabled))
-    .map(({ id }) => id))
   return Object.fromEntries(Object.entries(configured).map(([level, states]) =>
-    [level, Object.fromEntries(states.filter(({ id }) => changed.has(id)).map(({ id, enabled }) => [id, enabled]))]))
+    [level, Object.fromEntries(states.map(({ id, enabled }) => [id, enabled]))]))
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
@@ -220,7 +217,7 @@ function check({ rule, text, value = 'true', mark }, rules) {
   if (!rules.some(({ id }) => id === rule)) throw new Error(`${rule}: 組み込みのルールに無い`)
   const others = rules.filter(({ id, enabled }) => enabled && id !== rule).map(({ id }) => `${key(id)} = false\n`)
   mkdirSync(join(home, 'jafix'), { recursive: true })
-  writeFileSync(join(home, 'jafix/config.toml'), `[builtin]\n${others.join('')}${key(rule)} = ${value}\n`)
+  writeFileSync(join(home, 'jafix/config.toml'), `[rules]\n${others.join('')}${key(rule)} = ${value}\n`)
   let checked
   try {
     checked = run(['check', '--output-format', 'json', '-'], `${text}\n`)
@@ -467,7 +464,7 @@ function page(lang, heights) {
         parts.push(`<img className="rule-example-${theme}" src="./rule-examples/${imageName(rule, theme)}" alt="${alt}" width="${WIDTH}" height="${heights.get(rule)}" loading="lazy" />`)
       }
       parts.push('</p>')
-      if (value) parts.push('', ja ? 'この例の設定は、次のとおりです。' : 'This example uses the following configuration.', '', '```toml', '[builtin]', `${key(rule)} = ${value}`, '```')
+      if (value) parts.push('', ja ? 'この例の設定は、次のとおりです。' : 'This example uses the following configuration.', '', '```toml', '[rules]', `${key(rule)} = ${value}`, '```')
     }
   }
   if (skipped.length > 0) {
@@ -544,7 +541,7 @@ function slug(rule) {
 }
 
 function key(rule) {
-  return /^[A-Za-z0-9_-]+$/.test(rule) ? rule : JSON.stringify(rule)
+  return /^[A-Za-z0-9_.-]+$/.test(rule) ? rule : JSON.stringify(rule)
 }
 
 function round(value) {

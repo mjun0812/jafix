@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-inline-spacing"
+rule = "typography.inline-spacing"
 builtin = '''
-ja-inline-spacing.code = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -200,7 +200,7 @@ fixed = "~~日本語`c`日本語~~"
 [[cases]]
 name = "ac-with-default-fix-rules"
 builtin = '''
-ja-inline-spacing.code = true
+typography.inline-spacing.code = true
 '''
 text = "日本語 `c` 日本語"
 findings = ["1:4", "1:8"]
@@ -210,9 +210,9 @@ fixed = "日本語`c`日本語"
 [[cases]]
 name = "ac-true-basic"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語`c`日本語"
 findings = ["1:3", "1:7"]
@@ -221,9 +221,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-spaced"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語 `c` 日本語"
 findings = []
@@ -231,9 +231,9 @@ findings = []
 [[cases]]
 name = "ac-true-english"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "English`c`English と 日本語`c`English と English`c`日本語"
 findings = ["1:23", "1:47"]
@@ -242,9 +242,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-fullwidth-space"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語\u3000`c`\u3000日本語"
 findings = []
@@ -252,9 +252,9 @@ findings = []
 [[cases]]
 name = "ac-true-not-japanese-chars"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "ー`c`ー と 々`c`々 と 。`c`、"
 findings = []
@@ -262,9 +262,9 @@ findings = []
 [[cases]]
 name = "ac-true-document-end"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語`c`"
 findings = ["1:3"]
@@ -273,9 +273,9 @@ messages = ["インラインコードの前に半角空白を入れる"]
 [[cases]]
 name = "ac-true-document-start-after"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "`c`日本語"
 findings = ["1:4"]
@@ -285,9 +285,9 @@ messages = ["インラインコードの後に半角空白を入れる"]
 name = "ac-true-surrogate-kanji"
 note = "文字で日本語かを判定し、U+20000からU+2FFFFの漢字も日本語の文字に数える。textlintはUTF-16の1単位で判定するので、サロゲートペアの漢字の隣を見落とす"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "\U00020bb7`c`\U00020bb7"
 findings = ["1:1", "1:5"]
@@ -296,9 +296,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-line-boundaries"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語\n`c`日本語\n日本語`c`\n日本語"
 findings = ["2:4", "3:3"]
@@ -307,9 +307,9 @@ messages = ["インラインコードの後に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-list"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "- 日本語`c`日本語"
 findings = ["1:5", "1:9"]
@@ -318,9 +318,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-quote"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "> 日本語`c`日本語"
 findings = ["1:5", "1:9"]
@@ -329,9 +329,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-table"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "| a |\n| - |\n| 日本語`c`日本語 |"
 findings = ["3:5", "3:9"]
@@ -341,9 +341,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 name = "ac-true-heading"
 note = "指摘ルールなので、見出しの中でも `見出しのアンカーが変わるので…` の補足を付けない。textlintも見出しの中のnodeを指摘する"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "# 日本語`c`日本語"
 findings = ["1:5", "1:9"]
@@ -352,9 +352,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-link-text"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "[日本語`c`日本語](https://example.com)"
 findings = ["1:4", "1:8"]
@@ -363,9 +363,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-in-strong"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "**日本語`c`日本語**"
 findings = ["1:5", "1:9"]
@@ -374,9 +374,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-in-emphasis"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "*日本語`c`日本語*"
 findings = ["1:4", "1:8"]
@@ -385,9 +385,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-true-in-delete"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "~~日本語`c`日本語~~"
 findings = ["1:5", "1:9"]
@@ -396,9 +396,9 @@ messages = ["インラインコードの前に半角空白を入れる", "イン
 [[cases]]
 name = "ac-before-true-only"
 builtin = '''
-ja-inline-spacing.code = { before = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語`c` 日本語 と 日本語 `c`日本語"
 findings = ["1:3", "1:7"]
@@ -408,9 +408,9 @@ fixed = "日本語`c`日本語 と 日本語 `c`日本語"
 [[cases]]
 name = "ac-after-true-only"
 builtin = '''
-ja-inline-spacing.code = { after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語`c` 日本語 と 日本語 `c`日本語 と 日本語`c`日本語"
 findings = ["1:17", "1:21", "1:33"]
@@ -420,9 +420,9 @@ fixed = "日本語`c` 日本語 と 日本語`c`日本語 と 日本語`c`日本
 [[cases]]
 name = "ac-before-true-after-false"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = false }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = false }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語`c` 日本語"
 findings = ["1:3", "1:7"]
@@ -432,9 +432,9 @@ fixed = "日本語`c`日本語"
 [[cases]]
 name = "ac-before-false-after-true"
 builtin = '''
-ja-inline-spacing.code = { before = false, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = false, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語 `c`日本語"
 findings = ["1:4", "1:8"]
@@ -444,9 +444,9 @@ fixed = "日本語`c`日本語"
 [[cases]]
 name = "ac-before-true-after-false-spaced"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = false }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = false }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語 `c`日本語"
 findings = []
@@ -456,9 +456,9 @@ fixed = "日本語 `c`日本語"
 name = "ac-document-start-inner-japanese"
 note = "後ろに文字が無い側は判定しない。textlintは `before: true` で、文書の先頭のインラインコードにも、コードの中の文字を前の文字とみなして指摘を出す"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = false }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = false }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "`日本`の説明"
 findings = []
@@ -468,9 +468,9 @@ fixed = "`日本`の説明"
 name = "ac-document-start-inner-japanese-true"
 note = "前に文字が無い側は判定しない。textlintは `before: true` で、文書の先頭のインラインコードにも、コードの中の文字を前の文字とみなして指摘を出す"
 builtin = '''
-ja-inline-spacing.code = { before = true, after = true }
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.inline-spacing.code = { before = true, after = true }
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "`日本`の説明"
 findings = ["1:5"]

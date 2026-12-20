@@ -22,6 +22,7 @@ function readGroups(markdown) {
     const [link, kind, initial, description] = line.split('|').slice(1, -1).map((cell) => cell.trim())
     const rule = link?.match(/^\[`([^`]+)`\]\(\.\/rule-examples\.mdx#([^)]*)\)$/)
     if (!rule) continue
+    groups.at(-1).category = rule[1].split('.')[0]
     groups.at(-1).rules.push({
       id: rule[1],
       anchor: rule[2],

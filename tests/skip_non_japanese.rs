@@ -53,8 +53,8 @@ fn check_reports_only_the_japanese_paragraph_of_a_file() {
     assert_eq!(
         findings(&output),
         [
-            ("mixed.md:3:10", "ja-brackets"),
-            ("mixed.md:3:12", "ja-brackets")
+            ("mixed.md:3:10", "typography.brackets"),
+            ("mixed.md:3:12", "typography.brackets")
         ]
     );
 }
@@ -123,8 +123,8 @@ fn check_diff_reports_only_the_japanese_lines_of_the_diff() {
     assert_eq!(
         findings(&output),
         [
-            ("doc.md:5:10", "ja-brackets"),
-            ("doc.md:5:12", "ja-brackets")
+            ("doc.md:5:10", "typography.brackets"),
+            ("doc.md:5:12", "typography.brackets")
         ]
     );
 
@@ -182,8 +182,8 @@ fn check_staged_judges_the_language_of_the_index_content() {
     assert_eq!(
         findings(&output),
         [
-            ("doc.md:3:10", "ja-brackets"),
-            ("doc.md:3:12", "ja-brackets")
+            ("doc.md:3:10", "typography.brackets"),
+            ("doc.md:3:12", "typography.brackets")
         ]
     );
 
@@ -196,7 +196,9 @@ fn check_staged_judges_the_language_of_the_index_content() {
         .collect();
     assert_eq!(line5.len(), 4, "{line5:?}");
     assert!(
-        line5.iter().all(|line| reports_rule(line, "ja-spacing")),
+        line5
+            .iter()
+            .all(|line| reports_rule(line, "typography.spacing")),
         "{line5:?}"
     );
 }
@@ -270,10 +272,10 @@ fn without_the_option_check_and_fix_still_apply_rules_to_the_english_paragraph()
     assert_eq!(
         line5,
         [
-            ("mixed.md:5:4", "ja-spacing"),
-            ("mixed.md:5:8", "ja-spacing"),
-            ("mixed.md:5:12", "ja-spacing"),
-            ("mixed.md:5:15", "ja-spacing")
+            ("mixed.md:5:4", "typography.spacing"),
+            ("mixed.md:5:8", "typography.spacing"),
+            ("mixed.md:5:12", "typography.spacing"),
+            ("mixed.md:5:15", "typography.spacing")
         ]
     );
 

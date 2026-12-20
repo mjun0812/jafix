@@ -2,14 +2,14 @@
 # textlint-rule-preset-ai-words-ja 1.2.1 の実行結果から作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "markdown-emphasis"
-builtin = 'markdown-emphasis.emphasis = true'
+rule = "markdown.emphasis"
+builtin = 'markdown.emphasis.emphasis = true'
 
 [[cases]]
 name = "emoji-01-2139-fe0f"
@@ -531,79 +531,79 @@ messages = ["太字の情報プレフィックス「**注意**」を使ってい
 
 [[cases]]
 name = "overlap-emoji-info-disabled-emoji"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
 text = "\U0001f680 **注意**です。"
 findings = ["1:3"]
 messages = ["太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "overlap-emoji-info-disabled-info"
-builtin = 'markdown-emphasis.emphasis = { disableInfoPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableInfoPatterns = true }'
 text = "\U0001f680 **注意**です。"
 findings = ["1:1"]
 messages = ["絵文字と太字を組み合わせている"]
 
 [[cases]]
 name = "opt-disable-emoji"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
 text = "\U0001f680 **a**。**注意**です。"
 findings = ["1:9"]
 messages = ["太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "opt-disable-info"
-builtin = 'markdown-emphasis.emphasis = { disableInfoPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableInfoPatterns = true }'
 text = "\U0001f680 **a**。**注意**です。"
 findings = ["1:1"]
 messages = ["絵文字と太字を組み合わせている"]
 
 [[cases]]
 name = "opt-disable-heading-keeps-paragraph"
-builtin = 'markdown-emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
 text = "# **a**\n\n**注意**です。"
 findings = ["3:1"]
 messages = ["太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "opt-disable-heading"
-builtin = 'markdown-emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
 text = "# **a**"
 findings = []
 
 [[cases]]
 name = "opt-disable-emoji-and-info"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true, disableInfoPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true, disableInfoPatterns = true }'
 text = "\U0001f680 **a**。**注意**です。"
 findings = []
 
 [[cases]]
 name = "opt-disable-all-heading-stays-off"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true, disableInfoPatterns = true, disableHeadingEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true, disableInfoPatterns = true, disableHeadingEmphasisPatterns = true }'
 text = "# **a**\n\n\U0001f680 **a**。**注意**です。"
 findings = []
 
 [[cases]]
 name = "opt-disable-emoji-list"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
 text = "- \U0001f680 **a**"
 findings = []
 
 [[cases]]
 name = "opt-disable-info-list"
-builtin = 'markdown-emphasis.emphasis = { disableInfoPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableInfoPatterns = true }'
 text = "- **注意**です。"
 findings = []
 
 [[cases]]
 name = "opt-disable-emoji-list-keeps-info"
-builtin = 'markdown-emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableEmojiEmphasisPatterns = true }'
 text = "- **注意**です。"
 findings = ["1:3"]
 messages = ["リスト項目で太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "opt-disable-heading-keeps-list"
-builtin = 'markdown-emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
+builtin = 'markdown.emphasis.emphasis = { disableHeadingEmphasisPatterns = true }'
 text = "- **注意**です。"
 findings = ["1:3"]
 messages = ["リスト項目で太字の情報プレフィックス「**注意**」を使っている"]
@@ -755,20 +755,20 @@ messages = ["見出しの中で太字を使っている"]
 
 [[cases]]
 name = "heading-allows"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "# **許可**見出し"
 findings = []
 
 [[cases]]
 name = "heading-allows-no-match"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "# **太字**見出し"
 findings = ["1:3"]
 messages = ["見出しの中で太字を使っている"]
 
 [[cases]]
 name = "heading-allows-regex"
-builtin = 'markdown-emphasis.emphasis = { allows = ["/v\\d/"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["/v\\d/"] }'
 text = "# **v1**見出し"
 findings = []
 
@@ -955,84 +955,84 @@ messages = ["リスト項目で太字の情報プレフィックス「**注意**
 
 [[cases]]
 name = "allows-string-paragraph"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "**注意**許可です。"
 findings = []
 
 [[cases]]
 name = "allows-skips-all-in-paragraph"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "\U0001f680 **a**。**注意**。許可。"
 findings = []
 
 [[cases]]
 name = "allows-no-match"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "**注意**です。"
 findings = ["1:1"]
 messages = ["太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "allows-regex"
-builtin = 'markdown-emphasis.emphasis = { allows = ["/v\\d+/"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["/v\\d+/"] }'
 text = "**注意** v12 です。"
 findings = []
 
 [[cases]]
 name = "allows-other-paragraph-still-checked"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "許可です。\n\n**注意**です。"
 findings = ["3:1"]
 messages = ["太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "allows-list-item"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- **注意**許可です。"
 findings = []
 
 [[cases]]
 name = "allows-list-item-in-nested-child"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- **注意**\n  - 許可"
 findings = []
 
 [[cases]]
 name = "allows-list-other-item"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- **注意**\n- 許可"
 findings = ["1:3"]
 messages = ["リスト項目で太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "allows-list-parent-text-not-child"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- 許可 親\n  - **注意**です。"
 findings = ["2:5"]
 messages = ["リスト項目で太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "allows-list-sibling-item-text"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- 親\n  - **注意**です。\n  - 許可"
 findings = ["2:5"]
 messages = ["リスト項目で太字の情報プレフィックス「**注意**」を使っている"]
 
 [[cases]]
 name = "allows-list-other-paragraph-of-same-item"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- **注意**です。\n\n  許可"
 findings = []
 
 [[cases]]
 name = "allows-list-nested-paragraph-of-parent-item"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "- **注意**です。\n  - 子\n\n  許可"
 findings = []
 
 [[cases]]
 name = "allows-in-quote"
-builtin = 'markdown-emphasis.emphasis = { allows = ["許可"] }'
+builtin = 'markdown.emphasis.emphasis = { allows = ["許可"] }'
 text = "> **注意**許可です。"
 findings = []
 

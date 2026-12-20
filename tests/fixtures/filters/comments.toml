@@ -6,7 +6,7 @@
 # rule:     外れるかを見るルールのID。指摘の行の `[<rule-id>]` がこのIDの指摘だけを比べる。ファイルの先頭の rule を全caseに当て、caseに rule があればその代わりに使う
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
 # filters:  設定ファイルの [filters] の表に書く内容。ファイルの先頭の filters は全caseに当たり、caseに filters があればその代わりに使う
 # files:    入力 (t.md) と同じディレクトリを根にして置くファイル。キーがパス、値が中身である (省略可)。
 #           設定ファイルは `<一時ディレクトリ>/xdg/jafix/config.toml` にあるので、そこからの相対パスは `../..` が入力のあるディレクトリになる
@@ -15,8 +15,8 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    `jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる (省略可)
 
-rule = "draft-residue"
-builtin = 'draft-residue.todo = true'
+rule = "expression.draft-residue"
+builtin = 'expression.draft-residue.todo = true'
 filters = 'comments = true'
 
 [[cases]]
@@ -122,28 +122,28 @@ messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "id-rule"
-text = "<!-- textlint-disable draft-residue -->\n\nTODO: 後\n\n- [ ] タスク"
+text = "<!-- textlint-disable expression.draft-residue -->\n\nTODO: 後\n\n- [ ] タスク"
 findings = []
 
 [[cases]]
 name = "id-other-rule"
-text = "<!-- textlint-disable ja-comma-count -->\n\nTODO: 後"
+text = "<!-- textlint-disable punctuation.comma-count -->\n\nTODO: 後"
 findings = ["3:1"]
 messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "id-list"
-text = "<!-- textlint-disable ja-comma-count,draft-residue -->\n\nTODO: 後"
+text = "<!-- textlint-disable punctuation.comma-count,expression.draft-residue -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
 name = "id-list-spaces"
-text = "<!-- textlint-disable  ja-comma-count ,  draft-residue  -->\n\nTODO: 後"
+text = "<!-- textlint-disable  punctuation.comma-count ,  expression.draft-residue  -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
 name = "id-description"
-text = "<!-- textlint-disable draft-residue -- 移行の後に消す -->\n\nTODO: 後"
+text = "<!-- textlint-disable expression.draft-residue -- 移行の後に消す -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
@@ -159,12 +159,12 @@ messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "id-rule-prefix"
-text = "<!-- textlint-disable textlint-rule-draft-residue -->\n\nTODO: 後"
+text = "<!-- textlint-disable textlint-rule-expression.draft-residue -->\n\nTODO: 後"
 findings = []
 
 [[cases]]
 name = "id-preset-form-other-rule"
-text = "<!-- textlint-disable ja-technical-writing/draft-residue -->\n\nTODO: 後"
+text = "<!-- textlint-disable ja-technical-writing/expression.draft-residue -->\n\nTODO: 後"
 findings = ["3:1"]
 messages = ["TODOが残っている: 「TODO: 後」"]
 
@@ -182,109 +182,109 @@ messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "id-next-line"
-text = "<!-- textlint-disable-next-line -->\nTODO: 後\n\n<!-- textlint-disable-next-line draft-residue -->\nTODO: 後"
+text = "<!-- textlint-disable-next-line -->\nTODO: 後\n\n<!-- textlint-disable-next-line expression.draft-residue -->\nTODO: 後"
 findings = ["2:1", "5:1"]
 messages = ["TODOが残っている: 「TODO: 後」", "TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "sl-not-disabled"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
+rule = "sentence.length"
+builtin = 'sentence.length = true'
 text = "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = ["1:1"]
 messages = ["1文が100文字を超えている (102文字)"]
 
 [[cases]]
 name = "sl-jafix-name"
-note = "jafixは、presetの下のルールにもjafixのルールのIDで当てる。textlintでは `sentence-length` とだけ書くと、presetの下のルールに当たらない"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+note = "jafixは、presetの下のルールにもjafixのルールのIDで当てる。textlintでは `sentence.length` とだけ書くと、presetの下のルールに当たらない"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-form"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable ja-technical-writing/sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-prefix"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable preset-ja-technical-writing/sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable preset-ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-full-prefix"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable textlint-rule-preset-ja-technical-writing/sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable textlint-rule-preset-ja-technical-writing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-preset-form-rule-prefix"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable ja-technical-writing/textlint-rule-sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable ja-technical-writing/textlint-rule-sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = []
 
 [[cases]]
 name = "sl-wrong-preset"
-rule = "sentence-length"
-builtin = 'sentence-length = true'
-text = "<!-- textlint-disable ja-spacing/sentence-length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
+rule = "sentence.length"
+builtin = 'sentence.length = true'
+text = "<!-- textlint-disable ja-spacing/sentence.length -->\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。"
 findings = ["3:1"]
 messages = ["1文が100文字を超えている (102文字)"]
 
 [[cases]]
 name = "pattern-org-id"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "照合を見直す"
 pattern = "照合"
 '''
-text = "<!-- textlint-disable @textlint-rule/pattern -->\n\n照合する"
+text = "<!-- textlint-disable custom.pattern -->\n\n照合する"
 findings = []
 
 [[cases]]
 name = "pattern-org-prefixed-id"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "照合を見直す"
 pattern = "照合"
 '''
-text = "<!-- textlint-disable @textlint-rule/textlint-rule-pattern -->\n\n照合する"
+text = "<!-- textlint-disable textlint-rule-custom.pattern -->\n\n照合する"
 findings = []
 
 [[cases]]
 name = "enable-id-closes-that-id"
-text = "<!-- textlint-disable draft-residue -->\n\n<!-- textlint-disable ja-comma-count -->\n\nTODO: 一\n\n<!-- textlint-enable draft-residue -->\n\nTODO: 二"
+text = "<!-- textlint-disable expression.draft-residue -->\n\n<!-- textlint-disable punctuation.comma-count -->\n\nTODO: 一\n\n<!-- textlint-enable expression.draft-residue -->\n\nTODO: 二"
 findings = ["9:1"]
 messages = ["TODOが残っている: 「TODO: 二」"]
 
 [[cases]]
 name = "enable-id-keeps-all-rules"
-text = "<!-- textlint-disable -->\n\nTODO: 一\n\n<!-- textlint-enable draft-residue -->\n\nTODO: 二"
+text = "<!-- textlint-disable -->\n\nTODO: 一\n\n<!-- textlint-enable expression.draft-residue -->\n\nTODO: 二"
 findings = []
 
 [[cases]]
 name = "enable-all-closes-ids"
-text = "<!-- textlint-disable ja-comma-count, draft-residue -->\n\nTODO: 一\n\n<!-- textlint-enable -->\n\nTODO: 二"
+text = "<!-- textlint-disable punctuation.comma-count, expression.draft-residue -->\n\nTODO: 一\n\n<!-- textlint-enable -->\n\nTODO: 二"
 findings = ["7:1"]
 messages = ["TODOが残っている: 「TODO: 二」"]
 
 [[cases]]
 name = "enable-id-closes-last"
-text = "<!-- textlint-disable draft-residue -->\n\nTODO: 一\n\n<!-- textlint-disable draft-residue -->\n\nTODO: 二\n\n<!-- textlint-enable draft-residue -->\n\nTODO: 三"
+text = "<!-- textlint-disable expression.draft-residue -->\n\nTODO: 一\n\n<!-- textlint-disable expression.draft-residue -->\n\nTODO: 二\n\n<!-- textlint-enable expression.draft-residue -->\n\nTODO: 三"
 findings = []
 
 [[cases]]
 name = "enable-other-id"
-text = "<!-- textlint-disable draft-residue -->\n\nTODO: 一\n\n<!-- textlint-enable ja-comma-count -->\n\nTODO: 二"
+text = "<!-- textlint-disable expression.draft-residue -->\n\nTODO: 一\n\n<!-- textlint-enable punctuation.comma-count -->\n\nTODO: 二"
 findings = []
 
 [[cases]]
@@ -309,9 +309,9 @@ messages = ["TODOが残っている: 「TODO: 後」"]
 
 [[cases]]
 name = "fix-user-replacement"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "突き合わせと書く"
 pattern = "照合"
 replace = "突き合わせ"
@@ -323,9 +323,9 @@ fixed = "突き合わせする\n\n<!-- textlint-disable -->\n\n照合する\n\n<
 
 [[cases]]
 name = "fix-user-replacement-inline"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "突き合わせと書く"
 pattern = "照合"
 replace = "突き合わせ"
@@ -337,11 +337,11 @@ fixed = "突き合わせする <!-- textlint-disable -->照合する<!-- textlin
 
 [[cases]]
 name = "fix-builtin"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "日本語 Rust\n\n<!-- textlint-disable -->\n\n日本語 Rust\n\n<!-- textlint-enable -->\n\n日本語 Rust"
 findings = ["1:4", "9:4"]
@@ -350,40 +350,40 @@ fixed = "日本語Rust\n\n<!-- textlint-disable -->\n\n日本語 Rust\n\n<!-- te
 
 [[cases]]
 name = "fix-builtin-rule-id"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
-text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing -->\n\n日本語 Rust"
+text = "日本語 Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust"
 findings = ["1:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing -->\n\n日本語 Rust"
+fixed = "日本語Rust\n\n<!-- textlint-disable typography.spacing -->\n\n日本語 Rust"
 
 [[cases]]
 name = "fix-builtin-other-rule-id"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
-text = "<!-- textlint-disable draft-residue -->\n\n日本語 Rust"
+text = "<!-- textlint-disable expression.draft-residue -->\n\n日本語 Rust"
 findings = ["3:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "<!-- textlint-disable draft-residue -->\n\n日本語Rust"
+fixed = "<!-- textlint-disable expression.draft-residue -->\n\n日本語Rust"
 
 [[cases]]
 name = "fix-builtin-preset-form"
 note = "jafixは、presetの形のIDを、presetの名前で有効にしたかによらず、presetの束ねるルールに当てる。textlintでは、presetを使わずに有効にしたルールの指摘のIDにpresetの名前が付かないので、presetの形のIDが当たらない"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
-text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing/ja-spacing -->\n\n日本語 Rust"
+text = "日本語 Rust\n\n<!-- textlint-disable ja-spacing/typography.spacing -->\n\n日本語 Rust"
 findings = ["1:4"]
 messages = ["全角文字と半角文字の間の空白を削除する"]
-fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing/ja-spacing -->\n\n日本語 Rust"
+fixed = "日本語Rust\n\n<!-- textlint-disable ja-spacing/typography.spacing -->\n\n日本語 Rust"

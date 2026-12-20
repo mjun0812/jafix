@@ -3,12 +3,12 @@
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
 # name:     caseの名前
-# builtin:  設定ファイルの [builtin] の表に書く内容 (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容 (省略可)
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "ja-inflection"
+rule = "sentence.inflection"
 [[cases]]
 name = "ra-pair"
 text = "朝食を食べれる。"

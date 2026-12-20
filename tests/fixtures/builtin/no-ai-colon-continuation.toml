@@ -3,14 +3,14 @@
 # kuromojinとlinderaのトークンが同じ入力のものから作った。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 #
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う (省略可)
 # name:     caseの名前
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 
-rule = "markdown-colon"
-builtin = 'markdown-colon = true'
+rule = "markdown.colon"
+builtin = 'markdown.colon = true'
 
 [[cases]]
 name = "next-code-block"
@@ -596,77 +596,77 @@ findings = []
 
 [[cases]]
 name = "opt-disable-code-block"
-builtin = 'markdown-colon = { disableCodeBlock = true }'
+builtin = 'markdown.colon = { disableCodeBlock = true }'
 text = "次のコマンドを実行します:\n\n```sh\nnpm test\n```"
 findings = []
 
 [[cases]]
 name = "opt-disable-code-block-keeps-list"
-builtin = 'markdown-colon = { disableCodeBlock = true }'
+builtin = 'markdown.colon = { disableCodeBlock = true }'
 text = "次のコマンドを実行します:\n\n- a\n- b"
 findings = ["1:13"]
 messages = ["述語の後のコロンでリストを続けている"]
 
 [[cases]]
 name = "opt-disable-list"
-builtin = 'markdown-colon = { disableList = true }'
+builtin = 'markdown.colon = { disableList = true }'
 text = "次のコマンドを実行します:\n\n- a\n- b"
 findings = []
 
 [[cases]]
 name = "opt-disable-list-ordered"
-builtin = 'markdown-colon = { disableList = true }'
+builtin = 'markdown.colon = { disableList = true }'
 text = "次のコマンドを実行します:\n\n1. a"
 findings = []
 
 [[cases]]
 name = "opt-disable-list-keeps-quote"
-builtin = 'markdown-colon = { disableList = true }'
+builtin = 'markdown.colon = { disableList = true }'
 text = "次のコマンドを実行します:\n\n> a"
 findings = ["1:13"]
 messages = ["述語の後のコロンで引用を続けている"]
 
 [[cases]]
 name = "opt-disable-quote"
-builtin = 'markdown-colon = { disableQuote = true }'
+builtin = 'markdown.colon = { disableQuote = true }'
 text = "次のコマンドを実行します:\n\n> a"
 findings = []
 
 [[cases]]
 name = "opt-disable-quote-keeps-table"
-builtin = 'markdown-colon = { disableQuote = true }'
+builtin = 'markdown.colon = { disableQuote = true }'
 text = "次のコマンドを実行します:\n\n| a |\n| - |\n| b |"
 findings = ["1:13"]
 messages = ["述語の後のコロンで表を続けている"]
 
 [[cases]]
 name = "opt-disable-table"
-builtin = 'markdown-colon = { disableTable = true }'
+builtin = 'markdown.colon = { disableTable = true }'
 text = "次のコマンドを実行します:\n\n| a |\n| - |\n| b |"
 findings = []
 
 [[cases]]
 name = "opt-disable-table-keeps-code"
-builtin = 'markdown-colon = { disableTable = true }'
+builtin = 'markdown.colon = { disableTable = true }'
 text = "次のコマンドを実行します:\n\n```sh\nnpm test\n```"
 findings = ["1:13"]
 messages = ["述語の後のコロンでコードブロックを続けている"]
 
 [[cases]]
 name = "opt-disable-all-four"
-builtin = 'markdown-colon = { disableCodeBlock = true, disableList = true, disableQuote = true, disableTable = true }'
+builtin = 'markdown.colon = { disableCodeBlock = true, disableList = true, disableQuote = true, disableTable = true }'
 text = "次のコマンドを実行します:\n\n- a\n- b"
 findings = []
 
 [[cases]]
 name = "opt-disable-all-four-for-each-block"
-builtin = 'markdown-colon = { disableCodeBlock = true, disableList = true, disableQuote = true, disableTable = true }'
+builtin = 'markdown.colon = { disableCodeBlock = true, disableList = true, disableQuote = true, disableTable = true }'
 text = "次を実行します:\n\n```\na\n```\n\n次を実行します:\n\n- a\n\n次を実行します:\n\n> a\n\n次を実行します:\n\n| a |\n| - |\n| b |"
 findings = []
 
 [[cases]]
 name = "opt-explicit-false"
-builtin = 'markdown-colon = { disableCodeBlock = false, disableList = false, disableQuote = false, disableTable = false }'
+builtin = 'markdown.colon = { disableCodeBlock = false, disableList = false, disableQuote = false, disableTable = false }'
 text = "次を実行します:\n\n```\na\n```\n\n次を実行します:\n\n- a\n\n次を実行します:\n\n> a\n\n次を実行します:\n\n| a |\n| - |\n| b |"
 findings = ["1:8", "7:8", "11:8", "15:8"]
 messages = ["述語の後のコロンでコードブロックを続けている", "述語の後のコロンでリストを続けている", "述語の後のコロンで引用を続けている", "述語の後のコロンで表を続けている"]
@@ -679,46 +679,46 @@ messages = ["述語の後のコロンでコードブロックを続けている"
 
 [[cases]]
 name = "allows-string"
-builtin = 'markdown-colon = { allows = ["許可"] }'
+builtin = 'markdown.colon = { allows = ["許可"] }'
 text = "許可された手順を実行します:\n\n- a\n- b"
 findings = []
 
 [[cases]]
 name = "allows-regex"
-builtin = 'markdown-colon = { allows = ["/実行.*/"] }'
+builtin = 'markdown.colon = { allows = ["/実行.*/"] }'
 text = "次のコマンドを実行します:\n\n- a\n- b"
 findings = []
 
 [[cases]]
 name = "allows-regex-flag-i"
-builtin = 'markdown-colon = { allows = ["/run/i"] }'
+builtin = 'markdown.colon = { allows = ["/run/i"] }'
 text = "Run を使って実行します:\n\n- a\n- b"
 findings = []
 
 [[cases]]
 name = "allows-no-match"
-builtin = 'markdown-colon = { allows = ["許可", "/v\\d+/"] }'
+builtin = 'markdown.colon = { allows = ["許可", "/v\\d+/"] }'
 text = "次のコマンドを実行します:\n\n- a\n- b"
 findings = ["1:13"]
 messages = ["述語の後のコロンでリストを続けている"]
 
 [[cases]]
 name = "allows-other-paragraph-still-checked"
-builtin = 'markdown-colon = { allows = ["許可"] }'
+builtin = 'markdown.colon = { allows = ["許可"] }'
 text = "許可です。\n\n次のコマンドを実行します:\n\n- a"
 findings = ["3:13"]
 messages = ["述語の後のコロンでリストを続けている"]
 
 [[cases]]
 name = "allows-in-list-not-paragraph"
-builtin = 'markdown-colon = { allows = ["許可"] }'
+builtin = 'markdown.colon = { allows = ["許可"] }'
 text = "次のコマンドを実行します:\n\n- 許可\n- b"
 findings = ["1:13"]
 messages = ["述語の後のコロンでリストを続けている"]
 
 [[cases]]
 name = "allows-on-noun-case"
-builtin = 'markdown-colon = { allows = ["使用方法"] }'
+builtin = 'markdown.colon = { allows = ["使用方法"] }'
 text = "使用方法:\n\n- a\n- b"
 findings = []
 

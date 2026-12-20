@@ -161,17 +161,17 @@ npm test
 今日は、晴れです。
 ";
 
-/// `AI_RULES_INPUT` の7項目をすべて有効にする設定。2つのpresetと、presetの既定で無効な `no-short-topic-comma` を有効にする
-pub const AI_RULES_CONFIG: &str = "[builtin]
+/// `AI_RULES_INPUT` の7項目をすべて有効にする設定。2つのpresetと、presetの既定で無効な `punctuation.short-topic-comma` を有効にする
+pub const AI_RULES_CONFIG: &str = "[rules]
 \"@textlint-ja/preset-ai-writing\" = true
 preset-ai-words-ja = true
-no-short-topic-comma = true
+punctuation.short-topic-comma = true
 ";
 
-/// 段落の末尾のコロンに、`ja-period` と `markdown-colon` の指摘が同じ範囲で当たる設定
-pub const COLON_CONTINUATION_CONFIG: &str = "[builtin]
+/// 段落の末尾のコロンに、`punctuation.period` と `markdown.colon` の指摘が同じ範囲で当たる設定
+pub const COLON_CONTINUATION_CONFIG: &str = "[rules]
 preset-ja-technical-writing = true
-markdown-colon = true
+markdown.colon = true
 ";
 
 /// 1行目の末尾のコロンに、`COLON_CONTINUATION_CONFIG` の2つのルールが当たる文書
@@ -182,8 +182,8 @@ cargo test
 ```
 ";
 
-/// `@textlint-rule/pattern` に、「照合」を指摘する `replace` の無い要素を1つ書いた設定
-pub const AI_WORDS_PATTERN: &str = "[[builtin.\"@textlint-rule/pattern\".patterns]]
+/// `custom.pattern` に、「照合」を指摘する `replace` の無い要素を1つ書いた設定
+pub const AI_WORDS_PATTERN: &str = "[[rules.custom.pattern.patterns]]
 message = \"AIが多用する語\"
 pattern = \"照合\"
 ";
@@ -208,26 +208,26 @@ The word 日本語 means Japanese.
 日本語Rustの説明です。
 ";
 
-/// `@textlint-rule/pattern` に、英語の段落にある「Japanese」を指摘する `replace` の無い要素を1つ書いた設定
-pub const ENGLISH_WORD_PATTERN: &str = "[[builtin.\"@textlint-rule/pattern\".patterns]]
+/// `custom.pattern` に、英語の段落にある「Japanese」を指摘する `replace` の無い要素を1つ書いた設定
+pub const ENGLISH_WORD_PATTERN: &str = "[[rules.custom.pattern.patterns]]
 message = \"英語の語\"
 pattern = \"Japanese\"
 ";
 
-/// `prh` に1ルールの辞書を、`@textlint-rule/pattern` に `replace` のある要素と無い要素を1つずつ書いた設定
-pub const USER_REPLACEMENTS_CONFIG: &str = r#"[builtin.prh]
+/// `custom.prh` に1ルールの辞書を、`custom.pattern` に `replace` のある要素と無い要素を1つずつ書いた設定
+pub const USER_REPLACEMENTS_CONFIG: &str = r#"[rules.custom.prh]
 ruleContents = ["""
 rules:
   - expected: Cookie
     pattern: クッキー
 """]
 
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "TODOを残さない"
 pattern = "TODO"
 replace = "DONE"
 
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "FIXMEを残さない"
 pattern = "FIXME"
 "#;
@@ -257,20 +257,20 @@ pub fn user_replacement_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
         format!(
-            "{path}:1:3: [prh] 「クッキー」を「Cookie」にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
+            "{path}:1:3: [custom.prh] 「クッキー」を「Cookie」にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
         format!(
-            "{path}:1:8: [@textlint-rule/pattern] 「TODO」: TODOを残さない。見出しのアンカーが変わるので、見出しへのリンクも直す"
+            "{path}:1:8: [custom.pattern] 「TODO」: TODOを残さない。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
-        format!("{path}:5:13: [@textlint-rule/pattern] 「FIXME」: FIXMEを残さない"),
+        format!("{path}:5:13: [custom.pattern] 「FIXME」: FIXMEを残さない"),
     ]
 }
 
-/// `preset-ja-spacing` と、presetに入らない `alphabet-width`・`no-kangxi-radicals` を有効にする設定
-pub const SPACING_RULES_CONFIG: &str = "[builtin]
+/// `preset-ja-spacing` と、presetに入らない `typography.alphabet-width`・`characters.kangxi-radicals` を有効にする設定
+pub const SPACING_RULES_CONFIG: &str = "[rules]
 preset-ja-spacing = true
-alphabet-width.preferWidth = true
-no-kangxi-radicals = true
+typography.alphabet-width.preferWidth = true
+characters.kangxi-radicals = true
 ";
 
 /// 見出し・本文・`！ ` の後に文が続く行・インラインコードの前後に空白のある行を持ち、
@@ -300,28 +300,28 @@ pub fn spacing_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
         format!(
-            "{path}:1:3: [alphabet-width] 全角のアルファベット「Ｒｕｓｔ」を半角にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
+            "{path}:1:3: [typography.alphabet-width] 全角のアルファベット「Ｒｕｓｔ」を半角にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
         format!(
-            "{path}:1:8: [no-kangxi-radicals] 康熙部首「⼊」を漢字「入」にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
+            "{path}:1:8: [characters.kangxi-radicals] 康熙部首「⼊」を漢字「入」にする。見出しのアンカーが変わるので、見出しへのリンクも直す"
         ),
         format!(
-            "{path}:5:5: [ja-sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする"
+            "{path}:5:5: [punctuation.sentence-marks] 文末の「！」の後に別の文が続くので、直後の半角空白を全角空白にする"
         ),
     ]
 }
 
-/// 標準エラーの行のうち、`preset-ja-spacing` の5ルールと `alphabet-width`・
-/// `no-kangxi-radicals` の行
+/// 標準エラーの行のうち、`preset-ja-spacing` の5ルールと `typography.alphabet-width`・
+/// `characters.kangxi-radicals` の行
 pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
     const IDS: [&str; 7] = [
-        "ja-katakana",
-        "ja-brackets",
-        "ja-spacing",
-        "ja-sentence-marks",
-        "ja-inline-spacing",
-        "alphabet-width",
-        "no-kangxi-radicals",
+        "typography.katakana",
+        "typography.brackets",
+        "typography.spacing",
+        "punctuation.sentence-marks",
+        "typography.inline-spacing",
+        "typography.alphabet-width",
+        "characters.kangxi-radicals",
     ];
     stderr
         .lines()
@@ -330,14 +330,14 @@ pub fn spacing_rule_lines(stderr: &str) -> Vec<&str> {
 }
 
 /// JTFのpresetに、既定では無効な4項目を追加する。
-pub const JTF_STYLE_RULES_CONFIG: &str = "[builtin]
+pub const JTF_STYLE_RULES_CONFIG: &str = "[rules]
 preset-jtf-style = true
-\"ja-common-kanji\" = true
-ja-katakana.spelling = true
-ja-katakana.longVowel = true
-ja-katakana.middleDot = true
-ja-katakana.spacing = true
-ja-hiragana.dictionary = true
+characters.common-kanji = true
+typography.katakana.spelling = true
+typography.katakana.longVowel = true
+typography.katakana.middleDot = true
+typography.katakana.spacing = true
+characters.hiragana.dictionary = true
 ";
 
 /// 見出し・本文・リスト・`例:` のある行・全角の数字のある行・辞書の語のある行を持つ文書。3行目と7行目を対象行にする。
@@ -374,10 +374,12 @@ pub const JTF_STYLE_RULES_HOOK_FIXED: &str = "# 見出し。
 pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:7: [ja-style] 本文を敬体(ですます調)に揃える: 「だ。」は常体"),
-        format!("{path}:3:10: [ja-punctuation] コロンは全角の「：」にする"),
-        format!("{path}:7:1: [ja-style] 箇条書きの文末の「。」の有無を揃える: 「。」を付ける"),
-        format!("{path}:7:3: [ja-katakana] 「サーバは7」を「サーバーは7」にする"),
+        format!("{path}:3:7: [sentence.style] 本文を敬体(ですます調)に揃える: 「だ。」は常体"),
+        format!("{path}:3:10: [punctuation.marks] コロンは全角の「：」にする"),
+        format!(
+            "{path}:7:1: [sentence.style] 箇条書きの文末の「。」の有無を揃える: 「。」を付ける"
+        ),
+        format!("{path}:7:3: [typography.katakana] 「サーバは7」を「サーバーは7」にする"),
     ]
 }
 
@@ -386,22 +388,30 @@ pub fn jtf_style_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
-            finding_rule(line)
-                .is_some_and(|id| matches!(id, "ja-style" | "ja-punctuation" | "ja-katakana"))
+            finding_rule(line).is_some_and(|id| {
+                matches!(
+                    id,
+                    "sentence.style" | "punctuation.marks" | "typography.katakana"
+                )
+            })
         })
         .collect()
 }
 
-/// ひらがな表記、`ja-inflection`、`ja-synonyms`。どれも既定で無効である
-pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 3] = ["ja-hiragana", "ja-inflection", "ja-synonyms"];
+/// ひらがな表記、`sentence.inflection`、`wording.synonyms`。どれも既定で無効である
+pub const HIRAGANA_AND_SYNONYMS_RULES: [&str; 3] = [
+    "characters.hiragana",
+    "sentence.inflection",
+    "wording.synonyms",
+];
 
 /// `HIRAGANA_AND_SYNONYMS_RULES` をすべて有効にする設定ファイル
 pub fn hiragana_and_synonyms_rules_config() -> String {
     let enabled: String = HIRAGANA_AND_SYNONYMS_RULES
         .iter()
-        .map(|rule| format!("\"{rule}\" = true\n"))
+        .map(|rule| format!("{rule} = true\n"))
         .collect();
-    format!("[builtin]\n{enabled}")
+    format!("[rules]\n{enabled}")
 }
 
 /// `HIRAGANA_AND_SYNONYMS_RULES` の3つが3行目と5行目に当たり、対象行の外の1行目と7行目にも当たる文書。3行目と5行目を
@@ -422,12 +432,12 @@ pub const HIRAGANA_AND_SYNONYMS_HOOK_INPUT: &str = "お願い致します。
 pub fn hiragana_and_synonyms_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:3: [ja-hiragana] 形式名詞「事」はひらがなの「こと」にする"),
-        format!("{path}:3:8: [ja-hiragana] 副詞「既に」はひらがなの「すでに」にする"),
-        format!("{path}:3:15: [ja-hiragana] 代名詞「彼処」はひらがなの「あそこ」にする"),
-        format!("{path}:5:8: [ja-inflection] さ入れ言葉「辛さそう」は「辛そう」にする"),
-        format!("{path}:5:13: [ja-synonyms] 同義語の「サーバ」と「サーバー」が混ざっている"),
-        format!("{path}:5:23: [ja-hiragana] 補助動詞「致し」はひらがなの「いたし」にする"),
+        format!("{path}:3:3: [characters.hiragana] 形式名詞「事」はひらがなの「こと」にする"),
+        format!("{path}:3:8: [characters.hiragana] 副詞「既に」はひらがなの「すでに」にする"),
+        format!("{path}:3:15: [characters.hiragana] 代名詞「彼処」はひらがなの「あそこ」にする"),
+        format!("{path}:5:8: [sentence.inflection] さ入れ言葉「辛さそう」は「辛そう」にする"),
+        format!("{path}:5:13: [wording.synonyms] 同義語の「サーバ」と「サーバー」が混ざっている"),
+        format!("{path}:5:23: [characters.hiragana] 補助動詞「致し」はひらがなの「いたし」にする"),
     ]
 }
 
@@ -443,12 +453,12 @@ pub fn hiragana_and_synonyms_rule_lines(stderr: &str) -> Vec<&str> {
         .collect()
 }
 
-/// `draft-residue`・`date-weekday-mismatch`・`no-dead-link` と、`comments`・`allowlist` を有効にする設定。`allowlist` は
+/// `expression.draft-residue`・`markdown.date-weekday-mismatch`・`markdown.links` と、`comments`・`allowlist` を有効にする設定。`allowlist` は
 /// `allowed.md` を許す
-pub const GENERAL_RULES_AND_FILTERS_CONFIG: &str = "[builtin]
-draft-residue.todo = true
-date-weekday-mismatch = true
-no-dead-link = true
+pub const GENERAL_RULES_AND_FILTERS_CONFIG: &str = "[rules]
+expression.draft-residue.todo = true
+markdown.date-weekday-mismatch = true
+markdown.links = true
 
 [filters]
 comments = true
@@ -470,37 +480,44 @@ TODO: 2024年4月23日(月)に[設定](missing.md)と[別](allowed.md)を見る�
 pub fn general_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:1:1: [draft-residue] TODOが残っている: 「TODO: 2024年4月23日(月)に」"),
         format!(
-            "{path}:1:18: [date-weekday-mismatch] 「2024年4月23日(」の曜日は「火」で、「月」ではない"
+            "{path}:1:1: [expression.draft-residue] TODOが残っている: 「TODO: 2024年4月23日(月)に」"
         ),
-        format!("{path}:1:26: [no-dead-link] リンク先のファイルが無い: missing.md"),
+        format!(
+            "{path}:1:18: [markdown.date-weekday-mismatch] 「2024年4月23日(」の曜日は「火」で、「月」ではない"
+        ),
+        format!("{path}:1:26: [markdown.links] リンク先のファイルが無い: missing.md"),
     ]
 }
 
-/// 標準エラーの行のうち、`draft-residue`・`date-weekday-mismatch`・`no-dead-link` の行
+/// 標準エラーの行のうち、`expression.draft-residue`・`markdown.date-weekday-mismatch`・`markdown.links` の行
 pub fn general_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
             finding_rule(line).is_some_and(|id| {
-                ["draft-residue", "date-weekday-mismatch", "no-dead-link"].contains(&id)
+                [
+                    "expression.draft-residue",
+                    "markdown.date-weekday-mismatch",
+                    "markdown.links",
+                ]
+                .contains(&id)
             })
         })
         .collect()
 }
 
-/// 英語の3つのルールを有効にし、`terminology` に `colour` を `color` にする利用者の `terms` を書いた設定。`spelling` は、
+/// 英語の3つのルールを有効にし、`english.terminology` に `colour` を `color` にする利用者の `terms` を書いた設定。`english.spelling` は、
 /// 候補の並びが辞書の作り方で変わりうるので、候補を文面に出さない
-pub const ENGLISH_RULES_CONFIG: &str = r#"[builtin]
-terminology = { terms = [["colour", "color"]] }
-spelling.dictionary = { suggestCorrections = false }
-spelling.common = true
-write-good = true
+pub const ENGLISH_RULES_CONFIG: &str = r#"[rules]
+english.terminology = { terms = [["colour", "color"]] }
+english.spelling.dictionary = { suggestCorrections = false }
+english.spelling.common = true
+english.write-good = true
 "#;
 
 /// 3行目と5行目を対象行にする文書。3行目は利用者の `terms` (`colour`) と組み込みの辞書 (`javascript`) に、5行目は
-/// `spelling.dictionary` と `spelling.common` (`recieve`・`teh`) と `write-good` (`clearly`) に当たる。対象行の外の
+/// `english.spelling.dictionary` と `english.spelling.common` (`recieve`・`teh`) と `english.write-good` (`clearly`) に当たる。対象行の外の
 /// 1行目と7行目も、同じルールに当たる
 pub const ENGLISH_RULES_HOOK_INPUT: &str = "Use javascript and the colour here.
 
@@ -522,19 +539,21 @@ We recieve teh cat, which is clearly wrong.
 ";
 
 /// `ENGLISH_RULES_HOOK_INPUT` の3行目と5行目を対象行にしたhookが、`path` について返す4つのルールの指摘の行。
-/// 直した後の `color` は辞書にあるので、3行目に `spelling` の `colour` の指摘は出ない
+/// 直した後の `color` は辞書にあるので、3行目に `english.spelling` の `colour` の指摘は出ない
 pub fn english_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
         format!(
-            "{path}:3:5: [terminology, spelling] 「javascript」を「JavaScript」にする / 英語の辞書に無い語「javascript」を使っている"
+            "{path}:3:5: [english.terminology, english.spelling] 「javascript」を「JavaScript」にする / 英語の辞書に無い語「javascript」を使っている"
         ),
         format!(
-            "{path}:5:4: [spelling] よくある綴りの誤り「recieve」を使っている。正しくは「receive」"
+            "{path}:5:4: [english.spelling] よくある綴りの誤り「recieve」を使っている。正しくは「receive」"
         ),
-        format!("{path}:5:12: [spelling] よくある綴りの誤り「teh」を使っている。正しくは「the」"),
         format!(
-            "{path}:5:30: [write-good] 「clearly」は曖昧な語、意味を弱める語である(weasel・adverb)"
+            "{path}:5:12: [english.spelling] よくある綴りの誤り「teh」を使っている。正しくは「the」"
+        ),
+        format!(
+            "{path}:5:30: [english.write-good] 「clearly」は曖昧な語、意味を弱める語である(weasel・adverb)"
         ),
     ]
 }
@@ -544,9 +563,13 @@ pub fn english_rule_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
         .filter(|line| {
-            ["terminology", "spelling", "write-good"]
-                .iter()
-                .any(|rule| reports_rule(line, rule))
+            [
+                "english.terminology",
+                "english.spelling",
+                "english.write-good",
+            ]
+            .iter()
+            .any(|rule| reports_rule(line, rule))
         })
         .collect()
 }

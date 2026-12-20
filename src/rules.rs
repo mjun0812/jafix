@@ -253,98 +253,100 @@ impl RuleId {
 
     fn parts(self) -> (&'static str, Option<&'static str>) {
         let path = self.path();
-        match path.split_once('.') {
-            Some((name, option)) => (name, Some(option)),
-            None => (path, None),
+        let (prefix, last) = path.rsplit_once('.').unwrap();
+        if prefix.contains('.') {
+            (prefix, Some(last))
+        } else {
+            (path, None)
         }
     }
 
     pub fn path(self) -> &'static str {
         match self {
-            RuleId::FullwidthParen => "ja-brackets.prefer",
-            RuleId::SpaceBetweenJaAndAlnum => "ja-spacing.outer",
-            RuleId::SpaceBetweenJaAndParen => "ja-brackets.outer",
-            RuleId::SentenceLength => "sentence-length",
-            RuleId::MaxComma => "ja-comma-count.ascii",
-            RuleId::MaxKanjiContinuousLen => "max-kanji-continuous-len",
-            RuleId::ArabicKanjiNumbers => "ja-number.notation",
-            RuleId::JaNoMixedPeriod => "ja-period.paragraph",
-            RuleId::NoNfd => "no-nfd",
-            RuleId::NoInvalidControlCharacter => "invisible-characters.control",
-            RuleId::NoZeroWidthSpaces => "invisible-characters.zeroWidth",
-            RuleId::NoExclamationQuestionMark => "ja-sentence-marks.prohibit",
-            RuleId::NoHankakuKana => "ja-katakana.width",
-            RuleId::JaUnnaturalAlphabet => "ja-unnatural-alphabet",
-            RuleId::NoUnmatchedPair => "ja-brackets.sentence",
-            RuleId::MaxTen => "ja-comma-count.japanese",
-            RuleId::NoMixDearuDesumasu => "ja-style.consistency",
-            RuleId::NoDoubledConjunction => "ja-repetition.conjunctions",
-            RuleId::NoDoubledConjunctiveParticleGa => "ja-repetition.ga",
-            RuleId::NoDoubleNegativeJa => "no-double-negative-ja",
-            RuleId::NoDoubledJoshi => "ja-repetition.particles",
-            RuleId::NoDroppingTheRa => "ja-inflection.ra",
-            RuleId::JaNoWeakPhrase => "ja-hedging.weak",
-            RuleId::JaNoSuccessiveWord => "ja-no-successive-word",
-            RuleId::JaNoAbusage => "ja-no-abusage",
-            RuleId::JaNoRedundantExpression => "ja-no-redundant-expression",
-            RuleId::NoAiListFormatting => "markdown-emphasis.list",
-            RuleId::NoAiHypeExpressions => "ai-vocabulary.hype",
-            RuleId::NoAiEmphasisPatterns => "markdown-emphasis.emphasis",
-            RuleId::NoAiColonContinuation => "markdown-colon",
-            RuleId::AiTechWritingGuideline => "technical-style",
-            RuleId::NoAiWords => "ai-vocabulary.words",
-            RuleId::NoShortTopicComma => "no-short-topic-comma",
-            RuleId::Prh => "prh",
-            RuleId::TextlintRulePattern => "@textlint-rule/pattern",
-            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => "ja-katakana.spacing",
-            RuleId::JaNoSpaceAroundParentheses => "ja-brackets.spacing",
-            RuleId::JaNoSpaceAroundSlash => "ja-spacing.slash",
-            RuleId::JaNoSpaceBetweenFullWidth => "ja-spacing.fullWidth",
-            RuleId::JaSpaceBetweenHalfAndFullWidth => "ja-spacing.boundary",
-            RuleId::JaSpaceAfterExclamation => "ja-sentence-marks.afterExclamation",
-            RuleId::JaSpaceAfterQuestion => "ja-sentence-marks.afterQuestion",
-            RuleId::JaSpaceAroundCode => "ja-inline-spacing.code",
-            RuleId::JaSpaceAroundEmphasis => "ja-inline-spacing.emphasis",
-            RuleId::JaSpaceAroundLink => "ja-inline-spacing.link",
-            RuleId::JaSpaceAroundStrong => "ja-inline-spacing.strong",
-            RuleId::NoMixedZenkakuAndHankakuAlphabet => "alphabet-width.preferWidth",
-            RuleId::NoKangxiRadicals => "no-kangxi-radicals",
+            RuleId::FullwidthParen => "typography.brackets.prefer",
+            RuleId::SpaceBetweenJaAndAlnum => "typography.spacing.outer",
+            RuleId::SpaceBetweenJaAndParen => "typography.brackets.outer",
+            RuleId::SentenceLength => "sentence.length",
+            RuleId::MaxComma => "punctuation.comma-count.ascii",
+            RuleId::MaxKanjiContinuousLen => "sentence.kanji-run",
+            RuleId::ArabicKanjiNumbers => "characters.number.notation",
+            RuleId::JaNoMixedPeriod => "punctuation.period.paragraph",
+            RuleId::NoNfd => "characters.normalization",
+            RuleId::NoInvalidControlCharacter => "characters.invisible.control",
+            RuleId::NoZeroWidthSpaces => "characters.invisible.zeroWidth",
+            RuleId::NoExclamationQuestionMark => "punctuation.sentence-marks.prohibit",
+            RuleId::NoHankakuKana => "typography.katakana.width",
+            RuleId::JaUnnaturalAlphabet => "characters.unnatural-alphabet",
+            RuleId::NoUnmatchedPair => "typography.brackets.sentence",
+            RuleId::MaxTen => "punctuation.comma-count.japanese",
+            RuleId::NoMixDearuDesumasu => "sentence.style.consistency",
+            RuleId::NoDoubledConjunction => "sentence.repetition.conjunctions",
+            RuleId::NoDoubledConjunctiveParticleGa => "sentence.repetition.ga",
+            RuleId::NoDoubleNegativeJa => "sentence.double-negative",
+            RuleId::NoDoubledJoshi => "sentence.repetition.particles",
+            RuleId::NoDroppingTheRa => "sentence.inflection.ra",
+            RuleId::JaNoWeakPhrase => "wording.hedging.weak",
+            RuleId::JaNoSuccessiveWord => "sentence.successive-word",
+            RuleId::JaNoAbusage => "wording.misuse",
+            RuleId::JaNoRedundantExpression => "wording.redundancy",
+            RuleId::NoAiListFormatting => "markdown.emphasis.list",
+            RuleId::NoAiHypeExpressions => "expression.ai-vocabulary.hype",
+            RuleId::NoAiEmphasisPatterns => "markdown.emphasis.emphasis",
+            RuleId::NoAiColonContinuation => "markdown.colon",
+            RuleId::AiTechWritingGuideline => "wording.technical-style",
+            RuleId::NoAiWords => "expression.ai-vocabulary.words",
+            RuleId::NoShortTopicComma => "punctuation.short-topic-comma",
+            RuleId::Prh => "custom.prh",
+            RuleId::TextlintRulePattern => "custom.pattern",
+            RuleId::JaNakaguroOrHalfwidthSpaceBetweenKatakana => "typography.katakana.spacing",
+            RuleId::JaNoSpaceAroundParentheses => "typography.brackets.spacing",
+            RuleId::JaNoSpaceAroundSlash => "typography.spacing.slash",
+            RuleId::JaNoSpaceBetweenFullWidth => "typography.spacing.fullWidth",
+            RuleId::JaSpaceBetweenHalfAndFullWidth => "typography.spacing.boundary",
+            RuleId::JaSpaceAfterExclamation => "punctuation.sentence-marks.afterExclamation",
+            RuleId::JaSpaceAfterQuestion => "punctuation.sentence-marks.afterQuestion",
+            RuleId::JaSpaceAroundCode => "typography.inline-spacing.code",
+            RuleId::JaSpaceAroundEmphasis => "typography.inline-spacing.emphasis",
+            RuleId::JaSpaceAroundLink => "typography.inline-spacing.link",
+            RuleId::JaSpaceAroundStrong => "typography.inline-spacing.strong",
+            RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width.preferWidth",
+            RuleId::NoKangxiRadicals => "characters.kangxi-radicals",
             RuleId::JtfStyle(rule) => rule.path(),
-            RuleId::JaHiraganaHojodoushi => "ja-hiragana.auxiliary",
-            RuleId::JaKeishikimeishi => "ja-hiragana.noun",
-            RuleId::JaHiraganaFukushi => "ja-hiragana.adverb",
-            RuleId::JaHiraganaDaimeishi => "ja-hiragana.pronoun",
-            RuleId::NoInsertDroppingSa => "ja-inflection.sa",
-            RuleId::NoSynonyms => "ja-synonyms",
-            RuleId::NoTodo => "draft-residue.todo",
-            RuleId::DateWeekdayMismatch => "date-weekday-mismatch",
-            RuleId::NoDeadLink => "no-dead-link",
-            RuleId::Terminology => "terminology",
-            RuleId::Spelling => "spelling.dictionary",
-            RuleId::CommonMisspellings => "spelling.common",
-            RuleId::WriteGood => "write-good",
-            RuleId::YomiyasuBoldNotRendered => "markdown-emphasis.bold",
-            RuleId::YomiyasuInstructionResidue => "draft-residue.instruction",
-            RuleId::YomiyasuChatResponse => "draft-residue.chat",
-            RuleId::YomiyasuMetaFiller => "ja-boilerplate.filler",
-            RuleId::YomiyasuSummaryRestatement => "ja-boilerplate.summary",
-            RuleId::YomiyasuMetaIntro => "ja-boilerplate.intro",
-            RuleId::YomiyasuCountDeclaration => "ja-boilerplate.count",
-            RuleId::YomiyasuAiPhrase => "ai-vocabulary.phrases",
-            RuleId::YomiyasuPlaceholderResidue => "draft-residue.placeholder",
-            RuleId::YomiyasuShortMochiron => "ja-boilerplate.ofCourse",
-            RuleId::YomiyasuSayHedge => "ja-hedging.ending",
-            RuleId::YomiyasuFragmentRun => "ja-enumeration.fragments",
-            RuleId::YomiyasuCleftListEnding => "ja-enumeration.nouns",
-            RuleId::YomiyasuCopyCommaNoun => "ja-enumeration.commaNoun",
-            RuleId::YomiyasuBareVerbChain => "ja-enumeration.verbs",
-            RuleId::YomiyasuDashDecoration => "ja-dash.decoration",
-            RuleId::YomiyasuDashInsertion => "ja-dash.insertion",
-            RuleId::YomiyasuDashListEnding => "ja-dash.listEnding",
-            RuleId::YomiyasuEmojiProhibited => "markdown-emphasis.emoji",
-            RuleId::YomiyasuRenyoNoun => "ja-verbal-noun",
-            RuleId::YomiyasuSlopVocabulary => "ai-vocabulary.metaphors",
-            RuleId::YomiyasuKatakanaTerm => "ai-vocabulary.loanwords",
+            RuleId::JaHiraganaHojodoushi => "characters.hiragana.auxiliary",
+            RuleId::JaKeishikimeishi => "characters.hiragana.noun",
+            RuleId::JaHiraganaFukushi => "characters.hiragana.adverb",
+            RuleId::JaHiraganaDaimeishi => "characters.hiragana.pronoun",
+            RuleId::NoInsertDroppingSa => "sentence.inflection.sa",
+            RuleId::NoSynonyms => "wording.synonyms",
+            RuleId::NoTodo => "expression.draft-residue.todo",
+            RuleId::DateWeekdayMismatch => "markdown.date-weekday-mismatch",
+            RuleId::NoDeadLink => "markdown.links",
+            RuleId::Terminology => "english.terminology",
+            RuleId::Spelling => "english.spelling.dictionary",
+            RuleId::CommonMisspellings => "english.spelling.common",
+            RuleId::WriteGood => "english.write-good",
+            RuleId::YomiyasuBoldNotRendered => "markdown.emphasis.bold",
+            RuleId::YomiyasuInstructionResidue => "expression.draft-residue.instruction",
+            RuleId::YomiyasuChatResponse => "expression.draft-residue.chat",
+            RuleId::YomiyasuMetaFiller => "expression.boilerplate.filler",
+            RuleId::YomiyasuSummaryRestatement => "expression.boilerplate.summary",
+            RuleId::YomiyasuMetaIntro => "expression.boilerplate.intro",
+            RuleId::YomiyasuCountDeclaration => "expression.boilerplate.count",
+            RuleId::YomiyasuAiPhrase => "expression.ai-vocabulary.phrases",
+            RuleId::YomiyasuPlaceholderResidue => "expression.draft-residue.placeholder",
+            RuleId::YomiyasuShortMochiron => "expression.boilerplate.ofCourse",
+            RuleId::YomiyasuSayHedge => "wording.hedging.ending",
+            RuleId::YomiyasuFragmentRun => "sentence.enumeration.fragments",
+            RuleId::YomiyasuCleftListEnding => "sentence.enumeration.nouns",
+            RuleId::YomiyasuCopyCommaNoun => "sentence.enumeration.commaNoun",
+            RuleId::YomiyasuBareVerbChain => "sentence.enumeration.verbs",
+            RuleId::YomiyasuDashDecoration => "punctuation.dash.decoration",
+            RuleId::YomiyasuDashInsertion => "punctuation.dash.insertion",
+            RuleId::YomiyasuDashListEnding => "punctuation.dash.listEnding",
+            RuleId::YomiyasuEmojiProhibited => "markdown.emphasis.emoji",
+            RuleId::YomiyasuRenyoNoun => "wording.verbal-noun",
+            RuleId::YomiyasuSlopVocabulary => "expression.ai-vocabulary.metaphors",
+            RuleId::YomiyasuKatakanaTerm => "expression.ai-vocabulary.loanwords",
         }
     }
 }
@@ -385,7 +387,7 @@ pub struct Finding {
     pub range: Range<usize>,
     pub replacement: Cow<'static, str>,
     pub rule: RuleId,
-    /// `check` の出力に使う位置。置き換える範囲の先頭とは限らない (`no-nfd` は濁点の位置に出す)
+    /// `check` の出力に使う位置。置き換える範囲の先頭とは限らない (`characters.normalization` は濁点の位置に出す)
     pub position: usize,
     /// `check` の出力に使う文面
     pub message: Cow<'static, str>,
@@ -395,7 +397,7 @@ pub struct Finding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FixRuleFinding {
     pub finding: Finding,
-    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `ja-brackets.prefer` の箇所は含めない
+    /// 見出しの中の箇所で、直さずに `report` で指摘にする。見出しの中でも直す `typography.brackets.prefer` の箇所は含めない
     pub heading: bool,
 }
 
@@ -409,11 +411,11 @@ pub struct Report {
 }
 
 /// 指摘ルール (組み込みの指摘ルール、見出しの中で直さない修正ルール、直さない利用者の置き換え、`replace` の無い
-/// `@textlint-rule/pattern` の要素) に当たる箇所を返す。`prh` と `@textlint-rule/pattern` と
-/// `preset-jtf-style` の辞書の4ルールと `terminology` と `spelling` は、`targets` と重なる本文の範囲 (`spelling` は画像のaltも)
+/// `custom.pattern` の要素) に当たる箇所を返す。`custom.prh` と `custom.pattern` と
+/// `preset-jtf-style` の辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
-/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`no-dead-link` が宛先を確かめる文脈である
+/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`markdown.links` が宛先を確かめる文脈である
 pub fn report(
     src: &str,
     document: &Document,
@@ -425,7 +427,7 @@ pub fn report(
 ) -> Vec<MergedReport> {
     let (fixes, replacements) = fixes;
     let (texts, alts) = target_texts(src, document, builtin, targets);
-    // 英語の4ルールは、`spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
+    // 英語の4ルールは、`english.spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
     // ほかのルールと並行に当てる (threadを立てる箇所は `english::report` に書いた)。指摘は、ほかのルールの指摘の後に足すので、
     // 並びは並行にしない場合と同じである
     let mut reports = thread::scope(|scope| {
@@ -544,7 +546,7 @@ fn merge_same_range(reports: Vec<Report>, images: &[Range<usize>]) -> Vec<Merged
             groups.push(vec![i]);
         }
     }
-    // 個別の判定項目を持たないルールの指摘が2件ある範囲はまとめない。`@textlint-rule/pattern` の複数の要素が同じ範囲に当たると、
+    // 個別の判定項目を持たないルールの指摘が2件ある範囲はまとめない。`custom.pattern` の複数の要素が同じ範囲に当たると、
     // 要素ごとの指摘になる
     let mut groups: Vec<Vec<usize>> = groups
         .into_iter()
@@ -615,7 +617,7 @@ fn merge_group(mut group: Vec<Report>) -> MergedReport {
     }
 }
 
-/// 利用者の置き換え (`prh` の箇所と、`replace` のある `@textlint-rule/pattern` の要素の箇所と、`terminology` の利用者の
+/// 利用者の置き換え (`custom.prh` の箇所と、`replace` のある `custom.pattern` の要素の箇所と、`english.terminology` の利用者の
 /// `terms` の項目の箇所) の1箇所
 pub struct UserReplacement {
     pub finding: Finding,
@@ -654,7 +656,7 @@ pub fn user_replacements(
 }
 
 /// 利用者の置き換えの箇所を、`ignored` に含まれるものと、すでに置き換え後の形になっているものを除き、重なりを解いて
-/// 位置の順に返す。範囲が同じ箇所は、`prh`、`patterns` の前の要素、`terminology` の順に残す
+/// 位置の順に返す。範囲が同じ箇所は、`custom.prh`、`patterns` の前の要素、`english.terminology` の順に残す
 fn user_replacements_in(
     src: &str,
     texts: &[&Prose],
@@ -959,10 +961,10 @@ impl Joined {
     }
 }
 
-/// 利用者の置き換えと辞書の4ルールと `spelling` を当てる本文の範囲と、`spelling` が語を取り出すインラインの画像のaltの、
+/// 利用者の置き換えと辞書の4ルールと `english.spelling` を当てる本文の範囲と、`english.spelling` が語を取り出すインラインの画像のaltの、
 /// 元のソース上のバイト範囲。どちらも、最初の行から最後の行までのどれかが `targets` の対象行であるもの。行の索引を1回で
-/// 作るために、`prh` と `@textlint-rule/pattern` と `terminology` と辞書の4ルールと `spelling` で共有する。
-/// 本文の範囲は、どれも無効なら空で、altは `spelling` が無効なら空
+/// 作るために、`custom.prh` と `custom.pattern` と `english.terminology` と辞書の4ルールと `english.spelling` で共有する。
+/// 本文の範囲は、どれも無効なら空で、altは `english.spelling` が無効なら空
 fn target_texts<'a>(
     src: &str,
     document: &'a Document,
@@ -1047,7 +1049,7 @@ pub fn fix_findings(
 }
 
 /// 有効な組み込みの修正ルールの箇所を、見出しの中のものも含めて、重なりを解かずに返す。
-/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`ja-brackets.prefer` 以外の見出しの中の
+/// 見出しの文字を変えるとアンカーが変わり、見出しへのリンクが切れるので、`typography.brackets.prefer` 以外の見出しの中の
 /// 箇所は直さずに `report` で指摘にする。全角括弧は、置き換えてもアンカーが変わらないので、見出しの中でも直す
 fn fix_rule_findings(
     src: &str,
@@ -1349,7 +1351,7 @@ mod tests {
             merged,
             vec![MergedReport {
                 range: 0..3,
-                rules: vec!["ja-period", "markdown-colon"],
+                rules: vec!["punctuation.period", "markdown.colon"],
                 message: "句点 / コロン".to_owned(),
             }]
         );
@@ -1366,8 +1368,8 @@ mod tests {
         );
         let ranges: Vec<_> = merged.iter().map(|report| report.range.clone()).collect();
         assert_eq!(ranges, [0..3, 0..6]);
-        assert_eq!(merged[0].rules, ["ja-period"]);
-        assert_eq!(merged[1].rules, ["markdown-colon"]);
+        assert_eq!(merged[0].rules, ["punctuation.period"]);
+        assert_eq!(merged[1].rules, ["markdown.colon"]);
     }
 
     #[test]
@@ -1387,8 +1389,8 @@ mod tests {
         assert_eq!(
             found,
             [
-                (0..3, vec!["ja-period", "markdown-colon"]),
-                (0..6, vec!["sentence-length"]),
+                (0..3, vec!["punctuation.period", "markdown.colon"]),
+                (0..6, vec!["sentence.length"]),
             ]
         );
     }
@@ -1412,10 +1414,10 @@ mod tests {
         assert_eq!(
             found,
             [
-                (vec!["@textlint-rule/pattern"], "要素1"),
-                (vec!["@textlint-rule/pattern"], "要素2"),
-                (vec!["ja-period"], "文末"),
-                (vec!["@textlint-rule/pattern"], "要素3"),
+                (vec!["custom.pattern"], "要素1"),
+                (vec!["custom.pattern"], "要素2"),
+                (vec!["punctuation.period"], "文末"),
+                (vec!["custom.pattern"], "要素3"),
             ]
         );
     }
@@ -1436,9 +1438,9 @@ mod tests {
         assert_eq!(
             rules,
             [
-                vec!["ja-period"],
-                vec!["markdown-colon"],
-                vec!["sentence-length", "technical-style"],
+                vec!["punctuation.period"],
+                vec!["markdown.colon"],
+                vec!["sentence.length", "wording.technical-style"],
             ]
         );
     }

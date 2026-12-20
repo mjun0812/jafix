@@ -18,538 +18,538 @@ From top to bottom, an image shows the rule ID and kind, the example text, and w
 
 ## Brackets, spacing and width \{#spacing}
 
-### `ja-brackets` \{#ja-brackets}
+### `typography.brackets` \{#typography.brackets}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-brackets.svg" alt="Example of ja-brackets" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-brackets.dark.svg" alt="Example of ja-brackets" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/typography.brackets.svg" alt="Example of typography.brackets" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/typography.brackets.dark.svg" alt="Example of typography.brackets" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-brackets = { prefer = "半角" }
+[rules]
+typography.brackets = { prefer = "半角" }
 ```
 
-### `ja-spacing` \{#ja-spacing}
+### `typography.spacing` \{#typography.spacing}
 
 Spaces between English words stay.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-spacing.svg" alt="Example of ja-spacing" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-spacing.dark.svg" alt="Example of ja-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/typography.spacing.svg" alt="Example of typography.spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/typography.spacing.dark.svg" alt="Example of typography.spacing" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-spacing = { outer = true }
+[rules]
+typography.spacing = { outer = true }
 ```
 
-### `ja-inline-spacing` \{#ja-inline-spacing}
+### `typography.inline-spacing` \{#typography.inline-spacing}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-inline-spacing.svg" alt="Example of ja-inline-spacing" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-inline-spacing.dark.svg" alt="Example of ja-inline-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/typography.inline-spacing.svg" alt="Example of typography.inline-spacing" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/typography.inline-spacing.dark.svg" alt="Example of typography.inline-spacing" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-inline-spacing = { code = true }
+[rules]
+typography.inline-spacing = { code = true }
 ```
 
-### `alphabet-width` \{#alphabet-width}
+### `typography.alphabet-width` \{#typography.alphabet-width}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/alphabet-width.svg" alt="Example of alphabet-width" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/alphabet-width.dark.svg" alt="Example of alphabet-width" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/typography.alphabet-width.svg" alt="Example of typography.alphabet-width" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/typography.alphabet-width.dark.svg" alt="Example of typography.alphabet-width" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-alphabet-width = { preferWidth = true }
+[rules]
+typography.alphabet-width = { preferWidth = true }
 ```
 
-### `ja-katakana` \{#ja-katakana}
+### `typography.katakana` \{#typography.katakana}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-katakana.svg" alt="Example of ja-katakana" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-katakana.dark.svg" alt="Example of ja-katakana" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/typography.katakana.svg" alt="Example of typography.katakana" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/typography.katakana.dark.svg" alt="Example of typography.katakana" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-katakana = { width = true }
+[rules]
+typography.katakana = { width = true }
 ```
 
 ## Characters and numbers \{#characters}
 
-### `ja-number` \{#ja-number}
+### `characters.number` \{#characters.number}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-number.svg" alt="Example of ja-number" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-number.dark.svg" alt="Example of ja-number" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.number.svg" alt="Example of characters.number" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.number.dark.svg" alt="Example of characters.number" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-number = { notation = true }
+[rules]
+characters.number = { notation = true }
 ```
 
-### `ja-common-kanji` \{#ja-common-kanji}
+### `characters.common-kanji` \{#characters.common-kanji}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-common-kanji.svg" alt="Example of ja-common-kanji" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-common-kanji.dark.svg" alt="Example of ja-common-kanji" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.common-kanji.svg" alt="Example of characters.common-kanji" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.common-kanji.dark.svg" alt="Example of characters.common-kanji" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-hiragana` \{#ja-hiragana}
+### `characters.hiragana` \{#characters.hiragana}
 
 A main verb such as `頂きました` is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-hiragana.svg" alt="Example of ja-hiragana" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-hiragana.dark.svg" alt="Example of ja-hiragana" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.hiragana.svg" alt="Example of characters.hiragana" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.hiragana.dark.svg" alt="Example of characters.hiragana" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-hiragana = { auxiliary = true }
+[rules]
+characters.hiragana = { auxiliary = true }
 ```
 
-### `no-kangxi-radicals` \{#no-kangxi-radicals}
+### `characters.kangxi-radicals` \{#characters.kangxi-radicals}
 
 The two characters look the same but have different code points.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-kangxi-radicals.svg" alt="Example of no-kangxi-radicals" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-kangxi-radicals.dark.svg" alt="Example of no-kangxi-radicals" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.kangxi-radicals.svg" alt="Example of characters.kangxi-radicals" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.kangxi-radicals.dark.svg" alt="Example of characters.kangxi-radicals" width="720" height="204" loading="lazy" />
 </p>
 
-### `no-nfd` \{#no-nfd}
+### `characters.normalization` \{#characters.normalization}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-nfd.svg" alt="Example of no-nfd" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-nfd.dark.svg" alt="Example of no-nfd" width="720" height="224" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.normalization.svg" alt="Example of characters.normalization" width="720" height="224" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.normalization.dark.svg" alt="Example of characters.normalization" width="720" height="224" loading="lazy" />
 </p>
 
-### `invisible-characters` \{#invisible-characters}
+### `characters.invisible` \{#characters.invisible}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/invisible-characters.svg" alt="Example of invisible-characters" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/invisible-characters.dark.svg" alt="Example of invisible-characters" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.invisible.svg" alt="Example of characters.invisible" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.invisible.dark.svg" alt="Example of characters.invisible" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-invisible-characters = { control = true }
+[rules]
+characters.invisible = { control = true }
 ```
 
-### `ja-unnatural-alphabet` \{#ja-unnatural-alphabet}
+### `characters.unnatural-alphabet` \{#characters.unnatural-alphabet}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-unnatural-alphabet.svg" alt="Example of ja-unnatural-alphabet" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-unnatural-alphabet.dark.svg" alt="Example of ja-unnatural-alphabet" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/characters.unnatural-alphabet.svg" alt="Example of characters.unnatural-alphabet" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/characters.unnatural-alphabet.dark.svg" alt="Example of characters.unnatural-alphabet" width="720" height="156" loading="lazy" />
 </p>
 
 ## Punctuation and symbols \{#punctuation}
 
-### `ja-period` \{#ja-period}
+### `punctuation.period` \{#punctuation.period}
 
 List items are not reported even without a period.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-period.svg" alt="Example of ja-period" width="720" height="228" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-period.dark.svg" alt="Example of ja-period" width="720" height="228" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.period.svg" alt="Example of punctuation.period" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.period.dark.svg" alt="Example of punctuation.period" width="720" height="228" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-period = { paragraph = true }
+[rules]
+punctuation.period = { paragraph = true }
 ```
 
-### `ja-punctuation` \{#ja-punctuation}
+### `punctuation.marks` \{#punctuation.marks}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-punctuation.svg" alt="Example of ja-punctuation" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-punctuation.dark.svg" alt="Example of ja-punctuation" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.marks.svg" alt="Example of punctuation.marks" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.marks.dark.svg" alt="Example of punctuation.marks" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-punctuation = { japanese = true }
+[rules]
+punctuation.marks = { japanese = true }
 ```
 
-### `ja-comma-count` \{#ja-comma-count}
+### `punctuation.comma-count` \{#punctuation.comma-count}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-comma-count.svg" alt="Example of ja-comma-count" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-comma-count.dark.svg" alt="Example of ja-comma-count" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.comma-count.svg" alt="Example of punctuation.comma-count" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.comma-count.dark.svg" alt="Example of punctuation.comma-count" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-comma-count = { ascii = true }
+[rules]
+punctuation.comma-count = { ascii = true }
 ```
 
-### `no-short-topic-comma` \{#no-short-topic-comma}
+### `punctuation.short-topic-comma` \{#punctuation.short-topic-comma}
 
 A topic of six characters or more is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-short-topic-comma.svg" alt="Example of no-short-topic-comma" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-short-topic-comma.dark.svg" alt="Example of no-short-topic-comma" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.short-topic-comma.svg" alt="Example of punctuation.short-topic-comma" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.short-topic-comma.dark.svg" alt="Example of punctuation.short-topic-comma" width="720" height="192" loading="lazy" />
 </p>
 
-### `ja-sentence-marks` \{#ja-sentence-marks}
+### `punctuation.sentence-marks` \{#punctuation.sentence-marks}
 
 A question mark inside a URL is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-sentence-marks.svg" alt="Example of ja-sentence-marks" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-sentence-marks.dark.svg" alt="Example of ja-sentence-marks" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.sentence-marks.svg" alt="Example of punctuation.sentence-marks" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.sentence-marks.dark.svg" alt="Example of punctuation.sentence-marks" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-sentence-marks = { prohibit = true }
+[rules]
+punctuation.sentence-marks = { prohibit = true }
 ```
 
-### `ja-dash` \{#ja-dash}
+### `punctuation.dash` \{#punctuation.dash}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-dash.svg" alt="Example of ja-dash" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-dash.dark.svg" alt="Example of ja-dash" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/punctuation.dash.svg" alt="Example of punctuation.dash" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/punctuation.dash.dark.svg" alt="Example of punctuation.dash" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-dash = { decoration = true }
+[rules]
+punctuation.dash = { decoration = true }
 ```
 
 ## Sentence structure and style \{#technical-writing}
 
-### `sentence-length` \{#sentence-length}
+### `sentence.length` \{#sentence.length}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/sentence-length.svg" alt="Example of sentence-length" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/sentence-length.dark.svg" alt="Example of sentence-length" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.length.svg" alt="Example of sentence.length" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.length.dark.svg" alt="Example of sentence.length" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-sentence-length = { max = 30 }
+[rules]
+sentence.length = { max = 30 }
 ```
 
-### `max-kanji-continuous-len` \{#max-kanji-continuous-len}
+### `sentence.kanji-run` \{#sentence.kanji-run}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/max-kanji-continuous-len.svg" alt="Example of max-kanji-continuous-len" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/max-kanji-continuous-len.dark.svg" alt="Example of max-kanji-continuous-len" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.kanji-run.svg" alt="Example of sentence.kanji-run" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.kanji-run.dark.svg" alt="Example of sentence.kanji-run" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-style` \{#ja-style}
+### `sentence.style` \{#sentence.style}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-style.svg" alt="Example of ja-style" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-style.dark.svg" alt="Example of ja-style" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.style.svg" alt="Example of sentence.style" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.style.dark.svg" alt="Example of sentence.style" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-style = { consistency = true }
+[rules]
+sentence.style = { consistency = true }
 ```
 
-### `ja-repetition` \{#ja-repetition}
+### `sentence.repetition` \{#sentence.repetition}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-repetition.svg" alt="Example of ja-repetition" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-repetition.dark.svg" alt="Example of ja-repetition" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.repetition.svg" alt="Example of sentence.repetition" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.repetition.dark.svg" alt="Example of sentence.repetition" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-repetition = { particles = true }
+[rules]
+sentence.repetition = { particles = true }
 ```
 
-### `ja-no-successive-word` \{#ja-no-successive-word}
+### `sentence.successive-word` \{#sentence.successive-word}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-no-successive-word.svg" alt="Example of ja-no-successive-word" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-no-successive-word.dark.svg" alt="Example of ja-no-successive-word" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.successive-word.svg" alt="Example of sentence.successive-word" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.successive-word.dark.svg" alt="Example of sentence.successive-word" width="720" height="156" loading="lazy" />
 </p>
 
-### `no-double-negative-ja` \{#no-double-negative-ja}
+### `sentence.double-negative` \{#sentence.double-negative}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/no-double-negative-ja.svg" alt="Example of no-double-negative-ja" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/no-double-negative-ja.dark.svg" alt="Example of no-double-negative-ja" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.double-negative.svg" alt="Example of sentence.double-negative" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.double-negative.dark.svg" alt="Example of sentence.double-negative" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-inflection` \{#ja-inflection}
+### `sentence.inflection` \{#sentence.inflection}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-inflection.svg" alt="Example of ja-inflection" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-inflection.dark.svg" alt="Example of ja-inflection" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.inflection.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.inflection.dark.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-inflection = { ra = true }
+[rules]
+sentence.inflection = { ra = true }
 ```
 
-### `ja-enumeration` \{#ja-enumeration}
+### `sentence.enumeration` \{#sentence.enumeration}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-enumeration.svg" alt="Example of ja-enumeration" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-enumeration.dark.svg" alt="Example of ja-enumeration" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/sentence.enumeration.svg" alt="Example of sentence.enumeration" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/sentence.enumeration.dark.svg" alt="Example of sentence.enumeration" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-enumeration = { fragments = true }
+[rules]
+sentence.enumeration = { fragments = true }
 ```
 
 ## Wording \{#japanese-wording}
 
-### `ja-no-abusage` \{#ja-no-abusage}
+### `wording.misuse` \{#wording.misuse}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-no-abusage.svg" alt="Example of ja-no-abusage" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-no-abusage.dark.svg" alt="Example of ja-no-abusage" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.misuse.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.misuse.dark.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-no-redundant-expression` \{#ja-no-redundant-expression}
+### `wording.redundancy` \{#wording.redundancy}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-no-redundant-expression.svg" alt="Example of ja-no-redundant-expression" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-no-redundant-expression.dark.svg" alt="Example of ja-no-redundant-expression" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.redundancy.svg" alt="Example of wording.redundancy" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.redundancy.dark.svg" alt="Example of wording.redundancy" width="720" height="192" loading="lazy" />
 </p>
 
-### `ja-hedging` \{#ja-hedging}
+### `wording.hedging` \{#wording.hedging}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-hedging.svg" alt="Example of ja-hedging" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-hedging.dark.svg" alt="Example of ja-hedging" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.hedging.svg" alt="Example of wording.hedging" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.hedging.dark.svg" alt="Example of wording.hedging" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-hedging = { weak = true }
+[rules]
+wording.hedging = { weak = true }
 ```
 
-### `ja-verbal-noun` \{#ja-verbal-noun}
+### `wording.verbal-noun` \{#wording.verbal-noun}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-verbal-noun.svg" alt="Example of ja-verbal-noun" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-verbal-noun.dark.svg" alt="Example of ja-verbal-noun" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.verbal-noun.svg" alt="Example of wording.verbal-noun" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.verbal-noun.dark.svg" alt="Example of wording.verbal-noun" width="720" height="156" loading="lazy" />
 </p>
 
-### `ja-synonyms` \{#ja-synonyms}
+### `wording.synonyms` \{#wording.synonyms}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-synonyms.svg" alt="Example of ja-synonyms" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-synonyms.dark.svg" alt="Example of ja-synonyms" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.synonyms.svg" alt="Example of wording.synonyms" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.synonyms.dark.svg" alt="Example of wording.synonyms" width="720" height="156" loading="lazy" />
 </p>
 
-### `technical-style` \{#technical-style}
+### `wording.technical-style` \{#wording.technical-style}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/technical-style.svg" alt="Example of technical-style" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/technical-style.dark.svg" alt="Example of technical-style" width="720" height="176" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/wording.technical-style.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/wording.technical-style.dark.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
 </p>
 
 ## AI vocabulary, boilerplate and drafts \{#ai-writing}
 
-### `ai-vocabulary` \{#ai-vocabulary}
+### `expression.ai-vocabulary` \{#expression.ai-vocabulary}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ai-vocabulary.svg" alt="Example of ai-vocabulary" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ai-vocabulary.dark.svg" alt="Example of ai-vocabulary" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/expression.ai-vocabulary.svg" alt="Example of expression.ai-vocabulary" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/expression.ai-vocabulary.dark.svg" alt="Example of expression.ai-vocabulary" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ai-vocabulary = { words = true }
+[rules]
+expression.ai-vocabulary = { words = true }
 ```
 
-### `ja-boilerplate` \{#ja-boilerplate}
+### `expression.boilerplate` \{#expression.boilerplate}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/ja-boilerplate.svg" alt="Example of ja-boilerplate" width="720" height="192" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/ja-boilerplate.dark.svg" alt="Example of ja-boilerplate" width="720" height="192" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/expression.boilerplate.svg" alt="Example of expression.boilerplate" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/expression.boilerplate.dark.svg" alt="Example of expression.boilerplate" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-ja-boilerplate = { filler = true }
+[rules]
+expression.boilerplate = { filler = true }
 ```
 
-### `draft-residue` \{#draft-residue}
+### `expression.draft-residue` \{#expression.draft-residue}
 
 An exclusion followed by a link to where the topic is covered is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/draft-residue.svg" alt="Example of draft-residue" width="720" height="228" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/draft-residue.dark.svg" alt="Example of draft-residue" width="720" height="228" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/expression.draft-residue.svg" alt="Example of expression.draft-residue" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/expression.draft-residue.dark.svg" alt="Example of expression.draft-residue" width="720" height="228" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-draft-residue = { instruction = true }
+[rules]
+expression.draft-residue = { instruction = true }
 ```
 
 ## Markdown, dates and links \{#general}
 
-### `markdown-emphasis` \{#markdown-emphasis}
+### `markdown.emphasis` \{#markdown.emphasis}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/markdown-emphasis.svg" alt="Example of markdown-emphasis" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/markdown-emphasis.dark.svg" alt="Example of markdown-emphasis" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/markdown.emphasis.svg" alt="Example of markdown.emphasis" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/markdown.emphasis.dark.svg" alt="Example of markdown.emphasis" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-markdown-emphasis = { bold = true }
+[rules]
+markdown.emphasis = { bold = true }
 ```
 
-### `markdown-colon` \{#markdown-colon}
+### `markdown.colon` \{#markdown.colon}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/markdown-colon.svg" alt="Example of markdown-colon" width="720" height="320" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/markdown-colon.dark.svg" alt="Example of markdown-colon" width="720" height="320" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/markdown.colon.svg" alt="Example of markdown.colon" width="720" height="320" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/markdown.colon.dark.svg" alt="Example of markdown.colon" width="720" height="320" loading="lazy" />
 </p>
 
-### `date-weekday-mismatch` \{#date-weekday-mismatch}
+### `markdown.date-weekday-mismatch` \{#markdown.date-weekday-mismatch}
 
 A date whose weekday is correct is not reported.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/date-weekday-mismatch.svg" alt="Example of date-weekday-mismatch" width="720" height="176" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/date-weekday-mismatch.dark.svg" alt="Example of date-weekday-mismatch" width="720" height="176" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/markdown.date-weekday-mismatch.svg" alt="Example of markdown.date-weekday-mismatch" width="720" height="176" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/markdown.date-weekday-mismatch.dark.svg" alt="Example of markdown.date-weekday-mismatch" width="720" height="176" loading="lazy" />
 </p>
 
 ## English spelling and style \{#english}
 
-### `terminology` \{#terminology}
+### `english.terminology` \{#english.terminology}
 
 A word that only the built-in dictionary matches is reported and left as it is.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/terminology.svg" alt="Example of terminology" width="720" height="244" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/terminology.dark.svg" alt="Example of terminology" width="720" height="244" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/english.terminology.svg" alt="Example of english.terminology" width="720" height="244" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/english.terminology.dark.svg" alt="Example of english.terminology" width="720" height="244" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-terminology = { terms = [['front[- ]end(\w*)', 'frontend$1']] }
+[rules]
+english.terminology = { terms = [['front[- ]end(\w*)', 'frontend$1']] }
 ```
 
-### `spelling` \{#spelling}
+### `english.spelling` \{#english.spelling}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/spelling.svg" alt="Example of spelling" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/spelling.dark.svg" alt="Example of spelling" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/english.spelling.svg" alt="Example of english.spelling" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/english.spelling.dark.svg" alt="Example of english.spelling" width="720" height="156" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-spelling = { dictionary = true }
+[rules]
+english.spelling = { dictionary = true }
 ```
 
-### `write-good` \{#write-good}
+### `english.write-good` \{#english.write-good}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/write-good.svg" alt="Example of write-good" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/write-good.dark.svg" alt="Example of write-good" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/english.write-good.svg" alt="Example of english.write-good" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/english.write-good.dark.svg" alt="Example of english.write-good" width="720" height="156" loading="lazy" />
 </p>
 
 ## Dictionaries and patterns \{#custom-rules-and-filters}
 
-### `prh` \{#prh}
+### `custom.prh` \{#custom.prh}
 
 <p>
-<img className="rule-example-light" src="./rule-examples/prh.svg" alt="Example of prh" width="720" height="204" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/prh.dark.svg" alt="Example of prh" width="720" height="204" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/custom.prh.svg" alt="Example of custom.prh" width="720" height="204" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/custom.prh.dark.svg" alt="Example of custom.prh" width="720" height="204" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-prh = { ruleContents = ['''
+[rules]
+custom.prh = { ruleContents = ['''
 rules:
   - expected: 利用者
     pattern: /ユーザー?/
 '''] }
 ```
 
-### `@textlint-rule/pattern` \{#textlint-rule-pattern}
+### `custom.pattern` \{#custom.pattern}
 
 A date without a year does not match the pattern, so it stays.
 
 <p>
-<img className="rule-example-light" src="./rule-examples/textlint-rule-pattern.svg" alt="Example of @textlint-rule/pattern" width="720" height="224" loading="lazy" />
-<img className="rule-example-dark" src="./rule-examples/textlint-rule-pattern.dark.svg" alt="Example of @textlint-rule/pattern" width="720" height="224" loading="lazy" />
+<img className="rule-example-light" src="./rule-examples/custom.pattern.svg" alt="Example of custom.pattern" width="720" height="224" loading="lazy" />
+<img className="rule-example-dark" src="./rule-examples/custom.pattern.dark.svg" alt="Example of custom.pattern" width="720" height="224" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
-[builtin]
-"@textlint-rule/pattern" = { patterns = [{ message = "日付はYYYY-MM-DDで書く", pattern = '/(\d{4})/(\d{2})/(\d{2})/', replace = "$1-$2-$3" }] }
+[rules]
+custom.pattern = { patterns = [{ message = "日付はYYYY-MM-DDで書く", pattern = '/(\d{4})/(\d{2})/(\d{2})/', replace = "$1-$2-$3" }] }
 ```
 
 ## Rules without an example \{#skipped}
 
 The following rules have no image because a single example text cannot show them.
 
-- `no-dead-link`: The rule that checks link targets does not apply to text from standard input, and the example text is passed through standard input, so it can report nothing.
+- `markdown.links`: The rule that checks link targets does not apply to text from standard input, and the example text is passed through standard input, so it can report nothing.

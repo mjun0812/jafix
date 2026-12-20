@@ -4,16 +4,16 @@
 # rule:     指摘の行の `[<rule-id>]` のID (fixtureのファイル名はIDを使えないので、ここに書く)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.ascii = true
-ja-spacing.outer = false
+typography.spacing.ascii = true
+typography.spacing.outer = false
 '''
 
 [[cases]]
@@ -114,9 +114,9 @@ fixed = "日本語 + Englishと日本語 - 1"
 [[cases]]
 name = "sp-halfwidth-katakana-is-not-japanese"
 builtin = '''
-ja-spacing.ascii = true
-ja-spacing.outer = false
-ja-katakana.width = false
+typography.spacing.ascii = true
+typography.spacing.outer = false
+typography.katakana.width = false
 '''
 text = "\uff71\uff72\uff73 abc"
 findings = []
@@ -184,8 +184,8 @@ fixed = "これはRustのコードです。次はGoのコードです"
 name = "sp-overlaps-ja-alnum-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-spacing.outer = true
-ja-spacing.ascii = true
+typography.spacing.outer = true
+typography.spacing.ascii = true
 '''
 text = "日本語 Rust と Go です"
 findings = ["1:4", "1:9", "1:11", "1:14"]
@@ -195,8 +195,8 @@ fixed = "日本語RustとGoです"
 name = "sp-long-vowel-is-removed-only-by-ja-alnum-spacing"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-spacing.outer = true
-ja-spacing.ascii = true
+typography.spacing.outer = true
+typography.spacing.ascii = true
 '''
 text = "サーバー Linux"
 findings = ["1:5"]

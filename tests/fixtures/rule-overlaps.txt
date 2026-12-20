@@ -3,63 +3,63 @@
 # 更新: UPDATE_RULE_OVERLAPS=1 cargo test --locked --test rule_overlaps
 
 # 範囲が同じで、1件にまとまるルールの組
-1	ai-vocabulary + ja-hiragana
-2	ja-brackets + ja-no-successive-word
-11	ja-brackets + ja-period
-1	ja-common-kanji + ja-hiragana
-2	ja-hedging + ja-no-successive-word
-1	ja-hiragana + ja-synonyms
-19	ja-katakana + ja-synonyms
-13	ja-no-redundant-expression + technical-style
-1	ja-no-successive-word + ja-no-abusage
-24	ja-period + ja-common-kanji
-6	ja-period + ja-dash
-2	ja-period + ja-no-successive-word
-46	ja-period + ja-punctuation
-6	ja-period + ja-repetition
-3	ja-period + markdown-colon
-79	ja-period + markdown-colon + ja-punctuation
-9	ja-period + markdown-emphasis
-1	ja-period + no-nfd
-1	ja-synonyms + date-weekday-mismatch
-7	no-short-topic-comma + ja-punctuation
-1	spelling + write-good
-128	terminology + spelling
+1	characters.common-kanji + characters.hiragana
+1	characters.hiragana + wording.synonyms
+1	english.spelling + english.write-good
+128	english.terminology + english.spelling
+1	expression.ai-vocabulary + characters.hiragana
+24	punctuation.period + characters.common-kanji
+1	punctuation.period + characters.normalization
+3	punctuation.period + markdown.colon
+79	punctuation.period + markdown.colon + punctuation.marks
+9	punctuation.period + markdown.emphasis
+6	punctuation.period + punctuation.dash
+46	punctuation.period + punctuation.marks
+6	punctuation.period + sentence.repetition
+2	punctuation.period + sentence.successive-word
+7	punctuation.short-topic-comma + punctuation.marks
+1	sentence.successive-word + wording.misuse
+11	typography.brackets + punctuation.period
+2	typography.brackets + sentence.successive-word
+19	typography.katakana + wording.synonyms
+2	wording.hedging + sentence.successive-word
+13	wording.redundancy + wording.technical-style
+1	wording.synonyms + markdown.date-weekday-mismatch
 
 # 行と列が同じで、別の指摘のまま出る組 (範囲の終わりが違う指摘と、修正ルールの箇所)
-9	ai-vocabulary | ja-enumeration
-5	ai-vocabulary | technical-style
-1	alphabet-width (fixable) | ja-period
-15	alphabet-width (fixable) | ja-unnatural-alphabet
-1	draft-residue | ja-brackets
-3	draft-residue | ja-common-kanji
-4	draft-residue | spelling
-1	ja-brackets (fixable) | ja-boilerplate
-1	ja-brackets | date-weekday-mismatch
-1	ja-brackets | spelling
-1	ja-common-kanji | ja-hiragana
-10	ja-dash | ja-dash
-1	ja-hiragana | ja-boilerplate | ja-common-kanji
-6	ja-hiragana | ja-common-kanji
-9	ja-hiragana | ja-hiragana
-7	ja-katakana (fixable) | ja-period
-3	ja-no-redundant-expression | ai-vocabulary
-2	ja-no-redundant-expression | ja-style
-2	ja-no-successive-word | ai-vocabulary
-1	ja-number (fixable) | ja-period
-1	ja-number | ja-common-kanji
-1	ja-repetition | technical-style
-13	ja-style | ja-style
-1	ja-style | technical-style
-1	ja-style | technical-style | ja-style
-45	ja-synonyms | ja-katakana
-1	ja-unnatural-alphabet | ja-brackets
-5	markdown-emphasis (fixable) | markdown-emphasis
-53	markdown-emphasis | markdown-emphasis
-1	max-kanji-continuous-len | ja-common-kanji
-9	no-kangxi-radicals (fixable) | ja-period
-2	spelling | spelling
-1	technical-style | ja-common-kanji
-1	technical-style | technical-style
-1	terminology + spelling | terminology
-1	terminology | spelling
+1	characters.common-kanji | characters.hiragana
+6	characters.hiragana | characters.common-kanji
+9	characters.hiragana | characters.hiragana
+1	characters.hiragana | expression.boilerplate | characters.common-kanji
+9	characters.kangxi-radicals (fixable) | punctuation.period
+1	characters.number (fixable) | punctuation.period
+1	characters.number | characters.common-kanji
+1	characters.unnatural-alphabet | typography.brackets
+2	english.spelling | english.spelling
+1	english.terminology + english.spelling | english.terminology
+1	english.terminology | english.spelling
+9	expression.ai-vocabulary | sentence.enumeration
+5	expression.ai-vocabulary | wording.technical-style
+3	expression.draft-residue | characters.common-kanji
+4	expression.draft-residue | english.spelling
+1	expression.draft-residue | typography.brackets
+5	markdown.emphasis (fixable) | markdown.emphasis
+53	markdown.emphasis | markdown.emphasis
+10	punctuation.dash | punctuation.dash
+1	sentence.kanji-run | characters.common-kanji
+1	sentence.repetition | wording.technical-style
+13	sentence.style | sentence.style
+1	sentence.style | wording.technical-style
+1	sentence.style | wording.technical-style | sentence.style
+2	sentence.successive-word | expression.ai-vocabulary
+15	typography.alphabet-width (fixable) | characters.unnatural-alphabet
+1	typography.alphabet-width (fixable) | punctuation.period
+1	typography.brackets (fixable) | expression.boilerplate
+1	typography.brackets | english.spelling
+1	typography.brackets | markdown.date-weekday-mismatch
+7	typography.katakana (fixable) | punctuation.period
+3	wording.redundancy | expression.ai-vocabulary
+2	wording.redundancy | sentence.style
+45	wording.synonyms | typography.katakana
+1	wording.technical-style | characters.common-kanji
+1	wording.technical-style | wording.technical-style

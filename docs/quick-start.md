@@ -80,10 +80,10 @@ jafix は全角括弧（かっこ）を半角にします。
 
 ```console
 $ jafix check example.md
-example.md:3:6: [ja-spacing] 日本語と英数字の間の空白を削除する
-example.md:3:12: [ja-brackets] 全角括弧を半角にする
-example.md:3:16: [ja-brackets] 全角括弧を半角にする
-example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
+example.md:3:6: [typography.spacing] 日本語と英数字の間の空白を削除する
+example.md:3:12: [typography.brackets] 全角括弧を半角にする
+example.md:3:16: [typography.brackets] 全角括弧を半角にする
+example.md:4:4: [sentence.successive-word] 「を」が2回続いている
 ```
 
 | 終了コード | 意味                                   |
@@ -120,7 +120,7 @@ jafixは全角括弧(かっこ)を半角にします。
 
 ```console
 $ jafix check example.md
-example.md:4:4: [ja-no-successive-word] 「を」が2回続いている
+example.md:4:4: [sentence.successive-word] 「を」が2回続いている
 ```
 
 `check` と `fix` にはファイルを複数指定できます。jafixはファイルごとに文字コードを判定し、拡張子を問わずMarkdownの構文に従って本文を調べます。対応する文字コードはUTF-8とShift_JIS (CP932を含む)です。
@@ -172,7 +172,7 @@ codex mcp add jafix -- jafix mcp
 
 `check_text` と `fix_text` は `text` 引数にMarkdownの本文を受け取ります。`check_text` は指摘を返します。`fix_text` は自動修正後の本文と、その本文に残った指摘を返します。どちらもファイルを書き換えません。
 
-サーバーは共通設定と、起動ディレクトリから探したプロジェクト設定を使います。別の場所から設定を探すには `jafix mcp --project-dir /path/to/repo` を起動コマンドにします。ファイルを入力とする設定の `exclude` と `report-exclude`、リンク先を調べる `no-dead-link` はMCPの本文には適用しません。
+サーバーは共通設定と、起動ディレクトリから探したプロジェクト設定を使います。別の場所から設定を探すには `jafix mcp --project-dir /path/to/repo` を起動コマンドにします。ファイルを入力とする設定の `exclude` と `report-exclude`、リンク先を調べる `markdown.links` はMCPの本文には適用しません。
 
 ## Agent Skillを導入する {#agent-skill}
 

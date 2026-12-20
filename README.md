@@ -87,22 +87,21 @@ AI slop対策は、下書きの残り、チャット応答の定型句、誇張�
 ```toml
 level = "standard"
 
-[builtin]
+[rules]
 preset-anti-ai-slop = true
 ```
 
-各設定ファイルでは、`level`、`[builtin]` のpreset、ルールIDの順に適用します。
+各設定ファイルでは、`level`、`[rules]`のpreset、分野またはルールIDの順に適用します。
 共通設定を適用してからプロジェクト設定を適用するため、プロジェクト設定のレベルやpresetは共通設定の個別指定も上書きします。
 
-使うルールは `[builtin]` で選べます。
-ルールのIDに `true` を指定すると有効になり、`false` を指定すると無効になります。
+`[rules]`では分野とルール名をドットでつなぎます。たとえば`typography = false`は分野全体を、`typography.brackets = false`は括弧のルールだけを無効にします。
 文の長さの上限などはオプションで指定できます。
 
 ```toml
-[builtin]
-sentence-length = { max = 120 }
-ja-brackets = false
-spelling.common = true
+[rules]
+sentence.length = { max = 120 }
+typography.brackets = false
+english.spelling.common = true
 ```
 
 設定ファイルがなくても7ルールが有効です。

@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-brackets"
+rule = "typography.brackets"
 builtin = '''
-ja-brackets.spacing = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.brackets.spacing = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -211,9 +211,9 @@ fixed = "`「 x 」` と「y」"
 name = "np-overlap-fullwidth-paren"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-brackets.prefer = "半角"
-ja-brackets.outer = true
-ja-brackets.spacing = true
+typography.brackets.prefer = "半角"
+typography.brackets.outer = true
+typography.brackets.spacing = true
 '''
 text = "日本語 （補足） です"
 findings = ["1:4","1:5","1:8","1:9"]
@@ -223,9 +223,9 @@ fixed = "日本語(補足)です"
 name = "np-overlap-inside-remains"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-ja-brackets.prefer = "半角"
-ja-brackets.outer = true
-ja-brackets.spacing = true
+typography.brackets.prefer = "半角"
+typography.brackets.outer = true
+typography.brackets.spacing = true
 '''
 text = "日本語 （ 補足 ） です"
 findings = ["1:4","1:5","1:6","1:9","1:10","1:11"]
@@ -234,12 +234,12 @@ fixed = "日本語(補足)です"
 
 [[cases]]
 name = "np-overlap-slash"
-note = "重なり: `ja-spacing` の一致が括弧の隣の空白を含み、先に始まって長いので、このルールの箇所は出ない"
+note = "重なり: `typography.spacing` の一致が括弧の隣の空白を含み、先に始まって長いので、このルールの箇所は出ない"
 builtin = '''
-ja-brackets.spacing = true
-ja-spacing.slash = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.brackets.spacing = true
+typography.spacing.slash = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 text = "「 / 」"
 findings = []

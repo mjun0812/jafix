@@ -242,7 +242,7 @@ struct RulesOutput {
 
 #[derive(Serialize, JsonSchema)]
 struct RuleStatus {
-    /// 設定の `[builtin]` のキーと、指摘の `[<rule-id>]` に使うID
+    /// 設定の `[rules]` のキーと、指摘の `[<rule-id>]` に使うID
     id: &'static str,
     /// 共通設定とプロジェクト設定を当てた後に有効か
     enabled: bool,

@@ -1,130 +1,130 @@
 {
   "@textlint-ja/preset-ai-writing": {
     "off": {
-      "markdown-emphasis": false,
-      "ai-vocabulary": false,
-      "markdown-colon": false,
-      "technical-style": false
+      "markdown.emphasis": false,
+      "expression.ai-vocabulary": false,
+      "markdown.colon": false,
+      "wording.technical-style": false
     },
     "on": {
-      "markdown-emphasis": true,
-      "ai-vocabulary": true,
-      "markdown-colon": true,
-      "technical-style": true
+      "markdown.emphasis": true,
+      "expression.ai-vocabulary": true,
+      "markdown.colon": true,
+      "wording.technical-style": true
     }
   },
   "preset-ai-words-ja": {
     "off": {
-      "ai-vocabulary": false,
-      "no-short-topic-comma": false
+      "expression.ai-vocabulary": false,
+      "punctuation.short-topic-comma": false
     },
     "on": {
-      "ai-vocabulary": true,
-      "no-short-topic-comma": false
+      "expression.ai-vocabulary": true,
+      "punctuation.short-topic-comma": false
     }
   },
   "preset-anti-ai-slop": {
     "off": {
-      "markdown-emphasis": false,
-      "ai-vocabulary": false,
-      "draft-residue": false,
-      "ja-boilerplate": false
+      "markdown.emphasis": false,
+      "expression.ai-vocabulary": false,
+      "expression.draft-residue": false,
+      "expression.boilerplate": false
     },
     "on": {
-      "markdown-emphasis": true,
-      "ai-vocabulary": true,
-      "draft-residue": true,
-      "ja-boilerplate": true
+      "markdown.emphasis": true,
+      "expression.ai-vocabulary": true,
+      "expression.draft-residue": true,
+      "expression.boilerplate": true
     }
   },
   "preset-ja-spacing": {
     "off": {
-      "ja-brackets": true,
-      "ja-spacing": true,
-      "ja-sentence-marks": false,
-      "ja-katakana": false,
-      "ja-inline-spacing": false
+      "typography.brackets": true,
+      "typography.spacing": true,
+      "punctuation.sentence-marks": false,
+      "typography.katakana": false,
+      "typography.inline-spacing": false
     },
     "on": {
-      "ja-brackets": true,
-      "ja-spacing": true,
-      "ja-sentence-marks": true,
-      "ja-katakana": true,
-      "ja-inline-spacing": true
+      "typography.brackets": true,
+      "typography.spacing": true,
+      "punctuation.sentence-marks": true,
+      "typography.katakana": true,
+      "typography.inline-spacing": true
     }
   },
   "preset-ja-technical-writing": {
     "off": {
-      "ja-brackets": true,
-      "sentence-length": false,
-      "ja-comma-count": false,
-      "max-kanji-continuous-len": false,
-      "ja-number": false,
-      "ja-period": false,
-      "no-nfd": false,
-      "invisible-characters": false,
-      "ja-sentence-marks": false,
-      "ja-katakana": false,
-      "ja-unnatural-alphabet": false,
-      "ja-style": false,
-      "ja-repetition": false,
-      "no-double-negative-ja": false,
-      "ja-inflection": false,
-      "ja-hedging": false,
-      "ja-no-successive-word": false,
-      "ja-no-abusage": false,
-      "ja-no-redundant-expression": false
+      "typography.brackets": true,
+      "sentence.length": false,
+      "punctuation.comma-count": false,
+      "sentence.kanji-run": false,
+      "characters.number": false,
+      "punctuation.period": false,
+      "characters.normalization": false,
+      "characters.invisible": false,
+      "punctuation.sentence-marks": false,
+      "typography.katakana": false,
+      "characters.unnatural-alphabet": false,
+      "sentence.style": false,
+      "sentence.repetition": false,
+      "sentence.double-negative": false,
+      "sentence.inflection": false,
+      "wording.hedging": false,
+      "sentence.successive-word": false,
+      "wording.misuse": false,
+      "wording.redundancy": false
     },
     "on": {
-      "ja-brackets": true,
-      "sentence-length": true,
-      "ja-comma-count": true,
-      "max-kanji-continuous-len": true,
-      "ja-number": true,
-      "ja-period": true,
-      "no-nfd": true,
-      "invisible-characters": true,
-      "ja-sentence-marks": true,
-      "ja-katakana": true,
-      "ja-unnatural-alphabet": true,
-      "ja-style": true,
-      "ja-repetition": true,
-      "no-double-negative-ja": true,
-      "ja-inflection": true,
-      "ja-hedging": true,
-      "ja-no-successive-word": true,
-      "ja-no-abusage": true,
-      "ja-no-redundant-expression": true
+      "typography.brackets": true,
+      "sentence.length": true,
+      "punctuation.comma-count": true,
+      "sentence.kanji-run": true,
+      "characters.number": true,
+      "punctuation.period": true,
+      "characters.normalization": true,
+      "characters.invisible": true,
+      "punctuation.sentence-marks": true,
+      "typography.katakana": true,
+      "characters.unnatural-alphabet": true,
+      "sentence.style": true,
+      "sentence.repetition": true,
+      "sentence.double-negative": true,
+      "sentence.inflection": true,
+      "wording.hedging": true,
+      "sentence.successive-word": true,
+      "wording.misuse": true,
+      "wording.redundancy": true
     }
   },
   "preset-jtf-style": {
     "off": {
-      "ja-brackets": true,
-      "ja-spacing": true,
-      "ja-number": false,
-      "ja-period": false,
-      "ja-sentence-marks": false,
-      "ja-katakana": false,
-      "ja-style": false,
-      "alphabet-width": false,
-      "ja-punctuation": false,
-      "ja-common-kanji": false,
-      "ja-hiragana": false,
-      "ja-dash": false
+      "typography.brackets": true,
+      "typography.spacing": true,
+      "characters.number": false,
+      "punctuation.period": false,
+      "punctuation.sentence-marks": false,
+      "typography.katakana": false,
+      "sentence.style": false,
+      "typography.alphabet-width": false,
+      "punctuation.marks": false,
+      "characters.common-kanji": false,
+      "characters.hiragana": false,
+      "punctuation.dash": false
     },
     "on": {
-      "ja-brackets": true,
-      "ja-spacing": true,
-      "ja-number": true,
-      "ja-period": true,
-      "ja-sentence-marks": true,
-      "ja-katakana": true,
-      "ja-style": true,
-      "alphabet-width": true,
-      "ja-punctuation": true,
-      "ja-common-kanji": false,
-      "ja-hiragana": false,
-      "ja-dash": true
+      "typography.brackets": true,
+      "typography.spacing": true,
+      "characters.number": true,
+      "punctuation.period": true,
+      "punctuation.sentence-marks": true,
+      "typography.katakana": true,
+      "sentence.style": true,
+      "typography.alphabet-width": true,
+      "punctuation.marks": true,
+      "characters.common-kanji": false,
+      "characters.hiragana": false,
+      "punctuation.dash": true
     }
   }
 }

@@ -10,11 +10,11 @@ We configured both tools to check for the following five things.
 
 | Operation                                                             | jafix                        | textlint                                                |
 | --------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
-| Convert full-width parentheses to half-width                          | `ja-brackets.prefer`            | `prh`                                                   |
-| Remove spaces between Japanese characters and Latin letters or digits | `ja-spacing.outer` | `ja-space-between-half-and-full-width` (`space: never`) |
-| Remove spaces between Japanese characters and parentheses             | `ja-brackets.outer` | A replacement in `@textlint-rule/pattern`               |
-| Flag words from a list of 30                                          | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
-| Flag runs of six or more kanji                                        | `@textlint-rule/pattern`     | `@textlint-rule/pattern`                                |
+| Convert full-width parentheses to half-width                          | `typography.brackets.prefer`            | `prh`                                                   |
+| Remove spaces between Japanese characters and Latin letters or digits | `typography.spacing.outer` | `ja-space-between-half-and-full-width` (`space: never`) |
+| Remove spaces between Japanese characters and parentheses             | `typography.brackets.outer` | A replacement in `@textlint-rule/pattern`               |
+| Flag words from a list of 30                                          | `custom.pattern`     | `@textlint-rule/pattern`                                |
+| Flag runs of six or more kanji                                        | `custom.pattern`     | `@textlint-rule/pattern`                                |
 
 We timed these commands for each workflow.
 

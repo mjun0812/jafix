@@ -47,7 +47,7 @@ When you pipe or redirect the result of `fix -`, jafix preserves the input encod
 
 ### Configuration and arguments {#stdin-config}
 
-jafix loads global settings and searches for project settings from the current directory. `exclude`, `report-exclude`, and `no-dead-link` apply to file inputs only. With `-`, an additional input causes exit code 2. The same applies to `--diff`, `check --staged` and `fix --list`. `fix -` requires `--dry-run` when using `--show-diff`.
+jafix loads global settings and searches for project settings from the current directory. `exclude`, `report-exclude`, and `markdown.links` apply to file inputs only. With `-`, an additional input causes exit code 2. The same applies to `--diff`, `check --staged` and `fix --list`. `fix -` requires `--dry-run` when using `--show-diff`.
 
 ## Skip text that is not Japanese {#skip-non-japanese}
 

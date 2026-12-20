@@ -4,15 +4,15 @@
 # rule:     指摘の行の `[<rule-id>]` のID (fixtureのファイル名はIDを使えないので、ここに書く)
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "alphabet-width"
+rule = "typography.alphabet-width"
 builtin = '''
-alphabet-width.half = true
+typography.alphabet-width.half = true
 '''
 
 [[cases]]
@@ -118,9 +118,9 @@ fixed = "ABC**強調**"
 
 [[cases]]
 name = "al-repeats-with-ja-alnum-spacing"
-note = "`2.1.9` が `ＡＢＣ` を半角にした後、`ja-spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
+note = "`2.1.9` が `ＡＢＣ` を半角にした後、`typography.spacing` が日本語と英数字の間の空白に当たる。1回の `jafix fix` で、2つの修正が続けて当たる"
 builtin = '''
-alphabet-width.half = true
+typography.alphabet-width.half = true
 '''
 text = "日本語 ＡＢＣ です"
 findings = ["1:5"]
@@ -131,8 +131,8 @@ fixed = "日本語ABCです"
 name = "al-overlaps-alphabet-width"
 note = "複数の判定に当たる修正は同じ箇所に1件だけ出す"
 builtin = '''
-alphabet-width.half = true
-alphabet-width.preferWidth = true
+typography.alphabet-width.half = true
+typography.alphabet-width.preferWidth = true
 '''
 text = "これはＲＵＳＴです"
 findings = ["1:4"]

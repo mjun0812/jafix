@@ -36,20 +36,20 @@ words=(
 {
     # jafix独自の3ルールと、利用者が指定した2つのパターンで比べる
     cat <<'TOML'
-[builtin]
+[rules]
 preset-ja-technical-writing = false
-no-kangxi-radicals = false
-date-weekday-mismatch = false
+characters.kangxi-radicals = false
+markdown.date-weekday-mismatch = false
 
 TOML
-    echo '[[builtin."@textlint-rule/pattern".patterns]]'
+    echo '[[rules.custom.pattern.patterns]]'
     echo 'message = "AIが多用する語"'
     printf "pattern = '/%s/'\n" "$(
         IFS='|'
         echo "${words[*]}"
     )"
     echo
-    echo '[[builtin."@textlint-rule/pattern".patterns]]'
+    echo '[[rules.custom.pattern.patterns]]'
     echo 'message = "漢字が長く続く"'
     echo "pattern = '/\\p{sc=Han}{6,}/'"
 } >"$XDG_CONFIG_HOME/jafix/config.toml"
@@ -127,9 +127,9 @@ echo "## 機能ごとの件数 (blocks-10.md)"
 echo
 echo "| 機能 | jafix | textlint |"
 echo "| --- | --: | --: |"
-echo "| 全角括弧 | $(grep -c -E ':[0-9]+:[0-9]+: \[ja-brackets\] 全角括弧を半角にする' <<<"$jafix_out" || true) | $(grep -c '/prh\]$' <<<"$textlint_out" || true) |"
-echo "| 日本語と英数字の間の空白 | $(grep -c -E ':[0-9]+:[0-9]+: \[ja-spacing\] ' <<<"$jafix_out" || true) | $(grep -c '/ja-space-between-half-and-full-width\]$' <<<"$textlint_out" || true) |"
-echo "| 日本語と括弧の間の空白と、2つの指摘ルール | $(grep -c -E ':[0-9]+:[0-9]+: (\[ja-brackets\] 日本語と括弧|\[@textlint-rule/pattern\] )' <<<"$jafix_out" || true) | $(grep -c '/@textlint-rule/pattern\]$' <<<"$textlint_out" || true) |"
+echo "| 全角括弧 | $(grep -c -E ':[0-9]+:[0-9]+: \[typography\.brackets\] 全角括弧を半角にする' <<<"$jafix_out" || true) | $(grep -c '/prh\]$' <<<"$textlint_out" || true) |"
+echo "| 日本語と英数字の間の空白 | $(grep -c -E ':[0-9]+:[0-9]+: \[typography\.spacing\] ' <<<"$jafix_out" || true) | $(grep -c '/ja-space-between-half-and-full-width\]$' <<<"$textlint_out" || true) |"
+echo "| 日本語と括弧の間の空白と、2つの指摘ルール | $(grep -c -E ':[0-9]+:[0-9]+: (\[typography\.brackets\] 日本語と括弧|\[custom\.pattern\] )' <<<"$jafix_out" || true) | $(grep -c '/@textlint-rule/pattern\]$' <<<"$textlint_out" || true) |"
 echo
 
 for file in "${files[@]}"; do

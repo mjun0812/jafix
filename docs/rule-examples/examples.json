@@ -6,29 +6,29 @@
       "title_en": "Brackets, spacing and width",
       "rules": [
         {
-          "rule": "ja-brackets",
+          "rule": "typography.brackets",
           "text": "共通設定（すべてのプロジェクトで使う）に書きます。",
           "value": "{ prefer = \"半角\" }"
         },
         {
-          "rule": "ja-spacing",
+          "rule": "typography.spacing",
           "text": "jafix は Claude Code の hook から動かせます。",
           "note": "英単語の間の空白は残します。",
           "note_en": "Spaces between English words stay.",
           "value": "{ outer = true }"
         },
         {
-          "rule": "ja-inline-spacing",
+          "rule": "typography.inline-spacing",
           "text": "設定は `config.toml` に書きます。",
           "value": "{ code = true }"
         },
         {
-          "rule": "alphabet-width",
+          "rule": "typography.alphabet-width",
           "text": "ビルドはＲｕｓｔ製のCLIで行います。",
           "value": "{ preferWidth = true }"
         },
         {
-          "rule": "ja-katakana",
+          "rule": "typography.katakana",
           "text": "ｻｰﾊﾞｰの設定ﾌｧｲﾙを更新します。",
           "value": "{ width = true }"
         }
@@ -40,18 +40,18 @@
       "title_en": "Characters and numbers",
       "rules": [
         {
-          "rule": "ja-number",
+          "rule": "characters.number",
           "text": "テストを二回実行し、結果を3件記録します。",
           "mark": "二回",
           "value": "{ notation = true }"
         },
         {
-          "rule": "ja-common-kanji",
+          "rule": "characters.common-kanji",
           "text": "処理の顛末をログに残します。",
           "mark": "顛"
         },
         {
-          "rule": "ja-hiragana",
+          "rule": "characters.hiragana",
           "text": "レビューを頂きました。設定を確認して頂きたいです。",
           "mark": "頂き",
           "note": "補助動詞ではない「頂きました」は指摘しません。",
@@ -59,22 +59,22 @@
           "value": "{ auxiliary = true }"
         },
         {
-          "rule": "no-kangxi-radicals",
+          "rule": "characters.kangxi-radicals",
           "text": "⽂字コードはUTF-8にそろえます。",
           "note": "見た目は同じでも、文字のコードは別です。",
           "note_en": "The two characters look the same but have different code points."
         },
         {
-          "rule": "no-nfd",
+          "rule": "characters.normalization",
           "text": "パッケージを更新します。"
         },
         {
-          "rule": "invisible-characters",
+          "rule": "characters.invisible",
           "text": "貼り付けたコマンドを実行します。",
           "value": "{ control = true }"
         },
         {
-          "rule": "ja-unnatural-alphabet",
+          "rule": "characters.unnatural-alphabet",
           "text": "C言語のプロジェクトをgビルドします。",
           "mark": "g"
         }
@@ -86,7 +86,7 @@
       "title_en": "Punctuation and symbols",
       "rules": [
         {
-          "rule": "ja-period",
+          "rule": "punctuation.period",
           "text": "- 設定ファイルを保存します\n\n次にテストを実行します",
           "mark": "す",
           "note": "箇条書きの項目は、句点がなくても指摘しません。",
@@ -94,26 +94,26 @@
           "value": "{ paragraph = true }"
         },
         {
-          "rule": "ja-punctuation",
+          "rule": "punctuation.marks",
           "text": "config.toml を読み込み,ビルドします。",
           "mark": ",",
           "value": "{ japanese = true }"
         },
         {
-          "rule": "ja-comma-count",
+          "rule": "punctuation.comma-count",
           "text": "対応する拡張子は md,txt,rst,adoc,org です。",
           "mark": ",",
           "value": "{ ascii = true }"
         },
         {
-          "rule": "no-short-topic-comma",
+          "rule": "punctuation.short-topic-comma",
           "text": "この設定は、既定で有効です。\nビルド設定の変更は、再起動後に反映されます。",
           "mark": "、",
           "note": "主題が6文字以上のときは指摘しません。",
           "note_en": "A topic of six characters or more is not reported."
         },
         {
-          "rule": "ja-sentence-marks",
+          "rule": "punctuation.sentence-marks",
           "text": "詳細は https://example.com/?id=1 にあります。ビルドが通りました！",
           "mark": "！",
           "note": "URLの中の疑問符は指摘しません。",
@@ -121,7 +121,7 @@
           "value": "{ prohibit = true }"
         },
         {
-          "rule": "ja-dash",
+          "rule": "punctuation.dash",
           "text": "原因は設定ミスだった——単純な話だ。",
           "mark": "——",
           "value": "{ decoration = true }"
@@ -134,46 +134,46 @@
       "title_en": "Sentence structure and style",
       "rules": [
         {
-          "rule": "sentence-length",
+          "rule": "sentence.length",
           "value": "{ max = 30 }",
           "text": "設定を変更します。この値は次回のビルドから、すべてのテストとキャッシュに反映されます。",
           "mark": "この値は次回のビルドから、すべてのテストとキャッシュに反映されます。"
         },
         {
-          "rule": "max-kanji-continuous-len",
+          "rule": "sentence.kanji-run",
           "text": "形態素解析辞書を読み込み、文字列変換を行います。",
           "mark": "形態素解析辞書"
         },
         {
-          "rule": "ja-style",
+          "rule": "sentence.style",
           "text": "設定ファイルは不要です。キャッシュは任意である。",
           "mark": "である",
           "value": "{ consistency = true }"
         },
         {
-          "rule": "ja-repetition",
+          "rule": "sentence.repetition",
           "text": "この関数は引数は受け取りません。この関数は、戻り値は返しません。",
           "mark": "は",
           "value": "{ particles = true }"
         },
         {
-          "rule": "ja-no-successive-word",
+          "rule": "sentence.successive-word",
           "text": "設定ファイルをを読み込みます。",
           "mark": "を"
         },
         {
-          "rule": "no-double-negative-ja",
+          "rule": "sentence.double-negative",
           "text": "この関数は非推奨だが、使えないこともない。",
           "mark": "ない"
         },
         {
-          "rule": "ja-inflection",
+          "rule": "sentence.inflection",
           "text": "ログは画面で見られます。履歴もここから見れます。",
           "mark": "れ",
           "value": "{ ra = true }"
         },
         {
-          "rule": "ja-enumeration",
+          "rule": "sentence.enumeration",
           "text": "テストが通りました。速い。軽い。安い。",
           "mark": "速い。軽い。安い。",
           "value": "{ fragments = true }"
@@ -186,7 +186,7 @@
       "title_en": "Wording",
       "rules": [
         {
-          "rule": "ja-no-abusage",
+          "rule": "wording.misuse",
           "text": "例外を補足して、メソッドの返却値を確認します。",
           "mark": [
             "例外を補足",
@@ -194,12 +194,12 @@
           ]
         },
         {
-          "rule": "ja-no-redundant-expression",
+          "rule": "wording.redundancy",
           "text": "設定は変更することができます。値はコマンドからも指定できます。",
           "mark": "することができます"
         },
         {
-          "rule": "ja-hedging",
+          "rule": "wording.hedging",
           "text": "この修正で直ると思います。別の原因かもしれません。",
           "mark": [
             "思います",
@@ -208,12 +208,12 @@
           "value": "{ weak = true }"
         },
         {
-          "rule": "ja-verbal-noun",
+          "rule": "wording.verbal-noun",
           "text": "ビルド結果の確かめを行います。",
           "mark": "の確かめ"
         },
         {
-          "rule": "ja-synonyms",
+          "rule": "wording.synonyms",
           "text": "サーバを起動します。次にサーバーを停止します。",
           "mark": [
             "サーバ",
@@ -221,7 +221,7 @@
           ]
         },
         {
-          "rule": "technical-style",
+          "rule": "wording.technical-style",
           "text": "まず最初に設定を変更することができます。",
           "mark": [
             "まず最初に",
@@ -236,7 +236,7 @@
       "title_en": "AI vocabulary, boilerplate and drafts",
       "rules": [
         {
-          "rule": "ai-vocabulary",
+          "rule": "expression.ai-vocabulary",
           "text": "死活監視で通信経路を確認します。",
           "mark": [
             "死活",
@@ -245,7 +245,7 @@
           "value": "{ words = true }"
         },
         {
-          "rule": "ja-boilerplate",
+          "rule": "expression.boilerplate",
           "text": "重要なのは、設定を保存することです。\nいかがでしたでしょうか。",
           "mark": [
             "重要なのは",
@@ -254,7 +254,7 @@
           "value": "{ filler = true }"
         },
         {
-          "rule": "draft-residue",
+          "rule": "expression.draft-residue",
           "text": "この記事ではAPIは扱いません。\n\nこの記事ではUIは扱いません。[UI編](ui.md)を参照。",
           "mark": "この記事ではAPIは扱いません。",
           "note": "参照先のリンクが続く除外は指摘しません。",
@@ -269,17 +269,17 @@
       "title_en": "Markdown, dates and links",
       "rules": [
         {
-          "rule": "markdown-emphasis",
+          "rule": "markdown.emphasis",
           "text": "この値は**「必須」**です。",
           "value": "{ bold = true }"
         },
         {
-          "rule": "markdown-colon",
+          "rule": "markdown.colon",
           "text": "次のコマンドを実行します:\n\n```sh\ncargo test\n```",
           "mark": ":"
         },
         {
-          "rule": "date-weekday-mismatch",
+          "rule": "markdown.date-weekday-mismatch",
           "text": "候補は2026年12月1日(火)と2026年12月4日(木)です。",
           "mark": "木",
           "note": "曜日が合う日付は指摘しません。",
@@ -293,20 +293,20 @@
       "title_en": "English spelling and style",
       "rules": [
         {
-          "rule": "terminology",
+          "rule": "english.terminology",
           "value": "{ terms = [['front[- ]end(\\w*)', 'frontend$1']] }",
           "text": "Build the front-end on github.",
           "note": "組み込みの辞書だけに当たる語は、直さずに指摘だけを出します。",
           "note_en": "A word that only the built-in dictionary matches is reported and left as it is."
         },
         {
-          "rule": "spelling",
+          "rule": "english.spelling",
           "text": "Install the pacakge before the build.",
           "mark": "pacakge",
           "value": "{ dictionary = true }"
         },
         {
-          "rule": "write-good",
+          "rule": "english.write-good",
           "text": "The very simple file was read by the CLI.",
           "mark": [
             "very",
@@ -321,12 +321,12 @@
       "title_en": "Dictionaries and patterns",
       "rules": [
         {
-          "rule": "prh",
+          "rule": "custom.prh",
           "value": "{ ruleContents = ['''\nrules:\n  - expected: 利用者\n    pattern: /ユーザー?/\n'''] }",
           "text": "ユーザの設定を、ユーザーごとに保存します。"
         },
         {
-          "rule": "@textlint-rule/pattern",
+          "rule": "custom.pattern",
           "value": "{ patterns = [{ message = \"日付はYYYY-MM-DDで書く\", pattern = '/(\\d{4})/(\\d{2})/(\\d{2})/', replace = \"$1-$2-$3\" }] }",
           "text": "開始は2026/12/01、終了は12/04です。",
           "note": "年の無い日付は、パターンに当たらないので直しません。",
@@ -337,7 +337,7 @@
   ],
   "skipped": [
     {
-      "rule": "no-dead-link",
+      "rule": "markdown.links",
       "reason": "リンク先を調べるルールは標準入力の本文には適用されず、例文は標準入力から渡すので、指摘を出せません。",
       "reason_en": "The rule that checks link targets does not apply to text from standard input, and the example text is passed through standard input, so it can report nothing."
     }

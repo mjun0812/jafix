@@ -80,7 +80,7 @@ Claude Codeでは、`command` に引数を足します。Codexでは、`hooks.js
 
 ```text
 jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を直すか、誤検知なら直さずに進めてよい
-/path/to/t.md:2:1: [@textlint-rule/pattern] 「照合」: AIが多用する語
+/path/to/t.md:2:1: [custom.pattern] 「照合」: AIが多用する語
 ```
 
 同じ行をもう一度編集すると、その行が再び指摘の対象になります。終了コード1の場合は、Claude CodeとCodexのどちらでも利用者に失敗を表示し、agentは作業を続けます。

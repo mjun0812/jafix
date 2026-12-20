@@ -1,7 +1,7 @@
 # ルール一覧
 
 組み込みのルールは44個です。
-使うルールは[設定ファイル](./configuration.md#rules)の `[builtin]` でルールIDかpreset名を指定して選べます。
+使うルールは[設定ファイル](./configuration.md#rules)の `[rules]` でルールIDかpreset名を指定して選べます。
 
 | 列       | 意味                                                                                                                   |
 | -------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -26,94 +26,94 @@ jafix rules docs/guide.md
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`ja-brackets`](./rule-examples.mdx#ja-brackets) | 修正と指摘 | 有効 | 括弧の字幅、空白、括弧と引用符の対応 |
-| [`ja-spacing`](./rule-examples.mdx#ja-spacing) | 修正と指摘 | 有効 | 日本語と英数字、全角文字間、スラッシュ前後の空白 |
-| [`ja-inline-spacing`](./rule-examples.mdx#ja-inline-spacing) | 修正と指摘 | - | コード、強調、リンク、太字の前後の空白を調べる |
-| [`alphabet-width`](./rule-examples.mdx#alphabet-width) | 修正と指摘 | - | 英字の全角と半角をそろえる |
-| [`ja-katakana`](./rule-examples.mdx#ja-katakana) | 修正と指摘 | - | カタカナの字幅、表記、長音、中黒、語間の空白 |
+| [`typography.brackets`](./rule-examples.mdx#typography.brackets) | 修正と指摘 | 有効 | 括弧の字幅、空白、括弧と引用符の対応 |
+| [`typography.spacing`](./rule-examples.mdx#typography.spacing) | 修正と指摘 | 有効 | 日本語と英数字、全角文字間、スラッシュ前後の空白 |
+| [`typography.inline-spacing`](./rule-examples.mdx#typography.inline-spacing) | 修正と指摘 | - | コード、強調、リンク、太字の前後の空白を調べる |
+| [`typography.alphabet-width`](./rule-examples.mdx#typography.alphabet-width) | 修正と指摘 | - | 英字の全角と半角をそろえる |
+| [`typography.katakana`](./rule-examples.mdx#typography.katakana) | 修正と指摘 | - | カタカナの字幅、表記、長音、中黒、語間の空白 |
 
 ## 文字と数字 {#characters}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`ja-number`](./rule-examples.mdx#ja-number) | 修正と指摘 | - | 算用数字と漢数字、字幅、小数点、助数詞、範囲の表記 |
-| [`ja-common-kanji`](./rule-examples.mdx#ja-common-kanji)                       | 指摘       | -        | 常用漢字表にない漢字を指摘する                             |
-| [`ja-hiragana`](./rule-examples.mdx#ja-hiragana) | 指摘 | - | ひらがなで書く語を品詞や辞書で判定する |
-| [`no-kangxi-radicals`](./rule-examples.mdx#no-kangxi-radicals)                                                           | 修正       | 有効     | 康熙部首を対応する漢字に置き換える。たとえば `⼭` (U+2F2D)を `山` (U+5C71)に直す   |
-| [`no-nfd`](./rule-examples.mdx#no-nfd)                                                         | 修正と指摘 | 有効     | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する |
-| [`invisible-characters`](./rule-examples.mdx#invisible-characters) | 修正 | 有効 | 制御文字とゼロ幅スペースの削除 |
-| [`ja-unnatural-alphabet`](./rule-examples.mdx#ja-unnatural-alphabet)                           | 指摘       | -        | 日本語の文字に挟まれた1文字のアルファベットを指摘する                    |
+| [`characters.number`](./rule-examples.mdx#characters.number) | 修正と指摘 | - | 算用数字と漢数字、字幅、小数点、助数詞、範囲の表記 |
+| [`characters.common-kanji`](./rule-examples.mdx#characters.common-kanji)                       | 指摘       | -        | 常用漢字表にない漢字を指摘する                             |
+| [`characters.hiragana`](./rule-examples.mdx#characters.hiragana) | 指摘 | - | ひらがなで書く語を品詞や辞書で判定する |
+| [`characters.kangxi-radicals`](./rule-examples.mdx#characters.kangxi-radicals)                                                           | 修正       | 有効     | 康熙部首を対応する漢字に置き換える。たとえば `⼭` (U+2F2D)を `山` (U+5C71)に直す   |
+| [`characters.normalization`](./rule-examples.mdx#characters.normalization)                                                         | 修正と指摘 | 有効     | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する |
+| [`characters.invisible`](./rule-examples.mdx#characters.invisible) | 修正 | 有効 | 制御文字とゼロ幅スペースの削除 |
+| [`characters.unnatural-alphabet`](./rule-examples.mdx#characters.unnatural-alphabet)                           | 指摘       | -        | 日本語の文字に挟まれた1文字のアルファベットを指摘する                    |
 
 ## 句読点と記号 {#punctuation}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`ja-period`](./rule-examples.mdx#ja-period) | 指摘 | - | 段落末、見出し、閉じ括弧の直前の句点 |
-| [`ja-punctuation`](./rule-examples.mdx#ja-punctuation) | 指摘 | - | 和文の句読点、カンマ、ピリオド、コロン、セミコロン |
-| [`ja-comma-count`](./rule-examples.mdx#ja-comma-count) | 指摘 | - | 文中のカンマと読点の数をそれぞれ制限する |
-| [`no-short-topic-comma`](./rule-examples.mdx#no-short-topic-comma)           | 指摘 | -        | 短い主題を示す「は」の直後の読点を指摘する                                     |
-| [`ja-sentence-marks`](./rule-examples.mdx#ja-sentence-marks) | 指摘 | - | 感嘆符と疑問符の使用、字幅、直後の空白を調べる |
-| [`ja-dash`](./rule-examples.mdx#ja-dash) | 指摘 | - | ダッシュとハイフンの字形や使い方 |
+| [`punctuation.period`](./rule-examples.mdx#punctuation.period) | 指摘 | - | 段落末、見出し、閉じ括弧の直前の句点 |
+| [`punctuation.marks`](./rule-examples.mdx#punctuation.marks) | 指摘 | - | 和文の句読点、カンマ、ピリオド、コロン、セミコロン |
+| [`punctuation.comma-count`](./rule-examples.mdx#punctuation.comma-count) | 指摘 | - | 文中のカンマと読点の数をそれぞれ制限する |
+| [`punctuation.short-topic-comma`](./rule-examples.mdx#punctuation.short-topic-comma)           | 指摘 | -        | 短い主題を示す「は」の直後の読点を指摘する                                     |
+| [`punctuation.sentence-marks`](./rule-examples.mdx#punctuation.sentence-marks) | 指摘 | - | 感嘆符と疑問符の使用、字幅、直後の空白を調べる |
+| [`punctuation.dash`](./rule-examples.mdx#punctuation.dash) | 指摘 | - | ダッシュとハイフンの字形や使い方 |
 
 ## 文の構造と文体 {#technical-writing}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`sentence-length`](./rule-examples.mdx#sentence-length)                                       | 指摘       | -        | 上限より長い文を指摘する                                                 |
-| [`max-kanji-continuous-len`](./rule-examples.mdx#max-kanji-continuous-len)                     | 指摘       | -        | 上限を超えて連続する漢字を指摘する                                       |
-| [`ja-style`](./rule-examples.mdx#ja-style) | 指摘 | - | 本文、見出し、箇条書き、図表の文体を調べる |
-| [`ja-repetition`](./rule-examples.mdx#ja-repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞の繰り返し |
-| [`ja-no-successive-word`](./rule-examples.mdx#ja-no-successive-word)                           | 指摘       | 有効     | 同じ語や、括弧など一部の記号の繰り返しを指摘する                         |
-| [`no-double-negative-ja`](./rule-examples.mdx#no-double-negative-ja)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
-| [`ja-inflection`](./rule-examples.mdx#ja-inflection) | 指摘 | - | ら抜き、さ入れ、さ抜き |
-| [`ja-enumeration`](./rule-examples.mdx#ja-enumeration) | 指摘 | - | 短文の連続、名詞や動詞の列挙、読点を使った体言止め |
+| [`sentence.length`](./rule-examples.mdx#sentence.length)                                       | 指摘       | -        | 上限より長い文を指摘する                                                 |
+| [`sentence.kanji-run`](./rule-examples.mdx#sentence.kanji-run)                     | 指摘       | -        | 上限を超えて連続する漢字を指摘する                                       |
+| [`sentence.style`](./rule-examples.mdx#sentence.style) | 指摘 | - | 本文、見出し、箇条書き、図表の文体を調べる |
+| [`sentence.repetition`](./rule-examples.mdx#sentence.repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞の繰り返し |
+| [`sentence.successive-word`](./rule-examples.mdx#sentence.successive-word)                           | 指摘       | 有効     | 同じ語や、括弧など一部の記号の繰り返しを指摘する                         |
+| [`sentence.double-negative`](./rule-examples.mdx#sentence.double-negative)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
+| [`sentence.inflection`](./rule-examples.mdx#sentence.inflection) | 指摘 | - | ら抜き、さ入れ、さ抜き |
+| [`sentence.enumeration`](./rule-examples.mdx#sentence.enumeration) | 指摘 | - | 短文の連続、名詞や動詞の列挙、読点を使った体言止め |
 
 ## 語句と表現 {#japanese-wording}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`ja-no-abusage`](./rule-examples.mdx#ja-no-abusage)                                           | 指摘       | -        | `値を返却する` など、辞書に登録した誤用を指摘する                        |
-| [`ja-no-redundant-expression`](./rule-examples.mdx#ja-no-redundant-expression)                 | 指摘       | -        | 「することができる」などの冗長な表現を指摘する                           |
-| [`ja-hedging`](./rule-examples.mdx#ja-hedging) | 指摘 | - | 断定を避ける言い回し |
-| [`ja-verbal-noun`](./rule-examples.mdx#ja-verbal-noun)                   | 指摘       | -        | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する           |
-| [`ja-synonyms`](./rule-examples.mdx#ja-synonyms)                     | 指摘 | -        | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する       |
-| [`technical-style`](./rule-examples.mdx#technical-style) | 指摘 | -        | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する                   |
+| [`wording.misuse`](./rule-examples.mdx#wording.misuse)                                           | 指摘       | -        | `値を返却する` など、辞書に登録した誤用を指摘する                        |
+| [`wording.redundancy`](./rule-examples.mdx#wording.redundancy)                 | 指摘       | -        | 「することができる」などの冗長な表現を指摘する                           |
+| [`wording.hedging`](./rule-examples.mdx#wording.hedging) | 指摘 | - | 断定を避ける言い回し |
+| [`wording.verbal-noun`](./rule-examples.mdx#wording.verbal-noun)                   | 指摘       | -        | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する           |
+| [`wording.synonyms`](./rule-examples.mdx#wording.synonyms)                     | 指摘 | -        | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する       |
+| [`wording.technical-style`](./rule-examples.mdx#wording.technical-style) | 指摘 | -        | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する                   |
 
 ## AI語・定型句・下書き {#ai-writing}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`ai-vocabulary`](./rule-examples.mdx#ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、カタカナ語、誇張表現 |
-| [`ja-boilerplate`](./rule-examples.mdx#ja-boilerplate) | 指摘 | - | 定型の前置き、予告、まとめ、数の宣言 |
-| [`draft-residue`](./rule-examples.mdx#draft-residue) | 指摘 | - | 下書きの指示、仮の文言、チャットの応答、未完了のタスク |
+| [`expression.ai-vocabulary`](./rule-examples.mdx#expression.ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、カタカナ語、誇張表現 |
+| [`expression.boilerplate`](./rule-examples.mdx#expression.boilerplate) | 指摘 | - | 定型の前置き、予告、まとめ、数の宣言 |
+| [`expression.draft-residue`](./rule-examples.mdx#expression.draft-residue) | 指摘 | - | 下書きの指示、仮の文言、チャットの応答、未完了のタスク |
 
 ## Markdown・日付・リンク {#general}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`markdown-emphasis`](./rule-examples.mdx#markdown-emphasis) | 修正と指摘 | - | 太字の表示崩れ、リストの装飾、強調、絵文字 |
-| [`markdown-colon`](./rule-examples.mdx#markdown-colon)   | 指摘 | -        | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する |
-| [`date-weekday-mismatch`](./rule-examples.mdx#date-weekday-mismatch) | 指摘 | 有効     | 日付の直後の括弧にある曜日が、実際の曜日と食い違うと指摘する                                                        |
-| [`no-dead-link`](./rule-examples.mdx#skipped)                        | 指摘 | -        | リンク先ファイルの欠落や、URLへの接続の失敗、リダイレクトを指摘する。外部URLを調べるのは `jafix check` の実行時だけ |
+| [`markdown.emphasis`](./rule-examples.mdx#markdown.emphasis) | 修正と指摘 | - | 太字の表示崩れ、リストの装飾、強調、絵文字 |
+| [`markdown.colon`](./rule-examples.mdx#markdown.colon)   | 指摘 | -        | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する |
+| [`markdown.date-weekday-mismatch`](./rule-examples.mdx#markdown.date-weekday-mismatch) | 指摘 | 有効     | 日付の直後の括弧にある曜日が、実際の曜日と食い違うと指摘する                                                        |
+| [`markdown.links`](./rule-examples.mdx#skipped)                        | 指摘 | -        | リンク先ファイルの欠落や、URLへの接続の失敗、リダイレクトを指摘する。外部URLを調べるのは `jafix check` の実行時だけ |
 
 ## 英語の綴りと表現 {#english}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`terminology`](./rule-examples.mdx#terminology)                 | 修正と指摘 | -        | 技術用語、ブランド、略語の表記を確認する。利用者が `terms` に書いた置き換えは修正し、組み込みの辞書に基づく箇所は指摘する |
-| [`spelling`](./rule-examples.mdx#spelling) | 指摘 | - | 英語の辞書と頻出する誤綴りによる確認 |
-| [`write-good`](./rule-examples.mdx#write-good)                   | 指摘       | -        | 曖昧な語、受け身、冗長な句などを指摘する                                                                                  |
+| [`english.terminology`](./rule-examples.mdx#english.terminology)                 | 修正と指摘 | -        | 技術用語、ブランド、略語の表記を確認する。利用者が `terms` に書いた置き換えは修正し、組み込みの辞書に基づく箇所は指摘する |
+| [`english.spelling`](./rule-examples.mdx#english.spelling) | 指摘 | - | 英語の辞書と頻出する誤綴りによる確認 |
+| [`english.write-good`](./rule-examples.mdx#english.write-good)                   | 指摘       | -        | 曖昧な語、受け身、冗長な句などを指摘する                                                                                  |
 
 ## 辞書とパターン {#custom-rules-and-filters}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`prh`](./rule-examples.mdx#prh)                                      | 修正と指摘 | -        | `rulePaths` に指定したprh辞書に従って、表記を置き換える             |
-| [`@textlint-rule/pattern`](./rule-examples.mdx#textlint-rule-pattern) | 修正と指摘 | -        | `patterns` の一致を、`replace` があれば置き換え、省略すれば指摘する |
+| [`custom.prh`](./rule-examples.mdx#custom.prh)                                      | 修正と指摘 | -        | `rulePaths` に指定したprh辞書に従って、表記を置き換える             |
+| [`custom.pattern`](./rule-examples.mdx#custom.pattern) | 修正と指摘 | -        | `patterns` の一致を、`replace` があれば置き換え、省略すれば指摘する |
 
 ## AI slop対策 {#anti-ai-slop}
 
-`preset-anti-ai-slop = true`は、下書きの残り、前置きとまとめ、AI語、リストの装飾を調べます。たとえば`ai-vocabulary`では誇張表現、比喩、言い回しだけが対象です。
+`preset-anti-ai-slop = true`は、下書きの残り、前置きとまとめ、AI語、リストの装飾を調べます。たとえば`expression.ai-vocabulary`では誇張表現、比喩、言い回しだけが対象です。
 
 ## 日本語標準スタイルガイド {#jtf-style}
 

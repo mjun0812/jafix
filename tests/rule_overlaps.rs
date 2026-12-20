@@ -10,27 +10,27 @@ use common::{Sandbox, read, stdout};
 use serde::Deserialize;
 use serde_json::Value;
 
-/// 設定に `true` 以外を書くルール。利用者が中身を書く `@textlint-rule/pattern` と `prh` は、`true` だけでは有効にできない。
+/// 設定に `true` 以外を書くルール。利用者が中身を書く `custom.pattern` と `custom.prh` は、`true` だけでは有効にできない。
 /// 例文に一致しない語にして、組み込みのルールどうしの重なりだけを期待値に残す。
-/// `no-dead-link` は、結果が外部の応答とファイルの有無で変わるので、無効にする。宛先の書き方によらずに外部への接続を
+/// `markdown.links` は、結果が外部の応答とファイルの有無で変わるので、無効にする。宛先の書き方によらずに外部への接続を
 /// 止めるオプションは無い。このルールの判定は `tests/no_dead_link.rs` が確かめる。
-/// `spelling` は、文面を比べないので、時間のかかる修正の候補を求めない。
-/// `date-weekday-mismatch` は、`今年` の日付の結果が実行する年で変わらないように、年を固定する
+/// `english.spelling` は、文面を比べないので、時間のかかる修正の候補を求めない。
+/// `markdown.date-weekday-mismatch` は、`今年` の日付の結果が実行する年で変わらないように、年を固定する
 const OPTIONS: [(&str, &str); 5] = [
     (
-        "@textlint-rule/pattern",
+        "custom.pattern",
         r#"{ patterns = [{ pattern = "jafix-rule-overlaps", message = "重なりのテスト用" }] }"#,
     ),
     (
-        "prh",
+        "custom.prh",
         r#"{ ruleContents = ["version: 1\nrules:\n  - expected: jafix-rule-overlaps\n    pattern: jafix-rule-overlap-word\n"] }"#,
     ),
-    ("no-dead-link", "false"),
+    ("markdown.links", "false"),
     (
-        "spelling",
+        "english.spelling",
         "{ dictionary = { suggestCorrections = false }, common = true }",
     ),
-    ("date-weekday-mismatch", "{ currentYear = 2024 }"),
+    ("markdown.date-weekday-mismatch", "{ currentYear = 2024 }"),
 ];
 
 /// 1回の `jafix check` に渡すファイルの数。Windowsのコマンドラインの長さの上限に収める
@@ -125,10 +125,10 @@ fn all_rules_config(width: &str) -> String {
     sandbox.write(".jafix.toml", "");
     let output = sandbox.run(&["rules", "--output-format", "json"]);
     let rules: Value = serde_json::from_str(stdout(&output)).unwrap();
-    let mut config = String::from("[builtin]\n");
+    let mut config = String::from("[rules]\n");
     for rule in rules["rules"].as_array().unwrap() {
         let id = rule["id"].as_str().unwrap();
-        let value = if id == "ja-brackets" {
+        let value = if id == "typography.brackets" {
             width
         } else {
             OPTIONS
@@ -136,7 +136,7 @@ fn all_rules_config(width: &str) -> String {
                 .find(|(rule, _)| *rule == id)
                 .map_or("true", |(_, options)| options)
         };
-        let _ = writeln!(config, "\"{id}\" = {value}");
+        let _ = writeln!(config, "{id} = {value}");
     }
     config
 }

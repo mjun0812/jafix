@@ -3,17 +3,17 @@
 #
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭に書いた分を全caseに当て、caseに書けばそちらだけを使う
 # text:     入力。末尾に改行を1つ足したものを検査する
 # findings: `jafix check` の出力のうち、このルールの指摘と箇所の位置 (行:列) を出力の順に並べたもの
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    修正ルールだけが持つ。`jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる
 
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.fullWidth = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.fullWidth = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 
 [[cases]]
@@ -78,10 +78,10 @@ fixed = "日本語  日本語, 日本語 \u3000日本語"
 [[cases]]
 name = "nf-halfwidth-kana"
 builtin = '''
-ja-spacing.fullWidth = true
-ja-spacing.outer = false
-ja-brackets.outer = false
-ja-katakana.width = false
+typography.spacing.fullWidth = true
+typography.spacing.outer = false
+typography.brackets.outer = false
+typography.katakana.width = false
 '''
 text = "ｱ ｲ, 日 ｱ"
 findings = []
@@ -232,10 +232,10 @@ fixed = "日本語 `x` 日本語"
 
 [[cases]]
 name = "nf-with-default-fix-rules"
-note = "既存の修正ルールと組み合わさる: `ja-spacing` が英字の前後の空白を消し、このルールが日本語どうしの空白を消す。2つの箇所は重ならない"
+note = "既存の修正ルールと組み合わさる: `typography.spacing` が英字の前後の空白を消し、このルールが日本語どうしの空白を消す。2つの箇所は重ならない"
 builtin = '''
-ja-spacing.outer = true
-ja-spacing.fullWidth = true
+typography.spacing.outer = true
+typography.spacing.fullWidth = true
 '''
 text = "日本語 Rust 日本語, 日本語 日本語"
 findings = ["1:4", "1:9", "1:18"]
@@ -244,9 +244,9 @@ fixed = "日本語Rust日本語, 日本語日本語"
 
 [[cases]]
 name = "nf-repeat-hankaku-kana"
-note = "繰り返し: `ja-katakana` が `ｱ` を `ア` にした結果に、このルールが当たり、1回の `jafix fix` で空白が消える。`jafix check` は元の内容の箇所だけを出す"
+note = "繰り返し: `typography.katakana` が `ｱ` を `ア` にした結果に、このルールが当たり、1回の `jafix fix` で空白が消える。`jafix check` は元の内容の箇所だけを出す"
 builtin = '''
-ja-spacing.fullWidth = true
+typography.spacing.fullWidth = true
 '''
 text = "日 ｱ"
 findings = []

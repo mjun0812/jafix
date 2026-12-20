@@ -6,7 +6,7 @@
 # rule:     外れるかを見るルールのID。指摘の行の `[<rule-id>]` がこのIDの指摘だけを比べる。ファイルの先頭の rule を全caseに当て、caseに rule があればその代わりに使う
 # name:     caseの名前
 # note:     textlintと変える理由 (省略可)
-# builtin:  設定ファイルの [builtin] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
+# builtin:  設定ファイルの [rules] の表に書く内容。ファイルの先頭の builtin は全caseに当たり、caseに builtin があればその代わりに使う
 # filters:  設定ファイルの [filters] の表に書く内容。ファイルの先頭の filters は全caseに当たり、caseに filters があればその代わりに使う
 # files:    入力 (t.md) と同じディレクトリを根にして置くファイル。キーがパス、値が中身である (省略可)。
 #           設定ファイルは `<一時ディレクトリ>/xdg/jafix/config.toml` にあるので、そこからの相対パスは `../..` が入力のあるディレクトリになる
@@ -15,8 +15,8 @@
 # messages: findings と同じ順の文面 (省略可)
 # fixed:    `jafix fix` の後の内容から、末尾の改行を除いたもの。2回目の `jafix fix` で変わらないことも確かめる (省略可)
 
-rule = "draft-residue"
-builtin = 'draft-residue.todo = true'
+rule = "expression.draft-residue"
+builtin = 'expression.draft-residue.todo = true'
 
 [[cases]]
 name = "al-string"
@@ -69,7 +69,7 @@ messages = ["TODOが残っている: 「TODO: x」"]
 
 [[cases]]
 name = "al-shorter-than-finding"
-note = "外れるかは、jafixの指摘の範囲 (`todo:` の5文字) で判定する。textlintの draft-residue は1文字の幅で報告するので、`TODO` の一致の中に収まって外れる"
+note = "外れるかは、jafixの指摘の範囲 (`todo:` の5文字) で判定する。textlintの expression.draft-residue は1文字の幅で報告するので、`TODO` の一致の中に収まって外れる"
 filters = 'allowlist = { allow = ["TODO"] }'
 text = "TODO: x"
 findings = ["1:1"]
@@ -118,21 +118,21 @@ messages = ["TODOが残っている: 「TODO: y」"]
 
 [[cases]]
 name = "al-regex-flag-s"
-note = "jafixの `allowlist` のパターンは、`@textlint-rule/pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`s` をフラグとみなさず、文字列そのものとして探す"
+note = "jafixの `allowlist` のパターンは、`custom.pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`s` をフラグとみなさず、文字列そのものとして探す"
 filters = 'allowlist = { allow = ["/前.*TODO:/s"] }'
 text = "前\nTODO: x"
 findings = []
 
 [[cases]]
 name = "al-regex-unicode-property"
-note = "jafixの `allowlist` のパターンは、`@textlint-rule/pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`u` を付けないので `\\p{sc=Han}` が文字のscriptに当たらない"
+note = "jafixの `allowlist` のパターンは、`custom.pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`u` を付けないので `\\p{sc=Han}` が文字のscriptに当たらない"
 filters = 'allowlist = { allow = ["/\\p{sc=Han}+ TODO:/"] }'
 text = "漢字 TODO: x"
 findings = []
 
 [[cases]]
 name = "al-regex-flag-d"
-note = "jafixの `allowlist` のパターンは、`@textlint-rule/pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`d` をフラグとみなさず、文字列そのものとして探す。jafixは `d` を受けて無視する"
+note = "jafixの `allowlist` のパターンは、`custom.pattern` と同じく `u` 付きのJavaScriptの正規表現で読む。textlintの4.0.0は `@textlint/regexp-string-matcher` 1.1.1 で読み、`d` をフラグとみなさず、文字列そのものとして探す。jafixは `d` を受けて無視する"
 filters = 'allowlist = { allow = ["/TODO: x/d"] }'
 text = "TODO: x"
 findings = []
@@ -211,9 +211,9 @@ messages = ["TODOが残っている: 「TODO: c」"]
 
 [[cases]]
 name = "fix-user-replacement"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "突き合わせと書く"
 pattern = "照合"
 replace = "突き合わせ"
@@ -226,9 +226,9 @@ fixed = "照合する\n\n突き合わせしない"
 
 [[cases]]
 name = "fix-user-replacement-partial"
-rule = "@textlint-rule/pattern"
+rule = "custom.pattern"
 builtin = '''
-[[builtin."@textlint-rule/pattern".patterns]]
+[[rules.custom.pattern.patterns]]
 message = "突き合わせと書く"
 pattern = "照合"
 replace = "突き合わせ"
@@ -241,11 +241,11 @@ fixed = "突き合わせする"
 
 [[cases]]
 name = "fix-builtin"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 filters = 'allowlist = { allow = ["日本語 Rust"] }'
 text = "日本語 Rust\n\n日本語 Go"
@@ -255,11 +255,11 @@ fixed = "日本語 Rust\n\n日本語Go"
 
 [[cases]]
 name = "fix-builtin-space-only"
-rule = "ja-spacing"
+rule = "typography.spacing"
 builtin = '''
-ja-spacing.boundary = true
-ja-spacing.outer = false
-ja-brackets.outer = false
+typography.spacing.boundary = true
+typography.spacing.outer = false
+typography.brackets.outer = false
 '''
 filters = 'allowlist = { allow = [" "] }'
 text = "日本語 Rust"
