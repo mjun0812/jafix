@@ -70,9 +70,68 @@ Each file is read as Markdown regardless of its extension.
 
 Rules that analyze Japanese words and grammar run on paragraphs and headings that may contain Japanese. You can enable both Japanese and English rules for mixed-language text.
 
+## Use with AI agents {#ai-agents}
+
+You can use jafix with Claude Code or Codex through hooks, MCP, or the Agent Skill.
+
+### PostToolUse hook {#hook}
+
+Hooks automatically fix the lines an agent edits and return remaining findings to the agent.
+
+Claude Code (`~/.claude/settings.json` or `.claude/settings.json`):
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "jafix hook claude" }]
+      }
+    ]
+  }
+}
+```
+
+Codex (`~/.codex/hooks.json`):
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [{ "type": "command", "command": "jafix hook codex" }]
+      }
+    ]
+  }
+}
+```
+
+Add `--skip-non-japanese` to the command if the agent also edits English documents.
+
+### MCP {#mcp}
+
+Proofread draft text before writing it to a file.
+
+```sh
+claude mcp add jafix -- jafix mcp
+codex mcp add jafix -- jafix mcp
+```
+
+### Agent Skill {#agent-skill}
+
+Have the agent run jafix after editing even when hooks are not configured.
+
+```sh
+npx skills add mjun0812/jafix
+```
+
+See [AI agent integration](../guides/agents.md) for output details, formatter ordering, and manual skill installation.
+
 ## Next steps {#next}
 
-- [Configure rules](../../guides/configuration.md)
+- [Configure rules](../guides/configuration.md)
 - [Use with Git diff and standard input](../guides/diff-and-stdin.md)
 - [Integrate with AI agents (hooks, MCP, Skill)](../guides/agents.md)
 - [Browse all rules](../rules/index.md)

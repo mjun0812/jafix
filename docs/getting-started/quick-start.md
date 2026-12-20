@@ -67,6 +67,65 @@ example.md:4:4: [sentence.successive-word] 「を」が2回続いている
 
 形態素解析を使う日本語向けルールは日本語の可能性がある段落や見出しに適用します。日本語と英語が混在する本文にも、それぞれ有効にしたルールを使えます。
 
+## AIエージェントで使う {#ai-agents}
+
+Claude CodeやCodexでは、hook・MCP・Agent Skillの3通りでjafixを使えます。
+
+### PostToolUse hook {#hook}
+
+agentが編集した行を自動修正し、残った指摘をagentに返します。
+
+Claude Code(`~/.claude/settings.json`または`.claude/settings.json`):
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "jafix hook claude" }]
+      }
+    ]
+  }
+}
+```
+
+Codex(`~/.codex/hooks.json`):
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [{ "type": "command", "command": "jafix hook codex" }]
+      }
+    ]
+  }
+}
+```
+
+英語の文書も扱う場合は、コマンドに`--skip-non-japanese`を付けます。
+
+### MCP {#mcp}
+
+ファイルへ保存する前に、下書きの文章を校正できます。
+
+```sh
+claude mcp add jafix -- jafix mcp
+codex mcp add jafix -- jafix mcp
+```
+
+### Agent Skill {#agent-skill}
+
+hookを登録していない環境でも、agentが編集後にjafixで校正するようにできます。
+
+```sh
+npx skills add mjun0812/jafix
+```
+
+返る内容や他のformatterとの併用など、詳しい設定は[AIエージェント連携](../guides/agents.md)にあります。
+
 ## 次に読むページ {#next}
 
 - [使うルールを設定する](../guides/configuration.md)
