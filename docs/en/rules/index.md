@@ -60,7 +60,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`sentence.length`](./examples.mdx#sentence.length)                                       | Report         | -       | Flags sentences that exceed the length limit                                                                          |
 | [`sentence.kanji-run`](./examples.mdx#sentence.kanji-run)                     | Report         | -       | Flags runs of consecutive kanji that exceed the limit                                                                 |
 | [`sentence.style`](./examples.mdx#sentence.style) | Report | - | Checks prose style across headings, paragraphs, lists and captions |
-| [`sentence.repetition`](./examples.mdx#sentence.repetition) | Report | - | Repeated particles, adversative が and conjunctions |
+| [`sentence.repetition`](./examples.mdx#sentence.repetition) | Report | - | Repeated particles, adversative が, conjunctions and sentence endings |
 | [`sentence.successive-word`](./examples.mdx#sentence.successive-word)                           | Report         | On      | Flags repeated words and certain repeated marks, including brackets                                                   |
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | Report         | -       | Flags double negatives such as `ないこともない`                                                                       |
 | [`sentence.inflection`](./examples.mdx#sentence.inflection) | Report | - | Missing ら and extra or missing さ |
@@ -81,7 +81,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, loanwords and hype |
+| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, calques, thin evaluations, negative parallelism, loanwords and hype |
 | [`expression.boilerplate`](./examples.mdx#expression.boilerplate) | Report | - | Stock openers, previews, restatements and count announcements |
 | [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | Report | - | Draft instructions, placeholders, chat replies and unfinished tasks |
 

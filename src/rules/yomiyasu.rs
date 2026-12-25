@@ -1,7 +1,9 @@
-//! yomiyasu 3.4.1由来のルール。執筆時の指示とチャット応答はこのファイルで判定し、ほかのルールは下のファイルで
+//! yomiyasu 3.6.1由来のルール。執筆時の指示とチャット応答はこのファイルで判定し、ほかのルールは下のファイルで
 //! 判定する。下のファイルのルールが共に使う前処理は、このファイルに置く
 
 mod bold;
+mod calque;
+mod metaphor;
 mod phrase;
 mod placeholder;
 mod shape;
@@ -62,6 +64,8 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
     }
     reports.extend(symbol::report(src, document, builtin));
     reports.extend(word::report(src, document, builtin));
+    reports.extend(metaphor::report(src, document, builtin));
+    reports.extend(calque::report(src, document, builtin));
     reports
 }
 

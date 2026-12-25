@@ -187,6 +187,7 @@ Each category section below lists its individual setting keys and option details
 | `sentence.inflection.ra` | Flags forms that drop `ら`, such as `見れる` | `technical` |
 | `sentence.inflection.sa` | Flags an extra `さ`, as in `辛さそう`, or a missing `さ`, as in `良そう` | - |
 | `sentence.repetition.conjunctions` | Flags repetition of the first conjunction in sentences that contain one within the same paragraph | `technical` |
+| `sentence.repetition.endings` | Flags three or more consecutive sentences with the same ending (`です`, `ます`, `だ`, etc.) in a paragraph | - |
 | `sentence.repetition.ga` | Flags sentences with two or more uses of the adversative particle `が` | `technical` |
 | [`sentence.repetition.particles`](#ja-repetition-particles) | Flags repeated particles close together in a sentence | `technical` |
 | `sentence.style.body` | Counts polite and plain forms in prose and flags the less frequent style when they are mixed | - |
@@ -246,10 +247,16 @@ Each category section below lists its individual setting keys and option details
 
 | Setting | Check | Enabled by |
 | --- | --- | --- |
+| `expression.ai-vocabulary.calques` | Flags English calques in Japanese prose, such as `ローカルの枝` and `背景実行` | - |
+| `expression.ai-vocabulary.contrast` | Flags negative parallelism patterns such as `AではなくB` and `AでもBでもない。Cだ。` | - |
+| `expression.ai-vocabulary.evaluation` | Flags vague evaluation sentences such as `操作性が高い` | - |
 | [`expression.ai-vocabulary.hype`](#ai-vocabulary-hype) | Flags listed hype expressions such as `革命的な`, meaning “revolutionary” | `anti-ai-slop` |
 | `expression.ai-vocabulary.loanwords` | Flags katakana loanwords that tend to lose meaning, such as `シナジー` and `ロードマップ` | - |
+| `expression.ai-vocabulary.metaphorLabels` | Flags short figurative heading or opening labels not referenced in the body | - |
+| `expression.ai-vocabulary.metaphorVerbs` | Flags figurative verbs common in AI writing, such as `静かに壊れる` and `時間を溶かす` | - |
 | `expression.ai-vocabulary.metaphors` | Flags figurative words common in AI writing, such as `解像度`, `手触り`, and `羅針盤` | `anti-ai-slop` |
 | `expression.ai-vocabulary.phrases` | Flags phrases common in AI writing, such as `多岐にわたる` and `が求められている` | `anti-ai-slop` |
+| `expression.ai-vocabulary.translations` | Flags literal software translations such as `この版`, `版を上げる`, and `回帰が発生` | - |
 | [`expression.ai-vocabulary.words`](#ai-vocabulary-words) | Flags words common in AI writing by matching their base form and part of speech | - |
 | `expression.draft-residue.chat` | Flags stock chat replies left in prose, such as `ご質問ありがとうございます` | `anti-ai-slop` |
 | `expression.draft-residue.instruction` | Flags writing instructions left in the prose and scope exclusions without a reference | `anti-ai-slop` |

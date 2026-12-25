@@ -106,6 +106,13 @@ pub struct Builtin {
     pub yomiyasu_renyo_noun: bool,
     pub yomiyasu_slop_vocabulary: bool,
     pub yomiyasu_katakana_term: bool,
+    pub yomiyasu_calque: bool,
+    pub yomiyasu_translated_term: bool,
+    pub yomiyasu_metaphor_verb: bool,
+    pub yomiyasu_metaphor_label: bool,
+    pub yomiyasu_thin_evaluation: bool,
+    pub yomiyasu_negative_parallelism: bool,
+    pub yomiyasu_sentence_end_repetition: bool,
 }
 
 impl Default for Builtin {
@@ -195,6 +202,13 @@ impl Default for Builtin {
             yomiyasu_renyo_noun: false,
             yomiyasu_slop_vocabulary: false,
             yomiyasu_katakana_term: false,
+            yomiyasu_calque: false,
+            yomiyasu_translated_term: false,
+            yomiyasu_metaphor_verb: false,
+            yomiyasu_metaphor_label: false,
+            yomiyasu_thin_evaluation: false,
+            yomiyasu_negative_parallelism: false,
+            yomiyasu_sentence_end_repetition: false,
         }
     }
 }
@@ -387,6 +401,13 @@ impl Builtin {
             RuleId::YomiyasuRenyoNoun => self.yomiyasu_renyo_noun,
             RuleId::YomiyasuSlopVocabulary => self.yomiyasu_slop_vocabulary,
             RuleId::YomiyasuKatakanaTerm => self.yomiyasu_katakana_term,
+            RuleId::YomiyasuCalque => self.yomiyasu_calque,
+            RuleId::YomiyasuTranslatedTerm => self.yomiyasu_translated_term,
+            RuleId::YomiyasuMetaphorVerb => self.yomiyasu_metaphor_verb,
+            RuleId::YomiyasuMetaphorLabel => self.yomiyasu_metaphor_label,
+            RuleId::YomiyasuThinEvaluation => self.yomiyasu_thin_evaluation,
+            RuleId::YomiyasuNegativeParallelism => self.yomiyasu_negative_parallelism,
+            RuleId::YomiyasuSentenceEndRepetition => self.yomiyasu_sentence_end_repetition,
         }
     }
 
@@ -670,6 +691,17 @@ impl Builtin {
             RuleId::YomiyasuRenyoNoun => self.yomiyasu_renyo_noun = enabled(options)?,
             RuleId::YomiyasuSlopVocabulary => self.yomiyasu_slop_vocabulary = enabled(options)?,
             RuleId::YomiyasuKatakanaTerm => self.yomiyasu_katakana_term = enabled(options)?,
+            RuleId::YomiyasuCalque => self.yomiyasu_calque = enabled(options)?,
+            RuleId::YomiyasuTranslatedTerm => self.yomiyasu_translated_term = enabled(options)?,
+            RuleId::YomiyasuMetaphorVerb => self.yomiyasu_metaphor_verb = enabled(options)?,
+            RuleId::YomiyasuMetaphorLabel => self.yomiyasu_metaphor_label = enabled(options)?,
+            RuleId::YomiyasuThinEvaluation => self.yomiyasu_thin_evaluation = enabled(options)?,
+            RuleId::YomiyasuNegativeParallelism => {
+                self.yomiyasu_negative_parallelism = enabled(options)?
+            }
+            RuleId::YomiyasuSentenceEndRepetition => {
+                self.yomiyasu_sentence_end_repetition = enabled(options)?
+            }
         }
         Ok(())
     }

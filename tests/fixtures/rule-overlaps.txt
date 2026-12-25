@@ -38,6 +38,7 @@
 2	english.spelling | english.spelling
 1	english.terminology + english.spelling | english.terminology
 1	english.terminology | english.spelling
+3	expression.ai-vocabulary | expression.ai-vocabulary
 9	expression.ai-vocabulary | sentence.enumeration
 5	expression.ai-vocabulary | wording.technical-style
 3	expression.draft-residue | characters.common-kanji
@@ -46,8 +47,10 @@
 5	markdown.emphasis (fixable) | markdown.emphasis
 53	markdown.emphasis | markdown.emphasis
 10	punctuation.dash | punctuation.dash
+1	sentence.inflection | sentence.repetition
 1	sentence.kanji-run | characters.common-kanji
-1	sentence.repetition | wording.technical-style
+1	sentence.repetition | sentence.repetition
+1	sentence.repetition | wording.technical-style | sentence.repetition
 13	sentence.style | sentence.style
 1	sentence.style | wording.technical-style
 1	sentence.style | wording.technical-style | sentence.style

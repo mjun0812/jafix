@@ -120,11 +120,18 @@ pub enum RuleId {
     YomiyasuRenyoNoun,
     YomiyasuSlopVocabulary,
     YomiyasuKatakanaTerm,
+    YomiyasuCalque,
+    YomiyasuTranslatedTerm,
+    YomiyasuMetaphorVerb,
+    YomiyasuMetaphorLabel,
+    YomiyasuThinEvaluation,
+    YomiyasuNegativeParallelism,
+    YomiyasuSentenceEndRepetition,
 }
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 115] = [
+    pub const ALL: [RuleId; 122] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -240,6 +247,13 @@ impl RuleId {
         RuleId::YomiyasuRenyoNoun,
         RuleId::YomiyasuSlopVocabulary,
         RuleId::YomiyasuKatakanaTerm,
+        RuleId::YomiyasuCalque,
+        RuleId::YomiyasuTranslatedTerm,
+        RuleId::YomiyasuMetaphorVerb,
+        RuleId::YomiyasuMetaphorLabel,
+        RuleId::YomiyasuThinEvaluation,
+        RuleId::YomiyasuNegativeParallelism,
+        RuleId::YomiyasuSentenceEndRepetition,
     ];
 
     /// `check` の出力の `[<rule-id>]` に使う名前
@@ -347,6 +361,13 @@ impl RuleId {
             RuleId::YomiyasuRenyoNoun => "wording.verbal-noun",
             RuleId::YomiyasuSlopVocabulary => "expression.ai-vocabulary.metaphors",
             RuleId::YomiyasuKatakanaTerm => "expression.ai-vocabulary.loanwords",
+            RuleId::YomiyasuCalque => "expression.ai-vocabulary.calques",
+            RuleId::YomiyasuTranslatedTerm => "expression.ai-vocabulary.translations",
+            RuleId::YomiyasuMetaphorVerb => "expression.ai-vocabulary.metaphorVerbs",
+            RuleId::YomiyasuMetaphorLabel => "expression.ai-vocabulary.metaphorLabels",
+            RuleId::YomiyasuThinEvaluation => "expression.ai-vocabulary.evaluation",
+            RuleId::YomiyasuNegativeParallelism => "expression.ai-vocabulary.contrast",
+            RuleId::YomiyasuSentenceEndRepetition => "sentence.repetition.endings",
         }
     }
 }
