@@ -8,7 +8,7 @@ Use `presets` or select individual rules under `[rules]` in the [configuration](
 | Action  | **Fix** rules are applied by `jafix fix` and the hooks. **Report** rules only flag findings. `jafix check` lists both |
 | Default | **On** marks the 7 rules that run without configuration. **-** marks rules you add in the configuration              |
 
-See [Rule options](./options.md) for options and defaults, and [Rule behavior](./behavior.md) for details on how jafix applies rules. [Rule examples](./examples.mdx) shows how each rule changes text, with one image per rule. Each rule ID in the tables links to its example.
+See [Rule options](../reference/rule-options.md) for options and defaults, and [Rule behavior](../concepts/behavior.md) for details on how jafix applies rules. [Rule examples](./examples.mdx) shows how each rule changes text, with one image per rule. Each rule ID in the tables links to its example.
 
 Run `jafix rules` to see which rules your configuration enables.
 
@@ -18,7 +18,7 @@ jafix rules docs/guide.md
 
 It prints one rule per line as three tab-separated fields. The first field is the rule ID. The second is `有効` (enabled) or `無効` (disabled) after applying the global and project settings. The third lists the presets that include the rule, or `-` if no preset does. This `-` differs from the `-` in the Default column above. When you pass a file or directory, jafix answers with the project settings found from that path. File exclusions (`exclude` and `report-exclude`) are not applied, so a rule enabled by the settings shows `有効` even for an excluded file.
 
-A rule shows as enabled if any of its checks are enabled. See [individual settings](./options.md#groups) for details and defaults.
+A rule shows as enabled if any of its checks are enabled. See [individual settings](../reference/rule-options.md#groups) for details and defaults.
 
 ## Brackets, spacing and width {#spacing}
 
@@ -115,4 +115,4 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 ## Japanese translation style guide {#jtf-style}
 
-Select checks from the [JTF style guide](https://www.jtf.jp/tips/styleguide) individually in the [options table](./options.md#groups). To flag half-width parentheses in Japanese and keep spacing and matching checks, include all three settings in the [bracket example](../guides/configuration.md#rules).
+Select checks from the [JTF style guide](https://www.jtf.jp/tips/styleguide) individually in the [options table](../reference/rule-options.md#groups). To flag half-width parentheses in Japanese and keep spacing and matching checks, include all three settings in the [bracket example](../guides/configuration.md#rules).

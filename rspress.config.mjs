@@ -32,9 +32,9 @@ export default defineConfig({
         lang: 'ja',
         nav: [
           { text: 'ガイド', link: '/getting-started/installation', activeMatch: '^/(getting-started|guides)/' },
-          { text: '設定', link: '/guides/configuration', activeMatch: '^/guides/config' },
+          { text: '連携', link: '/integrations/hooks', activeMatch: '^/integrations/' },
           { text: 'ルール', link: '/rules/', activeMatch: '^/rules/' },
-          { text: 'リファレンス', link: '/reference/cli', activeMatch: '^/(reference|internals)/' },
+          { text: 'リファレンス', link: '/reference/cli', activeMatch: '^/(concepts|reference|internals)/' },
         ],
         sidebar: {
           '/': [
@@ -48,28 +48,43 @@ export default defineConfig({
             {
               text: 'ガイド',
               items: [
-                { text: '設定の基本', link: '/guides/configuration' },
+                { text: 'チェックと自動修正', link: '/guides/usage' },
+                { text: '設定とプリセット', link: '/guides/configuration' },
                 { text: '設定ファイルを作る', link: '/guides/config-builder' },
                 { text: '除外とフィルター', link: '/guides/filters' },
-                { text: 'Git差分と標準入力', link: '/guides/diff-and-stdin' },
-                { text: 'AIエージェント連携', link: '/guides/agents' },
+                { text: '独自ルールを作る', link: '/guides/custom-rules' },
+              ],
+            },
+            {
+              text: '連携',
+              items: [
+                { text: 'PostToolUse hook', link: '/integrations/hooks' },
+                { text: 'MCPサーバー', link: '/integrations/mcp' },
+                { text: 'Agent Skill', link: '/integrations/skills' },
               ],
             },
             {
               text: 'ルール',
               items: [
                 { text: 'ルール一覧', link: '/rules/' },
-                { text: 'ルールのオプション', link: '/rules/options' },
                 { text: 'ルールの例', link: '/rules/examples' },
-                { text: 'ルールの判定仕様', link: '/rules/behavior' },
+              ],
+            },
+            {
+              text: '仕組み',
+              items: [
+                { text: '判定と修正の仕組み', link: '/concepts/behavior' },
+                { text: '言語判定', link: '/concepts/language' },
               ],
             },
             {
               text: 'リファレンス',
               items: [
                 { text: 'CLIコマンド', link: '/reference/cli' },
+                { text: 'ルールのオプション', link: '/reference/rule-options' },
+                { text: '設定仕様とエラー条件', link: '/reference/config' },
                 { text: '出力形式と終了コード', link: '/reference/output' },
-                { text: '言語判定', link: '/reference/language' },
+                { text: 'textlint・yomiyasuとの違い', link: '/reference/differences' },
               ],
             },
             {
@@ -86,9 +101,9 @@ export default defineConfig({
         lang: 'en',
         nav: [
           { text: 'Guide', link: '/en/getting-started/installation', activeMatch: '^/en/(getting-started|guides)/' },
-          { text: 'Configuration', link: '/en/guides/configuration', activeMatch: '^/en/guides/config' },
+          { text: 'Integrations', link: '/en/integrations/hooks', activeMatch: '^/en/integrations/' },
           { text: 'Rules', link: '/en/rules/', activeMatch: '^/en/rules/' },
-          { text: 'Reference', link: '/en/reference/cli', activeMatch: '^/en/(reference|internals)/' },
+          { text: 'Reference', link: '/en/reference/cli', activeMatch: '^/en/(concepts|reference|internals)/' },
         ],
         sidebar: {
           '/en/': [
@@ -102,28 +117,43 @@ export default defineConfig({
             {
               text: 'Guides',
               items: [
-                { text: 'Configuration', link: '/en/guides/configuration' },
+                { text: 'Checking and fixing', link: '/en/guides/usage' },
+                { text: 'Configuration and presets', link: '/en/guides/configuration' },
                 { text: 'Build a configuration file', link: '/en/guides/config-builder' },
                 { text: 'Exclusions and filters', link: '/en/guides/filters' },
-                { text: 'Git diff and standard input', link: '/en/guides/diff-and-stdin' },
-                { text: 'AI agent integration', link: '/en/guides/agents' },
+                { text: 'Custom rules', link: '/en/guides/custom-rules' },
+              ],
+            },
+            {
+              text: 'Integrations',
+              items: [
+                { text: 'PostToolUse hooks', link: '/en/integrations/hooks' },
+                { text: 'MCP server', link: '/en/integrations/mcp' },
+                { text: 'Agent Skill', link: '/en/integrations/skills' },
               ],
             },
             {
               text: 'Rules',
               items: [
                 { text: 'Rules', link: '/en/rules/' },
-                { text: 'Rule options', link: '/en/rules/options' },
                 { text: 'Rule examples', link: '/en/rules/examples' },
-                { text: 'Rule behavior', link: '/en/rules/behavior' },
+              ],
+            },
+            {
+              text: 'Concepts',
+              items: [
+                { text: 'Rule behavior', link: '/en/concepts/behavior' },
+                { text: 'Language detection', link: '/en/concepts/language' },
               ],
             },
             {
               text: 'Reference',
               items: [
                 { text: 'CLI commands', link: '/en/reference/cli' },
+                { text: 'Rule options', link: '/en/reference/rule-options' },
+                { text: 'Configuration reference', link: '/en/reference/config' },
                 { text: 'Output formats and exit codes', link: '/en/reference/output' },
-                { text: 'Language detection', link: '/en/reference/language' },
+                { text: 'Differences from textlint', link: '/en/reference/differences' },
               ],
             },
             {

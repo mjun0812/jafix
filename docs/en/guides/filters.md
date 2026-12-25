@@ -2,7 +2,7 @@
 
 
 
-This page covers file exclusions (`exclude`, `report-exclude`), pattern syntax, and in-document range filters (`[filters]`). For general configuration and rule selection, see [Configuration](./configuration.md).
+This page covers file exclusions (`exclude`, `report-exclude`) and in-document range filters (`[filters]`). For general configuration and rule selection, see [Configuration and presets](./configuration.md).
 
 ## Exclude files {#exclude}
 
@@ -22,13 +22,9 @@ In the global file, use an absolute path or start the pattern with `~/` or `**/`
 On Windows, an absolute pattern can be written as `C:/work/docs/**`.
 In the project file, relative patterns resolve from the directory of `.jafix.toml`.
 
-## Patterns {#patterns}
-
-Options such as `sentence.length.skipPatterns` accept literal strings or JavaScript regular expressions in `/source/flags` form. See the [pattern syntax and accepted flags](../../guides/filters.md#patterns) in Japanese.
-
 ## Exclude ranges within files {#filters}
 
-The `[filters]` table excludes ranges of prose from fixes and findings. Both filters are off by default. `comments` uses HTML comments to mark a range, and `allowlist` uses matched patterns.
+The `[filters]` table excludes ranges of prose from fixes and findings. Both filters are off by default. `comments` uses HTML comments to mark a range, and `allowlist` uses matched [patterns](../reference/config.md#patterns).
 
 ```toml
 [filters]

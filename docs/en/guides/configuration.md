@@ -1,11 +1,11 @@
-# Configuration
+# Configuration and presets
 
 Use the [configuration builder](./config-builder.mdx) to select presets and individual rules, then copy or download the TOML. Changing presets preserves individual settings and options.
 
 Without a configuration file, jafix runs the [7 default rules](#defaults).
 Write TOML to change the rules.
 
-## Configuration files {#files}
+## Configuration and presets files {#files}
 
 | Kind    | Path                          | Use it for                                  |
 | ------- | ----------------------------- | ------------------------------------------- |
@@ -79,11 +79,11 @@ presets = ["technical", "anti-ai-slop"]
 sentence.length = { max = 120 }
 ```
 
-The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](../rules/options.md#groups). For English alone, set `english = true` under `[rules]`.
+The technical preset selects 23 checks across 19 rules, four of which are already active by default. See the [check list](../reference/rule-options.md#groups). For English alone, set `english = true` under `[rules]`.
 
 ## Configure categories and individual rules {#rules}
 
-Use the same `category.rule` ID in [the rule list](../rules/index.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](../rules/options.md#groups).
+Use the same `category.rule` ID in [the rule list](../rules/index.md), findings and disable comments. Under `[rules]`, use `typography.brackets` or put `brackets` under `[rules.typography]`. A table on a grouped rule selects only the [checks you list](../reference/rule-options.md#groups).
 
 A dotted key such as `typography.brackets.prefer` also defines a table. It disables omitted checks even if defaults or presets enabled them. The example keeps spacing and matching checks with `outer` and `sentence`.
 
@@ -114,7 +114,7 @@ sentence.length = { max = 120 } # add a rule with an option
 
 ## Invalid configuration {#errors}
 
-An undefined key makes jafix print the reason and exit with code 2.
+An undefined key makes jafix print the reason and exit with code 2 (`1` for hooks).
 Use an array of preset names. Unknown names and non-string entries are invalid.
 
 ```console
@@ -122,13 +122,16 @@ $ jafix check example.md
 jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 ```
 
-## Configuration example {#example}
+See [Configuration reference](../reference/config.md#errors) for all validation and rule conflict conditions.
+
+## Configuration and presets example {#example}
 
 The [configuration example](../../guides/configuration.md#example) combines rule options and file exclusions with custom patterns.
 
 ## More detail {#more}
 
+- [Custom rules (`custom.prh` and `custom.pattern`)](./custom-rules.md)
 - [Rules](../rules/index.md): rule IDs and behavior
-- [Rule options and default values](../rules/options.md)
-- [Replacement order and conflicts](../rules/behavior.md#application)
+- [Rule options and default values](../reference/rule-options.md)
+- [Replacement order and conflicts](../concepts/behavior.md#application)
 - [Glob resolution](../../guides/filters.md#exclude) (Japanese)

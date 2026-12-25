@@ -6,7 +6,13 @@ export default function HomeBenchmark() {
   const { benchmark } = useFrontmatter().frontmatter
   return (
     <section className="home-benchmark" aria-labelledby="benchmark-title">
-      <h2 id="benchmark-title">{benchmark.title}</h2>
+      <div className="home-benchmark-header">
+        <h2 id="benchmark-title">{benchmark.title}</h2>
+        <Link className="home-benchmark-link" href={benchmark.link}>
+          {benchmark.linkText}
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
       <div className="home-benchmark-table">
         <table aria-labelledby="benchmark-title">
           <thead>
@@ -29,7 +35,6 @@ export default function HomeBenchmark() {
           </tbody>
         </table>
       </div>
-      <Link href={benchmark.link}>{benchmark.linkText}</Link>
     </section>
   )
 }

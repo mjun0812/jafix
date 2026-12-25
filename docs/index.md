@@ -17,15 +17,14 @@ benchmark:
   ratioLabel: 倍率
   ratioUnit: 倍
   link: /internals/benchmark
-  linkText: 詳細
+  linkText: 詳しく見る
 features:
   - title: チェックと自動修正
     details: checkはファイルを書き換えずに指摘を表示します。fixは修正できる箇所を直して保存します。
     link: /getting-started/quick-start
-  - title: 設定なしで使える
-    details: 設定ファイルがなくても7ルールが有効です。使うルールはTOMLで選べます。
-    link: /guides/configuration
+    span: 6
   - title: agentのhook
     details: Claude CodeやCodexが追加・変更した行を編集後に自動修正し、残った指摘を返します。
-    link: /guides/agents
+    link: /integrations/hooks
+    span: 6
 ---

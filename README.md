@@ -42,14 +42,14 @@ jafix fix example.txt
 入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/reference/output.html#encoding)
 Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。
 
-パイプで渡したテキストを校正するには、ファイルの代わりに`-`を指定します。`check`は指摘のパスを`<stdin>`として表示し、`fix`はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/guides/diff-and-stdin.html#stdin)
+パイプで渡したテキストを校正するには、ファイルの代わりに`-`を指定します。`check`は指摘のパスを`<stdin>`として表示し、`fix`はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/guides/usage.html#stdin)
 
 ```sh
 echo "本文（補足）です。" | jafix check -
 echo "本文（補足）です。" | jafix fix -
 ```
 
-この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](https://mjunya.com/jafix/guides/diff-and-stdin.html#stdin)
+この例は、パイプへ文字をUTF-8で渡すシェルを前提にしています。[PowerShellでの渡し方](https://mjunya.com/jafix/guides/usage.html#stdin-encoding)
 
 組み込みのルールが今の設定で有効かどうかは、`jafix rules` で確かめられます。
 
@@ -59,7 +59,7 @@ jafix rules
 
 1行に1ルールを、ルールID、`有効` か `無効`、属するpresetの名前の順にタブで区切って出力します。複数のpresetに属する場合は3つ目の欄をカンマで区切り、どのpresetにも属さなければ `-` を出力します。ファイルを渡すと、そのファイルに使うプロジェクト設定で答えます。`exclude` と `report-exclude` によるファイルの除外は反映しません。
 
-`check`、`fix`、`hook`は、既定では日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしていても、英語の本文を校正するには[`--all-languages`](https://mjunya.com/jafix/cli.html#all-languages)を付けます。
+`check`、`fix`、`hook`は、既定では日本語以外と判定した本文を直さず、指摘もしません。英語向けルールを有効にしていても、英語の本文を校正するには[`--all-languages`](https://mjunya.com/jafix/concepts/language.html#all-languages)を付けます。
 
 日本語以外の文章を含むファイルで、どの範囲を日本語と判定するかは `jafix lang` で確かめられます。
 
@@ -67,7 +67,7 @@ jafix rules
 jafix lang example.md
 ```
 
-段落・見出し・表ごとに本文の言語を`ja` (日本語)、`other` (日本語以外)、`unknown` (判定できない)のどれかに決め、連続する同じ言語の範囲を行の左の記号と背景色で示します。`--output-format json`を指定すると、ファイルごとの言語と範囲の行・バイト位置をJSONで出力します。[詳細](https://mjunya.com/jafix/reference/language.html#lang)
+段落・見出し・表ごとに本文の言語を`ja` (日本語)、`other` (日本語以外)、`unknown` (判定できない)のどれかに決め、連続する同じ言語の範囲を行の左の記号と背景色で示します。`--output-format json`を指定すると、ファイルごとの言語と範囲の行・バイト位置をJSONで出力します。[詳細](https://mjunya.com/jafix/concepts/language.html#lang)
 
 各コマンドの実行例と終了コードは`jafix <コマンド> --help`で表示できます。agentやスクリプトから使う場合は、`jafix --usage`でコマンド体系を、`jafix check --schema`でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/reference/cli.html#rules)
 
@@ -112,11 +112,11 @@ Claude CodeやCodexのPostToolUse hookに登録すると、jafixは `.md` ファ
 | Claude Code | `settings.json` | `Edit\|Write` | `jafix hook claude` |
 | Codex       | `hooks.json`    | `apply_patch` | `jafix hook codex`  |
 
-[登録用のJSONとhookの挙動](https://mjunya.com/jafix/guides/agents.html)
+[登録用のJSONとhookの挙動](https://mjunya.com/jafix/integrations/hooks.html)
 
 ## MCP
 
-`jafix mcp`を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](https://mjunya.com/jafix/guides/agents.html#mcp)
+`jafix mcp`を登録すると、agentが下書きの文章を直接チェックし、自動修正した本文を受け取れます。[MCPの登録手順](https://mjunya.com/jafix/integrations/mcp.html)
 
 ## Agent Skill
 

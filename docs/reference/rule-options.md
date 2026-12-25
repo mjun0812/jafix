@@ -1,0 +1,580 @@
+# ルールのオプション
+
+設定ファイルの`[rules]`に指定できるオプションと既定値を、ルール一覧と同じ分野順で示します。実際に使われる値はプリセットやルールの指定によって変わります。 [設定とプリセット](../guides/configuration.md#rules) · [ルール一覧](../rules/index.md) · [ルールの例](../rules/examples.mdx)
+
+## 目的別の設定項目 {#groups}
+
+ルールに`true`を指定すると全項目が有効になり、`false`で全項目が無効になります。表を指定すると、presetや共通設定で有効だった項目も含めて、書いた項目だけを選び直します。たとえば次の設定では、コードとリンクの前後だけを調べます。
+
+```toml
+[rules]
+typography.inline-spacing = { code = true, link = true }
+```
+
+`jafix rules`は1項目でも有効ならルールを「有効」と表示します。指摘と無効化コメントには、「分野.ルール」の2階層のIDを使います。たとえば`typography.inline-spacing`を無効にするとコードとリンクの両方が対象外になります。
+
+同じ箇所に複数の判定が当たる場合、閉じ忘れは文単位の判定を、ひらがな表記は品詞を示す指摘を優先します。禁止した感嘆符や疑問符には、字幅や直後の空白を指摘しません。
+
+### 丸括弧の字幅とAI語の選び方
+
+`typography.brackets = true`は丸括弧を半角に直し、ほかの括弧の判定も有効にします。和文の半角丸括弧を指摘するには`prefer = "全角"`を選びます。字幅を調べない場合は表から`prefer`を省きます。次の例では和文の丸括弧と括弧の外側の空白、閉じ忘れを調べ、AI語は語彙と言い回しだけを指摘します。
+
+```toml
+[rules]
+typography.brackets = { prefer = "全角", outer = true, sentence = true }
+expression.ai-vocabulary = { words = true, phrases = true }
+```
+
+### 判定ごとの設定キー
+
+ドットで区切ったキーも、`[rules.characters.invisible.control]`のような見出しも表を作ります。以下の例で1項目だけを書くと、同じルールのほかの判定は既定やプリセット、共通設定で有効でも無効になります。たとえば`typography.brackets.outer = false`だけを書くと、括弧の判定はすべて止まります。残したい判定も同じ表に書いてください。
+
+各分野の節に、その分野の設定キー一覧とオプション詳細をまとめています。
+
+## 括弧・空白・字幅 {#spacing}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| `typography.alphabet-width.half` | 全角のアルファベットを半角にする | - |
+| [`typography.alphabet-width.preferWidth`](#alphabet-width-preferWidth) | アルファベットを設定に従って半角か全角にそろえる | - |
+| [`typography.brackets.adjacent`](#3.3) | 括弧の内側と外側の空白を削除する。設定によっては半角丸括弧の外側に空白が必要な箇所も指摘する | - |
+| `typography.brackets.angles` | 段落内で対にならない山括弧を指摘する。矢印や `<=` などは対象から外す | - |
+| `typography.brackets.asciiQuotes` | 段落内で半角の二重引用符が奇数個なら指摘する | - |
+| `typography.brackets.braces` | 段落内で対にならない波括弧を指摘する | - |
+| `typography.brackets.doubleQuotes` | 段落内で対にならない二重かぎ括弧を指摘する | - |
+| `typography.brackets.outer` | 日本語の文字と括弧の間の空白を削除する | - |
+| `typography.brackets.prefer = "全角"` | 和文の半角丸括弧を指摘する | - |
+| `typography.brackets.prefer = "半角"` | 全角括弧を半角にする | - |
+| `typography.brackets.quotes` | 段落内で対にならないかぎ括弧を指摘する | - |
+| `typography.brackets.sentence` | 対になる括弧や引用符の片方が欠けている箇所を指摘する | `technical` |
+| `typography.brackets.spacing` | 対象の括弧の内側と外側の空白を削除する | - |
+| `typography.brackets.square` | 和文の半角角括弧を指摘する | - |
+| [`typography.inline-spacing.code`](#ja-inline-spacing-code) | 日本語の文字とインラインコードの間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.emphasis`](#ja-inline-spacing-emphasis) | 日本語の文字と強調の間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.link`](#ja-inline-spacing-link) | 日本語の文字とリンクの間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.strong`](#ja-inline-spacing-strong) | 日本語の文字と太字の間の空白を、前後それぞれの設定に従って扱う | - |
+| `typography.katakana.longVowel` | カタカナ語の末尾の長音表記を辞書に従って指摘する | - |
+| `typography.katakana.middleDot` | 半角の中黒を全角にする | - |
+| `typography.katakana.spacing` | カタカナ語を全角空白で区切ると指摘する | - |
+| `typography.katakana.spelling` | 半角カナを全角にし、辞書にあるカタカナ語の表記を指摘する | - |
+| `typography.katakana.width` | 半角カナを全角カナにする | `technical` |
+| `typography.spacing.ascii` | 和文の文字と半角英数字の間の半角空白を削除する | - |
+| [`typography.spacing.boundary`](#ja-spacing-boundary) | 設定に応じて全角文字と半角英数字の間の空白を削除するか、空白が必要な箇所を指摘する | - |
+| `typography.spacing.fullWidth` | 全角文字どうしの間の半角空白を削除する | - |
+| `typography.spacing.outer` | 日本語の文字と半角英数字の間の空白を削除する | - |
+| `typography.spacing.slash` | スラッシュの前後の空白を削除する | - |
+
+`typography.inline-spacing`の4項目では、前後の空白を削除する側は`false`、空白がなければ指摘する側は`true`を指定します。
+
+### `typography.brackets.adjacent` {#3.3}
+
+`typography.brackets.adjacent`のオプションは`allowOutsideHalfParentheses`(真偽値、既定値`true`)と`requireOutsideHalfParentheses`(真偽値、既定値`false`)です。`allowOutsideHalfParentheses = true`は、半角の`(`の前と`)`の後ろの空白のうち、括弧に接する文字が半角空白のものを削除しません。`日本語 (補足) です`の空白は残り、`日本語　(補足)`の全角空白は削除します。`requireOutsideHalfParentheses = true`は、日本語の文字に接した半角の`(`と`)`を、外側に半角空白を入れるよう指摘します。2つを`allowOutsideHalfParentheses = false`と`requireOutsideHalfParentheses = true`の組で書くと、削除した空白を求め続けるため設定の不正になります。
+
+### `typography.spacing.boundary` {#ja-spacing-boundary}
+
+既定値は`space`が`"never"`、`lintStyledNode`が`false`、`allows`が`[]`です。
+
+`space`は`"never"`、`"always"`または`"alphabets"`・`"numbers"`・`"punctuation"`を選んだ配列です。`"always"`は`["alphabets", "numbers"]`と同じです。`"punctuation"`を含めると、`、`・`。`と半角英数字の間も判定します。
+
+`lintStyledNode`を`true`にすると、見出しや強調などの本文も判定します。`allows`は、判定する並びの先頭が[パターン記法](./config.md#patterns)の一致範囲にあれば、その箇所を外す設定です。
+
+### `typography.inline-spacing.code` {#ja-inline-spacing-code}
+
+インラインコードの手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
+
+### `typography.inline-spacing.emphasis` {#ja-inline-spacing-emphasis}
+
+強調の手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
+
+### `typography.inline-spacing.link` {#ja-inline-spacing-link}
+
+リンクの手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
+
+### `typography.inline-spacing.strong` {#ja-inline-spacing-strong}
+
+太字の手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
+
+### `typography.alphabet-width.preferWidth` {#alphabet-width-preferWidth}
+
+`typography.alphabet-width.preferWidth`の`prefer`は、全角英字を半角にする`"半角"`か、半角英字を全角にする`"全角"`です。既定値は`"半角"`です。`"全角"`は、インラインコードとURLを除く本文の英字をすべて全角にします。元のソースの英字を置き換えるので、`&amp;`のような文字参照の英字も全角になり、文字参照として読まれなくなります。
+
+## 文字と数字 {#characters}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| [`characters.invisible.control`](#invisible-characters-control) | 許可されていない制御文字を削除する | `technical` |
+| `characters.invisible.zeroWidth` | ゼロ幅スペースを削除する | `technical` |
+| `characters.common-kanji` | 常用漢字表にない漢字を指摘する | - |
+| [`characters.hiragana.adverb`](#ja-hiragana-adverb) | 「既に」など、ひらがなで書く副詞を漢字で書いた箇所を指摘する | - |
+| [`characters.hiragana.auxiliary`](#ja-hiragana-auxiliary) | 「お願い致します」の「致し」など、補助動詞を漢字で書いた箇所を指摘する | - |
+| `characters.hiragana.dictionary` | 「予め」など、ひらがなで書く語を漢字で表した箇所を指摘する | - |
+| [`characters.hiragana.noun`](#ja-hiragana-noun) | 形式名詞を漢字で書いた箇所を指摘する。「ほう」と「うえ」は設定で対象から外せる | - |
+| `characters.hiragana.pronoun` | 「何処」など、ひらがなで書く代名詞を漢字で書いた箇所を指摘する | - |
+| `characters.number.counter` | 数字に続く「ヶ月」など、辞書にある助数詞の表記を指摘する | - |
+| `characters.number.decimal` | カンマを小数点に使った箇所を指摘する | - |
+| `characters.number.notation` | 算用数字と漢数字の使い分けを確認する。`一つ返事で三つ`では例外に当たらない`三つ`だけを指摘する | `technical` |
+| `characters.number.range` | 数値の範囲に半角のチルダを使うと指摘する | - |
+| `characters.number.width` | 全角の算用数字を半角にする | - |
+| `characters.normalization` | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する | `technical` |
+| [`characters.unnatural-alphabet`](#ja-unnatural-alphabet) | 日本語の文字に挟まれた1文字のアルファベットを指摘する | `technical` |
+
+### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
+
+`rulePath`にYAMLファイルのパスを書くと、組み込みの辞書を置き換えます。省くと組み込みの辞書を使います。相対パスは設定ファイルのあるディレクトリを基準にし、`~/`はホームディレクトリに展開します。
+
+`rulePath`の辞書はtextlintと同じ形のYAMLです。
+
+```yaml
+message: ひらがなで書く補助動詞
+dict:
+  - expected: いたし
+    tokens:
+      - surface_form: 致し
+        pos: 動詞
+        pos_detail_1: 非自立
+```
+
+`message`は空でない文字列で、指摘の文面の先頭に使います(`ひらがなで書く補助動詞: 「致し」を「いたし」にする`)。`dict`は空でない配列です。各項目は置き換え後の語の`expected`(文字列)と、期待するトークンの並びの`tokens`(空でない配列)を持ちます。項目のほかのキー(`extensions`など)は読みません。`tokens`の要素は`expression.ai-vocabulary.words`の利用者の辞書と同じく読みます。 [トークンの書き方](#ai-word-dictionary)
+
+### `characters.hiragana.noun` {#ja-hiragana-noun}
+
+`characters.hiragana.noun`の`detection_hou_kata`を`false`にすると`ほう`にする項目を、`detection_ue`を`false`にすると`うえ`にする項目を当てません。どちらも既定値は`true`です。
+
+### `characters.hiragana.adverb` {#ja-hiragana-adverb}
+
+`rulePath`にYAMLファイルのパスを書くと、組み込みの副詞の辞書を置き換えます。省くと組み込みの辞書を使います。 [パスとYAMLの書き方](#ja-hiragana-auxiliary)
+
+### `characters.invisible.control` {#invisible-characters-control}
+
+```toml
+[rules.characters.invisible]
+zeroWidth = true
+
+[rules.characters.invisible.control]
+allow = []
+```
+
+`allow` には許可する文字を1文字ずつ書きます。
+
+### `characters.unnatural-alphabet` {#ja-unnatural-alphabet}
+
+```toml
+[rules.characters.unnatural-alphabet]
+allow = ["a", "i", "u", "e", "o", "n", "/[A-Z]/"]
+allowCommonCase = true
+```
+
+`allow`には例外にする[パターン記法](./config.md#patterns)を書きます。
+
+## 句読点と記号 {#punctuation}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| [`punctuation.comma-count.ascii`](#ja-comma-count-ascii) | 1文の中の半角カンマが上限を超えると指摘する | `technical` |
+| [`punctuation.comma-count.japanese`](#ja-comma-count-japanese) | 1文の中の読点が上限を超えると指摘する | `standard`, `technical` |
+| `punctuation.dash.character` | 和文のダッシュ(U+2012〜U+2015)を指摘する | - |
+| `punctuation.dash.decoration` | 補足や余韻のために置いたダッシュ(`——`)を指摘する | - |
+| `punctuation.dash.hyphen` | 和文のハイフンを指摘する | - |
+| `punctuation.dash.insertion` | 「今日——正確には昨日——」のように、ダッシュで挟んだ挿入句を指摘する | - |
+| `punctuation.dash.listEnding` | 「速さ、軽さ、静けさ──。」のように、名詞の並びをダッシュで終える文を指摘する | - |
+| `punctuation.period.beforeClosing` | 閉じ括弧の直前の句点を指摘する | - |
+| `punctuation.period.heading` | 見出しの末尾の句点を指摘する | - |
+| [`punctuation.period.paragraph`](#ja-period-paragraph) | 段落の末尾に必要な句点がない場合などを指摘する | `technical` |
+| `punctuation.marks.colon` | 和文の半角コロンを指摘する | - |
+| `punctuation.marks.japanese` | 和文で句読点として使った半角のカンマやピリオドを指摘する | - |
+| `punctuation.marks.semicolon` | 和文のセミコロンを指摘する | - |
+| `punctuation.marks.width` | 全角のカンマやピリオドを指摘する | - |
+| `punctuation.sentence-marks.afterExclamation` | 文末の全角感嘆符の後に別の文が続く箇所で、半角空白を指摘する | - |
+| `punctuation.sentence-marks.afterQuestion` | 文末の全角疑問符の後に別の文が続く箇所で、半角空白を指摘する | - |
+| `punctuation.sentence-marks.exclamation` | 和文の半角感嘆符や、文末の全角感嘆符に続く半角空白を指摘する | - |
+| [`punctuation.sentence-marks.prohibit`](#ja-sentence-marks-prohibit) | 感嘆符と疑問符を指摘する | `technical` |
+| `punctuation.sentence-marks.question` | 和文の半角疑問符や、文末の全角疑問符に続く半角空白を指摘する | - |
+
+### `punctuation.period.paragraph` {#ja-period-paragraph}
+
+```toml
+[rules.punctuation.period.paragraph]
+periodMark = "。"
+allowPeriodMarks = []
+allowEmojiAtEnd = false
+```
+
+### `punctuation.comma-count.ascii` {#ja-comma-count-ascii}
+
+```toml
+[rules.punctuation.comma-count]
+japanese = true
+
+[rules.punctuation.comma-count.ascii]
+max = 3
+```
+
+### `punctuation.comma-count.japanese` {#ja-comma-count-japanese}
+
+```toml
+[rules.punctuation.comma-count]
+ascii = true
+
+[rules.punctuation.comma-count.japanese]
+max = 3
+strict = false
+touten = "、"
+kuten = "。"
+```
+
+`punctuation.comma-count.japanese`の`max`は0以上の整数です。`touten`と`kuten`は空でない文字列で、`kuten`は読点の数を0に戻す記号を決めるだけです。文の区切り方は変えません。
+
+### `punctuation.short-topic-comma` {#no-short-topic-comma}
+
+```toml
+[rules.punctuation.short-topic-comma]
+maxLength = 5
+```
+
+`maxLength`は1以上の整数です。文頭から読点の手前までの文字数がこの値以下なら指摘します。
+
+### `punctuation.sentence-marks.prohibit` {#ja-sentence-marks-prohibit}
+
+```toml
+[rules.punctuation.sentence-marks.prohibit]
+allow = []
+allowHalfWidthExclamation = false
+allowFullWidthExclamation = false
+allowHalfWidthQuestion = false
+allowFullWidthQuestion = false
+```
+
+`allow`には例外にする[パターン記法](./config.md#patterns)を書きます。各`allowHalfWidth…`や`allowFullWidth…`の設定を`true`にすると、対応する記号を許可します。
+
+## 文の構造と文体 {#technical-writing}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| `sentence.enumeration.commaNoun` | 「軽い、美しい仕様。」のように、修飾語と短い名詞の間に読点を打って名詞で終える文を指摘する | - |
+| `sentence.enumeration.fragments` | 「速い。軽い。安い。」のように、短い文を3つ以上続ける書き方を指摘する | - |
+| `sentence.enumeration.nouns` | 「〜のは、」の後に名詞を並べ、述語を書かずに終える文を指摘する | - |
+| `sentence.enumeration.verbs` | 「書く、試す、直す。」のように、主語も目的語もない動詞を読点で並べる文を指摘する | - |
+| `sentence.inflection.ra` | `見れる` などのら抜き言葉を指摘する | `technical` |
+| `sentence.inflection.sa` | `辛さそう` のようなさ入れと、`良そう` のようなさ抜きを指摘する | - |
+| `sentence.repetition.conjunctions` | 同じ段落で、接続詞を含む文の最初の接続詞が繰り返されると指摘する | `technical` |
+| `sentence.repetition.ga` | 1文の中で逆接の接続助詞「が」が2回以上現れると指摘する | `technical` |
+| [`sentence.repetition.particles`](#ja-repetition-particles) | 1文の中で近接して繰り返す助詞を指摘する | `technical` |
+| `sentence.style.body` | 本文の敬体と常体を数え、混在していれば少数側を指摘する | - |
+| `sentence.style.caption` | 画像の代替テキストで敬体と常体の混在を指摘する | - |
+| [`sentence.style.consistency`](#ja-style-consistency) | 見出し、本文、箇条書きのそれぞれで敬体と常体の混在を指摘する | `standard`, `technical` |
+| `sentence.style.list` | リスト項目間で、末尾の句点の有無や文体がそろっていない箇所を指摘する | - |
+| [`sentence.length`](#sentence-length) | 上限より長い文を指摘する | `standard`, `technical` |
+| [`sentence.kanji-run`](#max-kanji-continuous-len) | 上限を超えて連続する漢字を指摘する | `technical` |
+| [`sentence.successive-word`](#ja-no-successive-word) | 同じ語や、括弧など一部の記号の繰り返しを指摘する | `technical` |
+| `sentence.double-negative` | `ないこともない` などの二重否定を指摘する | `technical` |
+
+### `sentence.length` {#sentence-length}
+
+```toml
+[rules.sentence.length]
+max = 100
+skipPatterns = []
+skipUrlStringLink = true
+countBy = "codeunits"
+```
+
+`countBy`に`"codepoints"`を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns`は数えたくない文字列の[パターン記法](./config.md#patterns)です。 [設定例](../guides/configuration.md#rules)
+
+### `sentence.kanji-run` {#max-kanji-continuous-len}
+
+```toml
+[rules.sentence.kanji-run]
+max = 6
+allow = []
+```
+
+`allow`には漢字の連続全体と一致する文字列を書きます。 [設定例](../guides/configuration.md#rules)
+
+### `sentence.style.consistency` {#ja-style-consistency}
+
+```toml
+[rules.sentence.style.consistency]
+preferInHeader = ""
+preferInBody = "ですます"
+preferInList = "である"
+strict = false
+```
+
+`sentence.style.consistency`の`preferInHeader`・`preferInBody`・`preferInList`は、`""`(多いほうに合わせる)・`"ですます"`・`"である"`のどれかです。
+
+### `sentence.repetition.particles` {#ja-repetition-particles}
+
+```toml
+[rules.sentence.repetition.particles]
+min_interval = 1
+strict = false
+allow = []
+separatorCharacters = [".", "．", "。", "?", "!", "？", "！"]
+commaCharacters = ["、", "，"]
+```
+
+`sentence.repetition.particles`の`min_interval`は1以上の整数です。`allow`の要素は指摘しない助詞の文字列です。`separatorCharacters`は数えるトークンを選ぶときだけ使い、文の区切り方は変えません。
+
+### `sentence.successive-word` {#ja-no-successive-word}
+
+```toml
+[rules.sentence.successive-word]
+allowOnomatopee = true
+allow = []
+```
+
+`sentence.successive-word`の`allow`の要素は[パターン記法](./config.md#patterns)の書き方で書き、2つ目の語に当たれば指摘しません。
+
+## 語句と表現 {#japanese-wording}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| `wording.hedging.ending` | 文末の「と言えるでしょう」を指摘する | - |
+| `wording.hedging.weak` | `かも` や `思う` など、言い切りを弱める表現を指摘する | `technical` |
+| [`wording.synonyms`](#ja-synonyms) | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する | - |
+| `wording.verbal-noun` | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する | - |
+| [`wording.technical-style`](#technical-style) | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する | - |
+| `wording.misuse` | `値を返却する` など、辞書に登録した誤用を指摘する | `standard`, `technical` |
+| [`wording.redundancy`](#ja-no-redundant-expression) | 「することができる」などの冗長な表現を指摘する | `technical` |
+
+### `wording.redundancy` {#ja-no-redundant-expression}
+
+```toml
+[rules.wording.redundancy]
+allowNodeTypes = ["BlockQuote", "Link", "ReferenceDef", "Code"]
+dictOptions = {}
+```
+
+`wording.redundancy`の`allowNodeTypes`の要素は`BlockQuote`・`ListItem`・`Link`・`LinkReference`・`Image`・`Emphasis`・`Strong`・`Delete`・`Code`・`ReferenceDef`のどれかです。`BlockQuote`と`ListItem`は引用とリスト項目の中の段落を対象から外します。`Link`から`Delete`までは一致の先頭がその要素の中にあれば指摘しません。`Code`と`ReferenceDef`は書けますが何も変えません。
+
+`wording.redundancy`の`dictOptions`は`dict1`から`dict6`をキーにする表です。各キーの値は`disabled`(真偽値)と`allows`(パターンの配列)を指定できる表です。`allows`を指定した項目では既定の`allows`を上書きします。 [設定例](../guides/configuration.md#rules)
+
+### `wording.synonyms` {#ja-synonyms}
+
+`allows`と`preferWords`は辞書の見出しと比べる文字列の配列です。既定値はどちらも空です。
+
+- `allows`に書いた表記は指摘から外します。その表記を含む集まりには`preferWords`の指定も適用しません。
+- `preferWords`に書いた表記と同じ集まりでは、ほかの表記を指摘します。同じ集まりに複数書いた場合は、配列で先にある表記を優先します。
+- `allowAlphabet`と`allowNumber`は、`true`なら英字の表記と数字を含む表記や漢数字1字の表記をそれぞれ対象から外します。
+- `allowLexeme`は、`true`なら同義語を語彙番号ごとの集まりに分けます。
+
+3つの`allow…`の既定値はすべて`true`です。
+
+```toml
+[rules]
+wording.synonyms = { preferWords = ["サーバー"] }
+```
+
+### `wording.technical-style` {#technical-style}
+
+```toml
+[rules.wording.technical-style]
+allows = []
+disableRedundancyGuidance = false
+disableVoiceGuidance = false
+disableClarityGuidance = false
+disableConsistencyGuidance = false
+disableStructureGuidance = false
+enableDocumentAnalysis = false
+```
+
+5つの `disable…Guidance` は順に、簡潔性、明確性、具体性、一貫性、構造化の判定を止めます。`allows` は段落ごとに適用します。
+
+`enableDocumentAnalysis` を `true` にすると、指摘がある文書の先頭に指摘の件数とカテゴリ別の内訳を1件の指摘として出します。hookでは1行目が対象行のときだけ出します。
+
+## AI語・定型句・下書き {#ai-writing}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| [`expression.ai-vocabulary.hype`](#ai-vocabulary-hype) | `革命的な` など、一覧にある誇張表現を指摘する | `anti-ai-slop` |
+| `expression.ai-vocabulary.loanwords` | 「シナジー」「ロードマップ」など、意味の薄くなりやすいカタカナ語を指摘する | - |
+| `expression.ai-vocabulary.metaphors` | 「解像度」「手触り」「羅針盤」など、AIが多用する比喩的な語を指摘する | `anti-ai-slop` |
+| `expression.ai-vocabulary.phrases` | 「多岐にわたる」「が求められている」など、AIの文章によく出る言い回しを指摘する | `anti-ai-slop` |
+| [`expression.ai-vocabulary.words`](#ai-vocabulary-words) | AIが多用する語を、品詞と原形に基づいて指摘する | - |
+| `expression.draft-residue.chat` | 「ご質問ありがとうございます」など、本文に残ったチャット応答の定型句を指摘する | `anti-ai-slop` |
+| `expression.draft-residue.instruction` | 本文に残った執筆時の指示や、参照先のない範囲の除外を指摘する | `anti-ai-slop` |
+| `expression.draft-residue.placeholder` | `〇〇`・`XXX`・`[ここに〜]`・`【要確認】` など、本文に残った仮置きの文字を指摘する | `anti-ai-slop` |
+| `expression.draft-residue.todo` | `TODO:` や未完了のタスク項目を指摘する | - |
+| `expression.boilerplate.count` | 「ポイントは3つです」のような数の宣言を指摘する | `anti-ai-slop` |
+| `expression.boilerplate.filler` | 「重要なのは」「いかがでしたでしょうか」など、本文に残った定型の前置きと結びを指摘する | `anti-ai-slop` |
+| `expression.boilerplate.intro` | 「本記事では」で始まる予告を指摘する | - |
+| `expression.boilerplate.ofCourse` | 文頭の「もちろん、」の後に数語だけが続く短い文を指摘する | - |
+| `expression.boilerplate.summary` | 文頭の「まとめると、」「総じて、」による言い直しを指摘する | `anti-ai-slop` |
+
+`allows`の[パターン記法](./config.md#patterns)がルールの判定単位に当たると、その単位の指摘を外します。`disable…`を`true`にすると、対応する型の指摘を止めます。
+
+### `expression.ai-vocabulary.hype` {#ai-vocabulary-hype}
+
+```toml
+[rules.expression.ai-vocabulary.hype]
+allows = []
+disableAbsolutenessPatterns = false
+disableAbstractPatterns = false
+disabledPredictivePatterns = false
+```
+
+`allows`は本文の範囲ごとに適用します。`disabledPredictivePatterns`は元のtextlintルールと同じオプション名です。
+
+### `expression.ai-vocabulary.words` {#ai-vocabulary-words}
+
+```toml
+[rules.expression.ai-vocabulary.words]
+allows = []
+dictionaryMode = "append"
+```
+
+`allows`は辞書に一致した箇所を除外する[パターン記法](./config.md#patterns)です。`dictionaryPath`にはJSONファイルのパスを書きます。相対パスは設定ファイルのあるディレクトリを基準にし、`~/`はホームディレクトリに展開します。`dictionaryMode`は組み込みの辞書に足す`"append"`か、利用者の辞書だけを使う`"override"`です。
+
+#### 辞書の書き方 {#ai-word-dictionary}
+
+利用者の辞書はtextlintの`textlint-rule-preset-ai-words-ja`と同じ形のJSONです。
+
+```json
+{
+  "entries": [
+    { "message": "「再考」は言い換える", "tokens": [{ "pos": "名詞", "basic_form": "再考" }] }
+  ]
+}
+```
+
+`entries`の各項目は指摘の文面の`message`(空でない文字列)と、期待するトークンの並びの`tokens`(空でない配列)を持ちます。項目のほかのキーは読みません。
+
+`tokens`の要素はトークンの項目の名前をキーにした表で、値は文字列か文字列の配列(どれかに一致)です。キーには`surface_form`・`pos`・`pos_detail_1`・`pos_detail_2`・`pos_detail_3`・`conjugated_type`・`conjugated_form`・`basic_form`・`reading`・`pronunciation`を書けます。`_`で始まるキーは一致を調べるときに使わず、`_skippable`(真偽値)が`true`のトークンは一致しなければ飛ばして次のトークンを当てます。
+
+## Markdown・日付・リンク {#general}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| [`markdown.colon`](#markdown-colon) | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する | - |
+| `markdown.emphasis.bold` | 太字にならず、本文に表示される `**` の組を直し、直せない組を指摘する | - |
+| `markdown.emphasis.emoji` | 本文の絵文字を指摘する | - |
+| [`markdown.emphasis.emphasis`](#markdown-emphasis-emphasis) | 絵文字と太字の組み合わせや、見出し内の太字などを指摘する | - |
+| [`markdown.emphasis.list`](#markdown-emphasis-list) | リスト項目の先頭にある太字とコロンなどの組み合わせや、項目内の絵文字を指摘する | `anti-ai-slop` |
+
+### `markdown.emphasis.list` {#markdown-emphasis-list}
+
+```toml
+[rules.markdown.emphasis.list]
+allows = []
+disableBoldListItems = false
+disableEmojiListItems = false
+```
+
+`allows`はリスト項目ごとに適用します。
+
+### `markdown.emphasis.emphasis` {#markdown-emphasis-emphasis}
+
+```toml
+[rules.markdown.emphasis.emphasis]
+allows = []
+disableEmojiEmphasisPatterns = false
+disableInfoPatterns = false
+disableHeadingEmphasisPatterns = false
+```
+
+`allows`は段落、見出し、または段落を含む最も内側のリスト項目ごとに適用します。
+
+### `markdown.colon` {#markdown-colon}
+
+```toml
+[rules.markdown.colon]
+allows = []
+disableCodeBlock = false
+disableList = false
+disableQuote = false
+disableTable = false
+```
+
+`allows`は段落ごとに適用します。
+
+### `markdown.date-weekday-mismatch` {#date-weekday-mismatch}
+
+- `lang` は `"ja"` か `"en"` で、書くとその言語の曜日だけを確かめます。書かなければ両方を確かめます
+- `useCurrentYearIfMissing` を `true` にすると、年の無い日付(`4月23日`・`4/23`・`April 23`)を `currentYear` の年として確かめます。既定値は `false` です
+- `currentYear`は1以上の整数で、`今年`・`本年`の日付と年を補う日付に使う年です。書かなければ実行した時点のシステムの年(UTC)です
+
+### `markdown.links` {#no-dead-link}
+
+外部URLへの接続は `jafix check` で行います。`jafix fix` とhookではローカルのファイルだけを確認します。
+
+- `checkRelative`の既定値は`true`です。`false`にすると相対のリンクを確かめません。`/`で始まる絶対パスは確かめます
+- `baseURI`は相対のリンクを解決する基準で、空でない文字列です。`http://`・`https://`・`file://`で始まればURL、それ以外はパスです。パスは設定ファイルのあるディレクトリから解決し、`~/`で始まればホームディレクトリに展開します。末尾の`/`の有無によらずディレクトリとして扱います
+- `ignore`は確かめない宛先のglobの配列です。既定値は空の配列です。解決する前の宛先の文字列に当てます。`exclude`と同じく`*`と`?`は`/`をまたがず、`**`はまたぎます
+- `ignoreRedirects`を`true`にするとリダイレクトする宛先を指摘しません
+- `preferGET`は最初から`GET`で要求するoriginのURLの配列です(`["https://example.com"]`)。既定値は空の配列です
+- `retry` は再試行の上限(0以上の整数、既定値は3)です。`concurrency` は同時に確かめる数(1以上の整数、既定値は8)です
+- `userAgent` は要求の `User-Agent` で、空でない文字列です。書かなければ `jafix-no-dead-link/<jafixのversion>` です
+- `maxRetryTime`と`maxRetryAfterTime`は再試行の前に待つ時間の上限です。秒数を0以上の整数で指定します。既定値はどちらも10秒です。応答に`Retry-After`があればその秒数を`maxRetryAfterTime`まで待ちます。無ければ`回数 ** 2 * 100`ミリ秒を`maxRetryTime`まで待ちます。上限を超えれば待たずに再試行します
+- `httpOnly`を`true`にするとすべての宛先を`baseURI`を基準にURLとして解決します。`baseURI`が無ければ相対のリンクと`/`で始まる絶対パスを確かめません
+
+## 英語の綴りと表現 {#english}
+
+| 設定キー | 判定内容 | 有効にするpreset |
+| --- | --- | --- |
+| [`english.spelling.common`](#spelling-common) | 一覧にある誤綴りと正しい表記を示す | - |
+| [`english.spelling.dictionary`](#spelling) | 米国英語のHunspell辞書にない語を指摘する。設定に従って修正候補を出す | - |
+
+### `english.terminology` {#terminology}
+
+`terms` に英語の用語と置き換え先を指定すると、`jafix fix` とhookで該当箇所を直せます。組み込みの辞書に当たった箇所は指摘になります。
+
+- `terms`は項目の配列か、項目の配列を書いたファイルのパスです。既定値は空の配列です。ファイルはJSONか、`//`と`/* */`のコメントを持つJSONで、末尾のカンマは書けません。相対パスは設定ファイルのあるディレクトリから解決し、`~/`で始まればホームディレクトリに展開します。項目の正規表現は`i`・`m`・`u`を付けたJavaScriptの正規表現として読みます
+- `skip`は対象から外す型の名前の配列です。型の名前は`custom.pattern`の`allowNodeTypes`と同じで、書くと既定の`["BlockQuote"]`を置き換えます
+- `defaultTerms`の既定値は`true`です。`false`にすると組み込みの辞書を使いません
+- `exclude`は使わない項目を書いた文字列の配列です。既定値は空の配列です。文字列の項目は項目の全体と、配列の項目は1つ目の要素と比べます
+
+`terms`のファイルは次のように書きます。
+
+```json
+[
+  // 文字列の項目は、正しい表記を書く
+  "jafix",
+  // 配列の項目は、正規表現と置き換え後の文字列を書く
+  ["front[- ]end(\\w*)", "frontend$1"]
+]
+```
+
+[設定例](../rules/examples.mdx#english.terminology) · [置き換えの適用順](../concepts/behavior.md#application)
+
+### `english.spelling.dictionary` {#spelling}
+
+辞書と頻出する誤綴りの両方に当たる場合は、正しい綴りを示す指摘だけを表示します。
+
+プロジェクトで使う技術用語や固有名詞が指摘されたら、`skipPatterns` に書いて除外できます。
+次の例は、`english.spelling.dictionary` を有効にし、列挙した語を大文字と小文字の区別なく除外します。
+
+```toml
+[rules.english.spelling.dictionary]
+skipPatterns = [
+  '/\b(?:strikethrough|profiler|bicubic|grayscale|keypoints|monospaced|Linux)\b/i',
+]
+```
+
+- `language` は `"en"` だけを書けます
+- `skipPatterns`の既定値は空の配列です。要素は[パターン記法](./config.md#patterns)の書き方で書きます。本文の範囲かaltに当てた一致と重なる語は、端が接するだけでも指摘しません
+- `wordDefinitionRegexp`は`/source/flags`の形の文字列です。既定値は`/\b[\w']+\b/g`です。書いたフラグ(`i`・`m`・`s`)のまま当て、`g`の有無は結果を変えません。空の一致は語にしません
+- `suggestCorrections`の既定値は`true`です。`false`にすると候補を文面に入れません
+
+### `english.spelling.common` {#spelling-common}
+
+`ignore` に書いた語は大文字と小文字を区別せずに対象から外します。既定値は空の配列です。
+
+### `english.write-good` {#write-good}
+
+`english.write-good`は段落の直下にあり引用の中でない本文の範囲に、次の9つの判定を当てます。リスト項目の中の段落も見て、見出し・表のセル・リンクの文字列・強調・太字の中は見ません。`eprime`以外の8つは設定に書かなくても当てます。判定の名前のキーを`false`にするとその判定を止めます。
+
+- `weasel`: 曖昧な語(`very`・`clearly` など)
+- `illusion`: 直前の語の繰り返し(`the the`)
+- `so`: 文頭の `so`
+- `thereIs`: 文頭の `there is`・`there are`
+- `passive`: 受動態の形の句(`was done`)
+- `adverb`: 意味を弱める語(`really`・`just` など)
+- `tooWordy`: 冗長か不要な句
+- `cliches`: 決まり文句
+- `eprime`: be動詞の形
+
+`whitelist`は指摘から外す文字列の配列です。出現と重なる指摘を除き、大文字と小文字は区別します。既定値は空の配列です。
+
+## 辞書とパターン {#custom-rules}
+
+`custom.prh`と`custom.pattern`のオプションと辞書の書き方は[独自ルールを作る](../guides/custom-rules.md)を参照してください。正規表現フラグの仕様は[設定仕様とエラー条件](./config.md#regex)にあります。
