@@ -183,8 +183,11 @@ fn proofreading_commands_describe_all_languages_in_help_and_usage() {
 fn hook_commands_in_the_docs_are_accepted() {
     let sandbox = Sandbox::new();
     for pages in [
-        ["docs/guides/agents.md", "docs/reference/language.md"],
-        ["docs/en/guides/agents.md", "docs/en/reference/language.md"],
+        ["docs/integrations/hooks.md", "docs/concepts/language.md"],
+        [
+            "docs/en/integrations/hooks.md",
+            "docs/en/concepts/language.md",
+        ],
     ] {
         let mut commands = Vec::new();
         for page in pages {

@@ -17,15 +17,14 @@ benchmark:
   ratioLabel: Ratio
   ratioUnit: ×
   link: /en/internals/benchmark
-  linkText: Details
+  linkText: Full benchmark
 features:
   - title: Check and autofix
     details: check reports findings without changing your files. fix saves the changes it can apply automatically.
     link: /en/getting-started/quick-start
-  - title: Works without configuration
-    details: Seven rules are on by default. Choose which rules to use in TOML.
-    link: /en/guides/configuration
+    span: 6
   - title: Agent hooks
     details: Automatically fixes lines Claude Code or Codex just added or changed in Markdown, then reports remaining findings to the agent.
-    link: /en/guides/agents
+    link: /en/integrations/hooks
+    span: 6
 ---
