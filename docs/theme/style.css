@@ -39,6 +39,11 @@ html.rp-dark {
   letter-spacing: -0.04em;
 }
 
+.rp-nav__title__logo-image {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
 .rp-nav-menu {
   --rp-nav-menu-item-gap: 1.5rem;
 }

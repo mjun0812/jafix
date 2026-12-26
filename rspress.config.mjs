@@ -6,6 +6,9 @@ export default defineConfig({
   siteOrigin: 'https://mjunya.com',
   llms: true,
   title: 'jafix',
+  icon: '/icon.svg',
+  logo: '/icon.svg',
+  logoText: 'jafix',
   lang: 'ja',
   locales: [
     { lang: 'ja', label: '日本語', description: '日本語に特化した高速なtextlint' },
