@@ -35,8 +35,7 @@ Each category section below lists its individual setting keys and option details
 
 | Setting | Check | Enabled by |
 | --- | --- | --- |
-| `typography.alphabet-width.half` | Converts full-width Latin letters to half-width | - |
-| [`typography.alphabet-width.preferWidth`](#alphabet-width-preferWidth) | Standardizes Latin letters to the configured half-width or full-width form | - |
+| [`typography.alphabet-width`](#alphabet-width) | Standardizes Latin letters to the configured half-width or full-width form | - |
 | [`typography.brackets.adjacent`](#3.3) | Removes spaces inside and outside brackets. An option can require spaces outside half-width parentheses | - |
 | `typography.brackets.angles` | Flags unmatched angle brackets within a paragraph, excluding arrows and operators such as `<=` | - |
 | `typography.brackets.asciiQuotes` | Flags an odd number of ASCII double quotation marks in a paragraph | - |
@@ -88,9 +87,9 @@ Each category section below lists its individual setting keys and option details
 
 [Options and defaults](../../reference/rule-options.md#ja-inline-spacing-strong)
 
-### `typography.alphabet-width.preferWidth` {#alphabet-width-preferWidth}
+### `typography.alphabet-width` {#alphabet-width}
 
-[Options and defaults](../../reference/rule-options.md#alphabet-width-preferWidth)
+[Options and defaults](../../reference/rule-options.md#alphabet-width)
 
 ## Characters and numbers {#characters}
 
@@ -190,7 +189,6 @@ Each category section below lists its individual setting keys and option details
 | `sentence.repetition.endings` | Flags three or more consecutive sentences with the same ending (`です`, `ます`, `だ`, etc.) in a paragraph | - |
 | `sentence.repetition.ga` | Flags sentences with two or more uses of the adversative particle `が` | `technical` |
 | [`sentence.repetition.particles`](#ja-repetition-particles) | Flags repeated particles close together in a sentence | `technical` |
-| `sentence.style.body` | Counts polite and plain forms in prose and flags the less frequent style when they are mixed | - |
 | `sentence.style.caption` | Flags a mixture of polite and plain styles in image alt text | - |
 | [`sentence.style.consistency`](#ja-style-consistency) | Flags mixtures of polite and plain styles separately in headings, prose, and lists | `standard`, `technical` |
 | `sentence.style.list` | Flags inconsistent use of final Japanese full stops or mixed writing styles across list items | - |
@@ -247,6 +245,7 @@ Each category section below lists its individual setting keys and option details
 
 | Setting | Check | Enabled by |
 | --- | --- | --- |
+| `expression.ai-vocabulary.attribution` | Flags vague appeals to authority without a cited source, such as `専門家は〜と指摘しています` | - |
 | `expression.ai-vocabulary.calques` | Flags English calques in Japanese prose, such as `ローカルの枝` and `背景実行` | - |
 | `expression.ai-vocabulary.contrast` | Flags negative parallelism patterns such as `AではなくB` and `AでもBでもない。Cだ。` | - |
 | `expression.ai-vocabulary.evaluation` | Flags vague evaluation sentences such as `操作性が高い` | - |
@@ -260,8 +259,9 @@ Each category section below lists its individual setting keys and option details
 | [`expression.ai-vocabulary.words`](#ai-vocabulary-words) | Flags words common in AI writing by matching their base form and part of speech | - |
 | `expression.draft-residue.chat` | Flags stock chat replies left in prose, such as `ご質問ありがとうございます` | `anti-ai-slop` |
 | `expression.draft-residue.instruction` | Flags writing instructions left in the prose and scope exclusions without a reference | `anti-ai-slop` |
-| `expression.draft-residue.placeholder` | Flags placeholders left in prose: `〇〇`, `XXX`, `[ここに…]`, and `【要確認】` | `anti-ai-slop` |
+| `expression.draft-residue.placeholder` | Flags placeholders and AI citation markers left in prose: `〇〇`, `XXX`, `[ここに…]`, `【要確認】`, `[cite: 12]`, and `【1†source】` | `anti-ai-slop` |
 | `expression.draft-residue.todo` | Flags `TODO:` and unchecked task items | - |
+| `expression.draft-residue.wrapped` | Flags documents wrapped as a whole in a code fence such as ```` ```markdown ```` | - |
 | `expression.boilerplate.count` | Flags count announcements such as `ポイントは3つです` | `anti-ai-slop` |
 | `expression.boilerplate.filler` | Flags stock openers and closers left in prose, such as `重要なのは` and `いかがでしたでしょうか` | `anti-ai-slop` |
 | `expression.boilerplate.intro` | Flags previews that start with `本記事では` | - |

@@ -83,9 +83,9 @@ jafix rules docs/guide.md
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、直訳、薄い評価文、否定対比、カタカナ語、誇張表現 |
+| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、直訳、薄い評価文、否定対比、曖昧な権威付け、カタカナ語、誇張表現 |
 | [`expression.boilerplate`](./examples.mdx#expression.boilerplate) | 指摘 | - | 定型の前置き、予告、まとめ、数の宣言 |
-| [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | 指摘 | - | 下書きの指示、仮の文言、チャットの応答、未完了のタスク |
+| [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | 指摘 | - | 下書きの指示、仮の文言、チャットの応答、引用マーカー、文書全体の囲み、未完了のタスク |
 
 ## Markdown・日付・リンク {#general}
 

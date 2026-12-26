@@ -48,32 +48,18 @@ pub fn find(src: &str, texts: &[Prose], rules: &JtfStyle) -> Vec<FixRuleFinding>
                 );
             }
         }
-        for (rule, is_full_width, name) in [
-            (
-                JtfRule::R2_1_8,
-                (|c| matches!(c, '０'..='９')) as fn(char) -> bool,
-                "数字",
-            ),
-            (
-                JtfRule::R2_1_9,
-                |c| matches!(c, 'Ａ'..='Ｚ' | 'ａ'..='ｚ'),
-                "アルファベット",
-            ),
-        ] {
-            if !rules.enabled(rule) {
-                continue;
-            }
-            for run in runs(text, is_full_width) {
+        if rules.enabled(JtfRule::R2_1_8) {
+            for run in runs(text, |c| matches!(c, '０'..='９')) {
                 let full_width = &text[run.clone()];
                 let half_width = full_width
                     .chars()
-                    .map(|c| char::from_u32(c as u32 - 0xFEE0).expect("全角の英数字から引く"))
+                    .map(|c| char::from_u32(c as u32 - 0xFEE0).expect("全角の数字から引く"))
                     .collect();
                 push(
                     run,
                     Cow::Owned(half_width),
-                    rule,
-                    Cow::Owned(format!("全角の{name}「{full_width}」を半角にする")),
+                    JtfRule::R2_1_8,
+                    Cow::Owned(format!("全角の数字「{full_width}」を半角にする")),
                 );
             }
         }

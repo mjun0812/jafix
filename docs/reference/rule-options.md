@@ -35,8 +35,7 @@ expression.ai-vocabulary = { words = true, phrases = true }
 
 | 設定キー | 判定内容 | 有効にするpreset |
 | --- | --- | --- |
-| `typography.alphabet-width.half` | 全角のアルファベットを半角にする | - |
-| [`typography.alphabet-width.preferWidth`](#alphabet-width-preferWidth) | アルファベットを設定に従って半角か全角にそろえる | - |
+| [`typography.alphabet-width`](#alphabet-width) | アルファベットを設定に従って半角か全角にそろえる | - |
 | [`typography.brackets.adjacent`](#3.3) | 括弧の内側と外側の空白を削除する。設定によっては半角丸括弧の外側に空白が必要な箇所も指摘する | - |
 | `typography.brackets.angles` | 段落内で対にならない山括弧を指摘する。矢印や `<=` などは対象から外す | - |
 | `typography.brackets.asciiQuotes` | 段落内で半角の二重引用符が奇数個なら指摘する | - |
@@ -94,9 +93,9 @@ expression.ai-vocabulary = { words = true, phrases = true }
 
 太字の手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
 
-### `typography.alphabet-width.preferWidth` {#alphabet-width-preferWidth}
+### `typography.alphabet-width` {#alphabet-width}
 
-`typography.alphabet-width.preferWidth`の`prefer`は、全角英字を半角にする`"半角"`か、半角英字を全角にする`"全角"`です。既定値は`"半角"`です。`"全角"`は、インラインコードとURLを除く本文の英字をすべて全角にします。元のソースの英字を置き換えるので、`&amp;`のような文字参照の英字も全角になり、文字参照として読まれなくなります。
+`typography.alphabet-width`の`prefer`には全角英字を半角にする`"半角"`か、半角英字を全角にする`"全角"`を指定します。既定値は`"半角"`です。`"全角"`を指定すると、インラインコードとURLを除く本文の英字をすべて全角にします。元のソースの英字を置き換えるので、`&amp;`のような文字参照の英字も全角になり、文字参照として読まれなくなります。
 
 ## 文字と数字 {#characters}
 
@@ -260,7 +259,6 @@ allowFullWidthQuestion = false
 | `sentence.repetition.endings` | 同じ段落で同じ文末(「です」「ます」「だ」など)が3文以上続くと指摘する | - |
 | `sentence.repetition.ga` | 1文の中で逆接の接続助詞「が」が2回以上現れると指摘する | `technical` |
 | [`sentence.repetition.particles`](#ja-repetition-particles) | 1文の中で近接して繰り返す助詞を指摘する | `technical` |
-| `sentence.style.body` | 本文の敬体と常体を数え、混在していれば少数側を指摘する | - |
 | `sentence.style.caption` | 画像の代替テキストで敬体と常体の混在を指摘する | - |
 | [`sentence.style.consistency`](#ja-style-consistency) | 見出し、本文、箇条書きのそれぞれで敬体と常体の混在を指摘する | `standard`, `technical` |
 | `sentence.style.list` | リスト項目間で、末尾の句点の有無や文体がそろっていない箇所を指摘する | - |
@@ -277,9 +275,10 @@ max = 100
 skipPatterns = []
 skipUrlStringLink = true
 countBy = "codeunits"
+checkRhythm = false
 ```
 
-`countBy`に`"codepoints"`を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns`は数えたくない文字列の[パターン記法](./config.md#patterns)です。 [設定例](../guides/configuration.md#rules)
+`countBy`に`"codepoints"`を指定すると、UTF-16のコードユニットの代わりに文字数で数えます。`skipPatterns`は数えたくない文字列の[パターン記法](./config.md#patterns)です。`checkRhythm`を`true`にすると、本文の段落が10文以上あり、文長のばらつきが極端に小さい文書を指摘します。 [設定例](../guides/configuration.md#rules)
 
 ### `sentence.kanji-run` {#max-kanji-continuous-len}
 
@@ -312,9 +311,10 @@ strict = false
 allow = []
 separatorCharacters = [".", "．", "。", "?", "!", "？", "！"]
 commaCharacters = ["、", "，"]
+# maxNoChain = 3
 ```
 
-`sentence.repetition.particles`の`min_interval`は1以上の整数です。`allow`の要素は指摘しない助詞の文字列です。`separatorCharacters`は数えるトークンを選ぶときだけ使い、文の区切り方は変えません。
+`sentence.repetition.particles`の`min_interval`は1以上の整数です。`allow`の要素は指摘しない助詞の文字列です。`separatorCharacters`は数えるトークンを選ぶときだけ使い、文の区切り方は変えません。`maxNoChain`に2以上の整数を指定すると、連体化の助詞「の」がその回数以上連続する箇所を指摘します。
 
 ### `sentence.successive-word` {#ja-no-successive-word}
 
@@ -387,6 +387,7 @@ enableDocumentAnalysis = false
 
 | 設定キー | 判定内容 | 有効にするpreset |
 | --- | --- | --- |
+| `expression.ai-vocabulary.attribution` | 「専門家は〜と指摘しています」「調査によると」など、出典をぼかした権威付けを指摘する | - |
 | `expression.ai-vocabulary.calques` | 「ローカルの枝」「背景実行」など、英語の直訳表現を指摘する | - |
 | `expression.ai-vocabulary.contrast` | 「AではなくB」「AでもBでもない。Cだ。」のような否定対比構文を指摘する | - |
 | `expression.ai-vocabulary.evaluation` | 「座り心地が快適です」「操作性が高い」のような中身の薄い評価文を指摘する | - |
@@ -400,8 +401,9 @@ enableDocumentAnalysis = false
 | [`expression.ai-vocabulary.words`](#ai-vocabulary-words) | AIが多用する語を、品詞と原形に基づいて指摘する | - |
 | `expression.draft-residue.chat` | 「ご質問ありがとうございます」など、本文に残ったチャット応答の定型句を指摘する | `anti-ai-slop` |
 | `expression.draft-residue.instruction` | 本文に残った執筆時の指示や、参照先のない範囲の除外を指摘する | `anti-ai-slop` |
-| `expression.draft-residue.placeholder` | `〇〇`・`XXX`・`[ここに〜]`・`【要確認】` など、本文に残った仮置きの文字を指摘する | `anti-ai-slop` |
+| `expression.draft-residue.placeholder` | `〇〇`・`XXX`・`[ここに〜]`・`【要確認】`や`[cite: 12]`・`【1†source】`など、本文に残った仮置きや引用マーカーの残骸を指摘する | `anti-ai-slop` |
 | `expression.draft-residue.todo` | `TODO:` や未完了のタスク項目を指摘する | - |
+| `expression.draft-residue.wrapped` | 文書全体が` ```markdown `などのコードフェンスで包まれている状態を指摘する | - |
 | `expression.boilerplate.count` | 「ポイントは3つです」のような数の宣言を指摘する | `anti-ai-slop` |
 | `expression.boilerplate.filler` | 「重要なのは」「いかがでしたでしょうか」など、本文に残った定型の前置きと結びを指摘する | `anti-ai-slop` |
 | `expression.boilerplate.intro` | 「本記事では」で始まる予告を指摘する | - |

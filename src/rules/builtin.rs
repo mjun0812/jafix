@@ -113,6 +113,8 @@ pub struct Builtin {
     pub yomiyasu_thin_evaluation: bool,
     pub yomiyasu_negative_parallelism: bool,
     pub yomiyasu_sentence_end_repetition: bool,
+    pub noslop_vague_attribution: bool,
+    pub noslop_wrapped_document: bool,
 }
 
 impl Default for Builtin {
@@ -209,6 +211,8 @@ impl Default for Builtin {
             yomiyasu_thin_evaluation: false,
             yomiyasu_negative_parallelism: false,
             yomiyasu_sentence_end_repetition: false,
+            noslop_vague_attribution: false,
+            noslop_wrapped_document: false,
         }
     }
 }
@@ -408,6 +412,8 @@ impl Builtin {
             RuleId::YomiyasuThinEvaluation => self.yomiyasu_thin_evaluation,
             RuleId::YomiyasuNegativeParallelism => self.yomiyasu_negative_parallelism,
             RuleId::YomiyasuSentenceEndRepetition => self.yomiyasu_sentence_end_repetition,
+            RuleId::NoslopVagueAttribution => self.noslop_vague_attribution,
+            RuleId::NoslopWrappedDocument => self.noslop_wrapped_document,
         }
     }
 
@@ -702,6 +708,8 @@ impl Builtin {
             RuleId::YomiyasuSentenceEndRepetition => {
                 self.yomiyasu_sentence_end_repetition = enabled(options)?
             }
+            RuleId::NoslopVagueAttribution => self.noslop_vague_attribution = enabled(options)?,
+            RuleId::NoslopWrappedDocument => self.noslop_wrapped_document = enabled(options)?,
         }
         Ok(())
     }
@@ -722,7 +730,7 @@ struct OppositeRules {
 }
 
 /// 組み込みのルールどうしの逆の書き方の組。判定はこの順に行い、最初に当たった組の理由を出す
-const OPPOSITE_RULES: [OppositeRules; 4] = [
+const OPPOSITE_RULES: [OppositeRules; 3] = [
     OppositeRules {
         rule: RuleId::JaSpaceBetweenHalfAndFullWidth,
         demand: half_and_full_width_demands_space,
@@ -750,19 +758,6 @@ const OPPOSITE_RULES: [OppositeRules; 4] = [
         fix_rule: RuleId::JtfStyle(JtfRule::R3_1_1),
         fix_rule_enabled: |builtin| builtin.jtf_style.enabled(JtfRule::R3_1_1),
         fixes: "その空白を削除する",
-    },
-    OppositeRules {
-        rule: RuleId::NoMixedZenkakuAndHankakuAlphabet,
-        demand: |builtin| {
-            builtin
-                .no_mixed_zenkaku_and_hankaku_alphabet
-                .as_ref()
-                .filter(|rule| rule.prefer == AlphabetWidth::Full)
-                .map(|_| "`prefer` の \"全角\" は英字を全角にすることを求め".to_owned())
-        },
-        fix_rule: RuleId::JtfStyle(JtfRule::R2_1_9),
-        fix_rule_enabled: |builtin| builtin.jtf_style.enabled(JtfRule::R2_1_9),
-        fixes: "全角の英字を半角にする",
     },
 ];
 
@@ -915,6 +910,8 @@ pub struct SentenceLength {
     /// 文字列が宛先と同じリンクを数えない
     pub skip_url_string_link: bool,
     pub count_by: CountBy,
+    /// 本文の段落が10文以上あるとき、文長のばらつきが極端に小さい文書を指摘する
+    pub check_rhythm: bool,
 }
 
 impl Default for SentenceLength {
@@ -924,6 +921,7 @@ impl Default for SentenceLength {
             skip_patterns: Vec::new(),
             skip_url_string_link: true,
             count_by: CountBy::CodeUnits,
+            check_rhythm: false,
         }
     }
 }
@@ -947,6 +945,7 @@ impl SentenceLength {
                         }
                     }
                 }
+                "checkRhythm" => rule.check_rhythm = boolean(key, value)?,
                 _ => return Err(unknown_option(key)),
             }
         }
@@ -1226,6 +1225,8 @@ pub struct NoDoubledJoshi {
     pub allow: Vec<String>,
     pub separator_characters: Vec<String>,
     pub comma_characters: Vec<String>,
+    /// 連体化の助詞「の」がこの回数以上連続したら指摘する (`None` なら指摘しない)
+    pub max_no_chain: Option<usize>,
 }
 
 impl Default for NoDoubledJoshi {
@@ -1237,6 +1238,7 @@ impl Default for NoDoubledJoshi {
             allow: Vec::new(),
             separator_characters: strings(&[".", "．", "。", "?", "!", "？", "！"]),
             comma_characters: strings(&["、", "，"]),
+            max_no_chain: None,
         }
     }
 }
@@ -1251,6 +1253,7 @@ impl NoDoubledJoshi {
                 "allow" => rule.allow = non_empty_strings(key, value)?,
                 "separatorCharacters" => rule.separator_characters = non_empty_strings(key, value)?,
                 "commaCharacters" => rule.comma_characters = non_empty_strings(key, value)?,
+                "maxNoChain" => rule.max_no_chain = Some(integer(key, value, 2)?),
                 _ => return Err(unknown_option(key)),
             }
         }

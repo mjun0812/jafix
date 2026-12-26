@@ -14,6 +14,8 @@ use super::{Report, RuleId};
 /// 段落ごとに当てる指摘ルール (`sentence-length`、`max-comma`、`ja-no-mixed-period`、`no-unmatched-pair`) の指摘を返す
 pub fn report(src: &str, paragraphs: &[Paragraph], builtin: &Builtin) -> Vec<Report> {
     let mut reports = Vec::new();
+    let mut rhythm_lengths: Vec<f64> = Vec::new();
+    let mut rhythm_first_range: Option<Range<usize>> = None;
     for paragraph in paragraphs {
         if let Some(rule) = &builtin.ja_no_mixed_period {
             reports.extend(mixed_period(src, paragraph, rule));
@@ -33,7 +35,17 @@ pub fn report(src: &str, paragraphs: &[Paragraph], builtin: &Builtin) -> Vec<Rep
         if length.is_some() || comma.is_some() {
             for sentence in sentence::list_sentences(src, paragraph) {
                 if let Some(rule) = length {
-                    reports.extend(sentence_length(sentence, rule));
+                    let text = sentence_text(sentence, rule);
+                    reports.extend(sentence_length(sentence, &text, rule));
+                    if rule.check_rhythm && paragraph.list_item_index.is_none() {
+                        let len = text.chars().filter(|c| !c.is_whitespace()).count();
+                        if len > 0 {
+                            if rhythm_first_range.is_none() {
+                                rhythm_first_range = Some(sentence.range.clone());
+                            }
+                            rhythm_lengths.push(len as f64);
+                        }
+                    }
                 }
                 if let Some(rule) = comma {
                     reports.extend(max_comma(src, sentence, rule));
@@ -56,6 +68,9 @@ pub fn report(src: &str, paragraphs: &[Paragraph], builtin: &Builtin) -> Vec<Rep
             }
         }
     }
+    if let Some(first_range) = rhythm_first_range {
+        reports.extend(sentence_rhythm(&rhythm_lengths, first_range));
+    }
     reports
 }
 
@@ -67,7 +82,7 @@ fn at(range: Range<usize>, rule: RuleId, message: String) -> Report {
     }
 }
 
-fn sentence_length(sentence: &Sentence, rule: &SentenceLength) -> Option<Report> {
+fn sentence_text(sentence: &Sentence, rule: &SentenceLength) -> String {
     let mut text = String::new();
     for child in sentence.children.iter().filter(|child| {
         !(rule.skip_url_string_link
@@ -97,6 +112,10 @@ fn sentence_length(sentence: &Sentence, rule: &SentenceLength) -> Option<Report>
     for pattern in &rule.skip_patterns {
         text = js_regex::remove_all(pattern, &text).into_owned();
     }
+    text
+}
+
+fn sentence_length(sentence: &Sentence, text: &str, rule: &SentenceLength) -> Option<Report> {
     let len = match rule.count_by {
         CountBy::CodeUnits => text.encode_utf16().count(),
         CountBy::CodePoints => text.chars().count(),
@@ -106,6 +125,34 @@ fn sentence_length(sentence: &Sentence, rule: &SentenceLength) -> Option<Report>
             sentence.range.clone(),
             RuleId::SentenceLength,
             format!("1文が{}文字を超えている ({len}文字)", rule.max),
+        )
+    })
+}
+
+/// 本文の段落が10文以上あるとき、文長リズムの単調さ (burstiness < -0.50) を指摘する (noslop R01相当)
+fn sentence_rhythm(lengths: &[f64], first_range: Range<usize>) -> Option<Report> {
+    const MIN_SENTENCES: usize = 10;
+    const THRESHOLD: f64 = -0.50;
+
+    let n = lengths.len();
+    if n < MIN_SENTENCES {
+        return None;
+    }
+    let mean = lengths.iter().sum::<f64>() / n as f64;
+    let variance = lengths.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / n as f64;
+    let std = variance.sqrt();
+    let denom = std + mean;
+    if denom == 0.0 {
+        return None;
+    }
+    let burstiness = (std - mean) / denom;
+    (burstiness < THRESHOLD).then(|| {
+        at(
+            first_range,
+            RuleId::SentenceLength,
+            format!(
+                "文の長さが均一に偏っている (burstiness={burstiness:.2}、{n}文の平均{mean:.1}文字・標準偏差{std:.1})。短い文と長い文を混ぜる"
+            ),
         )
     })
 }

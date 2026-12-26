@@ -16,10 +16,9 @@ use crate::prose::{Document, Prose};
 use super::builtin::Builtin;
 use super::{FixRuleFinding, Report};
 
-/// JTFの32ルール。宣言の順は `ALL` と同じで、`RuleId` の順を決める
+/// JTFの30ルール。宣言の順は `ALL` と同じで、`RuleId` の順を決める
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum JtfRule {
-    R1_1_1,
     R1_1_2,
     R1_1_3,
     R1_1_5,
@@ -29,7 +28,6 @@ pub enum JtfRule {
     R2_1_5,
     R2_1_6,
     R2_1_8,
-    R2_1_9,
     R2_1_10,
     R2_2_1,
     R2_2_3,
@@ -54,8 +52,7 @@ pub enum JtfRule {
 }
 
 impl JtfRule {
-    pub const ALL: [JtfRule; 32] = [
-        JtfRule::R1_1_1,
+    pub const ALL: [JtfRule; 30] = [
         JtfRule::R1_1_2,
         JtfRule::R1_1_3,
         JtfRule::R1_1_5,
@@ -65,7 +62,6 @@ impl JtfRule {
         JtfRule::R2_1_5,
         JtfRule::R2_1_6,
         JtfRule::R2_1_8,
-        JtfRule::R2_1_9,
         JtfRule::R2_1_10,
         JtfRule::R2_2_1,
         JtfRule::R2_2_3,
@@ -95,7 +91,6 @@ impl JtfRule {
 
     pub fn path(self) -> &'static str {
         match self {
-            JtfRule::R1_1_1 => "sentence.style.body",
             JtfRule::R1_1_2 => "punctuation.period.heading",
             JtfRule::R1_1_3 => "sentence.style.list",
             JtfRule::R1_1_5 => "sentence.style.caption",
@@ -105,7 +100,6 @@ impl JtfRule {
             JtfRule::R2_1_5 => "typography.katakana.spelling",
             JtfRule::R2_1_6 => "typography.katakana.longVowel",
             JtfRule::R2_1_8 => "characters.number.width",
-            JtfRule::R2_1_9 => "typography.alphabet-width.half",
             JtfRule::R2_1_10 => "characters.number.decimal",
             JtfRule::R2_2_1 => "characters.hiragana.dictionary",
             JtfRule::R2_2_3 => "characters.number.counter",
