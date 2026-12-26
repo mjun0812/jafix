@@ -46,7 +46,9 @@ pub(super) fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<R
     let mochiron = builtin.is_enabled(RuleId::YomiyasuShortMochiron);
     let cleft = builtin.is_enabled(RuleId::YomiyasuCleftListEnding);
     let fragment_run = builtin.is_enabled(RuleId::YomiyasuFragmentRun);
-    if !mochiron && !cleft && !fragment_run {
+    let neg_parallel = builtin.is_enabled(RuleId::YomiyasuNegativeParallelism);
+    let end_rep = builtin.is_enabled(RuleId::YomiyasuSentenceEndRepetition);
+    if !mochiron && !cleft && !fragment_run && !neg_parallel && !end_rep {
         return reports;
     }
     // 見出し・表のセル・引用は見ない
@@ -60,6 +62,12 @@ pub(super) fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<R
             .collect();
         if fragment_run {
             report_fragment_run(src, &sentences, &mut reports);
+        }
+        if end_rep {
+            report_sentence_end_repetition(&sentences, &mut reports);
+        }
+        if neg_parallel {
+            report_negative_parallelism(src, document, paragraph, &sentences, &mut reports);
         }
         let mut before = String::new();
         for (index, (range, text)) in sentences.iter().enumerate() {
@@ -556,3 +564,158 @@ fn ends_with_question(sentence: &str) -> bool {
 fn offset_in(text: &str, part: &str) -> usize {
     part.as_ptr() as usize - text.as_ptr() as usize
 }
+
+/// 同一文末が3文以上連続した箇所を3文目に指摘する (`sentence_end_repetition`)
+fn report_sentence_end_repetition(sentences: &[(Range<usize>, String)], reports: &mut Vec<Report>) {
+    let mut prev_type: Option<&'static str> = None;
+    let mut count = 0usize;
+    for (range, text) in sentences {
+        let end_type = sentence_end_type(text);
+        if let Some(curr) = end_type {
+            if prev_type == Some(curr) {
+                count += 1;
+                if count == 3 {
+                    reports.push(finding(
+                        range.clone(),
+                        RuleId::YomiyasuSentenceEndRepetition,
+                        format!("同一文末「{curr}」が3回以上連続している"),
+                    ));
+                }
+            } else {
+                prev_type = Some(curr);
+                count = 1;
+            }
+        } else {
+            prev_type = None;
+            count = 0;
+        }
+    }
+}
+
+fn sentence_end_type(s: &str) -> Option<&'static str> {
+    let clean = s.trim_end_matches(|c: char| matches!(c, '。' | '！' | '？') || c.is_whitespace());
+    let core = without_end_decoration(clean, "");
+    let clean = core
+        .as_deref()
+        .unwrap_or(clean)
+        .trim_end_matches(|c: char| matches!(c, '。' | '！' | '？') || c.is_whitespace());
+    [
+        "ですね",
+        "でしょう",
+        "だろう",
+        "でした",
+        "ました",
+        "である",
+        "です",
+        "ます",
+        "だ",
+    ]
+    .into_iter()
+    .find(|&suffix| clean.ends_with(suffix))
+}
+
+/// 否定対比構文 (`negative_parallelism`)
+fn report_negative_parallelism(
+    src: &str,
+    document: &Document,
+    paragraph: &Paragraph,
+    sentences: &[(Range<usize>, String)],
+    reports: &mut Vec<Report>,
+) {
+    let para_text = visible_text(src, &paragraph.range, document);
+    // 1. 「AではなくB」型（「AではなくBでもある」だけの場合は除外）
+    let dewanaku_count = para_text.matches("ではなく").count();
+    let also_count = NEGATION_ALSO.find_iter(&para_text).count();
+    let check_dewanaku = dewanaku_count > 0 && dewanaku_count != also_count;
+
+    // 2. 段落内の否定重ね「Aでも、Bでもない。Cだ。」
+    if para_text.contains("でもない。") && NEGATION_EXTRA.find(&para_text).is_some() {
+        reports.push(finding(
+            paragraph.range.clone(),
+            RuleId::YomiyasuNegativeParallelism,
+            "否定を重ねてから言い切る構文を使っている",
+        ));
+        return;
+    }
+
+    for (range, text) in sentences {
+        let trimmed = text.trim();
+        if check_dewanaku
+            && trimmed.contains("ではなく")
+            && trimmed.matches("ではなく").count() != NEGATION_ALSO.find_iter(trimmed).count()
+            && has_negative_parallelism(trimmed)
+        {
+            reports.push(finding(
+                range.clone(),
+                RuleId::YomiyasuNegativeParallelism,
+                "「AではなくB」の否定対比構文を使っている",
+            ));
+            continue;
+        }
+        if trimmed.contains("じゃない、") {
+            let closers = end_closers(src, document, &paragraph.range, range);
+            let core = without_end_decoration(trimmed, &closers);
+            if NEGATION_JANAI.find(trimmed).is_some()
+                || core
+                    .as_deref()
+                    .is_some_and(|c| NEGATION_JANAI.find(c).is_some())
+            {
+                reports.push(finding(
+                    range.clone(),
+                    RuleId::YomiyasuNegativeParallelism,
+                    "否定を重ねてから言い切る構文を使っている",
+                ));
+            }
+        }
+    }
+}
+
+fn has_negative_parallelism(text: &str) -> bool {
+    let literal = "ではなく";
+    let mut offset = 0;
+    while let Some(rel) = text[offset..].find(literal) {
+        let pos = offset + rel;
+        let end = pos + literal.len();
+        let left_ok = text[..pos]
+            .chars()
+            .next_back()
+            .is_some_and(|c| !matches!(c, '。' | '、'));
+        let right_ok = match text[end..].chars().next() {
+            Some('、') => text[end + '、'.len_utf8()..]
+                .chars()
+                .next()
+                .is_some_and(|c| !matches!(c, '。' | '、')),
+            Some(c) => !matches!(c, '。' | '、'),
+            None => false,
+        };
+        if left_ok && right_ok {
+            return true;
+        }
+        offset = end;
+    }
+    false
+}
+
+static NEGATION_ALSO: LazyLock<regress::Regex> = LazyLock::new(|| {
+    regress::Regex::new(
+        r"ではなく、?[^。]{1,40}?(?<!どこに)(?<!誰に)(?<!だれに)(?<!何)(?<!なん)(?<!いつ)でも(ある|あります|あった|ありました)",
+    )
+    .unwrap()
+});
+
+static NEGATION_EXTRA: LazyLock<regress::Regex> = LazyLock::new(|| {
+    let not_idiom = r"(?<!何)(?<!なん)(?<!まんざら)(?<!とん)";
+    let neg_end = r"(?:[な無]い|[な無]かった|ません(?:でした)?)(?:(?:の|ん)(?:だ|です|だった|でした|である|であった)|です|でした|でしょう|だろう|であろう)?(?:よね|よ|ね)?";
+    let conc_end = r"(?:[うくぐすつぬぶむるいだた]|だけ)(?:よね|よ|ね)?";
+    regress::Regex::new(&format!(
+        r"(?:[^。、]{{1,15}}(?:では|じゃ)ない。[^。]{{0,15}}|[^。、]{{1,15}}(?<!それ)(?<!今)(?<!いつ)(?<!誰)(?<!何)でも、[^。、]{{1,15}}){not_idiom}でもない。(?![^。！？!?]{{0,40}}{neg_end}[。！!])[^。！？!?]{{1,40}}{conc_end}[。！!]"
+    ))
+    .unwrap()
+});
+
+static NEGATION_JANAI: LazyLock<regress::Regex> = LazyLock::new(|| {
+    regress::Regex::new(
+        r"^(?:(?:でも|しかし|つまり|ただ|ただし|けれども?|けど|だが|それでも|だから)、)?(?![い良]いじゃない、|すごいじゃない、|凄いじゃない、)[^。、]{1,15}じゃない、[^。]{1,30}(?:です|だ)(?:よ|ね|よね)?[。！!]?$",
+    )
+    .unwrap()
+});

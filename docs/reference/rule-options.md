@@ -257,6 +257,7 @@ allowFullWidthQuestion = false
 | `sentence.inflection.ra` | `見れる` などのら抜き言葉を指摘する | `technical` |
 | `sentence.inflection.sa` | `辛さそう` のようなさ入れと、`良そう` のようなさ抜きを指摘する | - |
 | `sentence.repetition.conjunctions` | 同じ段落で、接続詞を含む文の最初の接続詞が繰り返されると指摘する | `technical` |
+| `sentence.repetition.endings` | 同じ段落で同じ文末(「です」「ます」「だ」など)が3文以上続くと指摘する | - |
 | `sentence.repetition.ga` | 1文の中で逆接の接続助詞「が」が2回以上現れると指摘する | `technical` |
 | [`sentence.repetition.particles`](#ja-repetition-particles) | 1文の中で近接して繰り返す助詞を指摘する | `technical` |
 | `sentence.style.body` | 本文の敬体と常体を数え、混在していれば少数側を指摘する | - |
@@ -386,10 +387,16 @@ enableDocumentAnalysis = false
 
 | 設定キー | 判定内容 | 有効にするpreset |
 | --- | --- | --- |
+| `expression.ai-vocabulary.calques` | 「ローカルの枝」「背景実行」など、英語の直訳表現を指摘する | - |
+| `expression.ai-vocabulary.contrast` | 「AではなくB」「AでもBでもない。Cだ。」のような否定対比構文を指摘する | - |
+| `expression.ai-vocabulary.evaluation` | 「座り心地が快適です」「操作性が高い」のような中身の薄い評価文を指摘する | - |
 | [`expression.ai-vocabulary.hype`](#ai-vocabulary-hype) | `革命的な` など、一覧にある誇張表現を指摘する | `anti-ai-slop` |
 | `expression.ai-vocabulary.loanwords` | 「シナジー」「ロードマップ」など、意味の薄くなりやすいカタカナ語を指摘する | - |
+| `expression.ai-vocabulary.metaphorLabels` | 本文に出ない短い見出しや冒頭の比喩ラベルを指摘する | - |
+| `expression.ai-vocabulary.metaphorVerbs` | `静かに壊れる`・`時間を溶かす`・`地味に効く`などの比喩動詞を指摘する | - |
 | `expression.ai-vocabulary.metaphors` | 「解像度」「手触り」「羅針盤」など、AIが多用する比喩的な語を指摘する | `anti-ai-slop` |
 | `expression.ai-vocabulary.phrases` | 「多岐にわたる」「が求められている」など、AIの文章によく出る言い回しを指摘する | `anti-ai-slop` |
+| `expression.ai-vocabulary.translations` | 「この版」「版を上げる」「回帰が発生」など、英語の直訳語を指摘する | - |
 | [`expression.ai-vocabulary.words`](#ai-vocabulary-words) | AIが多用する語を、品詞と原形に基づいて指摘する | - |
 | `expression.draft-residue.chat` | 「ご質問ありがとうございます」など、本文に残ったチャット応答の定型句を指摘する | `anti-ai-slop` |
 | `expression.draft-residue.instruction` | 本文に残った執筆時の指示や、参照先のない範囲の除外を指摘する | `anti-ai-slop` |

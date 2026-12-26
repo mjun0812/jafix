@@ -62,7 +62,7 @@ jafix rules docs/guide.md
 | [`sentence.length`](./examples.mdx#sentence.length)                                       | 指摘       | -        | 上限より長い文を指摘する                                                 |
 | [`sentence.kanji-run`](./examples.mdx#sentence.kanji-run)                     | 指摘       | -        | 上限を超えて連続する漢字を指摘する                                       |
 | [`sentence.style`](./examples.mdx#sentence.style) | 指摘 | - | 本文、見出し、箇条書き、図表の文体を調べる |
-| [`sentence.repetition`](./examples.mdx#sentence.repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞の繰り返し |
+| [`sentence.repetition`](./examples.mdx#sentence.repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞、文末の繰り返し |
 | [`sentence.successive-word`](./examples.mdx#sentence.successive-word)                           | 指摘       | 有効     | 同じ語や、括弧など一部の記号の繰り返しを指摘する                         |
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
 | [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | ら抜き、さ入れ、さ抜き |
@@ -83,7 +83,7 @@ jafix rules docs/guide.md
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、カタカナ語、誇張表現 |
+| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | 指摘 | - | AIが多用する語、言い回し、比喩、直訳、薄い評価文、否定対比、カタカナ語、誇張表現 |
 | [`expression.boilerplate`](./examples.mdx#expression.boilerplate) | 指摘 | - | 定型の前置き、予告、まとめ、数の宣言 |
 | [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | 指摘 | - | 下書きの指示、仮の文言、チャットの応答、未完了のタスク |
 

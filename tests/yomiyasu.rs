@@ -370,3 +370,150 @@ fn symbol_and_word_rules_report_without_rewriting_once_listed_in_builtin() {
     let invalid = sandbox.run(&["rules"]);
     assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
 }
+
+#[test]
+fn calque_and_translated_term_rules_report_english_calques_and_keep_literal_uses() {
+    let sandbox = Sandbox::new();
+    let text = concat!(
+        "ワーカーがジョブを拾う。\n\n",
+        "テストが通る。\n\n",
+        "APIの受け口を用意する。\n\n",
+        "駅の入口で待つ。\n\n",
+        "ここで価値を足す。\n\n",
+        "ローカルの枝に切り替える。\n\n",
+        "小枝が折れた。\n\n",
+        "PRの題を直す。\n\n",
+        "背景実行で動かす。\n\n",
+        "この版では修正した。\n\n",
+        "版を上げる。\n\n",
+        "回帰が発生した。\n\n",
+        "この本の新しい版が出た。\n\n",
+        "回帰テストを実行する。\n",
+    );
+    sandbox.write("t.md", text);
+    sandbox.write_xdg_config(concat!(
+        "[rules]\n",
+        "expression.ai-vocabulary = { calques = true, translations = true }\n",
+    ));
+    let check = sandbox.run(&["check", "t.md"]);
+    assert_eq!(check.status.code(), Some(1), "{check:?}");
+    let out = stdout(&check);
+    assert!(
+        out.contains("t.md:1:10: [expression.ai-vocabulary] 英語の直訳表現「拾う」を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:5:5: [expression.ai-vocabulary] 英語の直訳表現「受け口」を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "t.md:9:4: [expression.ai-vocabulary] 英語の直訳表現「価値を足す」を使っている"
+        ),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:11:1: [expression.ai-vocabulary] 英語の直訳表現「枝」を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:15:1: [expression.ai-vocabulary] 英語の直訳表現「題」を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "t.md:17:1: [expression.ai-vocabulary] 英語の直訳表現「背景実行」を使っている"
+        ),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:19:1: [expression.ai-vocabulary] 英語の直訳「版」(version)を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:21:1: [expression.ai-vocabulary] 英語の直訳「版」(version)を使っている"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "t.md:23:1: [expression.ai-vocabulary] 英語の直訳「回帰」(regression)を使っている"
+        ),
+        "{out}"
+    );
+    // 除外ケースは指摘されない
+    assert!(!out.contains("t.md:3:"), "{out}");
+    assert!(!out.contains("t.md:7:"), "{out}");
+    assert!(!out.contains("t.md:13:"), "{out}");
+    assert!(!out.contains("t.md:25:"), "{out}");
+    assert!(!out.contains("t.md:27:"), "{out}");
+}
+
+#[test]
+fn metaphor_verb_label_evaluation_contrast_and_endings_rules_work() {
+    let sandbox = Sandbox::new();
+    let body = "この文書では設定ファイルの読み込み順序と、プロジェクト固有のルールを上書きする仕組みについて詳しく説明します。複数のディレクトリにまたがる場合の探索経路も確認します。\n\n";
+    let text = format!(
+        concat!(
+            "## 羅針盤\n\n",
+            "## 概要\n\n",
+            "{body}",
+            "設定が静かに壊れる。\n\n",
+            "時間を溶かす。\n\n",
+            "工夫が後から効いてくる。\n\n",
+            "薬がよく効く。\n\n",
+            "融通が効く。\n\n",
+            "この椅子は座り心地が快適です。\n\n",
+            "速度ではなく正確さが大事だ。\n\n",
+            "速度ではなく正確さでもある。\n\n",
+            "これは努力じゃない、仕組みです。\n\n",
+            "車でも、家でもない。時間だ。\n\n",
+            "これはテストです。あれもテストです。それもテストです。\n\n",
+            "これはテストです。あれもテストです。\n",
+        ),
+        body = body,
+    );
+    sandbox.write("t.md", &text);
+    sandbox.write_xdg_config(concat!(
+        "[rules]\n",
+        "expression.ai-vocabulary = { metaphorVerbs = true, metaphorLabels = true, evaluation = true, contrast = true }\n",
+        "sentence.repetition = { endings = true }\n",
+    ));
+    let check = sandbox.run(&["check", "t.md"]);
+    assert_eq!(check.status.code(), Some(1), "{check:?}");
+    let out = stdout(&check);
+    assert!(out.contains("t.md:1:1: [expression.ai-vocabulary] 見出しや冒頭に比喩的なラベル「羅針盤」を使っている"), "{out}");
+    assert!(!out.contains("t.md:3:"), "{out}");
+    assert!(out.contains("t.md:7:"), "{out}");
+    assert!(out.contains("t.md:9:"), "{out}");
+    assert!(out.contains("t.md:11:"), "{out}");
+    assert!(!out.contains("t.md:13:"), "{out}");
+    assert!(!out.contains("t.md:15:"), "{out}");
+    assert!(
+        out.contains("t.md:17:1: [expression.ai-vocabulary] 中身の薄い評価の文になっている"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "t.md:19:1: [expression.ai-vocabulary] 「AではなくB」の否定対比構文を使っている"
+        ),
+        "{out}"
+    );
+    assert!(!out.contains("t.md:21:"), "{out}");
+    assert!(
+        out.contains(
+            "t.md:23:1: [expression.ai-vocabulary] 否定を重ねてから言い切る構文を使っている"
+        ),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "t.md:25:1: [expression.ai-vocabulary] 否定を重ねてから言い切る構文を使っている"
+        ),
+        "{out}"
+    );
+    assert!(
+        out.contains("t.md:27:19: [sentence.repetition] 同一文末「です」が3回以上連続している"),
+        "{out}"
+    );
+    assert!(!out.contains("t.md:29:"), "{out}");
+}
