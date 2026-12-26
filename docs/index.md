@@ -5,11 +5,9 @@ hero:
   text: 日本語に特化した高速なtextlint
   tagline: Rust製のバイナリ1つで、文章をチェックして自動修正できます。
   actions:
-    - theme: brand
-      text: クイックスタート
+    - text: クイックスタート
       link: /getting-started/quick-start
-    - theme: alt
-      text: ルール一覧
+    - text: ルール一覧
       link: /rules/
 benchmark:
   title: textlintとのベンチマーク
@@ -22,9 +20,7 @@ features:
   - title: チェックと自動修正
     details: checkはファイルを書き換えずに指摘を表示します。fixは修正できる箇所を直して保存します。
     link: /getting-started/quick-start
-    span: 6
   - title: agentのhook
     details: Claude CodeやCodexが追加・変更した行を編集後に自動修正し、残った指摘を返します。
     link: /integrations/hooks
-    span: 6
 ---
