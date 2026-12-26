@@ -273,7 +273,7 @@ pub fn user_replacement_reports(path: &Path) -> Vec<String> {
 pub const SPACING_RULES_CONFIG: &str = concat!(
     include_str!("spacing.toml"),
     "
-typography.alphabet-width.preferWidth = true
+typography.alphabet-width = true
 characters.kangxi-radicals = true
 "
 );
@@ -373,12 +373,11 @@ pub const JTF_STYLE_RULES_HOOK_FIXED: &str = "# 見出し。
 本文は１０個だ。
 ";
 
-/// `JTF_STYLE_RULES_HOOK_INPUT` の3行目と7行目を対象行にしたhookが、`path` について返す32ルールの指摘の行。
-/// 1行目の `1.1.2`、5行目の `4.2.7`、8行目の辞書の2ルール、11行目の `1.1.1` は、対象行の外なので出ない
+/// `JTF_STYLE_RULES_HOOK_INPUT` の3行目と7行目を対象行にしたhookが、`path` について返す30ルールの指摘の行。
+/// 1行目の `1.1.2`、5行目の `4.2.7`、8行目の辞書の2ルールは、対象行の外なので出ない
 pub fn jtf_style_rule_reports(path: &Path) -> Vec<String> {
     let path = path.display();
     vec![
-        format!("{path}:3:7: [sentence.style] 本文を敬体(ですます調)に揃える: 「だ。」は常体"),
         format!("{path}:3:10: [punctuation.marks] コロンは全角の「：」にする"),
         format!(
             "{path}:7:1: [sentence.style] 箇条書きの文末の「。」の有無を揃える: 「。」を付ける"

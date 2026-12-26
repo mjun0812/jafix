@@ -81,9 +81,9 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, calques, thin evaluations, negative parallelism, loanwords and hype |
+| [`expression.ai-vocabulary`](./examples.mdx#expression.ai-vocabulary) | Report | - | Frequent AI vocabulary, phrases, metaphors, calques, thin evaluations, negative parallelism, vague attribution, loanwords and hype |
 | [`expression.boilerplate`](./examples.mdx#expression.boilerplate) | Report | - | Stock openers, previews, restatements and count announcements |
-| [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | Report | - | Draft instructions, placeholders, chat replies and unfinished tasks |
+| [`expression.draft-residue`](./examples.mdx#expression.draft-residue) | Report | - | Draft instructions, placeholders, chat replies, citation markers, wrapped fences and unfinished tasks |
 
 ## Markdown, dates and links {#general}
 

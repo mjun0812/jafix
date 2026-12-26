@@ -51,7 +51,51 @@ pub(super) fn report(sentence: &Analyzed, rule: &NoDoubledJoshi) -> Vec<Report> 
             }
         }
     }
+    if let Some(max_no_chain) = rule.max_no_chain {
+        reports.extend(no_chain_reports(sentence, max_no_chain));
+    }
     reports
+}
+
+fn no_chain_reports(sentence: &Analyzed, min_chain: usize) -> Vec<Report> {
+    let mut reports = Vec::new();
+    let mut chain: Vec<&Token> = Vec::new();
+    for token in &sentence.tokens {
+        if token.surface == "の" && token.pos == "助詞" && token.pos_detail_1 == "連体化" {
+            chain.push(token);
+            continue;
+        }
+        if breaks_no_chain(token) {
+            flush_no_chain(sentence, min_chain, &mut chain, &mut reports);
+        }
+    }
+    flush_no_chain(sentence, min_chain, &mut chain, &mut reports);
+    reports
+}
+
+fn flush_no_chain(
+    sentence: &Analyzed,
+    min_chain: usize,
+    chain: &mut Vec<&Token>,
+    reports: &mut Vec<Report>,
+) {
+    if chain.len() >= min_chain {
+        let first = chain.first().unwrap();
+        let last = chain.last().unwrap();
+        reports.push(Report {
+            range: sentence.source(first).start..sentence.source(last).end,
+            rule: RuleId::NoDoubledJoshi.name(),
+            message: format!("連体化の「の」が{}回連続している", chain.len()).into(),
+        });
+    }
+    chain.clear();
+}
+
+fn breaks_no_chain(token: &Token) -> bool {
+    if token.pos == "記号" {
+        return matches!(token.pos_detail_1, "読点" | "句点" | "括弧開" | "括弧閉");
+    }
+    matches!(token.pos, "助詞" | "動詞" | "形容詞" | "接続詞" | "助動詞")
 }
 
 /// 続く助詞を1つにまとめたトークン。位置と、表層・品詞細分類1以外の項目は、最初のトークンのものを使う

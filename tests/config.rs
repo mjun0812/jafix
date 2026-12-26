@@ -2041,15 +2041,15 @@ fn spacing_rule_options_are_validated() {
             ["typography.inline-spacing", "before"],
         ),
         (
-            "typography.alphabet-width.preferWidth = { prefer = \"zenkaku\" }",
+            "typography.alphabet-width = { prefer = \"zenkaku\" }",
             ["typography.alphabet-width", "prefer"],
         ),
         (
-            "typography.alphabet-width.preferWidth = { prefer = 1 }",
+            "typography.alphabet-width = { prefer = 1 }",
             ["typography.alphabet-width", "prefer"],
         ),
         (
-            "typography.alphabet-width.preferWidth = { preferred = \"全角\" }",
+            "typography.alphabet-width = { preferred = \"全角\" }",
             ["typography.alphabet-width", "preferred"],
         ),
     ] {
@@ -2147,7 +2147,7 @@ fn overlapping_fix_rules_fix_once() {
 #[test]
 fn fix_rules_repeat_until_the_content_is_stable() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width.preferWidth = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width = true\n");
     assert_eq!(
         fix_with_config(&sandbox, "日本語 Ｒｕｓｔ です\n"),
         "日本語Rustです\n"
@@ -2171,7 +2171,7 @@ fn prh_rule(expected: &str, pattern: &str) -> String {
 fn prh_rejects_a_replacement_opposite_to_a_ported_fix_rule() {
     let fullwidth_alphabets = prh_rule("ＡＢＣ", "エービーシー");
     assert_check_rejects_builtin(
-        &format!("typography.alphabet-width.preferWidth = true\n{fullwidth_alphabets}"),
+        &format!("typography.alphabet-width = true\n{fullwidth_alphabets}"),
         &["ＡＢＣ", "typography.alphabet-width"],
     );
     let sandbox = Sandbox::new();
@@ -2316,14 +2316,13 @@ fn bracket_width_selects_one_direction() {
     );
 }
 
-const JTF_STYLE_RULES: [&str; 12] = [
+const JTF_STYLE_RULES: [&str; 11] = [
     "sentence.style",
     "punctuation.period",
     "punctuation.marks",
     "characters.common-kanji",
     "typography.katakana",
     "characters.number",
-    "typography.alphabet-width",
     "characters.hiragana",
     "typography.spacing",
     "punctuation.sentence-marks",
@@ -2506,7 +2505,6 @@ fn jtf_style_opposite_pairs_are_rejected() {
     let parentheses =
         format!("{JTF_PARENTHESES}.adjacent = {{ requireOutsideHalfParentheses = true }}");
     let half_and_full_width = "typography.spacing.boundary = { space = \"always\" }";
-    let alphabet = "typography.alphabet-width.preferWidth = { prefer = \"全角\" }";
     // 組の2つのルールの設定、組に関わらない共通の設定、理由に出る2つのルールのID
     for (rule, fix_rule, common, ids) in [
         (
@@ -2520,12 +2518,6 @@ fn jtf_style_opposite_pairs_are_rejected() {
             "typography.spacing.ascii = true",
             "typography.spacing.outer = false",
             ["typography.spacing", "typography.spacing"],
-        ),
-        (
-            alphabet,
-            "typography.alphabet-width.half = true",
-            "",
-            ["typography.alphabet-width", "typography.alphabet-width"],
         ),
     ] {
         assert_check_rejects_builtin(&format!("{rule}\n{fix_rule}\n{common}"), &ids);
@@ -2555,7 +2547,7 @@ fn jtf_style_opposite_pairs_are_rejected() {
 #[test]
 fn jtf_style_fix_rules_repeat_with_other_fix_rules() {
     let sandbox = Sandbox::new();
-    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width.half = true\n");
+    sandbox.write_xdg_config("[rules]\ntypography.alphabet-width = true\n");
     assert_eq!(
         fix_with_config(&sandbox, "日本語 ＡＢＣ です\n"),
         "日本語ABCです\n"
@@ -3390,7 +3382,7 @@ english.terminology = { terms = ["GitHub", ["front[- ]end(\\w*)", "frontend$1"]]
 #[test]
 fn terminology_rejects_opposite_user_terms() {
     assert_check_rejects_builtin(
-        "english.terminology = { terms = [\"Ｗｅｂ\"] }\ntypography.alphabet-width.preferWidth = true",
+        "english.terminology = { terms = [\"Ｗｅｂ\"] }\ntypography.alphabet-width = true",
         &["english.terminology", "Ｗｅｂ", "typography.alphabet-width"],
     );
 

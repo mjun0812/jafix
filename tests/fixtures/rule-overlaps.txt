@@ -51,11 +51,10 @@
 1	sentence.kanji-run | characters.common-kanji
 1	sentence.repetition | sentence.repetition
 1	sentence.repetition | wording.technical-style | sentence.repetition
-13	sentence.style | sentence.style
-1	sentence.style | wording.technical-style
-1	sentence.style | wording.technical-style | sentence.style
+4	sentence.style | sentence.style
+2	sentence.style | wording.technical-style
 2	sentence.successive-word | expression.ai-vocabulary
-15	typography.alphabet-width (fixable) | characters.unnatural-alphabet
+9	typography.alphabet-width (fixable) | characters.unnatural-alphabet
 1	typography.alphabet-width (fixable) | punctuation.period
 1	typography.brackets (fixable) | expression.boilerplate
 1	typography.brackets | english.spelling

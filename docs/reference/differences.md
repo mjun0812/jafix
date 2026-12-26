@@ -49,7 +49,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 - 括弧と`/`の周りに連続する空白は、行頭の字下げを残してまとめて削除します。`𠮷 A`のように漢字の後ろに空白があっても漢字を保ちます。
 - `typography.inline-spacing.link`では裸のURLの前後の空白を外さないためURLの範囲が変わりません。太字と強調の周りも、空白がないとMarkdownの表示が変わる箇所は残します。
 - `typography.spacing.boundary`では`allows`に一致した文字列の直後まで除外範囲を広げません。`exceptPunctuation`は使えません。
-- `typography.alphabet-width.preferWidth`の`prefer`は`"全角"`か`"半角"`を指定します。 [空白と字種の設定](./rule-options.md#spacing)
+- `typography.alphabet-width`の`prefer`は`"全角"`か`"半角"`を指定します。 [空白と字種の設定](./rule-options.md#spacing)
 
 ### JTFスタイルガイド {#textlint-jtf-style}
 
