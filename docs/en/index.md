@@ -9,6 +9,8 @@ hero:
       link: /en/getting-started/quick-start
     - text: Rules
       link: /en/rules/
+terminal:
+  alt: Terminal running jafix lang on README.md, with Japanese lines in blue and English lines in orange
 benchmark:
   title: Benchmark against textlint
   sizeLabel: File size

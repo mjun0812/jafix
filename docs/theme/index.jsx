@@ -3,6 +3,7 @@ import { HomeLayout as BasicHomeLayout, Link } from '@rspress/core/theme-origina
 import { ArrowRight, ArrowUpRight, ListChecks, SpellCheck, Webhook } from 'lucide-react'
 import HomeBenchmark from './HomeBenchmark.jsx'
 import HomeBenchmarkChart from './HomeBenchmarkChart.jsx'
+import HomeTerminal from './HomeTerminal.jsx'
 import './style.css'
 import './home.css'
 import './rule-examples.css'
@@ -27,7 +28,10 @@ export function HomeLayout() {
           <Link href={rules.link}><ListChecks />{rules.text}</Link>
         </div>
       </section>
-      <HomeBenchmarkChart />
+      <div className="home-stage">
+        <HomeTerminal />
+        <HomeBenchmarkChart />
+      </div>
       <HomeBenchmark />
       <div className="home-features">
         {features.map(({ title, details, link }, index) => {

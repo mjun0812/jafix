@@ -67,14 +67,15 @@
   opacity: 0.85;
 }
 
-.home-chart {
+.home-stage {
+  --home-stage-gutter: max(0px, (100% - 60rem) / 2);
   position: relative;
   margin: 1rem 0;
-  padding: 3.6rem 1.5rem;
+  padding: 3rem var(--home-stage-gutter) 3.6rem;
   isolation: isolate;
 }
 
-.home-chart::before {
+.home-stage::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -83,14 +84,76 @@
   mask-image: radial-gradient(ellipse, black 36%, transparent 74%);
 }
 
-.home-chart-card {
-  max-width: 34rem;
-  margin: auto;
+/* 端末の色はサイトのテーマによらず、src/lang.rsが出力する色に合わせる */
+.home-terminal {
+  margin-right: 3rem;
+  overflow: hidden;
+  border: 1px solid #3f3f46;
+  border-radius: 14px;
+  background: #18181b;
+  color: #e4e4e7;
+  box-shadow: 0 20px 40px -20px #18181b60;
+}
+
+.home-terminal-bar {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid #27272a;
+}
+
+.home-terminal-bar i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #3f3f46;
+}
+
+.home-terminal pre {
+  margin: 0;
+  padding: 1rem 1.25rem 1.4rem;
+  font-family: var(--rp-font-family-mono);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
+.home-terminal mark {
+  color: #f0f7ff;
+  background: #173a68;
+}
+
+.home-terminal mark.other {
+  color: #fff7ed;
+  background: #78350f;
+}
+
+.home-terminal mark.unknown {
+  color: #f4f4f5;
+  background: #3f3f46;
+}
+
+.home-terminal .bar.ja {
+  color: #60a5fa;
+}
+
+.home-terminal .bar.other {
+  color: #fb923c;
+}
+
+.home-terminal .dim {
+  color: #71717a;
+}
+
+.home-chart {
+  position: absolute;
+  right: var(--home-stage-gutter);
+  bottom: 1.5rem;
+  width: 23rem;
   padding: 1.5rem;
   border: 1px solid var(--rp-c-divider-light);
   border-radius: 14px;
   background: var(--rp-c-bg);
-  box-shadow: 0 12px 25px -12px #18181b20, 0 2px 5px #18181b07;
+  box-shadow: 0 12px 25px -12px #18181b40, 0 2px 5px #18181b10;
 }
 
 .home-chart-row {
@@ -267,6 +330,29 @@
   line-height: 1.6;
 }
 
+/* 横に並べると、カードが端末の文字に重なる幅 */
+@media (width <= 900px) {
+  .home-stage {
+    padding: 1rem 0;
+  }
+
+  .home-terminal {
+    margin-right: 0;
+  }
+
+  .home-terminal pre {
+    padding-bottom: 3rem;
+  }
+
+  .home-chart {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    margin: -2rem 1rem 0;
+  }
+}
+
 @media (width <= 760px) {
   .home {
     padding-inline: 1rem;
@@ -276,8 +362,9 @@
     font-size: 0.98rem;
   }
 
-  .home-chart {
-    padding: 2rem 0;
+  .home-terminal pre {
+    padding-inline: 0.75rem;
+    font-size: clamp(0.5rem, 2.56vw, 0.8125rem);
   }
 
   .home-benchmark-table :is(th, td) {

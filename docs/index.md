@@ -9,6 +9,8 @@ hero:
       link: /getting-started/quick-start
     - text: ルール一覧
       link: /rules/
+terminal:
+  alt: jafix langがREADME.mdの日本語の行を青、英語の行をオレンジで示した端末の画面
 benchmark:
   title: textlintとのベンチマーク
   sizeLabel: サイズ
