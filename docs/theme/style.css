@@ -1,0 +1,105 @@
+:root {
+  --rp-c-text-0: #09090b;
+  --rp-c-text-1: #18181b;
+  --rp-c-text-2: #606069;
+  --rp-c-bg-soft: #fafafa;
+  --rp-c-bg-mute: #f4f4f5;
+  --rp-c-divider: #d4d4d8;
+  --rp-c-divider-light: #e4e4e7;
+  --rp-c-brand: var(--rp-c-text-0);
+  --rp-c-brand-dark: var(--rp-c-brand);
+  --rp-c-brand-light: var(--rp-c-brand);
+  --rp-c-brand-tint: var(--rp-c-bg-mute);
+  --rp-c-link: var(--rp-c-text-0);
+  --rp-c-text-code: var(--rp-c-text-1);
+  --rp-c-text-code-bg: var(--rp-c-bg-mute);
+  --rp-code-block-bg: var(--rp-c-bg-soft);
+  --rp-radius: 0.65rem;
+  --rp-radius-small: 0.4rem;
+  --rp-radius-large: 0.85rem;
+}
+
+html.rp-dark {
+  --rp-c-bg: #09090b;
+  --rp-c-bg-alt: #09090b;
+  --rp-c-bg-soft: #151517;
+  --rp-c-bg-mute: #27272a;
+  --rp-c-text-0: #fafafa;
+  --rp-c-text-1: #f4f4f5;
+  --rp-c-text-2: #a1a1aa;
+  --rp-c-divider: #3f3f46;
+  --rp-c-divider-light: #29292d;
+}
+
+.rp-nav {
+  --rp-nav-padding-x: max(1.25rem, (100vw - 78rem) / 2);
+}
+
+.rp-nav__title__link {
+  letter-spacing: -0.04em;
+}
+
+.rp-nav-menu {
+  --rp-nav-menu-item-gap: 1.5rem;
+}
+
+.rp-nav-menu__item:not(:hover, .rp-nav-menu__item--active) {
+  color: var(--rp-c-text-2);
+}
+
+.rp-search-button {
+  width: clamp(9rem, 18vw, 16rem);
+  height: 2.125rem;
+  border: 1px solid transparent;
+  background: var(--rp-c-bg-mute);
+}
+
+.rp-search-button:hover {
+  border-color: var(--rp-c-divider);
+}
+
+.rp-search-button__hotkey {
+  padding: 0 0.35rem;
+  border: 1px solid var(--rp-c-divider-light);
+  color: var(--rp-c-text-2);
+  font-size: 0.75rem;
+}
+
+.rp-sidebar-item {
+  padding-block: 0.25rem;
+  border-radius: var(--rp-radius-small);
+}
+
+.rp-sidebar-item--active {
+  font-weight: 550;
+}
+
+.rp-doc :is(h1, h2, h3) {
+  letter-spacing: -0.035em;
+}
+
+.rp-doc h2 {
+  font-size: 1.5rem;
+}
+
+.rp-doc h3 {
+  font-size: 1.2rem;
+}
+
+.rp-doc a.rp-link:not(.rp-header-anchor) {
+  text-decoration: underline;
+  text-decoration-color: var(--rp-c-text-2);
+  text-underline-offset: 0.22em;
+}
+
+body :is(a, button):focus-visible {
+  outline: 2px solid var(--rp-c-brand);
+  outline-offset: 3px;
+}
+
+.rp-outline code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}

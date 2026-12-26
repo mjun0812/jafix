@@ -22,6 +22,7 @@ export default defineConfig({
     output: { dataUriLimit: { svg: 0 } },
   },
   themeConfig: {
+    darkMode: 'light',
     llmsUI: true,
     editLink: {
       docRepoBaseUrl: 'https://github.com/mjun0812/jafix/tree/main/docs',
@@ -31,10 +32,10 @@ export default defineConfig({
       {
         lang: 'ja',
         nav: [
-          { text: 'ガイド', link: '/getting-started/installation', activeMatch: '^/(getting-started|guides)/' },
-          { text: '連携', link: '/integrations/hooks', activeMatch: '^/integrations/' },
-          { text: 'ルール', link: '/rules/', activeMatch: '^/rules/' },
-          { text: 'リファレンス', link: '/reference/cli', activeMatch: '^/(concepts|reference|internals)/' },
+          { text: 'ガイド', link: '/getting-started/installation', position: 'left', activeMatch: '^/(getting-started|guides)/' },
+          { text: '連携', link: '/integrations/hooks', position: 'left', activeMatch: '^/integrations/' },
+          { text: 'ルール', link: '/rules/', position: 'left', activeMatch: '^/rules/' },
+          { text: 'リファレンス', link: '/reference/cli', position: 'left', activeMatch: '^/(concepts|reference|internals)/' },
         ],
         sidebar: {
           '/': [
@@ -100,10 +101,10 @@ export default defineConfig({
       {
         lang: 'en',
         nav: [
-          { text: 'Guide', link: '/en/getting-started/installation', activeMatch: '^/en/(getting-started|guides)/' },
-          { text: 'Integrations', link: '/en/integrations/hooks', activeMatch: '^/en/integrations/' },
-          { text: 'Rules', link: '/en/rules/', activeMatch: '^/en/rules/' },
-          { text: 'Reference', link: '/en/reference/cli', activeMatch: '^/en/(concepts|reference|internals)/' },
+          { text: 'Guide', link: '/en/getting-started/installation', position: 'left', activeMatch: '^/en/(getting-started|guides)/' },
+          { text: 'Integrations', link: '/en/integrations/hooks', position: 'left', activeMatch: '^/en/integrations/' },
+          { text: 'Rules', link: '/en/rules/', position: 'left', activeMatch: '^/en/rules/' },
+          { text: 'Reference', link: '/en/reference/cli', position: 'left', activeMatch: '^/en/(concepts|reference|internals)/' },
         ],
         sidebar: {
           '/en/': [

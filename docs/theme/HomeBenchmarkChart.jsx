@@ -8,21 +8,21 @@ const axisMax = 120
 export default function HomeBenchmarkChart() {
   const { benchmark } = useFrontmatter().frontmatter
   return (
-    <figure className="home-benchmark-chart" aria-label={`${benchmark.title} (${sample.size})`}>
+    <figure className="home-chart" aria-label={`${benchmark.title} (${sample.size})`}>
       <dl>
         {tools.map((tool) => (
-          <div key={tool} className={`chart-row ${tool}`}>
+          <div key={tool} className="home-chart-row">
             <dt>{tool}</dt>
             <dd>
-              <span className="time">{sample[tool]} <span className="unit">ms</span></span>
-              <div className="track" aria-hidden="true">
-                <div className="bar" style={{ width: `${(sample[tool] / axisMax) * 100}%` }}></div>
+              <span className="home-chart-time">{sample[tool]} <small>ms</small></span>
+              <div className="home-chart-track" aria-hidden="true">
+                <div className="home-chart-bar" style={{ width: `${(sample[tool] / axisMax) * 100}%` }}></div>
               </div>
             </dd>
           </div>
         ))}
       </dl>
-      <div className="axis" aria-hidden="true">
+      <div className="home-chart-axis" aria-hidden="true">
         <span>0</span><span>{axisMax / 2}</span><span>{axisMax} ms</span>
       </div>
     </figure>

@@ -117,7 +117,7 @@ const rulesWithRequiredOptions = new Set(['custom.prh', 'custom.pattern'])
 export default function ConfigBuilder() {
   const locale = useLang() === 'en' ? 'en' : 'ja'
   const text = labels[locale]
-  const examplesPath = locale === 'en' ? '/en/rule-examples' : '/rule-examples'
+  const examplesPath = locale === 'en' ? '/en/rules/examples' : '/rules/examples'
 
   const [source, setSource] = useState('')
   const fileInput = useRef(null)

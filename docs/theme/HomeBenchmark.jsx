@@ -1,16 +1,17 @@
 import { useFrontmatter } from '@rspress/core/runtime'
 import { Link } from '@rspress/core/theme'
+import { ArrowRight } from 'lucide-react'
 import { checkResults } from './benchmark-results.js'
 
 export default function HomeBenchmark() {
   const { benchmark } = useFrontmatter().frontmatter
   return (
-    <section className="home-benchmark" aria-labelledby="benchmark-title">
+    <section aria-labelledby="benchmark-title">
       <div className="home-benchmark-header">
         <h2 id="benchmark-title">{benchmark.title}</h2>
-        <Link className="home-benchmark-link" href={benchmark.link}>
+        <Link href={benchmark.link}>
           {benchmark.linkText}
-          <span aria-hidden="true">→</span>
+          <ArrowRight />
         </Link>
       </div>
       <div className="home-benchmark-table">
@@ -27,7 +28,7 @@ export default function HomeBenchmark() {
             {checkResults.map((row) => (
               <tr key={row.size}>
                 <th scope="row">{row.size}</th>
-                <td className="jafix-time">{row.jafix} ms</td>
+                <td>{row.jafix} ms</td>
                 <td>{row.textlint.toLocaleString('en-US')} ms</td>
                 <td>{row.ratio}{benchmark.ratioUnit}</td>
               </tr>
