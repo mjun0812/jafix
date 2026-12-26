@@ -1,6 +1,6 @@
 # Quick start
 
-If you have not installed jafix yet, see [Installation](./installation.md).
+If you have not installed jafix yet, see [Installation](./installation.mdx).
 
 ## Lint a file {#check}
 
