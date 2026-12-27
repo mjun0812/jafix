@@ -83,6 +83,8 @@ pub enum RuleId {
     JaSpaceAroundStrong,
     NoMixedZenkakuAndHankakuAlphabet,
     NoKangxiRadicals,
+    KatakanaLookalikes,
+    Okurigana,
     /// JTFの判定
     JtfStyle(JtfRule),
     JaHiraganaHojodoushi,
@@ -135,7 +137,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 126] = [
+    pub const ALL: [RuleId; 128] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -184,6 +186,8 @@ impl RuleId {
         RuleId::JaSpaceAroundStrong,
         RuleId::NoMixedZenkakuAndHankakuAlphabet,
         RuleId::NoKangxiRadicals,
+        RuleId::KatakanaLookalikes,
+        RuleId::Okurigana,
         RuleId::JtfStyle(JtfRule::R1_1_1),
         RuleId::JtfStyle(JtfRule::R1_1_2),
         RuleId::JtfStyle(JtfRule::R1_1_3),
@@ -333,6 +337,8 @@ impl RuleId {
             RuleId::JaSpaceAroundStrong => "typography.inline-spacing.strong",
             RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width.preferWidth",
             RuleId::NoKangxiRadicals => "characters.kangxi-radicals",
+            RuleId::KatakanaLookalikes => "characters.katakana-lookalikes",
+            RuleId::Okurigana => "wording.okurigana",
             RuleId::JtfStyle(rule) => rule.path(),
             RuleId::JaHiraganaHojodoushi => "characters.hiragana.auxiliary",
             RuleId::JaKeishikimeishi => "characters.hiragana.noun",

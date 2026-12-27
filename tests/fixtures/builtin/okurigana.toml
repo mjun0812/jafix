@@ -1,0 +1,57 @@
+rule = "wording.okurigana"
+builtin = "wording.okurigana = true"
+
+[[cases]]
+name = "duplicated-and-missing-kana"
+text = """
+式を行ななう。
+荷物を受け取た。"""
+findings = ["1:5", "2:7"]
+messages = [
+    "送り仮名が重複している。「行ななう」は「行う」が候補",
+    "送り仮名の「っ」が抜けている。「受け取た」は「受け取った」が候補",
+]
+fixed = """
+式を行ななう。
+荷物を受け取た。"""
+
+[[cases]]
+name = "inflected-typos"
+text = """
+式を行ななった。
+荷物を受け取てから開ける。"""
+findings = ["1:5", "2:7"]
+messages = [
+    "送り仮名が重複している。「行ななった」は「行った」が候補",
+    "送り仮名の「っ」が抜けている。「受け取て」は「受け取って」が候補",
+]
+
+[[cases]]
+name = "valid-inflections-and-spelling-variants"
+text = """
+式を行う。式を行なう。式を行った。式を行なった。式は行わない。式は行なわない。
+荷物を受け取った。荷物を受取った。荷物を受け取って開ける。荷物を受け取るたびに確認する。
+問い合わせと問合せを取り扱う。問い合わせと問合せを取扱う。"""
+findings = []
+
+[[cases]]
+name = "no-small-tsu-suggestion-for-other-endings"
+text = "荷物を受け取ための場所で荷物を受け取たい。"
+findings = []
+
+[[cases]]
+name = "excludes-inline-and-block-code"
+text = """
+文字列 `行ななう` を渡す。
+
+```text
+受け取た
+```
+"""
+findings = []
+
+[[cases]]
+name = "disabled"
+builtin = "wording.okurigana = false"
+text = "式を行ななう。"
+findings = []

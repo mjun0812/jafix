@@ -1,6 +1,6 @@
 # Rules
 
-jafix has 48 built-in rules.
+jafix has 50 built-in rules.
 Use `presets` or select individual rules under `[rules]` in the [configuration](../guides/configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
@@ -40,6 +40,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`characters.common-kanji`](./examples.mdx#characters.common-kanji)                       | Report         | -       | Flags kanji outside the jōyō kanji list                                      |
 | [`characters.hiragana`](./examples.mdx#characters.hiragana) | Report | - | Checks hiragana usage by part of speech or dictionary |
 | [`characters.kangxi-radicals`](./examples.mdx#characters.kangxi-radicals)                                                           | Fix            | On      | Replaces Kangxi radical characters with their corresponding kanji                                                                  |
+| [`characters.katakana-lookalikes`](./examples.mdx#characters.katakana-lookalikes) | Report | - | Flags lookalike kanji in listed katakana words |
 | [`characters.normalization`](./examples.mdx#characters.normalization)                                                         | Fix and report | On      | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose |
 | [`characters.invisible`](./examples.mdx#characters.invisible) | Fix | On | Removal of control characters and zero-width spaces |
 | [`characters.unnatural-alphabet`](./examples.mdx#characters.unnatural-alphabet)                           | Report         | -       | Flags a single Latin letter between Japanese characters                                                               |
@@ -72,7 +73,8 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
-| [`wording.misuse`](./examples.mdx#wording.misuse)                                           | Report         | -       | Flags listed usage errors, such as `値を返却する`                                                                     |
+| [`wording.misuse`](./examples.mdx#wording.misuse) | Report | - | Flags listed usage errors and homophone mix-ups, such as `接続を確率する` |
+| [`wording.okurigana`](./examples.mdx#wording.okurigana) | Report | - | Flags doubled or missing okurigana in listed forms |
 | [`wording.redundancy`](./examples.mdx#wording.redundancy)                 | Report         | -       | Flags redundant expressions such as `することができる`                                                                |
 | [`wording.hedging`](./examples.mdx#wording.hedging) | Report | - | Hedges and tentative endings |
 | [`wording.verbal-noun`](./examples.mdx#wording.verbal-noun)                   | Report         | -       | Flags verb stems used as nouns after `の`, such as `結果の確かめ`                                               |

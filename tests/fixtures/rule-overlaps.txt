@@ -66,6 +66,6 @@
 7	typography.katakana (fixable) | punctuation.period
 3	wording.redundancy | expression.ai-vocabulary
 2	wording.redundancy | sentence.style
-45	wording.synonyms | typography.katakana
+46	wording.synonyms | typography.katakana
 1	wording.technical-style | characters.common-kanji
 1	wording.technical-style | wording.technical-style

@@ -3,6 +3,7 @@ use std::ops::Range;
 use std::sync::LazyLock;
 
 mod kangxi;
+mod orthography;
 
 use regex::Regex;
 use unicode_normalization::UnicodeNormalization;
@@ -186,7 +187,8 @@ fn nfd_marks(text: &str) -> impl Iterator<Item = NfdMark> {
 }
 
 /// 本文の範囲ごとに当てる指摘ルール (`max-kanji-continuous-len`、`arabic-kanji-numbers`、
-/// `no-exclamation-question-mark`、`ja-unnatural-alphabet`) の指摘と、`no-nfd` のうち合成できない組み合わせの指摘を返す
+/// `no-exclamation-question-mark`、`ja-unnatural-alphabet`、カタカナ語の似た漢字、送り仮名) の指摘と、
+/// `no-nfd` のうち合成できない組み合わせの指摘を返す
 pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
     let mut reports = Vec::new();
     for Prose { range, context } in texts {
@@ -298,6 +300,7 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
                 ));
             }
         }
+        orthography::report(text, range.start, builtin, &mut reports);
     }
     reports
 }

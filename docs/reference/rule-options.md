@@ -110,6 +110,7 @@ expression.ai-vocabulary = { words = true, phrases = true }
 | `characters.hiragana.dictionary` | 「予め」など、ひらがなで書く語を漢字で表した箇所を指摘する | - |
 | [`characters.hiragana.noun`](#ja-hiragana-noun) | 形式名詞を漢字で書いた箇所を指摘する。「ほう」と「うえ」は設定で対象から外せる | - |
 | `characters.hiragana.pronoun` | 「何処」など、ひらがなで書く代名詞を漢字で書いた箇所を指摘する | - |
+| [`characters.katakana-lookalikes`](#katakana-lookalikes) | カタカナ語に紛れた字形の似た漢字を指摘する | - |
 | `characters.number.counter` | 数字に続く「ヶ月」など、辞書にある助数詞の表記を指摘する | - |
 | `characters.number.decimal` | カンマを小数点に使った箇所を指摘する | - |
 | `characters.number.notation` | 算用数字と漢数字の使い分けを確認する。`一つ返事で三つ`では例外に当たらない`三つ`だけを指摘する | `technical` |
@@ -119,6 +120,12 @@ expression.ai-vocabulary = { words = true, phrases = true }
 | `characters.number.width` | 全角の算用数字を半角にする | - |
 | `characters.normalization` | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する | `technical` |
 | [`characters.unnatural-alphabet`](#ja-unnatural-alphabet) | 日本語の文字に挟まれた1文字のアルファベットを指摘する | `technical` |
+
+### `characters.katakana-lookalikes` {#katakana-lookalikes}
+
+`characters.katakana-lookalikes = true`で有効にします。既定値は`false`です。
+
+カタカナ語の辞書に基づき、漢字の「口・力・工・夕・二・一」に対して「ロ・カ・エ・タ・ニ・ー」を候補に出します。たとえば「ダウン口ード」の「口」を指摘します。「窓口サービス」や「サーバ一台」の漢字は指摘しません。
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
@@ -349,8 +356,19 @@ allow = []
 | [`wording.synonyms`](#ja-synonyms) | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する | - |
 | `wording.verbal-noun` | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する | - |
 | [`wording.technical-style`](#technical-style) | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する | - |
-| `wording.misuse` | `値を返却する` など、辞書に登録した誤用を指摘する | `standard`, `technical` |
+| [`wording.misuse`](#wording-misuse) | 辞書に登録した誤用や同音語の変換ミスを指摘する | `standard`, `technical` |
+| [`wording.okurigana`](#okurigana) | 登録した用例で送り仮名の重複や脱落を指摘する | - |
 | [`wording.redundancy`](#ja-no-redundant-expression) | 「することができる」などの冗長な表現を指摘する | `technical` |
+
+### `wording.misuse` {#wording-misuse}
+
+前後の語から、同じ読みの語を取り違えた箇所を指摘します。「接続を確率する」では「確立」、「障害の発生確立」では「確率」を候補に出します。
+
+### `wording.okurigana` {#okurigana}
+
+`wording.okurigana = true`で有効にします。既定値は`false`です。
+
+「行ななう」のように仮名を重ねた形と、「受け取た」のように動詞の活用に必要な「っ」が抜けた形を指摘します。「行う」と「行なう」はどちらも使えます。
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 

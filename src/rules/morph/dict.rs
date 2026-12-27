@@ -1,4 +1,4 @@
-//! トークンの並びと文字列の辞書。`DOUBLE_NEGATIVES` 以外は、textlintのpackageの辞書からscriptで作った
+//! トークンの並びと文字列の辞書。textlintの辞書をもとに、jafix独自の用例も収録する
 
 use super::pattern::Expect;
 use super::pattern::Field::*;
@@ -422,9 +422,8 @@ pub const WEAK_PHRASES: [Phrase; 5] = [
     },
 ];
 
-/// `ja-no-abusage` のうち、トークンの並びで見つける4項目。textlint-rule-ja-no-abusage 3.0.0 の `lib/dictionary.js` から作った。
-/// `ずらい` の2項目は、並びの最初のトークンが動詞である
-pub const ABUSAGES: [Phrase; 4] = [
+/// トークンの並びで見つける誤用。最初の4項目はtextlint-rule-ja-no-abusage 3.0.0の `lib/dictionary.js` から作った。
+pub const ABUSAGES: [Phrase; 6] = [
     Phrase {
         name: "を適応",
         pattern: &[
@@ -524,6 +523,21 @@ pub const ABUSAGES: [Phrase; 4] = [
                 fields: &[(Surface, &["い"])],
                 skippable: false,
             },
+        ],
+    },
+    Phrase {
+        name: "を確率する",
+        pattern: &[
+            expect(&[(Surface, &["を"]), PARTICLE]),
+            expect(&[(Surface, &["確率"])]),
+            expect(&[(BasicForm, &["する"]), VERB]),
+        ],
+    },
+    Phrase {
+        name: "発生確立",
+        pattern: &[
+            expect(&[(Surface, &["発生"])]),
+            expect(&[(Surface, &["確立"])]),
         ],
     },
 ];

@@ -29,6 +29,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 - `punctuation.comma-count.japanese`の`kuten`と`sentence.repetition.particles`の`separatorCharacters`を指定しても文の区切りは変わりません。`sentence.repetition.ga`の`separatorChars`は使えません。
 - `sentence.style.consistency`は引用を外し、入れ子のリスト項目を1回ずつ数えます。`．`で終わる文も数えます。
 - `wording.misuse`と`wording.redundancy`は指摘だけを出します。`wording.misuse`で範囲を外すには`prh:disable`に代えて[`comments` filter](../guides/filters.md#filters)を使います。
+- `wording.misuse`は「接続を確率する」や「発生確立」の同音語の取り違えも指摘します。
 
 ### AIが多用する書き方 {#textlint-ai-writing}
 

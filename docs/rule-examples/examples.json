@@ -79,6 +79,11 @@
           "note_en": "The two characters look the same but have different code points."
         },
         {
+          "rule": "characters.katakana-lookalikes",
+          "text": "ファイルをダウン口ードします。",
+          "mark": "口"
+        },
+        {
           "rule": "characters.normalization",
           "text": "パッケージを更新します。"
         },
@@ -201,11 +206,23 @@
       "rules": [
         {
           "rule": "wording.misuse",
-          "text": "例外を補足して、メソッドの返却値を確認します。",
+          "text": "接続を確率した後、障害の発生確立を求めます。",
           "mark": [
-            "例外を補足",
-            "メソッドの返却値"
-          ]
+            "確率",
+            "確立"
+          ],
+          "note": "「接続を確率した」では「確立」、「障害の発生確立」では「確率」を候補に出します。",
+          "note_en": "The rule suggests 確立 for establishing the connection and 確率 for the probability of a failure."
+        },
+        {
+          "rule": "wording.okurigana",
+          "text": "式を行ななう。荷物を受け取た。",
+          "mark": [
+            "な",
+            "た"
+          ],
+          "note": "重複した仮名と、抜けた「っ」の直後を指摘します。",
+          "note_en": "The rule marks the repeated kana and the character after the missing っ."
         },
         {
           "rule": "wording.redundancy",
