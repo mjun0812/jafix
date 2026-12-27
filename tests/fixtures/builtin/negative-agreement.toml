@@ -1,0 +1,47 @@
+rule = "sentence.negative-agreement"
+builtin = "sentence.negative-agreement = true"
+
+[[cases]]
+name = "only"
+text = "管理者しか実行できます。"
+findings = ["1:4"]
+messages = ["「しか」と「実行できます」の呼応を確認。「しか実行できません」か「だけが実行できます」が候補"]
+fixed = "管理者しか実行できます。"
+
+[[cases]]
+name = "adverbs"
+text = "決して削除します。\nめったに発生します。\n滅多に発生しました。"
+findings = ["1:1", "2:1", "3:1"]
+messages = ["「決して」に呼応する否定が抜けていないか確認", "「めったに」に呼応する否定が抜けていないか確認", "「滅多に」に呼応する否定が抜けていないか確認"]
+fixed = "決して削除します。\nめったに発生します。\n滅多に発生しました。"
+
+[[cases]]
+name = "negative-in-the-same-clause"
+text = "管理者しか実行できません。決して削除しません。めったに発生しない問題を調べます。決して簡単ではない。"
+findings = []
+
+[[cases]]
+name = "negative-across-a-comma"
+text = "管理者しか、この画面ではファイルを削除できません。決して、準備が済むまでは削除しません。"
+findings = []
+
+[[cases]]
+name = "negative-in-another-clause"
+text = "管理者しか実行できますが、利用者には許可しません。\n決して削除するが、ファイルは送らない。\nめったに発生します、既存の環境には影響しません。"
+findings = ["1:4", "2:1", "3:1"]
+
+[[cases]]
+name = "negative-in-another-sentence"
+text = "決して削除します。ファイルは送りません。"
+findings = ["1:1"]
+
+[[cases]]
+name = "alternative-expressions"
+text = "しかし管理者は実行できます。管理者だけが実行できます。もし失敗したら戻ります。まるで別物だ。決して忘れるな。決して忘れまい。"
+findings = []
+
+[[cases]]
+name = "disabled-by-default"
+builtin = ""
+text = "管理者しか実行できます。"
+findings = []

@@ -1,0 +1,70 @@
+rule = "sentence.particles"
+builtin = "sentence.particles = { sequence = true, case = true }"
+
+[[cases]]
+name = "adjacent-case-particles"
+text = "ファイルをに保存する。"
+findings = ["1:5"]
+messages = ["助詞が「をに」と続いている。どちらの助詞を残すか確認"]
+fixed = "ファイルをに保存する。"
+
+[[cases]]
+name = "other-pairs"
+text = "設定がを変更した。\nログにを出力します。"
+findings = ["1:3", "2:3"]
+
+[[cases]]
+name = "verb-case"
+text = "この機能を依存しています。"
+findings = ["1:5"]
+messages = ["「依存する」相手を表す格助詞は「に」が候補"]
+fixed = "この機能を依存しています。"
+
+[[cases]]
+name = "natural-particles"
+text = "ファイルには保存しない。外部からの入力は一例としては使える。処理に依存しない。データを利用する。"
+findings = []
+
+[[cases]]
+name = "causative-and-relative-clause"
+text = "この機能を外部に依存させる。この機能を依存させます。この機能を依存している処理から外す。"
+findings = []
+
+[[cases]]
+name = "case-across-a-comma"
+text = "この機能を、依存します。"
+findings = ["1:5"]
+
+[[cases]]
+name = "object-of-the-next-verb"
+text = "運営費を外部サービスに依存して抑えます。運営費を依存して、抑える計画です。"
+findings = []
+
+[[cases]]
+name = "projected-range"
+text = "ファイル**をに**保存する。"
+findings = ["1:7"]
+messages = ["助詞が「をに」と続いている。どちらの助詞を残すか確認"]
+
+[[cases]]
+name = "inline-code-and-blockquote"
+text = "例は `ファイルをに保存する` です。\n\n> この機能を依存しています。"
+findings = []
+
+[[cases]]
+name = "disabled-by-default"
+builtin = ""
+text = "ファイルをに保存する。この機能を依存する。"
+findings = []
+
+[[cases]]
+name = "case-only"
+builtin = "sentence.particles.case = true"
+text = "ファイルをに保存する。\nこの機能を依存する。"
+findings = ["2:5"]
+
+[[cases]]
+name = "sequence-only"
+builtin = "sentence.particles.sequence = true"
+text = "ファイルをに保存する。\nこの機能を依存する。"
+findings = ["1:5"]

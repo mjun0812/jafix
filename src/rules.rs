@@ -56,6 +56,12 @@ pub enum RuleId {
     NoDoubledConjunctiveParticleGa,
     NoDoubleNegativeJa,
     NoDoubledJoshi,
+    ParticleSequence,
+    CaseParticle,
+    NegativeAgreement,
+    ParallelForms,
+    MissingTari,
+    SubjectPredicate,
     NoDroppingTheRa,
     NoDroppingTheI,
     JaNoWeakPhrase,
@@ -139,7 +145,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 130] = [
+    pub const ALL: [RuleId; 136] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -161,6 +167,12 @@ impl RuleId {
         RuleId::NoDoubledConjunctiveParticleGa,
         RuleId::NoDoubleNegativeJa,
         RuleId::NoDoubledJoshi,
+        RuleId::ParticleSequence,
+        RuleId::CaseParticle,
+        RuleId::NegativeAgreement,
+        RuleId::ParallelForms,
+        RuleId::MissingTari,
+        RuleId::SubjectPredicate,
         RuleId::NoDroppingTheRa,
         RuleId::NoDroppingTheI,
         RuleId::JaNoWeakPhrase,
@@ -314,6 +326,12 @@ impl RuleId {
             RuleId::NoDoubledConjunctiveParticleGa => "sentence.repetition.ga",
             RuleId::NoDoubleNegativeJa => "sentence.double-negative",
             RuleId::NoDoubledJoshi => "sentence.repetition.particles",
+            RuleId::ParticleSequence => "sentence.particles.sequence",
+            RuleId::CaseParticle => "sentence.particles.case",
+            RuleId::NegativeAgreement => "sentence.negative-agreement",
+            RuleId::ParallelForms => "sentence.parallelism.forms",
+            RuleId::MissingTari => "sentence.parallelism.tari",
+            RuleId::SubjectPredicate => "sentence.subject-predicate",
             RuleId::NoDroppingTheRa => "sentence.inflection.ra",
             RuleId::NoDroppingTheI => "sentence.inflection.i",
             RuleId::JaNoWeakPhrase => "wording.hedging.weak",

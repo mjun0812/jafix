@@ -1,0 +1,50 @@
+rule = "sentence.parallelism"
+builtin = "sentence.parallelism = { forms = true, tari = true }"
+
+[[cases]]
+name = "mixed-noun-and-verb"
+text = "データの取得と保存することができます。"
+findings = ["1:5"]
+messages = ["「取得」と「保存する」の形がそろっていない。「取得と保存をする」が候補"]
+fixed = "データの取得と保存することができます。"
+
+[[cases]]
+name = "missing-tari"
+text = "ファイルを開いたり、編集します。"
+findings = ["1:11"]
+messages = ["「編集します」にも「たり」か「だり」を補うなら「編集したりします」が候補"]
+fixed = "ファイルを開いたり、編集します。"
+
+[[cases]]
+name = "plain-and-past-with-sound-changes"
+text = "旗を振ったり、泳ぐ。\nファイルを見たり開きました。\n本を読んだり、泳いだ。"
+findings = ["1:8", "2:9", "3:8"]
+messages = ["「泳ぐ」にも「たり」か「だり」を補うなら「泳いだりする」が候補", "「開きました」にも「たり」か「だり」を補うなら「開いたりしました」が候補", "「泳いだ」にも「たり」か「だり」を補うなら「泳いだりした」が候補"]
+
+[[cases]]
+name = "matched-forms-and-single-tari"
+text = "データの取得と保存に対応する。ファイルを開いたり、編集したりします。間違えたりしない。間違えたりする。開いたりします。"
+findings = []
+
+[[cases]]
+name = "separate-clause-and-comparison"
+text = "開いたりする間に、別の人がファイルを編集します。開いたり、別の人が編集したりします。既存の設定と比較することができます。"
+findings = []
+
+[[cases]]
+name = "disabled-by-default"
+builtin = ""
+text = "データの取得と保存することができます。ファイルを開いたり、編集します。"
+findings = []
+
+[[cases]]
+name = "forms-only"
+builtin = "sentence.parallelism.forms = true"
+text = "データの取得と保存することができます。\nファイルを開いたり、編集します。"
+findings = ["1:5"]
+
+[[cases]]
+name = "tari-only"
+builtin = "sentence.parallelism.tari = true"
+text = "データの取得と保存することができます。\nファイルを開いたり、編集します。"
+findings = ["2:11"]

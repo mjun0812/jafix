@@ -198,6 +198,32 @@
           "text": "テストが通りました。速い。軽い。安い。",
           "mark": "速い。軽い。安い。",
           "value": "{ fragments = true }"
+        },
+        {
+          "rule": "sentence.particles",
+          "text": "ファイルをに保存する。\nこの機能を依存しています。",
+          "mark": ["をに", "を"],
+          "value": "{ sequence = true, case = true }",
+          "note_en": "Check which particle belongs in をに. With 依存する, use に for what something depends on."
+        },
+        {
+          "rule": "sentence.negative-agreement",
+          "text": "管理者しか実行できます。\n決して削除します。めったに発生します。",
+          "mark": ["しか", "決して", "めったに"],
+          "note_en": "These words call for a negative predicate. For the first sentence, try 管理者しか実行できません or 管理者だけが実行できます."
+        },
+        {
+          "rule": "sentence.parallelism",
+          "text": "データの取得と保存することができます。\nファイルを開いたり、編集します。",
+          "mark": ["取得と保存する", "編集します"],
+          "value": "{ forms = true, tari = true }",
+          "note_en": "Try matching noun forms (取得と保存をする) or adding たり to the second verb (編集したりします)."
+        },
+        {
+          "rule": "sentence.subject-predicate",
+          "text": "この機能の目的は、処理時間を短縮します。",
+          "mark": "目的は、処理時間を短縮します",
+          "note_en": "Either state the purpose with 短縮することです or make the feature the topic with この機能は."
         }
       ]
     },

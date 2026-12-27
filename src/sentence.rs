@@ -105,7 +105,7 @@ fn ends_label_line(before: &str, after: &str) -> bool {
             }))
 }
 
-const SEPARATORS: [char; 7] = ['.', '．', '。', '?', '!', '？', '！'];
+pub(crate) const SEPARATORS: [char; 7] = ['.', '．', '。', '?', '!', '？', '！'];
 
 /// 開いている間は区切らない括弧と引用符の組
 const PAIRS: [(char, char); 12] = [

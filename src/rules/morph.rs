@@ -9,6 +9,7 @@ mod ja_no_redundant_expression;
 mod ja_no_successive_word;
 mod ja_no_weak_phrase;
 mod max_ten;
+mod negative_agreement;
 mod no_ai_words;
 mod no_double_negative_ja;
 mod no_doubled_conjunction;
@@ -20,8 +21,11 @@ mod no_insert_dropping_sa;
 mod no_mix_dearu_desumasu;
 mod no_short_topic_comma;
 mod no_synonyms;
+mod parallelism;
+mod particles;
 pub(super) mod pattern;
 pub(super) mod projection;
+mod subject_predicate;
 
 use std::borrow::Cow;
 use std::cell::LazyCell;
@@ -54,6 +58,12 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
     // `ja-no-redundant-expression` 以外の文の単位のルールは、引用の中の段落を対象にしない
     let unquoted_rules = builtin.max_ten.is_some()
         || builtin.no_doubled_joshi.is_some()
+        || builtin.particle_sequence
+        || builtin.case_particle
+        || builtin.negative_agreement
+        || builtin.parallel_forms
+        || builtin.missing_tari
+        || builtin.subject_predicate
         || builtin.no_doubled_conjunctive_particle_ga
         || builtin.no_doubled_conjunction
         || builtin.no_mix_dearu_desumasu.is_some();
@@ -90,6 +100,24 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
             }
             if let Some(rule) = &builtin.no_doubled_joshi {
                 reports.extend(no_doubled_joshi::report(sentence, rule));
+            }
+            if builtin.particle_sequence {
+                reports.extend(particles::sequence(sentence));
+            }
+            if builtin.case_particle {
+                reports.extend(particles::case(sentence));
+            }
+            if builtin.negative_agreement {
+                reports.extend(negative_agreement::report(sentence));
+            }
+            if builtin.parallel_forms {
+                reports.extend(parallelism::forms(sentence));
+            }
+            if builtin.missing_tari {
+                reports.extend(parallelism::missing_tari(sentence));
+            }
+            if builtin.subject_predicate {
+                reports.extend(subject_predicate::report(sentence));
             }
             if builtin.no_doubled_conjunctive_particle_ga {
                 reports.extend(no_doubled_conjunctive_particle_ga::report(sentence));
@@ -378,6 +406,28 @@ impl<'a> Analyzed<'a> {
             rule: rule.name(),
             message: Cow::Owned(message),
         }
+    }
+
+    fn report_range(&self, range: Range<usize>, rule: RuleId, message: String) -> Report {
+        Report {
+            range: self.projection.source_range(range),
+            rule: rule.name(),
+            message: Cow::Owned(message),
+        }
+    }
+
+    fn before_sentence_end(&self) -> &[Token<'a>] {
+        let end = self
+            .tokens
+            .iter()
+            .rposition(|token| {
+                !token
+                    .surface
+                    .chars()
+                    .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
+            })
+            .map_or(0, |i| i + 1);
+        &self.tokens[..end]
     }
 
     /// 元のソースの位置 `position` が、文の子孫のうち `kind` に当たるインラインの要素の範囲の中にあるか

@@ -1,0 +1,31 @@
+rule = "sentence.subject-predicate"
+builtin = "sentence.subject-predicate = true"
+
+[[cases]]
+name = "purpose-and-verb"
+text = "この機能の目的は、処理時間を短縮します。"
+findings = ["1:6"]
+messages = ["「目的は」と「短縮します」のつながりを確認。「この機能の目的は、処理時間を短縮することです」が候補。「この機能は処理時間を短縮します」とも書ける"]
+fixed = "この機能の目的は、処理時間を短縮します。"
+
+[[cases]]
+name = "embedded-predicate-in-object"
+text = "この機能の目的は、処理にかかる時間を短縮します。"
+findings = ["1:6"]
+messages = ["「目的は」と「短縮します」のつながりを確認。「この機能の目的は、処理にかかる時間を短縮することです」が候補。「この機能は処理にかかる時間を短縮します」とも書ける"]
+
+[[cases]]
+name = "valid-sentences-with-purpose"
+text = "この機能の目的は、処理時間を短縮することです。目的は後ほど説明します。目的は、明日の会議で確認します。目的は予算の内訳と一緒に説明します。"
+findings = []
+
+[[cases]]
+name = "separate-clause-and-embedded-predicate"
+text = "当初の目的は達成したので、処理時間を短縮します。目的は、処理にかかる時間を短縮することです。"
+findings = []
+
+[[cases]]
+name = "disabled-by-default"
+builtin = ""
+text = "この機能の目的は、処理時間を短縮します。"
+findings = []
