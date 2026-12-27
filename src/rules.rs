@@ -25,6 +25,7 @@ use crate::filter::Ignored;
 use crate::js_regex::FixedPart;
 use crate::prose::{self, Context, Document, InlineNodeKind, Prose};
 
+pub(crate) use self::morph::spelling_groups;
 pub(crate) use self::prh::dictionary::parse_yaml;
 
 use self::builtin::Builtin;

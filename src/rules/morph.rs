@@ -35,6 +35,7 @@ use crate::sentence::{self, Sentence};
 
 use self::dict::ABUSAGES;
 use self::no_mix_dearu_desumasu::{Kind, Styles};
+pub(crate) use self::no_synonyms::spelling_groups;
 use self::projection::Projection;
 use super::builtin::Builtin;
 use super::{Report, RuleId};

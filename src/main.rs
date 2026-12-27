@@ -13,6 +13,7 @@ mod rules;
 mod sentence;
 mod text_file;
 mod usage;
+mod variants;
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -79,6 +80,9 @@ enum Command {
     /// 本文の言語 (`ja`・`other`・`unknown`) を判定し、範囲を色分けして表示する
     #[command(after_help = usage::after_help(Some("lang")))]
     Lang(LangArgs),
+    /// 複数のファイルから表記揺れの候補を集め、件数と出現箇所を表示する
+    #[command(after_help = usage::after_help(Some("variants")))]
+    Variants(variants::Options),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook {
@@ -201,6 +205,13 @@ fn main() -> ExitCode {
         Command::Rules(args) => run_rules(&args),
         Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
         Command::Lang(args) => run_lang(&args),
+        Command::Variants(args) => match variants::run(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("jafix: {error}");
+                ExitCode::from(2)
+            }
+        },
         Command::Hook {
             agent,
             all_languages,

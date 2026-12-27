@@ -10,6 +10,7 @@ This page summarizes all jafix subcommands and main options. For exit codes, enc
 | `jafix fix` | Apply fix rules and save files | [`check` and `fix`](#check-fix) |
 | `jafix rules` | List built-in rules and enabled status | [`rules`](#rules) |
 | `jafix lang` | Show detected language ranges for Markdown prose | [`lang`](#lang) |
+| `jafix variants` | Count spelling variants and export selected replacements as a prh dictionary | [`variants`](#variants) |
 | `jafix hook` | Run as a PostToolUse hook for Claude Code / Codex | [`hook`](#hook) |
 | `jafix mcp` | Start the stdio MCP server | [`mcp`](#mcp) |
 | `jafix --usage` | Output CLI command metadata as JSON | [`--usage`](#usage) |
@@ -40,6 +41,25 @@ Findings from report rules that cover exactly the same range become one line, wi
 ## `lang` {#lang}
 
 `jafix lang` classifies each Markdown paragraph, heading, and table as `ja`, `other`, or `unknown` and shows consecutive ranges. Supports `--output-format json` and `--schema`. See [Language detection](../concepts/language.md#lang).
+
+## `variants` {#variants}
+
+`jafix variants <PATH>...` finds possible spelling variants in Markdown prose and lists each spelling's count and locations as `path:line:column`. Lines and character columns start at 1. The command leaves the input files intact.
+
+You can pass files with any extension. The command searches directories recursively for `.md`, `.markdown`, and `.txt` files, ignoring extension case. The search skips dot-prefixed entries and symbolic links.
+
+| Option | Behavior |
+| --- | --- |
+| `--encoding <ENCODING>` | Read input as `auto`, `utf-8`, or `shift-jis`. The default is `auto` |
+| `--prefer <SPELLING>` | Write a prh YAML dictionary to stdout using this spelling |
+| `--replace <SPELLING>` | Select a spelling to replace. Repeat the option for more than one spelling |
+
+To export a dictionary, use `--prefer` and `--replace` together and choose spellings from the same group in the listing. See [Create a dictionary from spelling variants](../guides/custom-rules.md#variants) for the workflow.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The report or dictionary was written, including reports with no candidates |
+| 2 | Invalid arguments, invalid spelling selections, or an input or output error |
 
 ## `hook` {#hook}
 

@@ -74,6 +74,26 @@ jafixは`rulePaths`、`ruleContents`の順に辞書を読みます。それぞ�
 
 `imports`の相対パスは、取り込む側の辞書ファイルがあるディレクトリを基準にします。`ruleContents`に書いた辞書の中では、設定ファイルのあるディレクトリを基準にします。`imports`の要素に`disableImports = true`を書くと、取り込む辞書の`imports`は読み飛ばします。`ignoreRules`は、取り込む辞書から`expected`または`pattern`の文字列が等しいルールを外します。
 
+## 表記揺れの候補から辞書を作る {#variants}
+
+用語をそろえるときは、まず`jafix variants docs/`でファイルをまたいで表記を集計します。たとえば「申し込み」「申込み」「申込」が併用されていれば、表記ごとの件数と出現箇所が表示されます。コードやURLにある語は集計から外れます。
+
+組み込みの同義語辞書で同じ語彙番号を持つ名詞を候補にまとめます。辞書にない名詞にも、漢字の並びと読みが同じ表記や、長音符だけが異なるカタカナ表記を探します。たとえば「ユーザーID」と「ユーザID」は候補にまとまります。「確率」と「確立」のような同音異義語や、「ユーザー識別子」のように文脈で意味を確認する必要がある語は、この推定の対象外です。
+
+一覧で出現箇所を確認してから、採用する表記を`--prefer`で、置き換える表記を`--replace`で指定します。たとえば「申込」だけを「申し込み」にそろえる辞書は、次のように作れます。
+
+```sh
+mkdir -p dict
+jafix variants docs/ --prefer 申し込み --replace 申込 > dict/prh.yml
+```
+
+辞書を`rulePaths`に登録します。生成したパターンは語の前後の文字から境界を推定します。辞書を使う前に`jafix fix --dry-run --show-diff docs/guide.md`などで置き換えの範囲を確認します。引用や強調などへの適用は[`custom.prh`の設定](#prh-options)に従います。
+
+```toml filename=".jafix.toml"
+[rules.custom.prh]
+rulePaths = ["dict/prh.yml"]
+```
+
 ## パターンで指摘・置き換えする(`custom.pattern`) {#textlint-rule-pattern}
 
 ### パターンのキーと対象範囲 {#pattern-options}

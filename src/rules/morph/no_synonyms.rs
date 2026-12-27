@@ -35,6 +35,16 @@ pub struct Occurrences {
 /// 同義語の集まり。グループの番号と、語彙番号ごとに分けるときは語彙番号 (分けないときと、語彙番号の無い項目は空)
 type Collection = (&'static str, &'static str);
 
+/// 同じ語彙番号の日本語の見出しを、表記揺れの候補にするための集まり
+pub(crate) fn spelling_groups(headword: &str) -> impl Iterator<Item = Collection> {
+    lookup(headword, fnv1a(FNV_OFFSET_BASIS, headword.as_bytes()))
+        .into_iter()
+        .flat_map(|(_, value)| collections_of(value, true))
+        .filter_map(|(collection, alphabet)| {
+            (!alphabet && !collection.1.is_empty()).then_some(collection)
+        })
+}
+
 /// 文書の中で使われた見出し
 struct Used {
     headword: &'static str,

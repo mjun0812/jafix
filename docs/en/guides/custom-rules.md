@@ -20,6 +20,24 @@ rulePaths = ["dict/prh.yml"]
 
 See the [YAML dictionary format and import rules](../../guides/custom-rules.md#prh) in Japanese for supported fields and options.
 
+## Create a dictionary from spelling variants {#variants}
+
+Run `jafix variants docs/` to see how often each spelling appears and where it occurs. The command looks at nouns in Markdown prose and skips code and URLs. It uses the bundled dictionary to group spellings of the same lexical entry. For unregistered nouns, it also looks for matching kanji and readings or differences in katakana long-vowel marks, as in 「ユーザーID」 and 「ユーザID」. A shared reading alone does not group homophones such as 「確率」 and 「確立」.
+
+Review the locations and choose the spelling to keep with `--prefer`. Use `--replace` for each spelling you want the dictionary to replace. The following example replaces 「申込」 with 「申し込み」.
+
+```sh
+mkdir -p dict
+jafix variants docs/ --prefer 申し込み --replace 申込 > dict/prh.yml
+```
+
+Add the dictionary to `rulePaths`. The generated patterns use neighboring characters to approximate word boundaries. Preview replacements on a file with `jafix fix --dry-run --show-diff docs/guide.md`. The `custom.prh` options determine where the dictionary applies.
+
+```toml filename=".jafix.toml"
+[rules.custom.prh]
+rulePaths = ["dict/prh.yml"]
+```
+
 ## Patterns (`custom.pattern`) {#textlint-rule-pattern}
 
 Each `patterns` entry needs a `message` and a `pattern`. Add `replace` to fix matches. Omit it to report a finding.

@@ -47,6 +47,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "本文の言語を判定し、範囲を色分けして表示する",
             },
             Example {
+                command: "jafix variants docs/",
+                description: "複数のファイルの表記揺れの候補を集計する",
+            },
+            Example {
                 command: "jafix --usage",
                 description: "コマンド、引数、終了コード、実行例をJSONで出力する",
             },
@@ -198,6 +202,29 @@ pub const GUIDES: &[Guide] = &[
             ExitCodeMeaning {
                 code: 2,
                 meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)",
+            },
+        ],
+    },
+    Guide {
+        name: Some("variants"),
+        examples: &[
+            Example {
+                command: "jafix variants docs/",
+                description: "表記ごとの件数と出現箇所を表示する",
+            },
+            Example {
+                command: "jafix variants docs/ --prefer 申し込み --replace 申込 --replace 申込み",
+                description: "指定した表記を置き換えるprh辞書を標準出力に書く",
+            },
+        ],
+        exit_codes: &[
+            ExitCodeMeaning {
+                code: 0,
+                meaning: "集計か辞書の出力に成功した",
+            },
+            ExitCodeMeaning {
+                code: 2,
+                meaning: "引数が誤っている、指定した表記が同じ候補に無い、入力を読めない、標準出力に書き込めない",
             },
         ],
     },

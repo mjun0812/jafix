@@ -10,6 +10,7 @@ jafixの全サブコマンドと主なオプションをまとめます。文字
 | `jafix fix` | 修正ルールを適用してファイルを保存する | [`check`と`fix`](#check-fix) |
 | `jafix rules` | 現在の設定で有効なルールの一覧を表示する | [`rules`](#rules) |
 | `jafix lang` | 本文の言語判定結果を表示する | [`lang`](#lang) |
+| `jafix variants` | 表記揺れを集計し、選んだ表記の置き換えをprh辞書に出力する | [`variants`](#variants) |
 | `jafix hook` | Claude Code / CodexのPostToolUse hookとして動く | [`hook`](#hook) |
 | `jafix mcp` | stdioでMCPサーバーを起動する | [`mcp`](#mcp) |
 | `jafix --usage` | コマンド体系をJSONで出力する | [`--usage`](#usage) |
@@ -84,6 +85,25 @@ sentence.length	無効	standard,technical
 ## `lang` {#lang}
 
 `jafix lang`はMarkdownの本文の言語を判定し、連続する同じ言語の範囲を表示します。`--output-format json`と`--schema`に対応します。判定規則と出力形式の詳細は[言語判定](../concepts/language.md#lang)を参照してください。
+
+## `variants` {#variants}
+
+`jafix variants <PATH>...`はMarkdownの本文から表記揺れの候補を探します。表記ごとの件数と各出現箇所を表示します。出現箇所の形式は`パス:行:列`です。行番号と列番号は1から始まり、列番号は文字単位で数えます。入力ファイルは書き換えません。
+
+ファイルは拡張子を問わず指定できます。ディレクトリでは`.md`、`.markdown`、`.txt`を再帰的に探します。拡張子の大文字・小文字は区別せず、名前がドットで始まる項目とシンボリックリンクは探索中に飛ばします。
+
+| オプション | 動作 |
+| --- | --- |
+| `--encoding <ENCODING>` | 入力の文字コードを`auto`、`utf-8`、`shift-jis`から指定する。既定値は`auto` |
+| `--prefer <表記>` | 辞書で採用する表記を指定し、一覧に代えてprh辞書のYAMLを標準出力に書く |
+| `--replace <表記>` | 置き換える表記を指定する。繰り返し指定できる |
+
+辞書を出力するときは`--prefer`と`--replace`を併用し、一覧の同じ候補に出た表記を指定します。候補の選び方と辞書の使い方は[表記揺れの候補から辞書を作る](../guides/custom-rules.md#variants)を参照してください。
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | 集計または辞書の出力に成功した。候補が0件の場合も含む |
+| 2 | 引数や表記の選択が不正、または入力の読み込みや出力に失敗した |
 
 ## `hook` {#hook}
 
