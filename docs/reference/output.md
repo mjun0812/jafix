@@ -19,6 +19,7 @@
 | 2 | 読み書き失敗・設定不正・Git差分取得失敗・引数誤り | 読み書き失敗・設定不正・Git差分取得失敗・引数誤り | パス不在・設定不正・JSON出力失敗・引数誤り |
 
 - `jafix lang`の終了コードは[言語判定](../concepts/language.md#lang-exit-codes)、`jafix hook`は[PostToolUse hook](../integrations/hooks.md#output)を参照してください。
+- `check --baseline`は新規の指摘だけで終了コード0と1を判定します。`check --write-baseline`は保存に成功すれば0を返します。ベースラインが不正か読み書きできない場合は2を返します。
 - ファイルを渡した`jafix fix`の`--show-diff`・`--list`は標準出力に書き込めなくても保存に成功していれば終了コード0を返します。
 - ファイルサイズ上限(`ulimit -f`)超過時は通常OSの`SIGXFSZ`で終了します。`SIGXFSZ`が無視されている環境では書き込み失敗として終了コード2を返します。
 
@@ -48,6 +49,7 @@
 - `checked_files`: 読み込んで確認したファイル数(`exclude`や非日本語スキップの入力は数えません)。
 - `errors`: 読み込み失敗などの一覧(`path`と`message`。ファイルに紐付かない場合は`path`が`null`)。失敗があっても残りのファイルの結果を返し、終了コードは2になります。
 - `--diff` / `--staged`で対象ファイルが0件だった場合は`checked_files`が0、終了コードは0です。
+- `--baseline`を指定すると、`findings`には新規の指摘だけが入ります。比較に成功したときだけ`baseline`に件数を出力します。キーは`new`(新規)、`resolved`(解消)、`continuing`(継続)です。
 
 ## `fix`の結果表示オプション {#fix-output}
 

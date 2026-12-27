@@ -1,6 +1,6 @@
 # Checking and fixing
 
-This page covers how to use `jafix check` and `jafix fix`, proofread only Git diff lines, and process text from standard input.
+This page covers how to use `jafix check` and `jafix fix`, proofread Git changes, compare against a baseline, and process standard input.
 
 ## `check` and `fix` {#check-and-fix}
 
@@ -49,6 +49,22 @@ Pass file paths to limit the scope of any of these commands. Run `git add` to in
 ### Details {#git-diff-details}
 
 `--diff` compares `HEAD` with the working tree. `check --staged` compares `HEAD` with the index and reads the staged file contents. Both use settings from the working tree. See the [target-line and scope rules](../../guides/usage.md#git-diff) in Japanese.
+
+## Detect new findings with a baseline {#baseline}
+
+When introducing new rules to existing documents, enable the rules and save the current findings as a baseline. In CI, check the same collection of documents against that baseline. New findings cause exit code 1.
+
+```sh
+# Record current findings and commit baseline.json to the repository.
+jafix check --write-baseline baseline.json docs/*.md
+
+# Compare the latest findings in CI.
+jafix check --baseline baseline.json docs/*.md
+```
+
+Run both commands from the same directory within the project, using the same path conventions and proofreading settings. Relative paths let you compare across checkouts. A finding still matches after a line number shift if its file, starting line text, rule IDs, and message match. Editing the starting line or renaming a file counts the new occurrence as new and the old occurrence as resolved. Findings in files left out of the comparison also count as resolved.
+
+Use the Git diff options to check edited lines. A baseline comparison checks the selected files in full, so it can also catch findings on untouched lines after a change to the rules. See the [CLI reference](../reference/cli.md#baseline) for output and argument details.
 
 ## Standard input {#stdin}
 

@@ -1,6 +1,6 @@
 # CLI commands
 
-This page summarizes all jafix subcommands and main options. For exit codes, encoding, and JSON output formats, see [Output formats and exit codes](./output.md). For Git diff and standard input, see [Checking and fixing](../guides/usage.md).
+This page summarizes all jafix subcommands and main options. For exit codes, encoding, and JSON output formats, see [Output formats and exit codes](./output.md). For Git diffs, baselines, and standard input, see [Checking and fixing](../guides/usage.md).
 
 ## Subcommands {#subcommands}
 
@@ -27,12 +27,24 @@ Findings from report rules that cover exactly the same range become one line, wi
 | --- | --- | --- |
 | `--diff` | `check` / `fix` | Proofread lines added or changed since `HEAD` ([details](../guides/usage.md#git-diff)) |
 | `--staged` | `check` | Proofread staged changes in the Git index ([details](../guides/usage.md#git-diff)) |
+| `--write-baseline <FILE>` | `check` | Save current findings to a JSON baseline ([details](#baseline)) |
+| `--baseline <FILE>` | `check` | Compare against a saved baseline and report only new findings ([details](#baseline)) |
 | `--all-languages` | `check` / `fix` | Include non-Japanese prose ([details](../concepts/language.md#all-languages)) |
 | `--encoding <utf-8\|shift-jis>` | `check` / `fix` | Set input encoding explicitly ([details](./output.md#encoding)) |
 | `--output-format json` | `check` | Output findings as JSON ([details](./output.md#json)) |
 | `--schema` | `check` | Output JSON Schema for JSON output ([details](./output.md#schemas)) |
 | `--dry-run` | `fix` | Run without modifying files |
 | `--list` / `--show-diff` / `--summary` / `--timing` | `fix` | Control fix output ([details](./output.md#fix-output)) |
+
+### Baselines {#baseline}
+
+`jafix check --write-baseline <FILE> <PATH>...` saves the findings a regular `check` would report, including findings from fix rules and report rules. It exits with 0 on a successful save, including when there are findings. If checking fails, it exits with 2 and leaves the destination file alone.
+
+`jafix check --baseline <FILE> <PATH>...` writes only new findings to standard output. It exits with 0 if there are no new findings, 1 if there are new findings, or 2 if the check fails. On a successful comparison, text mode reports the new, resolved, and continuing counts to standard error. JSON mode includes the counts in the [`baseline` field](./output.md#json). A finding that combines multiple rule IDs counts as one.
+
+Both options require file paths. Either option conflicts with `--diff`, `--staged`, and standard input (`-`). `--write-baseline` also conflicts with `--baseline` and `--output-format`.
+
+The baseline file has `schema_version` 1 and a `findings` array whose entries contain `path`, `rule_ids`, and `context_hash`. The hash is the lowercase hexadecimal SHA-256 of the UTF-8 starting line without its line ending, followed by an LF and the finding message. Identical entries match one for one. An unsupported version or invalid JSON causes exit code 2. [Baseline workflow](../guides/usage.md#baseline)
 
 ## `rules` {#rules}
 

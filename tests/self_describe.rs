@@ -393,8 +393,14 @@ fn check_output_matches_schema_keys() {
     let schema = json_line(&sandbox.run(&["check", "--schema"]));
     assert_eq!(
         object_keys(&json_line(&output)),
-        object_keys(&schema["properties"])
+        schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|key| key.as_str().unwrap())
+            .collect()
     );
+    assert!(schema["properties"].get("baseline").is_some());
 }
 
 #[test]

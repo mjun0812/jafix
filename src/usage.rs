@@ -77,6 +77,14 @@ pub const GUIDES: &[Guide] = &[
                 description: "ステージ済みの差分で追加・変更した行だけを確認する",
             },
             Example {
+                command: "jafix check --write-baseline baseline.json notes.md",
+                description: "現在の指摘をベースラインJSONに保存する",
+            },
+            Example {
+                command: "jafix check --baseline baseline.json notes.md",
+                description: "新規の指摘だけを出力し、新規・解消・継続の件数を集計する",
+            },
+            Example {
                 command: "jafix check --all-languages README.md",
                 description: "日本語以外と判定した本文も含めて指摘を出力する",
             },
@@ -92,15 +100,15 @@ pub const GUIDES: &[Guide] = &[
         exit_codes: &[
             ExitCodeMeaning {
                 code: 0,
-                meaning: "修正ルールに当たる箇所も指摘も無い",
+                meaning: "指摘も修正箇所も無い。ベースラインとの比較では新規が無い。ベースラインの保存に成功した場合も含む",
             },
             ExitCodeMeaning {
                 code: 1,
-                meaning: "修正ルールに当たる箇所か指摘が1件以上ある",
+                meaning: "指摘か修正箇所が1件以上ある。ベースラインとの比較では新規だけを数える",
             },
             ExitCodeMeaning {
                 code: 2,
-                meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した",
+                meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した、ベースラインが不正か読み書きできない",
             },
         ],
     },

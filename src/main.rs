@@ -1,4 +1,5 @@
 mod apply;
+mod baseline;
 mod config;
 mod diagnostics;
 mod filter;
@@ -30,6 +31,7 @@ use serde::Serialize;
 use similar::TextDiff;
 
 use crate::apply::{LineIndex, TargetLines};
+use crate::baseline::Baseline;
 use crate::config::{Config, Configs};
 use crate::diagnostics::Diagnostic;
 use crate::filter::Ignored;
@@ -106,6 +108,12 @@ struct CheckArgs {
     /// ステージ済みの内容を読み、HEADとの差分にある行だけを確認する
     #[arg(long, conflicts_with = "diff")]
     staged: bool,
+    /// 現在の指摘をベースラインJSONに保存する
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["baseline", "diff", "staged", "output_format"])]
+    write_baseline: Option<PathBuf>,
+    /// ベースラインJSONと比較し、新規の指摘だけを出力する
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["diff", "staged"])]
+    baseline: Option<PathBuf>,
     /// 指摘の出力形式
     #[arg(long, value_enum, default_value = "text")]
     output_format: OutputFormat,
@@ -627,6 +635,9 @@ struct CheckOutput {
     checked_files: usize,
     findings: Vec<FileDiagnostic>,
     errors: Vec<CheckError>,
+    /// ベースラインとの比較に成功したときの件数
+    #[serde(skip_serializing_if = "Option::is_none")]
+    baseline: Option<baseline::Summary>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -649,12 +660,16 @@ fn run_check(args: &CheckArgs) -> ExitCode {
         checked_files: 0,
         findings: Vec::new(),
         errors: Vec::new(),
+        baseline: None,
     };
     if let Err(message) = check_files(args, &mut output) {
         output.errors.push(CheckError {
             path: None,
             message,
         });
+    }
+    if args.write_baseline.is_some() && output.errors.is_empty() {
+        return ExitCode::SUCCESS;
     }
     match args.output_format {
         OutputFormat::Text => {
@@ -686,6 +701,12 @@ fn run_check(args: &CheckArgs) -> ExitCode {
                     eprintln!("jafix: {}", error.message);
                 }
             }
+            if let Some(summary) = &output.baseline {
+                eprintln!(
+                    "ベースライン: 新規 {}件、解消 {}件、継続 {}件",
+                    summary.new, summary.resolved, summary.continuing
+                );
+            }
             // 指摘を書き込めなかったことを、呼び出し元が終了コードで見分けられるようにする
             if let Err(error) = written {
                 eprintln!("jafix: {error}");
@@ -711,8 +732,18 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         return Err("チェックするファイル、--diff、または --staged を指定してください".into());
     }
     if reads_stdin(&args.files, args.staged)? {
+        if args.baseline.is_some() || args.write_baseline.is_some() {
+            return Err(
+                "ベースラインには標準入力を使えない。校正するファイルを指定してください".into(),
+            );
+        }
         return check_stdin(&args.files, output);
     }
+    let mut baseline = match (&args.baseline, &args.write_baseline) {
+        (Some(path), _) => Some(Baseline::read(path)?),
+        (None, Some(path)) => Some(Baseline::record(path)),
+        (None, None) => None,
+    };
     let selection = select_files(&args.files, args.staged)?;
     let mut configs = Configs::load()?;
     for target in &selection.files {
@@ -775,8 +806,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 config.url_checker()
             },
         };
-        let findings =
+        let mut findings =
             diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded);
+        if let Some(baseline) = &mut baseline {
+            baseline.filter(&target.path, &file.content, &mut findings)?;
+        }
         output.checked_files += 1;
         output
             .findings
@@ -784,6 +818,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 path: display_path.clone(),
                 diagnostic,
             }));
+    }
+    if output.errors.is_empty()
+        && let Some(baseline) = baseline
+    {
+        output.baseline = baseline.finish(output.findings.len())?;
     }
     Ok(())
 }
