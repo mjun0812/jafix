@@ -11,7 +11,7 @@ jafix check example.md
 jafix fix example.md
 ```
 
-複数ファイルを同時に指定でき、拡張子を問わずMarkdownの構文に従って本文を判定します。
+複数ファイルを同時に指定できます。Markdownの本文や、対応するソースファイル内の文言をまとめてチェックできます。
 
 ### 保存前に変更を確認する {#dry-run}
 
@@ -27,6 +27,17 @@ jafix fix --list --summary example.md
 
 各オプションの詳細は[出力形式と終了コード](../reference/output.md#fix-output)を参照してください。
 
+## ソースコード内の文言を校正する {#source-prose}
+
+レビューやコミットの前に`jafix check`へソースファイルを渡すと、コメント、ドキュメントコメント、日本語を含む静的文字列を確認できます。JSXとHTMLの表示文言も対象です。
+
+```sh
+jafix check src/main.rs src/App.tsx
+jafix check --staged -- src/main.rs src/App.tsx
+```
+
+指摘の行と列はソースファイルを開いたときの位置です。`fix`は対応するソースファイルを飛ばすため、エディターで指摘箇所を確認して直してください。[対応言語と抽出仕様](../reference/cli.md#source-files)
+
 ## Gitの差分を校正する {#git-diff}
 
 Gitリポジトリで`--diff`を指定すると、`HEAD`から追加・変更した行だけを校正します。ステージ済みの変更だけを確認するには`check --staged`を使います。
@@ -39,7 +50,7 @@ jafix check --staged
 
 - ファイル名を渡すとそのファイルだけに絞れます。未追跡のファイルを含めるには先に`git add`を実行します。
 - `fix --diff`は作業ツリーを書き換えます。コミットに含めるには`git add`を実行します。
-- どちらも対象ファイル全体を読んでMarkdownの文脈を解析し、差分で追加・変更した行から始まる箇所だけを修正・指摘します。
+- 対象ファイル全体から本文を取り出し、差分で追加・変更した行から始まる箇所だけを修正・指摘します。
 
 ### 対象と挙動の詳細 {#git-diff-details}
 

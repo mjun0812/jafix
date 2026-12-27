@@ -29,16 +29,27 @@ pub fn check(
     report_excluded: bool,
 ) -> Vec<Diagnostic> {
     let document = prose::parse(src);
+    check_document(src, &document, config, targets, links, report_excluded)
+}
+
+pub fn check_document(
+    src: &str,
+    document: &prose::Document,
+    config: &Config,
+    targets: &TargetLines,
+    links: Option<&Links<'_>>,
+    report_excluded: bool,
+) -> Vec<Diagnostic> {
     let builtin = config.builtin();
-    let ignored = Ignored::new(src, &document, config.filters());
-    let replacements = rules::user_replacements(src, &document, builtin, targets, &ignored);
-    let fixes = rules::fix_findings(src, &document, builtin, targets, &ignored);
+    let ignored = Ignored::new(src, document, config.filters());
+    let replacements = rules::user_replacements(src, document, builtin, targets, &ignored);
+    let fixes = rules::fix_findings(src, document, builtin, targets, &ignored);
     let reports = if report_excluded {
         Vec::new()
     } else {
         rules::report(
             src,
-            &document,
+            document,
             builtin,
             targets,
             (&fixes, Some(&replacements)),

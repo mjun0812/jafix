@@ -13,6 +13,7 @@ mod morph;
 mod prose;
 mod rules;
 mod sentence;
+mod source;
 mod text_file;
 mod usage;
 mod variants;
@@ -799,26 +800,41 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
-        let Some(lines) =
-            lines_to_proofread(&file.content, &target.lines, args.files.all_languages)
-        else {
-            continue;
-        };
         let report_excluded = if args.staged {
             config.is_staged_report_excluded(&path)
         } else {
             config.is_report_excluded(&path)
         };
-        let links = Links {
-            file: &path,
-            urls: if report_excluded {
-                None
-            } else {
-                config.url_checker()
-            },
+        let mut findings = if let Some(language) = source::Language::from_path(&path) {
+            let document = source::parse(&file.content, language, args.files.all_languages);
+            let mut findings = diagnostics::check_document(
+                &file.content,
+                &document,
+                config,
+                &target.lines,
+                None,
+                report_excluded,
+            );
+            for finding in &mut findings {
+                finding.fixable = false;
+            }
+            findings
+        } else {
+            let Some(lines) =
+                lines_to_proofread(&file.content, &target.lines, args.files.all_languages)
+            else {
+                continue;
+            };
+            let links = Links {
+                file: &path,
+                urls: if report_excluded {
+                    None
+                } else {
+                    config.url_checker()
+                },
+            };
+            diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded)
         };
-        let mut findings =
-            diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded);
         if let Some(baseline) = &mut baseline {
             baseline.filter(&target.path, &file.content, &mut findings)?;
         }
@@ -920,6 +936,9 @@ fn run_fix(args: &FixArgs) -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     for target in &selection.files {
         let path = selection.root.join(&target.path);
+        if source::Language::from_path(&path).is_some() {
+            continue;
+        }
         let config = match configs.for_path(&path) {
             Ok(config) => config,
             Err(e) => {

@@ -69,6 +69,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "2つのファイルの箇所と指摘を出力する",
             },
             Example {
+                command: "jafix check src/main.rs src/App.tsx",
+                description: "コメントと静的な日本語の文言を元のファイル上の位置で指摘する",
+            },
+            Example {
                 command: "jafix check -",
                 description: "パイプで標準入力に渡したテキストの箇所と指摘を、パスを `<stdin>` として出力する",
             },

@@ -3,8 +3,8 @@ use std::sync::OnceLock;
 
 use crate::sentence::Sentence;
 
-/// Markdownから取り出した、ルールを当てる単位
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 入力から取り出した、ルールを当てる単位
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Document {
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
