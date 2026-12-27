@@ -1,0 +1,56 @@
+rule = "wording.double-honorific"
+builtin = "wording.double-honorific = true"
+
+[[cases]]
+name = "polite-past"
+text = "資料をご覧になられました。"
+findings = ["1:4"]
+messages = ["二重敬語「ご覧になられました」は「ご覧になりました」が候補"]
+fixed = "資料をご覧になられました。"
+
+[[cases]]
+name = "polite-present"
+text = "資料を御覧になられます。"
+findings = ["1:4"]
+messages = ["二重敬語「御覧になられます」は「御覧になります」が候補"]
+
+[[cases]]
+name = "plain-present-and-past"
+text = "手紙をお読みになられる。通知を御読みになられた。"
+findings = ["1:4", "1:16"]
+messages = ["二重敬語「お読みになられる」は「お読みになる」が候補", "二重敬語「御読みになられた」は「御読みになった」が候補"]
+
+[[cases]]
+name = "single-honorific"
+text = "資料をご覧になりました。資料をご覧になってください。"
+findings = []
+
+[[cases]]
+name = "honorific-linkage"
+text = "資料をお読みになっていらっしゃる。"
+findings = []
+
+[[cases]]
+name = "passive-and-potential"
+text = "資料は編集者に読まれました。拡大すれば細部まで見られます。"
+findings = []
+
+[[cases]]
+name = "honorific-of-become"
+text = "先生が責任者になられました。"
+findings = []
+
+[[cases]]
+name = "desiderative-is-not-past"
+text = "資料をご覧になられたい方はこちらへ。"
+findings = []
+
+[[cases]]
+name = "established-honorific"
+text = "こちらもお召し上がりになります。"
+findings = []
+
+[[cases]]
+name = "inline-code"
+text = "例は `ご覧になられました` です。"
+findings = []

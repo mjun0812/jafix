@@ -55,7 +55,7 @@ pub(super) fn phrase_reports(prose: &AnalyzedProse) -> Vec<Report> {
         .collect()
 }
 
-/// 73件の文字列の一致を合わせ、重なる一致は先頭に近いものだけを残して指摘を出す
+/// 辞書の文字列の一致を合わせ、重なる一致は先頭に近いものだけを残して指摘を出す
 pub(super) fn word_reports(prose: &AnalyzedProse) -> Vec<Report> {
     let mut found: Vec<_> = WORDS
         .iter()

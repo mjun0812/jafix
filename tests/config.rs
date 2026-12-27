@@ -1092,8 +1092,8 @@ fn check_exits_2_on_an_invalid_option_of_a_morphological_builtin_rule() {
             ["wording.redundancy", "allowNodeTypes"],
         ),
         (
-            "wording.redundancy = { dictOptions = { dict7 = { disabled = true } } }",
-            ["wording.redundancy", "dict7"],
+            "wording.redundancy = { dictOptions = { dict8 = { disabled = true } } }",
+            ["wording.redundancy", "dict8"],
         ),
         (
             "sentence.repetition.ga = { separatorChars = [\"。\"] }",

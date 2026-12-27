@@ -93,6 +93,7 @@ fn suggestion(entry: &Redundant, surfaces: &[&str]) -> String {
         "dict1" | "dict2" => format!("「{}」を省ける", surfaces[..4].concat()),
         // 4つ目の期待するトークンが「と」である
         "dict3" | "dict4" => format!("「である」か「{}」を省ける", surfaces[3..].concat()),
+        "dict7" => format!("「{}」か「事前に」を省ける", surfaces[0]),
         _ => format!("「{}する」などにできる", surfaces[0]),
     }
 }

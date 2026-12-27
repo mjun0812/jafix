@@ -57,10 +57,12 @@ pub enum RuleId {
     NoDoubleNegativeJa,
     NoDoubledJoshi,
     NoDroppingTheRa,
+    NoDroppingTheI,
     JaNoWeakPhrase,
     JaNoSuccessiveWord,
     JaNoAbusage,
     JaNoRedundantExpression,
+    DoubleHonorific,
     NoAiListFormatting,
     NoAiHypeExpressions,
     NoAiEmphasisPatterns,
@@ -137,7 +139,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 128] = [
+    pub const ALL: [RuleId; 130] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -160,10 +162,12 @@ impl RuleId {
         RuleId::NoDoubleNegativeJa,
         RuleId::NoDoubledJoshi,
         RuleId::NoDroppingTheRa,
+        RuleId::NoDroppingTheI,
         RuleId::JaNoWeakPhrase,
         RuleId::JaNoSuccessiveWord,
         RuleId::JaNoAbusage,
         RuleId::JaNoRedundantExpression,
+        RuleId::DoubleHonorific,
         RuleId::NoAiListFormatting,
         RuleId::NoAiHypeExpressions,
         RuleId::NoAiEmphasisPatterns,
@@ -311,10 +315,12 @@ impl RuleId {
             RuleId::NoDoubleNegativeJa => "sentence.double-negative",
             RuleId::NoDoubledJoshi => "sentence.repetition.particles",
             RuleId::NoDroppingTheRa => "sentence.inflection.ra",
+            RuleId::NoDroppingTheI => "sentence.inflection.i",
             RuleId::JaNoWeakPhrase => "wording.hedging.weak",
             RuleId::JaNoSuccessiveWord => "sentence.successive-word",
             RuleId::JaNoAbusage => "wording.misuse",
             RuleId::JaNoRedundantExpression => "wording.redundancy",
+            RuleId::DoubleHonorific => "wording.double-honorific",
             RuleId::NoAiListFormatting => "markdown.emphasis.list",
             RuleId::NoAiHypeExpressions => "expression.ai-vocabulary.hype",
             RuleId::NoAiEmphasisPatterns => "markdown.emphasis.emphasis",

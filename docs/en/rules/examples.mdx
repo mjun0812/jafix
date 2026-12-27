@@ -343,16 +343,18 @@ sentence.repetition = { particles = true }
 
 ### `sentence.inflection` \{#sentence.inflection}
 
+The rule suggests restoring い, as in しています and 読んでいました.
+
 <p>
-<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="Example of sentence.inflection" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="Example of sentence.inflection" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
 [rules]
-sentence.inflection = { ra = true }
+sentence.inflection = { i = true, ra = true }
 ```
 
 ### `sentence.enumeration` \{#sentence.enumeration}
@@ -373,11 +375,20 @@ sentence.enumeration = { fragments = true }
 
 ### `wording.misuse` \{#wording.misuse}
 
-The rule suggests 確立 for establishing the connection and 確率 for the probability of a failure.
+The rule suggests 確立 for establishing the connection, 確率 for the probability of a failure, and 衣 in the idiom 歯に衣を着せず.
 
 <p>
-<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="Example of wording.misuse" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="Example of wording.misuse" width="720" height="192" loading="lazy" />
+</p>
+
+### `wording.double-honorific` \{#wording.double-honorific}
+
+The rule suggests ご覧になりました to remove the repeated honorific and preserve the polite past tense.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.double-honorific.svg" alt="Example of wording.double-honorific" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.double-honorific.dark.svg" alt="Example of wording.double-honorific" width="720" height="156" loading="lazy" />
 </p>
 
 ### `wording.okurigana` \{#wording.okurigana}
@@ -390,6 +401,8 @@ The rule marks the repeated kana and the character after the missing っ.
 </p>
 
 ### `wording.redundancy` \{#wording.redundancy}
+
+Removing either あらかじめ or 事前に preserves the meaning.
 
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.redundancy.svg" alt="Example of wording.redundancy" width="720" height="192" loading="lazy" />

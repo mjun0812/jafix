@@ -342,16 +342,18 @@ sentence.repetition = { particles = true }
 
 ### `sentence.inflection` \{#sentence.inflection}
 
+「しています」「読んでいました」のように「い」を補う候補を出します。
+
 <p>
-<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="sentence.inflection の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="sentence.inflection の例" width="720" height="192" loading="lazy" />
 </p>
 
 この例の設定は、次のとおりです。
 
 ```toml
 [rules]
-sentence.inflection = { ra = true }
+sentence.inflection = { i = true, ra = true }
 ```
 
 ### `sentence.enumeration` \{#sentence.enumeration}
@@ -372,11 +374,20 @@ sentence.enumeration = { fragments = true }
 
 ### `wording.misuse` \{#wording.misuse}
 
-「接続を確率した」では「確立」、「障害の発生確立」では「確率」を候補に出します。
+「接続を確率した」では「確立」、「障害の発生確立」では「確率」、「歯に絹を着せず」では「歯に衣を着せず」を候補に出します。
 
 <p>
-<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="wording.misuse の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="wording.misuse の例" width="720" height="192" loading="lazy" />
+</p>
+
+### `wording.double-honorific` \{#wording.double-honorific}
+
+尊敬語が重なった「ご覧になられました」に「ご覧になりました」を候補として出します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.double-honorific.svg" alt="wording.double-honorific の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.double-honorific.dark.svg" alt="wording.double-honorific の例" width="720" height="156" loading="lazy" />
 </p>
 
 ### `wording.okurigana` \{#wording.okurigana}
@@ -389,6 +400,8 @@ sentence.enumeration = { fragments = true }
 </p>
 
 ### `wording.redundancy` \{#wording.redundancy}
+
+「あらかじめ」か「事前に」のどちらかを省くと、意味を保てます。
 
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.redundancy.svg" alt="wording.redundancy の例" width="720" height="192" loading="lazy" />

@@ -1,6 +1,7 @@
-//! 形態素解析を使う20ルール
+//! 形態素解析を使うルール
 
 mod dict;
+mod double_honorific;
 mod hiragana;
 mod hiragana_dict;
 mod ja_no_abusage;
@@ -13,6 +14,7 @@ mod no_double_negative_ja;
 mod no_doubled_conjunction;
 mod no_doubled_conjunctive_particle_ga;
 mod no_doubled_joshi;
+mod no_dropping_the_i;
 mod no_dropping_the_ra;
 mod no_insert_dropping_sa;
 mod no_mix_dearu_desumasu;
@@ -131,6 +133,8 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         .map(|rule| (rule, no_synonyms::Occurrences::default()));
     let prose_rules = builtin.no_double_negative_ja
         || builtin.no_dropping_the_ra
+        || builtin.no_dropping_the_i
+        || builtin.double_honorific
         || builtin.ja_no_weak_phrase
         || builtin.ja_no_successive_word.is_some()
         || builtin.ja_no_abusage
@@ -173,6 +177,12 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         }
         if builtin.no_dropping_the_ra {
             reports.extend(no_dropping_the_ra::report(&analyzed));
+        }
+        if builtin.no_dropping_the_i {
+            reports.extend(no_dropping_the_i::report(&analyzed));
+        }
+        if builtin.double_honorific {
+            reports.extend(double_honorific::report(&analyzed));
         }
         if builtin.ja_no_weak_phrase {
             reports.extend(ja_no_weak_phrase::report(&analyzed));

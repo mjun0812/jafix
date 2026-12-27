@@ -44,10 +44,12 @@ pub struct Builtin {
     pub no_double_negative_ja: bool,
     pub no_doubled_joshi: Option<NoDoubledJoshi>,
     pub no_dropping_the_ra: bool,
+    pub no_dropping_the_i: bool,
     pub ja_no_weak_phrase: bool,
     pub ja_no_successive_word: Option<JaNoSuccessiveWord>,
     pub ja_no_abusage: bool,
     pub ja_no_redundant_expression: Option<JaNoRedundantExpression>,
+    pub double_honorific: bool,
     pub no_ai_list_formatting: Option<NoAiListFormatting>,
     pub no_ai_hype_expressions: Option<NoAiHypeExpressions>,
     pub no_ai_emphasis_patterns: Option<NoAiEmphasisPatterns>,
@@ -146,10 +148,12 @@ impl Default for Builtin {
             no_double_negative_ja: false,
             no_doubled_joshi: None,
             no_dropping_the_ra: false,
+            no_dropping_the_i: false,
             ja_no_weak_phrase: false,
             ja_no_successive_word: Some(JaNoSuccessiveWord::default()),
             ja_no_abusage: false,
             ja_no_redundant_expression: None,
+            double_honorific: false,
             no_ai_list_formatting: None,
             no_ai_hype_expressions: None,
             no_ai_emphasis_patterns: None,
@@ -345,10 +349,12 @@ impl Builtin {
             RuleId::NoDoubleNegativeJa => self.no_double_negative_ja,
             RuleId::NoDoubledJoshi => self.no_doubled_joshi.is_some(),
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra,
+            RuleId::NoDroppingTheI => self.no_dropping_the_i,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase,
             RuleId::JaNoSuccessiveWord => self.ja_no_successive_word.is_some(),
             RuleId::JaNoAbusage => self.ja_no_abusage,
             RuleId::JaNoRedundantExpression => self.ja_no_redundant_expression.is_some(),
+            RuleId::DoubleHonorific => self.double_honorific,
             RuleId::NoAiListFormatting => self.no_ai_list_formatting.is_some(),
             RuleId::NoAiHypeExpressions => self.no_ai_hype_expressions.is_some(),
             RuleId::NoAiEmphasisPatterns => self.no_ai_emphasis_patterns.is_some(),
@@ -550,12 +556,14 @@ impl Builtin {
                 self.no_doubled_joshi = options.map(NoDoubledJoshi::from_options).transpose()?;
             }
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra = enabled(options)?,
+            RuleId::NoDroppingTheI => self.no_dropping_the_i = enabled(options)?,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase = enabled(options)?,
             RuleId::JaNoSuccessiveWord => {
                 self.ja_no_successive_word =
                     options.map(JaNoSuccessiveWord::from_options).transpose()?;
             }
             RuleId::JaNoAbusage => self.ja_no_abusage = enabled(options)?,
+            RuleId::DoubleHonorific => self.double_honorific = enabled(options)?,
             RuleId::JaNoRedundantExpression => {
                 self.ja_no_redundant_expression = options
                     .map(JaNoRedundantExpression::from_options)
@@ -1395,8 +1403,8 @@ pub struct DictOption {
 #[derive(Debug)]
 pub struct JaNoRedundantExpression {
     pub allow_node_types: Vec<NodeType>,
-    /// `dict1` から `dict6` の順
-    pub dicts: [DictOption; 6],
+    /// `dict1` から `dict7` の順
+    pub dicts: [DictOption; 7],
 }
 
 impl Default for JaNoRedundantExpression {
@@ -1436,7 +1444,7 @@ impl JaNoRedundantExpression {
                             .strip_prefix("dict")
                             .and_then(|n| n.parse::<usize>().ok())
                             .and_then(|n| rule.dicts.get_mut(n.checked_sub(1)?))
-                            .ok_or_else(|| format!("`{key}` の `{id}` は辞書の項目ではない (`dict1`〜`dict6` を使える)"))?;
+                            .ok_or_else(|| format!("`{key}` の `{id}` は辞書の項目ではない (`dict1`〜`dict7` を使える)"))?;
                         *dict = DictOption::from_options(option)
                             .map_err(|reason| format!("`{key}` の `{id}`: {reason}"))?;
                     }

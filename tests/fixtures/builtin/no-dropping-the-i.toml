@@ -1,0 +1,58 @@
+rule = "sentence.inflection"
+builtin = "sentence.inflection.i = true"
+
+[[cases]]
+name = "present-te"
+text = "処理してます。"
+findings = ["1:3"]
+messages = ["い抜き言葉「してます」は「しています」が候補"]
+fixed = "処理してます。"
+
+[[cases]]
+name = "past-de"
+text = "本を読んでました。"
+findings = ["1:3"]
+messages = ["い抜き言葉「読んでました」は「読んでいました」が候補"]
+
+[[cases]]
+name = "present-de-and-past-te"
+text = "本を読んでます。バスを待ってました。"
+findings = ["1:3", "1:12"]
+messages = ["い抜き言葉「読んでます」は「読んでいます」が候補", "い抜き言葉「待ってました」は「待っていました」が候補"]
+
+[[cases]]
+name = "valid-forms"
+text = "処理しています。読んでいました。本を読んでください。"
+findings = []
+
+[[cases]]
+name = "verb-stems"
+text = "データを捨てます。駅をでました。"
+findings = []
+
+[[cases]]
+name = "plain-contractions"
+text = "処理してる。読んでた。テレビにでる。"
+findings = []
+
+[[cases]]
+name = "markdown-quote"
+text = "> 処理してます。"
+findings = []
+
+[[cases]]
+name = "inline-quotation"
+text = "「本を読んでます」と答える。"
+findings = ["1:4"]
+messages = ["い抜き言葉「読んでます」は「読んでいます」が候補"]
+
+[[cases]]
+name = "inline-code"
+text = "例は `処理してます` です。"
+findings = []
+
+[[cases]]
+name = "disabled-by-default"
+builtin = ""
+text = "処理してます。"
+findings = []
