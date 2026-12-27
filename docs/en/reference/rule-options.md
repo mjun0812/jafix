@@ -237,6 +237,8 @@ Each category section below lists its individual setting keys and option details
 
 ### `wording.synonyms` {#ja-synonyms}
 
+The dictionary includes selected spelling variants of common nouns and verbs from SudachiDict. For example, jafix flags both `見積り` and `見積もり` when they occur in the same document. The added entries exclude verbs with different kanji, such as `見る` and `観る`.
+
 [Options and defaults](../../reference/rule-options.md#ja-synonyms)
 
 ### `wording.technical-style` {#technical-style}
