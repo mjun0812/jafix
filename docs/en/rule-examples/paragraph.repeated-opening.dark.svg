@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="228" viewBox="0 0 720 228" role="img" aria-labelledby="title desc">
+<title id="title">Example of paragraph.repeated-opening</title>
+<desc id="desc">Example: まず、資料を読みます。
+
+まず、時間を決めます。</desc>
+<style>text{fill:#e6edf3}.w{font:22px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle}.n{font:22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.c{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.l{font:13px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;fill:#a1a9b3}.r{fill:#ffaba8}.g{fill:#7ee787}.q{fill:#9198a1}</style>
+<rect x="0.5" y="0.5" width="719" height="227" rx="8" fill="#0d1117" stroke="#30363d"/>
+<path d="M1 46V9a8 8 0 0 1 8-8h702a8 8 0 0 1 8 8v37z" fill="#161b22"/>
+<path d="M1 46.5h718M1 184.5h718" stroke="#30363d"/>
+<text x="24" y="29" style='font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'>paragraph.repeated-opening</text>
+<rect x="270" y="13" width="58.9" height="22" rx="11" fill="#3b2e09"/>
+<text x="299.4" y="28.5" style='font:600 12px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle;fill:#f2cc60'>Report</text>
+<text class="l" x="24" y="83">Example</text>
+<text class="w" x="115" y="84">ま</text>
+<text class="w" x="137" y="84">ず</text>
+<text class="w" x="159" y="84">、</text>
+<text class="w" x="181" y="84">資</text>
+<text class="w" x="203" y="84">料</text>
+<text class="w" x="225" y="84">を</text>
+<text class="w" x="247" y="84">読</text>
+<text class="w" x="269" y="84">み</text>
+<text class="w" x="291" y="84">ま</text>
+<text class="w" x="313" y="84">す</text>
+<text class="w" x="335" y="84">。</text>
+<text class="w q" x="357" y="84" style="font-size:16px">↵</text>
+<text class="w q" x="115" y="120" style="font-size:16px">↵</text>
+<rect x="104" y="135" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="115" y="156">ま</text>
+<rect x="126" y="135" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="137" y="156">ず</text>
+<text class="w" x="159" y="156">、</text>
+<text class="w" x="181" y="156">時</text>
+<text class="w" x="203" y="156">間</text>
+<text class="w" x="225" y="156">を</text>
+<text class="w" x="247" y="156">決</text>
+<text class="w" x="269" y="156">め</text>
+<text class="w" x="291" y="156">ま</text>
+<text class="w" x="313" y="156">す</text>
+<text class="w" x="335" y="156">。</text>
+<text class="l" x="24" y="210">Identical openings in consecutive paragraphs</text>
+<text class="l" x="696" y="210" style="text-anchor:end">1 finding</text>
+</svg>

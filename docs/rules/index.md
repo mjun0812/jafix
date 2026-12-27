@@ -1,6 +1,6 @@
 # ルール一覧
 
-組み込みのルールは50個です。
+組み込みのルールは62個です。
 使うルールは[設定ファイル](../guides/configuration.md#rules)の`presets`や`[rules]`で選べます。
 
 | 列       | 意味                                                                                                                   |
@@ -46,6 +46,7 @@ jafix rules docs/guide.md
 | [`characters.normalization`](./examples.mdx#characters.normalization)                                                         | 修正と指摘 | 有効     | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する |
 | [`characters.invisible`](./examples.mdx#characters.invisible) | 修正 | 有効 | 制御文字とゼロ幅スペースの削除 |
 | [`characters.unnatural-alphabet`](./examples.mdx#characters.unnatural-alphabet)                           | 指摘       | -        | 日本語の文字に挟まれた1文字のアルファベットを指摘する                    |
+| [`characters.script-ratio`](./examples.mdx#characters.script-ratio) | 指摘 | - | 段落の漢字・ひらがな・カタカナの比率 |
 
 ## 句読点と記号 {#punctuation}
 
@@ -74,6 +75,10 @@ jafix rules docs/guide.md
 | [`sentence.negative-agreement`](./examples.mdx#sentence.negative-agreement) | 指摘 | - | 「しか」「決して」「めったに」に呼応する否定の抜け |
 | [`sentence.parallelism`](./examples.mdx#sentence.parallelism) | 指摘 | - | 名詞と動詞が混在する並列と、後半の「たり」の抜け |
 | [`sentence.subject-predicate`](./examples.mdx#sentence.subject-predicate) | 指摘 | - | 「目的は、処理時間を短縮します」のような主題と述語のねじれ |
+| [`sentence.genitive-chain`](./examples.mdx#sentence.genitive-chain) | 指摘 | - | 「の」で名詞をつなぐ長い修飾句 |
+| [`sentence.relative-clause`](./examples.mdx#sentence.relative-clause) | 指摘 | - | 名詞にかかる長い連体修飾節 |
+| [`sentence.subject-distance`](./examples.mdx#sentence.subject-distance) | 指摘 | - | 明示された主語から述語までの距離 |
+| [`sentence.predicate-count`](./examples.mdx#sentence.predicate-count) | 指摘 | - | 1文に含まれる述語の数 |
 
 ## 語句と表現 {#japanese-wording}
 
@@ -87,6 +92,13 @@ jafix rules docs/guide.md
 | [`wording.verbal-noun`](./examples.mdx#wording.verbal-noun)                   | 指摘       | -        | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する           |
 | [`wording.synonyms`](./examples.mdx#wording.synonyms)                     | 指摘 | -        | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する       |
 | [`wording.technical-style`](./examples.mdx#wording.technical-style) | 指摘 | -        | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する                   |
+| [`wording.demonstratives`](./examples.mdx#wording.demonstratives) | 指摘 | - | 段落に多く現れる指示語 |
+
+## 段落 {#paragraphs}
+
+| ルールID | 種類 | 初期状態 | 内容 |
+| --- | --- | --- | --- |
+| [`paragraph.repeated-opening`](./examples.mdx#paragraph.repeated-opening) | 指摘 | - | 連続する段落の同じ書き出し |
 
 ## AI語・定型句・下書き {#ai-writing}
 

@@ -248,7 +248,7 @@ fn usage_rejects_other_arguments() {
 fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
-    assert_eq!(output.lines().count(), 55);
+    assert_eq!(output.lines().count(), 62);
     assert_eq!(
         rule_line(&output, "typography.brackets"),
         ("有効", "technical")
@@ -339,7 +339,7 @@ fn rules_json_lists_all_rules() {
     let value = json_line(&output);
     assert_eq!(value["schema_version"], 1);
     let rules = value["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 55);
+    assert_eq!(rules.len(), 62);
     let enabled = rules.iter().filter(|rule| rule["enabled"] == true).count();
     assert_eq!(enabled, 7);
     let sentence_length = rules

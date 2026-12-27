@@ -96,6 +96,12 @@
           "rule": "characters.unnatural-alphabet",
           "text": "C言語のプロジェクトをgビルドします。",
           "mark": "g"
+        },
+        {
+          "rule": "characters.script-ratio",
+          "text": "手順を読み、テストを実行します。",
+          "mark": "手順を読み、テストを実行します。",
+          "value": "{ minCharacters = 10 }"
         }
       ]
     },
@@ -224,6 +230,28 @@
           "text": "この機能の目的は、処理時間を短縮します。",
           "mark": "目的は、処理時間を短縮します",
           "note_en": "Either state the purpose with 短縮することです or make the feature the topic with この機能は."
+        },
+        {
+          "rule": "sentence.genitive-chain",
+          "text": "利用者のアカウントの設定の変更の履歴を確認します。",
+          "mark": "利用者のアカウントの設定の変更の履歴"
+        },
+        {
+          "rule": "sentence.relative-clause",
+          "text": "担当者が昨年の会議で各部署からの要望を整理していた資料を配ります。",
+          "value": "{ max = 20 }",
+          "mark": "担当者が昨年の会議で各部署からの要望を整理していた資料"
+        },
+        {
+          "rule": "sentence.subject-distance",
+          "text": "担当者が昨日の会議で各部署の月別の集計結果を確認しました。",
+          "value": "{ max = 15 }",
+          "mark": "担当者が昨日の会議で各部署の月別の集計結果を確認し"
+        },
+        {
+          "rule": "sentence.predicate-count",
+          "text": "資料を読み、内容を書き、誤字を直し、提出します。",
+          "mark": "資料を読み、内容を書き、誤字を直し、提出し"
         }
       ]
     },
@@ -296,6 +324,23 @@
             "まず最初に",
             "することができます"
           ]
+        },
+        {
+          "rule": "wording.demonstratives",
+          "text": "これを読みます。それは当該の資料です。",
+          "mark": "当該"
+        }
+      ]
+    },
+    {
+      "id": "paragraphs",
+      "title": "段落",
+      "title_en": "Paragraphs",
+      "rules": [
+        {
+          "rule": "paragraph.repeated-opening",
+          "text": "まず、資料を読みます。\n\nまず、時間を決めます。",
+          "mark": "まず"
         }
       ]
     },

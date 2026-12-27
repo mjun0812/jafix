@@ -19,6 +19,13 @@
     "sentence.negative-agreement",
     "sentence.parallelism",
     "sentence.subject-predicate",
+    "sentence.genitive-chain",
+    "sentence.relative-clause",
+    "sentence.subject-distance",
+    "sentence.predicate-count",
+    "characters.script-ratio",
+    "wording.demonstratives",
+    "paragraph.repeated-opening",
     "sentence.inflection",
     "wording.hedging",
     "sentence.successive-word",
@@ -110,6 +117,15 @@
       "punctuation.comma-count",
       "sentence.style",
       "wording.misuse"
+    ],
+    "readability": [
+      "sentence.genitive-chain",
+      "sentence.relative-clause",
+      "sentence.subject-distance",
+      "sentence.predicate-count",
+      "characters.script-ratio",
+      "wording.demonstratives",
+      "paragraph.repeated-opening"
     ],
     "anti-ai-slop": [
       "markdown.emphasis",

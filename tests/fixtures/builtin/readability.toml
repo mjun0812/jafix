@@ -1,0 +1,157 @@
+[[cases]]
+name = "genitive-chain-at-limit"
+rule = "sentence.genitive-chain"
+builtin = "sentence.genitive-chain = true"
+text = "私の本の表紙を見ます。会社の担当者に会い、部署の名前を聞きます。"
+findings = []
+
+[[cases]]
+name = "genitive-chain-above-limit-with-strict-particles"
+rule = "sentence.genitive-chain"
+builtin = "sentence.genitive-chain = true\nsentence.repetition.particles = { strict = true }"
+text = "会社の部署の担当者の名前を調べます。"
+findings = ["1:1"]
+messages = ["名詞をつなぐ「の」が上限の2個を超えている (3個)"]
+fixed = "会社の部署の担当者の名前を調べます。"
+
+[[cases]]
+name = "strict-particles-still-report-short-genitive-chain"
+rule = "sentence.repetition"
+builtin = "sentence.genitive-chain = true\nsentence.repetition.particles = { strict = true }"
+text = "私の本の表紙を見ます。"
+findings = ["1:4"]
+
+[[cases]]
+name = "relative-clause-at-limit-and-no-modified-noun"
+rule = "sentence.relative-clause"
+builtin = "sentence.relative-clause = { max = 7 }"
+text = "担当者が作った資料を読みます。担当者が昨日の会議で資料を提出しました。"
+findings = []
+
+[[cases]]
+name = "relative-clause-above-limit-with-auxiliary-verb"
+rule = "sentence.relative-clause"
+builtin = "sentence.relative-clause = { max = 6 }"
+text = "私が買ってきた本を読みます。"
+findings = ["1:1"]
+messages = ["名詞「本」にかかる節が上限の6文字を超えている (7文字)"]
+
+[[cases]]
+name = "relative-clause-starts-after-topical-wa"
+rule = "sentence.relative-clause"
+builtin = "sentence.relative-clause = { max = 6 }"
+text = "明日の会議では**担当者が作った**資料を読みます。"
+findings = ["1:10"]
+messages = ["名詞「資料」にかかる節が上限の6文字を超えている (7文字)"]
+
+[[cases]]
+name = "subject-distance-at-limit-and-without-an-explicit-subject"
+rule = "sentence.subject-distance"
+builtin = "sentence.subject-distance = { max = 4 }"
+text = "担当者が全資料を読みました。書類一式を読みました。書類一式は後ほど読みました。担当者が昨日読んだ書類を記録します。"
+findings = []
+
+[[cases]]
+name = "subject-distance-above-limit"
+rule = "sentence.subject-distance"
+builtin = "sentence.subject-distance = { max = 4 }"
+text = "担当者が書類一式を読んでいます。"
+findings = ["1:1"]
+messages = ["主語と述語の間が上限の4文字を超えている (5文字)"]
+
+[[cases]]
+name = "subject-distance-excludes-inline-code-and-predicate-noun"
+rule = "sentence.subject-distance"
+builtin = "sentence.subject-distance = { max = 2 }"
+text = "担当者が`すべての手順を調べます`本を読みます。これは例です。負担が常に問題なのです。"
+findings = []
+
+[[cases]]
+name = "predicate-count-at-limit-with-adverbial-adjective"
+rule = "sentence.predicate-count"
+builtin = "sentence.predicate-count = { max = 2 }"
+text = "早く食べて寝ます。食べて書きます。"
+findings = []
+
+[[cases]]
+name = "predicate-count-above-limit"
+rule = "sentence.predicate-count"
+builtin = "sentence.predicate-count = { max = 2 }"
+text = "読み始めて、感想を書き、提出します。"
+findings = ["1:1"]
+messages = ["1文の述語が上限の2個を超えている (3個)"]
+
+[[cases]]
+name = "predicate-count-includes-copula-but-not-supporting-verb"
+rule = "sentence.predicate-count"
+builtin = "sentence.predicate-count = { max = 1 }"
+text = "読んでいます。渡した書類は案内です。"
+findings = ["1:8"]
+messages = ["1文の述語が上限の1個を超えている (2個)"]
+
+[[cases]]
+name = "script-ratio-at-minimum-with-markdown-and-halfwidth-kana"
+rule = "characters.script-ratio"
+builtin = "characters.script-ratio = { minCharacters = 6 }"
+text = "漢字**かな**`かきくけこ`。[ｶｰ](https://example.com)、ABC 123。"
+findings = ["1:1"]
+messages = ["段落の文字種の比率 (6文字) は漢字33.3%、ひらがな33.3%、カタカナ33.3%"]
+
+[[cases]]
+name = "script-ratio-below-minimum"
+rule = "characters.script-ratio"
+builtin = "characters.script-ratio = { minCharacters = 6 }"
+text = "漢字かなカ、ABC 123。"
+findings = []
+
+[[cases]]
+name = "demonstratives-at-limit-per-paragraph"
+rule = "wording.demonstratives"
+builtin = "wording.demonstratives = true"
+text = "これを読みます。それをしまいます。\n\n当該の資料はこちらです。"
+findings = []
+
+[[cases]]
+name = "demonstratives-above-limit-across-sentences"
+rule = "wording.demonstratives"
+builtin = "wording.demonstratives = true"
+text = "これを読みます。それは当該の資料です。"
+findings = ["1:12"]
+messages = ["段落の指示語が上限の2個を超えている (3個)"]
+
+[[cases]]
+name = "conjunctions-still-report-with-demonstratives-enabled"
+rule = "sentence.repetition"
+builtin = "wording.demonstratives = true\nsentence.repetition.conjunctions = true"
+text = "そこで、資料を読みます。そこで、時刻を確認します。そこで、結果を共有します。"
+findings = ["1:13", "1:26"]
+
+[[cases]]
+name = "repeated-opening-across-paragraphs"
+rule = "paragraph.repeated-opening"
+builtin = "paragraph.repeated-opening = true"
+text = "まず、資料を読みます。\n\n**まず**、時間を決めます。\n\nまず、会場に向かいます。"
+findings = ["3:3", "5:1"]
+messages = ["直前の段落と同じ書き出し「まず」", "直前の段落と同じ書き出し「まず」"]
+
+[[cases]]
+name = "repeated-opening-is-limited-to-consecutive-top-level-paragraphs"
+rule = "paragraph.repeated-opening"
+builtin = "paragraph.repeated-opening = true"
+text = "まず、資料を読みます。まず、時間を決めます。\n\n## 見出し\n\nまず、会場に向かいます。\n\n- まず、席を探します。\n\nまず、出席を記録します。"
+findings = []
+
+[[cases]]
+name = "repeated-opening-configured-prefix-length"
+rule = "paragraph.repeated-opening"
+builtin = "paragraph.repeated-opening = { prefixLength = 4 }"
+text = "本番環境で画面を開きます。\n\n本番環境の状態を調べます。\n\n本番画面で確認します。"
+findings = ["3:1"]
+messages = ["直前の段落と同じ書き出し「本番環境」"]
+
+[[cases]]
+name = "repeated-opening-does-not-cross-hard-line-breaks"
+rule = "paragraph.repeated-opening"
+builtin = "paragraph.repeated-opening = true"
+text = "本番環境で  \n画面を開きます。\n\n本番環境で  \n画面を閉じます。"
+findings = []

@@ -321,6 +321,32 @@ The dictionary includes selected spelling variants of common nouns and verbs fro
 
 [Options and defaults](../../reference/rule-options.md#technical-style)
 
+## Readability {#readability}
+
+Set `presets = ["readability"]` to enable the seven rules below with their default thresholds. To select a rule individually, set its ID to `true` or an options table under `[rules]`. An individual setting can override a preset's threshold or turn the rule off with `false`. All seven rules report findings without rewriting the prose.
+
+```toml
+presets = ["readability"]
+
+[rules]
+sentence.relative-clause = { max = 35 }
+characters.script-ratio = false
+```
+
+Each option takes a positive integer. A `max` rule reports values strictly above its limit. The rules use the existing prose boundaries for sentences and paragraphs and skip blockquotes, headings and table cells. They include image alt text and skip the contents of inline code. Length thresholds for clauses and subject distance count Unicode code points, excluding whitespace.
+
+| Rule ID | Option and default | Unit and criterion |
+| --- | --- | --- |
+| `sentence.genitive-chain` | `max = 2` | Counts the noun-linking particle `の` in each chain within a sentence. `私の本の表紙` contains two. Strict `sentence.repetition.particles` skips repeated `の` within a chain already reported by this rule. |
+| `sentence.relative-clause` | `max = 30` | Measures a clause when a verb, adjective or auxiliary form that can modify a noun immediately precedes that noun. The span starts at the sentence beginning or after the last symbol, topic marker `は` or connective particle. It ends before the noun. `て` and `で` followed by a supporting verb stay inside the span. |
+| `sentence.subject-distance` | `max = 40` | Checks sentences starting with a noun phrase marked by the nominative particle `が` and ending with a single identifiable predicate. Counts from just after `が` to the start of the predicate. It skips sentences with another `が`, `は` or a connective particle in between, omitted subjects, and topics marked only by `は`. |
+| `sentence.predicate-count` | `max = 3` | Counts independent verbs, independent adjectives used as predicates, and the inflected forms of `だ` and `です` after nouns. `読んでいます` counts as one predicate. |
+| `characters.script-ratio` | `minCharacters = 30` | Counts kanji, hiragana and katakana within a paragraph and displays their percentages when their total reaches the minimum. It uses only these three scripts as the denominator. Half-width kana and the length marks `ー` and `ｰ` count as katakana. Percentages are rounded to one decimal place. The finding contains measurements only. |
+| `wording.demonstratives` | `max = 2` | Counts `これ`, `それ`, `あれ`, `ここ`, `そこ`, `あそこ`, `こちら`, `そちら`, `あちら`, `この`, `その`, `あの` and `当該` across a paragraph and reports the last one when the count exceeds the limit. Words parsed as conjunctions, such as `そこで`, do not count. |
+| `paragraph.repeated-opening` | `prefixLength = 8` | Compares adjacent top-level paragraphs. Takes up to the specified number of code points from the start of each paragraph, stopping before the first comma. Leading whitespace is ignored. Whitespace within the prefix counts toward its length and participates in the comparison. When the openings match, the later paragraph is reported. |
+
+The clause, subject, predicate and demonstrative checks use morphological analysis. Clause and subject spans depend on parts of speech and word order. The opening check requires Japanese characters in the prefix and skips prefixes containing a sentence separator, line break or inline code. If a paragraph ends before the configured length, the prefix must contain a comma to qualify. Intervening blocks, such as headings or lists, break the sequence of paragraphs.
+
 ## AI vocabulary, boilerplate and drafts {#ai-writing}
 
 | Setting | Check | Enabled by |

@@ -25,6 +25,7 @@ mod parallelism;
 mod particles;
 pub(super) mod pattern;
 pub(super) mod projection;
+mod readability;
 mod subject_predicate;
 
 use std::borrow::Cow;
@@ -64,6 +65,11 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         || builtin.parallel_forms
         || builtin.missing_tari
         || builtin.subject_predicate
+        || builtin.genitive_chain.is_some()
+        || builtin.relative_clause.is_some()
+        || builtin.subject_distance.is_some()
+        || builtin.predicate_count.is_some()
+        || builtin.demonstratives.is_some()
         || builtin.no_doubled_conjunctive_particle_ga
         || builtin.no_doubled_conjunction
         || builtin.no_mix_dearu_desumasu.is_some();
@@ -98,8 +104,9 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
             if let Some(rule) = &builtin.max_ten {
                 reports.extend(max_ten::report(sentence, rule));
             }
+            let chains = readability::sentence(sentence, builtin, &mut reports);
             if let Some(rule) = &builtin.no_doubled_joshi {
-                reports.extend(no_doubled_joshi::report(sentence, rule));
+                reports.extend(no_doubled_joshi::report(sentence, rule, &chains));
             }
             if builtin.particle_sequence {
                 reports.extend(particles::sequence(sentence));
@@ -130,6 +137,9 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
                 };
                 styles.count(kind, sentence, rule.strict);
             }
+        }
+        if let Some(max) = builtin.demonstratives {
+            reports.extend(readability::demonstratives(&analyzed, max));
         }
         if builtin.no_doubled_conjunction {
             reports.extend(no_doubled_conjunction::report(&analyzed));
