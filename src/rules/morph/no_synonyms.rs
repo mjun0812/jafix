@@ -1,6 +1,5 @@
-//! `@textlint-ja/no-synonyms`。文書の全体で、同じ同義語の集まりの別の見出しが2つ以上使われたら指摘する。
-//! 同義語辞書は `no_synonyms/sudachi-synonyms.tsv` (sudachi-synonyms-dictionary 20.0.0 から作ったもの) で、
-//! 見出しで引く表は `build.rs` が作る
+//! `wording.synonyms`。同じ同義語の集まりの別の見出しが文書内で使われたら指摘する。
+//! `scripts/update-synonyms.sh` で同義語辞書にSudachiDictの表記の揺れを加え、`build.rs` で検索用の表を作る。
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -260,7 +259,7 @@ mod tests {
             assert_eq!(find(headword), Some((headword, value)), "{headword}");
             count += 1;
         }
-        assert_eq!(count, 68_701);
+        assert_eq!(count, 99_467);
     }
 
     #[test]

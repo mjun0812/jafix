@@ -62,7 +62,7 @@ jafixはlinderaとIPADIC、textlintはkuromojiで語を分けます。語の区�
 
 - ひらがなとさ入れのルールは本文の範囲ごとに判定します。複数の範囲にまたがる語の並びは対象外です。
 - `characters.hiragana.noun`では`detection_hou_kata`と`detection_ue`を個別に設定できます。片方を省いてもそちらの判定は有効です。空の`rulePath`や辞書の未知の項目名は設定の不正になります。
-- `wording.synonyms`は表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords`で指定した表記への変更も指摘にとどめます。 [同義語の設定](./rule-options.md#ja-synonyms)
+- `wording.synonyms`は移植元の同義語辞書にSudachiDictの普通名詞と動詞の表記を加えています。表記の揺れを見つけると、使われた表記それぞれの最後の出現位置を指摘します。`preferWords`で指定した表記への変更も指摘にとどめます。 [同義語の設定](./rule-options.md#ja-synonyms)
 
 ### TODO・日付・リンク {#textlint-general}
 

@@ -3,7 +3,7 @@ import { checkResults } from './benchmark-results.js'
 
 const sample = checkResults[0]
 const tools = ['jafix', 'textlint']
-const axisMax = 120
+const axisMax = Math.ceil(Math.max(sample.jafix, sample.textlint) / 20) * 20
 
 export default function HomeBenchmarkChart() {
   const { benchmark } = useFrontmatter().frontmatter

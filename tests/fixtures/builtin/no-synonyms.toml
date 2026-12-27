@@ -1,5 +1,5 @@
 # @textlint-ja/no-synonyms の例。期待値は、textlint 15.8.0、@textlint-ja/textlint-rule-no-synonyms 1.3.0、sudachi-synonyms-dictionary 20.0.0 の実行結果から作った。
-# 語の区切りは、textlintが tiny-segmenter、jafixが lindera のトークンをつなげた最長一致で、見出しに当たる語が同じ入力は、textlintの結果と使われた表記と集まりが同じになる。
+# 語の区切りは、textlintが tiny-segmenter、jafixが lindera のトークンをつなげた最長一致。jafixはSudachiDictからも表記の揺れを加えている。
 # note のあるcaseは、jafixがtextlintと意図して変えている箇所で、期待値はjafixの規則から決めた。
 # 集まりの指摘は、textlintが集まりにつき1件、jafixが使われた表記ごとに最後の出現に1件ずつなので、集まりを指摘するcaseは note を持つ。
 #
@@ -862,3 +862,36 @@ builtin = 'wording.synonyms = { allowAlphabet = false }'
 text = "アーカイブを作る。archiveを作る。"
 findings = ["1:1", "1:10"]
 messages = ["同義語の「アーカイブ」と「archive」が混ざっている", "同義語の「アーカイブ」と「archive」が混ざっている"]
+
+[[cases]]
+name = "sudachi-extends-existing-lexeme"
+note = "既存の「取扱い」「取り扱い」と同じ語彙に「取扱」を足し、元の2表記だけの指摘を重ねない"
+text = "取扱\n\n取扱い\n\n取り扱い"
+findings = ["1:1", "3:1", "5:1"]
+messages = [
+    "同義語の「取扱」と「取扱い」と「取り扱い」が混ざっている",
+    "同義語の「取扱」と「取扱い」と「取り扱い」が混ざっている",
+    "同義語の「取扱」と「取扱い」と「取り扱い」が混ざっている",
+]
+
+[[cases]]
+name = "sudachi-okurigana"
+note = "SudachiDictで読みと漢字の並びが同じ動詞の表記をまとめる"
+text = "値を打込む。\n\n同じ値を打ち込む。"
+findings = ["1:3", "3:5"]
+messages = ["同義語の「打込む」と「打ち込む」が混ざっている", "同義語の「打込む」と「打ち込む」が混ざっている"]
+
+[[cases]]
+name = "sudachi-prefer-new-headword"
+note = "SudachiDictから足した見出しも優先する表記に指定できる"
+builtin = 'wording.synonyms = { preferWords = ["取扱"] }'
+text = "取り扱いを確認する。"
+findings = ["1:1"]
+messages = ["「取り扱い」は同義語の「取扱」にする"]
+
+[[cases]]
+name = "sudachi-excludes-different-verbs"
+note = "正規化表記が同じでも漢字の異なる動詞や可能表現はまとめない"
+text = "時計を見る。映画を観る。資料を作る。船を造る。字を書く。字が書ける。"
+findings = []
+messages = []

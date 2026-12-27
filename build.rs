@@ -1,9 +1,9 @@
-//! `@textlint-ja/no-synonyms` の同義語辞書 (`src/rules/morph/no_synonyms/sudachi-synonyms.tsv`) から、見出しで引く表を
+//! `wording.synonyms` の同義語辞書 (`src/rules/morph/no_synonyms/sudachi-synonyms.tsv`) から、見出しで引く表を
 //! `OUT_DIR` に作る。hookは1回ごとに別のプロセスなので、実行時に表を作らずに済むよう、build時に作って埋め込む。
 //!
 //! - `synonyms-headwords.tsv`: 1行が1つの見出しで、`見出し\tグループの番号,語彙番号,英字の印;…`。グループの番号は
 //!   辞書のデータの行の番号 (0始まり、`#` の行を除く) で、語彙番号が無ければ空である。行は見出しのバイト列の順に並ぶ
-//! - `synonyms-table.bin`: 見出しのFNV-1a (32bit) の下位ビットで位置を決めた開番地法の表。`TABLE_SIZE` 個のリトル
+//! - `synonyms-table.bin`: 見出しのFNV-1a (32bit) の下位ビットで位置を決めた開番地法の表。リトル
 //!   エンディアンの `u32` で、値は `synonyms-headwords.tsv` の行の先頭のバイト位置に1を足したもの、空きは0である
 
 use std::collections::BTreeMap;
@@ -11,9 +11,6 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 const DICTIONARY: &str = "src/rules/morph/no_synonyms/sudachi-synonyms.tsv";
-
-/// 表の大きさ。見出し (68,701個) の2倍に近い2の冪にする
-const TABLE_SIZE: usize = 1 << 17;
 
 fn main() {
     println!("cargo::rerun-if-changed={DICTIONARY}");
@@ -40,13 +37,15 @@ fn main() {
                 .push(format!("{group},{number},{alphabet}"));
         }
     }
-    assert!(headwords.len() * 3 / 2 < TABLE_SIZE, "表が小さすぎる");
+    // 探索は空きに当たるまで続くので、表の少なくとも3分の1を空ける。
+    // ハッシュ値の下位ビットを添字にするため、要素数は2の冪にする。
+    let table_size = (headwords.len() * 3 / 2 + 1).next_power_of_two();
     let mut lines = String::new();
-    let mut table = vec![0u32; TABLE_SIZE];
+    let mut table = vec![0u32; table_size];
     for (headword, values) in &headwords {
-        let mut slot = fnv1a(headword) as usize & (TABLE_SIZE - 1);
+        let mut slot = fnv1a(headword) as usize & (table_size - 1);
         while table[slot] != 0 {
-            slot = (slot + 1) & (TABLE_SIZE - 1);
+            slot = (slot + 1) & (table_size - 1);
         }
         table[slot] = u32::try_from(lines.len() + 1).expect("見出しの表は4GB未満である");
         writeln!(lines, "{headword}\t{}", values.join(";")).unwrap();
