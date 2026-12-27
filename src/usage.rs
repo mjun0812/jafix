@@ -39,6 +39,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "修正ルールを適用してファイルに書き戻す",
             },
             Example {
+                command: "jafix diff before.md after.md",
+                description: "改稿前後の本文を比べ、意味の変化の候補を表示する",
+            },
+            Example {
                 command: "jafix rules",
                 description: "組み込みのルールと、設定で有効かどうかを一覧する",
             },
@@ -148,6 +152,41 @@ pub const GUIDES: &[Guide] = &[
             ExitCodeMeaning {
                 code: 2,
                 meaning: "引数が誤っている、ファイルを読み書きできない、標準入力を読めない、標準入力の結果を標準出力に書き込めない(読み手が先にパイプを閉じた場合を除く)、`--summary` や `--timing` の出力を標準エラーに書き込めない、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した",
+            },
+        ],
+    },
+    Guide {
+        name: Some("diff"),
+        examples: &[
+            Example {
+                command: "jafix diff before.md after.md",
+                description: "2つの文書で数値・否定・条件・義務・依頼の変化を調べる",
+            },
+            Example {
+                command: "jafix diff --git docs/",
+                description: "HEADと作業ツリーの文書を比べる",
+            },
+            Example {
+                command: "jafix diff --git --output-format json --fail-on-change",
+                description: "変化の候補をJSONで出力し、候補があれば終了コード1を返す",
+            },
+            Example {
+                command: "jafix diff --schema",
+                description: "JSON出力のJSON Schemaを出力する",
+            },
+        ],
+        exit_codes: &[
+            ExitCodeMeaning {
+                code: 0,
+                meaning: "比較に成功した。候補があっても `--fail-on-change` を指定しなければ0を返す",
+            },
+            ExitCodeMeaning {
+                code: 1,
+                meaning: "`--fail-on-change` を指定し、意味の変化の候補が1件以上ある",
+            },
+            ExitCodeMeaning {
+                code: 2,
+                meaning: "引数が誤っている、ファイルを読めない、Git差分の取得に失敗した、標準出力に書き込めない",
             },
         ],
     },

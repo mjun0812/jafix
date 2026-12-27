@@ -8,6 +8,7 @@ This page summarizes all jafix subcommands and main options. For exit codes, enc
 | --- | --- | --- |
 | `jafix check` | Report findings without modifying files | [`check` and `fix`](#check-fix) |
 | `jafix fix` | Apply fix rules and save files | [`check` and `fix`](#check-fix) |
+| `jafix diff` | Show possible changes in meaning between drafts | [`diff`](#meaning-diff) |
 | `jafix rules` | List built-in rules and enabled status | [`rules`](#rules) |
 | `jafix lang` | Show detected language ranges for Markdown prose | [`lang`](#lang) |
 | `jafix variants` | Count spelling variants and export selected replacements as a prh dictionary | [`variants`](#variants) |
@@ -45,6 +46,22 @@ Findings from report rules that cover exactly the same range become one line, wi
 Both options require file paths. Either option conflicts with `--diff`, `--staged`, and standard input (`-`). `--write-baseline` also conflicts with `--baseline` and `--output-format`.
 
 The baseline file has `schema_version` 1 and a `findings` array whose entries contain `path`, `rule_ids`, and `context_hash`. The hash is the lowercase hexadecimal SHA-256 of the UTF-8 starting line without its line ending, followed by an LF and the finding message. Identical entries match one for one. An unsupported version or invalid JSON causes exit code 2. [Baseline workflow](../guides/usage.md#baseline)
+
+## `diff` {#meaning-diff}
+
+`jafix diff <BEFORE> <AFTER>` compares the prose in two files. `jafix diff --git [PATH]...` compares `HEAD` with the working tree. The command parses inputs as Markdown and leaves the files intact.
+
+| Option | Behavior |
+| --- | --- |
+| `--git` | Compare changed files between `HEAD` and the working tree. Pass file or directory paths to limit the scope |
+| `--encoding <ENCODING>` | Read input as `auto`, `utf-8`, or `shift-jis`. The default is `auto` |
+| `--output-format <FORMAT>` | Write `text` or `json`. The default is `text` |
+| `--fail-on-change` | Exit with code 1 when the report contains any candidates |
+| `--schema` | Print the JSON Schema for JSON output. Use this option on its own |
+
+Git mode reads working tree contents, including staged and unstaged changes. It covers additions, deletions, and renames. With no paths, it searches the whole repository. Run `git add` to include untracked files. It skips binaries and symlinks. Unchanged prose, including in a pure file rename, yields no candidates.
+
+See [Review changes in meaning](../guides/usage.md#meaning-diff) for the workflow and [`diff` output and exit codes](./output.md#meaning-diff-output) for the report format.
 
 ## `rules` {#rules}
 

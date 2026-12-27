@@ -214,6 +214,9 @@ impl<'s> Splitter<'s> {
                     .chars()
                     .next()
                     .is_none_or(is_space))
+            && !(c == '．'
+                && self.src[..i].ends_with(is_decimal_digit)
+                && self.src[i + c.len_utf8()..self.paragraph.end].starts_with(is_decimal_digit))
     }
 
     fn in_abbreviation(&self, i: usize) -> bool {
@@ -286,6 +289,10 @@ impl<'s> Splitter<'s> {
             .map_or(0, |(j, c)| j + c.len_utf8());
         self.word_at(self.paragraph.start + start)
     }
+}
+
+fn is_decimal_digit(c: char) -> bool {
+    matches!(c, '0'..='9' | '０'..='９')
 }
 
 /// sentence-splitterの英語の略語の規則。前後の単語は、要るときだけ求める

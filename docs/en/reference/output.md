@@ -20,10 +20,24 @@ With `check --baseline`, only new findings count toward exit code 1. `check --wr
 
 With `--baseline`, `findings` contains only new findings. A successful comparison also includes a `baseline` object with the `new`, `resolved`, and `continuing` counts.
 
+## `diff` output and exit codes {#meaning-diff-output}
+
+Text output prints the category of each candidate, followed by `- path:line: excerpt` for the original and `+ path:line: excerpt` for the revision. The line number starts at 1 and identifies the first line of the sentence. Git mode shows paths relative to the repository root. If there are no candidates, text output is empty.
+
+`jafix diff --output-format json` writes one JSON object on a single line with `schema_version` set to 1 and one entry per sentence pair and category in `findings`. The `findings` array is empty when there are no candidates. The category is one of `number`, `negation`, `condition`, `obligation`, or `request`. The `before` and `after` fields contain `path`, `line`, and `excerpt`, or `null` when there is no corresponding sentence on that side. See the [JSON example](../../reference/output.md#meaning-diff-output).
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Comparison succeeded. Without `--fail-on-change`, this includes reports with candidates |
+| 1 | `--fail-on-change` was set and the report contains at least one candidate |
+| 2 | Invalid arguments, a file could not be read, Git failed, or output could not be written |
+
+Comparison errors are reported on standard error.
+
 ## Fix output {#fix-output}
 
 `jafix fix --list` lists changed files and `--show-diff` shows the changes. Use at most one of these options. `--summary` and `--timing` write summaries to standard error and can be combined with other options. See the [output and `--dry-run` behavior](../../reference/output.md#fix-output).
 
 ## JSON Schema {#schemas}
 
-`jafix check --schema`, `jafix rules --schema`, and `jafix lang --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../../reference/output.md#schemas).
+`jafix check --schema`, `jafix diff --schema`, `jafix rules --schema`, and `jafix lang --schema` return the JSON Schema for their JSON output. See the [schema command behavior](../../reference/output.md#schemas).

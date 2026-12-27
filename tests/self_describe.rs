@@ -6,7 +6,9 @@ use std::path::Path;
 use common::{Sandbox, stdout};
 use serde_json::Value;
 
-const SUBCOMMANDS: [&str; 7] = ["check", "fix", "rules", "lang", "variants", "hook", "mcp"];
+const SUBCOMMANDS: [&str; 8] = [
+    "check", "fix", "diff", "rules", "lang", "variants", "hook", "mcp",
+];
 
 /// 標準出力が1行のJSONオブジェクトであることを確かめて読む
 fn json_line(output: &std::process::Output) -> Value {
@@ -218,9 +220,10 @@ fn hook_commands_in_the_docs_are_accepted() {
 #[test]
 fn usage_lists_exit_codes() {
     let usage = usage(&Sandbox::new());
-    let expected: [(&str, &[u64]); 7] = [
+    let expected: [(&str, &[u64]); 8] = [
         ("check", &[0, 1, 2]),
         ("fix", &[0, 2]),
+        ("diff", &[0, 1, 2]),
         ("rules", &[0, 2]),
         ("lang", &[0, 2]),
         ("variants", &[0, 2]),
