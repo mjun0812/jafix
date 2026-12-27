@@ -1,4 +1,7 @@
-# jafix
+<h1 align="center">
+  <img src="docs/public/icon.svg" width="112" alt=""><br>
+  jafix
+</h1>
 
 jafixはtextlintの日本語向けルールをRustで実装した高速なLinterです。
 バイナリ1つで文章をチェックし、直せる箇所は自動で修正できます。
