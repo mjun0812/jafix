@@ -18,7 +18,12 @@ static PAREN: LazyLock<Regex> =
 
 /// `texts` のそれぞれで、日付の直後の括弧の中身を曜日として読み、日付から求めた曜日と違えば指摘を返す。同じ
 /// 範囲と文面の指摘は1件にする
-pub fn report(src: &str, texts: &[Prose], rule: &DateWeekdayMismatch) -> Vec<Report> {
+pub fn report(
+    src: &str,
+    texts: &[Prose],
+    rule: &DateWeekdayMismatch,
+    invalid_dates: &[Report],
+) -> Vec<Report> {
     let current_year = LazyCell::new(|| {
         rule.current_year
             .map_or_else(system_year, |year| year as i64)
@@ -47,6 +52,12 @@ pub fn report(src: &str, texts: &[Prose], rule: &DateWeekdayMismatch) -> Vec<Rep
             let Some(names) = date::weekday_name(written, rule.lang) else {
                 continue;
             };
+            if invalid_dates.iter().any(|invalid| {
+                invalid.range.start <= prose.range.start + found.range.start
+                    && prose.range.start + found.range.end <= invalid.range.end
+            }) {
+                continue;
+            }
             let year = match found.year {
                 Year::Written(year) => year,
                 Year::Current => *current_year,

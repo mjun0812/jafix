@@ -108,6 +108,8 @@ Each category section below lists its individual setting keys and option details
 | `characters.number.decimal` | Flags commas used as decimal separators | - |
 | `characters.number.notation` | Checks where to use Arabic numerals or kanji numerals. In `一つ返事で三つ`, it flags only `三つ` because `一つ返事` is an exception. | `technical` |
 | `characters.number.range` | Flags half-width tildes in numeric ranges | - |
+| [`characters.number-conversion`](#number-conversion) | Checks conversions for percentages and large numbers | - |
+| [`characters.number-range-consistency`](#number-range-consistency) | Flags empty ranges and inconsistencies in notes about boundary values | - |
 | `characters.number.width` | Converts full-width Arabic numerals to half-width | - |
 | `characters.normalization` | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose | `technical` |
 | [`characters.unnatural-alphabet`](#ja-unnatural-alphabet) | Flags a single Latin letter between Japanese characters | `technical` |
@@ -131,6 +133,18 @@ Each category section below lists its individual setting keys and option details
 ### `characters.unnatural-alphabet` {#ja-unnatural-alphabet}
 
 [Options and defaults](../../reference/rule-options.md#ja-unnatural-alphabet)
+
+### `characters.number-conversion` {#number-conversion}
+
+Set `characters.number-conversion = true` under `[rules]`. The rule compares a value with its parenthesized conversion, such as `3割(3%)` or `3万人(3,000人)`. It compares 割, 分 and 厘 with percentages, and numbers containing 万, 億 or 兆 with numerals in the same unit.
+
+The rule skips explicitly approximate values and breakdowns. It compares values with up to 12 decimal places without rounding and reports the conversion without editing either number.
+
+### `characters.number-range-consistency` {#number-range-consistency}
+
+Set `characters.number-range-consistency = true` under `[rules]`. The rule flags notes that contradict whether a boundary is included, such as `10件未満(10件を含む)`, and pairs of bounds that leave no possible value, such as `100件以上50件以下`.
+
+It compares adjacent or explicitly conjoined bounds in the same unit. It skips alternatives and conditions with intervening words that identify separate subjects.
 
 ## Punctuation and symbols {#punctuation}
 
@@ -283,6 +297,8 @@ The dictionary includes selected spelling variants of common nouns and verbs fro
 | Setting | Check | Enabled by |
 | --- | --- | --- |
 | [`markdown.colon`](#markdown-colon) | Flags paragraphs ending in a predicate and a colon before a code block, list, or similar block | - |
+| [`markdown.date-consistency`](#date-consistency) | Flags invalid dates and mismatches between Gregorian and Japanese-era dates | - |
+| [`markdown.list-count-mismatch`](#list-count-mismatch) | Compares an announced count with the list that follows | - |
 | `markdown.emphasis.bold` | Fixes pairs of `**` that appear as literal text instead of rendering as bold, and flags the pairs it cannot fix | - |
 | `markdown.emphasis.emoji` | Flags emoji in prose | - |
 | [`markdown.emphasis.emphasis`](#markdown-emphasis-emphasis) | Flags patterns such as combining emoji with bold text or using bold text inside headings | - |
@@ -303,6 +319,18 @@ The dictionary includes selected spelling variants of common nouns and verbs fro
 ### `markdown.date-weekday-mismatch` {#date-weekday-mismatch}
 
 [Options and defaults](../../reference/rule-options.md#date-weekday-mismatch)
+
+### `markdown.date-consistency` {#date-consistency}
+
+Set `markdown.date-consistency = true` under `[rules]`. The rule flags invalid dates such as `2026年2月29日` and `2026-02-29`, and inconsistent Gregorian and Japanese-era dates written together, such as `2026年(令和7年)`. An unspecified year can be a leap year, so the rule accepts `2月29日`.
+
+The rule checks Shōwa, Heisei and Reiwa. When an era changed during the given year, either era can appear in a year-only date. A full date is checked against the day the new era began. When this rule flags a date, `markdown.date-weekday-mismatch` skips the same date.
+
+### `markdown.list-count-mismatch` {#list-count-mismatch}
+
+Set `markdown.list-count-mismatch = true` under `[rules]`. When a top-level paragraph ends with an announcement such as `次の3つです` or `以下の二点を確認します`, the rule compares the announced count with the list that immediately follows. It counts direct items in ordered and unordered lists, including when an item spans multiple lines or contains a child list.
+
+Headings and other intervening blocks break the association. The report points to the announced count, or to the first targeted item marker when only the list item lines are in scope.
 
 ### `markdown.links` {#no-dead-link}
 

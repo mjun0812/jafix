@@ -183,3 +183,20 @@ fn staged_check_accepts_files_before_the_first_commit() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(stdout(&output).lines().count(), 2, "{output:?}");
 }
+
+#[test]
+fn checks_a_list_count_when_only_a_list_item_was_added() {
+    let sandbox = Sandbox::new();
+    init(&sandbox);
+    sandbox.write_xdg_config("[rules]\nmarkdown.list-count-mismatch = true\n");
+    let path = sandbox.write("t.md", "次の2点を確認します。\n\n- 設定\n- 入力\n");
+    commit(&sandbox);
+    fs::write(&path, "次の2点を確認します。\n\n- 設定\n- 入力\n- 出力\n").unwrap();
+
+    let output = sandbox.run(&["check", "--diff", "--all-languages"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim_end(),
+        "t.md:5:1: [markdown.list-count-mismatch] 予告は2件、直後のリストは3件"
+    );
+}

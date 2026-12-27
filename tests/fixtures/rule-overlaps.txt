@@ -32,6 +32,9 @@
 9	characters.hiragana | characters.hiragana
 1	characters.hiragana | expression.boilerplate | characters.common-kanji
 9	characters.kangxi-radicals (fixable) | punctuation.period
+1	characters.number (fixable) | characters.number-conversion
+1	characters.number (fixable) | characters.number-range-consistency
+1	characters.number (fixable) | markdown.list-count-mismatch
 1	characters.number (fixable) | punctuation.period
 1	characters.number | characters.common-kanji
 1	characters.unnatural-alphabet | typography.brackets

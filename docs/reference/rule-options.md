@@ -114,6 +114,8 @@ expression.ai-vocabulary = { words = true, phrases = true }
 | `characters.number.decimal` | カンマを小数点に使った箇所を指摘する | - |
 | `characters.number.notation` | 算用数字と漢数字の使い分けを確認する。`一つ返事で三つ`では例外に当たらない`三つ`だけを指摘する | `technical` |
 | `characters.number.range` | 数値の範囲に半角のチルダを使うと指摘する | - |
+| [`characters.number-conversion`](#number-conversion) | 併記した割合・大きな数の換算を確かめる | - |
+| [`characters.number-range-consistency`](#number-range-consistency) | 成立しない範囲や境界値の注記との食い違いを指摘する | - |
 | `characters.number.width` | 全角の算用数字を半角にする | - |
 | `characters.normalization` | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する | `technical` |
 | [`characters.unnatural-alphabet`](#ja-unnatural-alphabet) | 日本語の文字に挟まれた1文字のアルファベットを指摘する | `technical` |
@@ -165,6 +167,18 @@ allowCommonCase = true
 ```
 
 `allow`には例外にする[パターン記法](./config.md#patterns)を書きます。
+
+### `characters.number-conversion` {#number-conversion}
+
+`[rules]`に`characters.number-conversion = true`と書くと有効になります。`3割(3%)`や`3万人(3,000人)`のように、括弧で併記した換算を比べます。割合は割・分・厘とパーセント、大きな数は万・億・兆を含む表記と算用数字を比べます。大きな数は単位が一致する場合に比べます。
+
+「約」などを添えた概数や、「うち学生」のように内訳を示す括弧書きは対象から外します。小数点以下12桁までを扱い、換算結果を丸めずに比べます。指摘には換算結果を示し、数値は自動で変更しません。
+
+### `characters.number-range-consistency` {#number-range-consistency}
+
+`[rules]`に`characters.number-range-consistency = true`と書くと有効になります。`10件未満(10件を含む)`のように、括弧の注記と境界値を含むかどうかが食い違う条件を指摘します。`100件以上50件以下`のように、同時に満たせる値がない条件も指摘します。
+
+同じ単位の上下限を続けて書くか、「かつ」などでつないだ箇所が対象です。「または」で結ぶ条件や、間に対象を示す語がある条件は比べません。
 
 ## 句読点と記号 {#punctuation}
 
@@ -455,6 +469,8 @@ dictionaryMode = "append"
 | 設定キー | 判定内容 | 有効にするpreset |
 | --- | --- | --- |
 | [`markdown.colon`](#markdown-colon) | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する | - |
+| [`markdown.date-consistency`](#date-consistency) | 存在しない日付と和暦・西暦の食い違いを指摘する | - |
+| [`markdown.list-count-mismatch`](#list-count-mismatch) | 予告した数と直後のリストの件数を比べる | - |
 | `markdown.emphasis.bold` | 太字にならず、本文に表示される `**` の組を直し、直せない組を指摘する | - |
 | `markdown.emphasis.emoji` | 本文の絵文字を指摘する | - |
 | [`markdown.emphasis.emphasis`](#markdown-emphasis-emphasis) | 絵文字と太字の組み合わせや、見出し内の太字などを指摘する | - |
@@ -501,6 +517,18 @@ disableTable = false
 - `lang` は `"ja"` か `"en"` で、書くとその言語の曜日だけを確かめます。書かなければ両方を確かめます
 - `useCurrentYearIfMissing` を `true` にすると、年の無い日付(`4月23日`・`4/23`・`April 23`)を `currentYear` の年として確かめます。既定値は `false` です
 - `currentYear`は1以上の整数で、`今年`・`本年`の日付と年を補う日付に使う年です。書かなければ実行した時点のシステムの年(UTC)です
+
+### `markdown.date-consistency` {#date-consistency}
+
+`[rules]`に`markdown.date-consistency = true`と書くと有効になります。`2026年2月29日`や`2026-02-29`のように存在しない日付と、`2026年(令和7年)`のように括弧で併記した和暦と西暦の食い違いを指摘します。年が分からない`2月29日`は成立しうるので指摘しません。
+
+和暦は昭和・平成・令和を確認します。改元年の表記に月日がなければ、その年に使われた元号を認めます。月日があれば改元日で区別します。日付の指摘が出る場合は、その日付に対する`markdown.date-weekday-mismatch`の指摘を省きます。
+
+### `markdown.list-count-mismatch` {#list-count-mismatch}
+
+`[rules]`に`markdown.list-count-mismatch = true`と書くと有効になります。文書直下の段落末で「次の3つです」「以下の二点を確認します」のように予告した数と、直後のMarkdownリストの項目数を比べます。番号付きリストと箇条書きのどちらも、同じ階層の項目を数えます。
+
+見出しや別のブロックを挟んだリストは対象から外します。通常は予告の数を指摘します。差分でリスト項目の先頭だけが対象行にあるときは、該当する最初のリスト記号を指摘します。
 
 ### `markdown.links` {#no-dead-link}
 

@@ -162,7 +162,11 @@ pub struct Paragraph {
 pub enum BlockKind {
     /// コードブロック (フェンスとインデントの両方)
     CodeBlock,
-    List,
+    /// リストの最初の項目の番号と、同じ階層の項目数
+    List {
+        first_item: usize,
+        count: usize,
+    },
     Blockquote,
     Table,
 }
@@ -1161,7 +1165,13 @@ mod tests {
             next,
             vec![
                 ("a", Some(BlockKind::CodeBlock)),
-                ("b", Some(BlockKind::List)),
+                (
+                    "b",
+                    Some(BlockKind::List {
+                        first_item: 0,
+                        count: 1
+                    })
+                ),
                 ("c", None),
                 ("d", Some(BlockKind::Blockquote)),
                 ("e", None),

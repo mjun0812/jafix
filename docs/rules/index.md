@@ -1,6 +1,6 @@
 # ルール一覧
 
-組み込みのルールは44個です。
+組み込みのルールは48個です。
 使うルールは[設定ファイル](../guides/configuration.md#rules)の`presets`や`[rules]`で選べます。
 
 | 列       | 意味                                                                                                                   |
@@ -37,6 +37,8 @@ jafix rules docs/guide.md
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
 | [`characters.number`](./examples.mdx#characters.number) | 修正と指摘 | - | 算用数字と漢数字、字幅、小数点、助数詞、範囲の表記 |
+| [`characters.number-conversion`](./examples.mdx#characters.number-conversion) | 指摘 | - | 括弧で併記した割合や万・億・兆の換算の食い違いを指摘する |
+| [`characters.number-range-consistency`](./examples.mdx#characters.number-range-consistency) | 指摘 | - | 境界値の注記と食い違う条件や、成立しない数値範囲を指摘する |
 | [`characters.common-kanji`](./examples.mdx#characters.common-kanji)                       | 指摘       | -        | 常用漢字表にない漢字を指摘する                             |
 | [`characters.hiragana`](./examples.mdx#characters.hiragana) | 指摘 | - | ひらがなで書く語を品詞や辞書で判定する |
 | [`characters.kangxi-radicals`](./examples.mdx#characters.kangxi-radicals)                                                           | 修正       | 有効     | 康熙部首を対応する漢字に置き換える。たとえば `⼭` (U+2F2D)を `山` (U+5C71)に直す   |
@@ -94,6 +96,8 @@ jafix rules docs/guide.md
 | [`markdown.emphasis`](./examples.mdx#markdown.emphasis) | 修正と指摘 | - | 太字の表示崩れ、リストの装飾、強調、絵文字 |
 | [`markdown.colon`](./examples.mdx#markdown.colon)   | 指摘 | -        | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する |
 | [`markdown.date-weekday-mismatch`](./examples.mdx#markdown.date-weekday-mismatch) | 指摘 | 有効     | 日付の直後の括弧にある曜日が、実際の曜日と食い違うと指摘する                                                        |
+| [`markdown.date-consistency`](./examples.mdx#markdown.date-consistency) | 指摘 | - | 存在しない日付や和暦と西暦の食い違いを指摘する |
+| [`markdown.list-count-mismatch`](./examples.mdx#markdown.list-count-mismatch) | 指摘 | - | 本文で予告した項目数と直後のリストの件数の食い違いを指摘する |
 | [`markdown.links`](./examples.mdx#skipped)                        | 指摘 | -        | リンク先ファイルの欠落や、URLへの接続の失敗、リダイレクトを指摘する。外部URLを調べるのは `jafix check` の実行時だけ |
 
 ## 英語の綴りと表現 {#english}
