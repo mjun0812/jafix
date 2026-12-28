@@ -75,7 +75,7 @@ fn sentence_length(sentence: &Sentence, rule: &SentenceLength) -> Option<Report>
     let mut text = String::new();
     for child in sentence.children.iter().filter(|child| {
         !(rule.skip_url_string_link
-            && matches!(&child.kind, InlineKind::Link { url } if *url == child.text))
+            && matches!(&child.kind, InlineKind::Link { url, .. } if *url == child.text))
     }) {
         if child.kind != InlineKind::Text {
             if child.kind == InlineKind::Break {

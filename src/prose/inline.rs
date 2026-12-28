@@ -1083,7 +1083,10 @@ fn emit(
                 }
                 child_collect &= !literal_link;
                 children_context.link = true;
-                InlineKind::Link { url: url.clone() }
+                InlineKind::Link {
+                    url: url.clone(),
+                    literal: literal_link,
+                }
             }
             Kind::Reference { full } => {
                 child_collect &= *full;
@@ -1181,28 +1184,46 @@ fn decode_inline_text(source: &str) -> String {
 
 pub(super) fn decode_text(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
+    for_each_decoded_char(source, |character, _| output.push(character));
+    output
+}
+
+/// Markdownの文字をエスケープと文字参照を解いて渡す。範囲は変換前のバイト位置。
+pub(crate) fn for_each_decoded_char(source: &str, mut emit: impl FnMut(char, Range<usize>)) {
+    use super::character_reference::{Decoded, decode};
+
     let mut pos = 0;
     while pos < source.len() {
         let tail = &source[pos..];
         if tail.starts_with('\\') && tail.as_bytes().get(1).is_some_and(u8::is_ascii_punctuation) {
-            output.push(tail.as_bytes()[1] as char);
+            emit(tail.as_bytes()[1] as char, pos..pos + 2);
             pos += 2;
             continue;
         }
         if tail.starts_with('&')
-            && let Some((len, decoded)) = super::character_reference::decode(tail)
+            && let Some((len, decoded)) = decode(tail)
         {
-            decoded.push_to(&mut output);
+            match decoded {
+                Decoded::Named(text) => {
+                    for character in text.chars() {
+                        emit(character, pos..pos + len);
+                    }
+                }
+                Decoded::Numeric(character) => emit(character, pos..pos + len),
+            }
             pos += len;
             continue;
         }
         let character = tail.chars().next().unwrap();
-        output.push(if character == '\0' {
-            '\u{fffd}'
-        } else {
-            character
-        });
-        pos += character.len_utf8();
+        let end = pos + character.len_utf8();
+        emit(
+            if character == '\0' {
+                '\u{fffd}'
+            } else {
+                character
+            },
+            pos..end,
+        );
+        pos = end;
     }
-    output
 }

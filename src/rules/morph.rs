@@ -47,7 +47,12 @@ use super::builtin::Builtin;
 use super::{Report, RuleId};
 
 /// 有効なルールの指摘を返す。呼び出し側が位置の順に並べる
-pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> {
+pub fn report(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    visible_chain: impl Fn(&Report) -> bool,
+) -> Vec<Report> {
     let mut reports = Vec::new();
     let mut styles = Styles::default();
     let non_japanese = LazyCell::new(|| non_japanese_blocks(src, document));
@@ -56,6 +61,11 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
             .get(non_japanese.partition_point(|range| range.end <= start))
             .is_some_and(|range| range.contains(&start))
     };
+    let readability_rules = builtin.genitive_chain.is_some()
+        || builtin.relative_clause.is_some()
+        || builtin.subject_distance.is_some()
+        || builtin.predicate_count.is_some()
+        || builtin.demonstratives.is_some();
     // `ja-no-redundant-expression` 以外の文の単位のルールは、引用の中の段落を対象にしない
     let unquoted_rules = builtin.max_ten.is_some()
         || builtin.no_doubled_joshi.is_some()
@@ -65,21 +75,20 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         || builtin.parallel_forms
         || builtin.missing_tari
         || builtin.subject_predicate
-        || builtin.genitive_chain.is_some()
-        || builtin.relative_clause.is_some()
-        || builtin.subject_distance.is_some()
-        || builtin.predicate_count.is_some()
-        || builtin.demonstratives.is_some()
         || builtin.no_doubled_conjunctive_particle_ga
         || builtin.no_doubled_conjunction
         || builtin.no_mix_dearu_desumasu.is_some();
     for paragraph in &document.paragraphs {
+        let japanese = LazyCell::new(|| !skips_japanese(paragraph.range.start));
         let redundant = builtin
             .ja_no_redundant_expression
             .as_ref()
-            .filter(|rule| ja_no_redundant_expression::targets(rule, paragraph));
-        let unquoted = unquoted_rules && !paragraph.blockquote;
-        if (!unquoted && redundant.is_none()) || skips_japanese(paragraph.range.start) {
+            .filter(|rule| *japanese && ja_no_redundant_expression::targets(rule, paragraph));
+        let unquoted = unquoted_rules && !paragraph.blockquote && *japanese;
+        let readability = readability_rules
+            && !paragraph.blockquote
+            && (*japanese || has_japanese_alt(&paragraph.children));
+        if !unquoted && !readability && redundant.is_none() {
             continue;
         }
         let sentences = sentence::list_sentences(src, paragraph);
@@ -97,14 +106,18 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
                 reports.extend(ja_no_redundant_expression::report(sentence, rule));
             }
         }
-        if !unquoted {
-            continue;
-        }
         for sentence in &analyzed {
-            if let Some(rule) = &builtin.max_ten {
+            if unquoted && let Some(rule) = &builtin.max_ten {
                 reports.extend(max_ten::report(sentence, rule));
             }
-            let chains = readability::sentence(sentence, builtin, &mut reports);
+            let chains = if readability {
+                readability::sentence(sentence, builtin, &mut reports, &visible_chain)
+            } else {
+                Vec::new()
+            };
+            if !unquoted {
+                continue;
+            }
             if let Some(rule) = &builtin.no_doubled_joshi {
                 reports.extend(no_doubled_joshi::report(sentence, rule, &chains));
             }
@@ -138,10 +151,10 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
                 styles.count(kind, sentence, rule.strict);
             }
         }
-        if let Some(max) = builtin.demonstratives {
+        if readability && let Some(max) = builtin.demonstratives {
             reports.extend(readability::demonstratives(&analyzed, max));
         }
-        if builtin.no_doubled_conjunction {
+        if unquoted && builtin.no_doubled_conjunction {
             reports.extend(no_doubled_conjunction::report(&analyzed));
         }
     }
@@ -308,11 +321,22 @@ fn report_usage(
     }
 }
 
-fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
-    // 漢字だけの短文や日英混在は判定を保留し、日本語向けルールも適用する。
+fn has_japanese_alt(children: &[Inline]) -> bool {
+    children.iter().any(|child| {
+        (child.kind == InlineKind::Image && has_japanese(&child.text))
+            || has_japanese_alt(&child.children)
+    })
+}
+
+fn has_japanese(text: &str) -> bool {
     static JAPANESE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々〻、。「」『』]").unwrap()
     });
+    !text.is_ascii() && JAPANESE.is_match(text)
+}
+
+fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
+    // 漢字だけの短文や日英混在は判定を保留し、日本語向けルールも適用する。
     let mut ranges = Vec::new();
     for block in document.paragraphs.iter().chain(&document.headings) {
         let first = document
@@ -322,10 +346,7 @@ fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
             .iter()
             .take_while(|text| text.range.start < block.range.end)
             .map(|text| &src[text.range.clone()]);
-        if texts
-            .clone()
-            .any(|text| !text.is_ascii() && JAPANESE.is_match(text))
-        {
+        if texts.clone().any(has_japanese) {
             continue;
         }
         if texts.flat_map(str::chars).any(char::is_alphabetic) {

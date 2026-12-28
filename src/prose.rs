@@ -195,6 +195,8 @@ pub enum InlineKind {
     /// リンク (自動リンクと裸のURLを含む)。裸のURLの範囲は、Markdownの解析結果のままにする
     Link {
         url: String,
+        /// 自動リンクと裸のURLは、表示文字列も本文の範囲に入らない。
+        literal: bool,
     },
     /// 参照形式のリンク
     LinkReference {
@@ -216,7 +218,7 @@ mod blocks;
 pub(crate) mod character_reference;
 mod inline;
 
-pub(crate) use inline::Source;
+pub(crate) use inline::{Source, for_each_decoded_char};
 
 pub(crate) fn decode_text(source: &str) -> String {
     inline::decode_text(source)
@@ -313,22 +315,27 @@ pub fn parse(src: &str) -> Document {
 /// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に出現順に足す
 pub fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
     for inline in inlines {
-        let line_break = match inline.kind {
-            InlineKind::Break => true,
-            InlineKind::Html => {
-                let tag = &src[inline.range.clone()];
-                tag.get(..3)
-                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
-                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
-            }
-            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、表示上の行を分けない
-            InlineKind::LinkReference { full: false } => continue,
-            _ => false,
-        };
-        if line_break {
+        // 本文の範囲に入らないラベル ([x][]・[x]) の中の改行は、表示上の行を分けない。
+        if matches!(inline.kind, InlineKind::LinkReference { full: false }) {
+            continue;
+        }
+        if is_line_break(src, inline) {
             breaks.push(inline.range.start);
         }
         push_line_breaks(src, &inline.children, breaks);
+    }
+}
+
+pub(crate) fn is_line_break(src: &str, inline: &Inline) -> bool {
+    match inline.kind {
+        InlineKind::Break => true,
+        InlineKind::Html => {
+            let tag = &src[inline.range.clone()];
+            tag.get(..3)
+                .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+                && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
+        }
+        _ => false,
     }
 }
 

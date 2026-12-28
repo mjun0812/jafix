@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -519,7 +520,13 @@ pub fn report(
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
         reports.extend(paragraph::report(src, &document.paragraphs, builtin));
-        reports.extend(morph::report(src, document, builtin));
+        let index = LazyCell::new(|| LineIndex::new(src));
+        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
+        reports.extend(morph::report(src, document, builtin, |chain| {
+            visible(chain)
+                && (matches!(targets, TargetLines::All)
+                    || targets.contains(index.line(chain.range.start)))
+        }));
         reports.extend(ai_writing::report(src, document, builtin));
         reports.extend(yomiyasu::report(src, document, builtin));
         if let Some(rule) = &builtin.textlint_rule_pattern {
@@ -553,7 +560,6 @@ pub fn report(
             },
         ));
         // 除外した指摘を根拠に、別の範囲に残る指摘を重複として消さない。
-        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
         reports.retain(visible);
         let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
         reports.extend(supplementary.into_iter().filter(visible));

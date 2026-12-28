@@ -293,6 +293,45 @@ fn strict_particle_repetition_does_not_duplicate_long_genitive_chains() {
 }
 
 #[test]
+fn a_filtered_genitive_chain_does_not_hide_repeated_particles() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.genitive-chain = true\nsentence.repetition.particles = { strict = true }\n[filters]\ncomments = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "会社の部署の担当者の名前を調べます。\n\n<!-- textlint-disable sentence.genitive-chain -->\n\n会社の部署の担当者の名前を調べます。\n",
+    );
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    let lines: Vec<_> = stdout(&output).lines().collect();
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert!(lines[0].starts_with("t.md:1:1: [sentence.genitive-chain]"));
+    assert!(lines[1].starts_with("t.md:5:6: [sentence.repetition]"));
+    assert!(lines[2].starts_with("t.md:5:10: [sentence.repetition]"));
+}
+
+#[test]
+fn all_languages_checks_japanese_image_alt_next_to_an_english_caption() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.predicate-count = { max = 1 }\nwording.demonstratives = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![これを読みます。それは当該の資料です。](a.png)\n\n**![これを読みます。それは当該の資料です。](a.png)** Figure\n",
+    );
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    for rule in ["sentence.predicate-count", "wording.demonstratives"] {
+        let findings = findings_of(stdout(&output), rule);
+        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert!(findings[0].starts_with("t.md:1:1:"));
+        assert!(findings[1].starts_with("t.md:3:3:"));
+    }
+}
+
+#[test]
 fn standard_and_anti_ai_slop_report_findings_from_both() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("presets = [\"standard\", \"anti-ai-slop\"]\n");

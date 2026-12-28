@@ -30,7 +30,7 @@ impl Readability {
         {
             return;
         }
-        let projection = Projection::paragraph(src, paragraph, '\0');
+        let projection = Projection::prose_paragraph(src, paragraph);
         if let Some(min) = builtin.script_ratio {
             reports.extend(script_ratio(paragraph, &projection.text, min));
         }
@@ -39,10 +39,6 @@ impl Readability {
             if let Some(range) = opening(&projection.text, length) {
                 let opening = &projection.text[range.clone()];
                 let source_range = projection.source_range(range);
-                // ハード改行は射影で空白になるので、元のソースで確かめる。
-                if src[source_range.clone()].contains(['\r', '\n']) {
-                    return;
-                }
                 if previous.is_some_and(|(end, text)| {
                     text == opening && src[end..paragraph.range.start].trim().is_empty()
                 }) {
@@ -92,7 +88,7 @@ static JAPANESE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ーｰ]").unwrap());
 
 fn opening(text: &str, length: usize) -> Option<Range<usize>> {
-    let trimmed = text.trim_start();
+    let trimmed = text.trim_start_matches(|c: char| c.is_whitespace() && !matches!(c, '\r' | '\n'));
     let limit = trimmed
         .char_indices()
         .nth(length - 1)

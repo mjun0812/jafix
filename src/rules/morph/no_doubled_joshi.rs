@@ -10,7 +10,7 @@ use super::Analyzed;
 pub(super) fn report(
     sentence: &Analyzed,
     rule: &NoDoubledJoshi,
-    genitive_chains: &[Range<usize>],
+    visible_chains: &[Range<usize>],
 ) -> Vec<Report> {
     let merged = merge(&sentence.tokens);
     // `merged` の中の番号。並びの位置の差が、助詞の間隔になる
@@ -49,7 +49,7 @@ pub(super) fn report(
         for (pair, &i) in positions.windows(2).zip(&indices[1..]) {
             let particle = &merged[i];
             let in_chain = particle.pos_detail_1 == "連体化"
-                && genitive_chains.iter().any(|range| {
+                && visible_chains.iter().any(|range| {
                     range.contains(&merged[countable[pair[0]]].token.range.start)
                         && range.contains(&particle.token.range.start)
                 });
