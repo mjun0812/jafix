@@ -64,7 +64,8 @@ fn affirmative_end(tokens: &[Token]) -> Option<usize> {
             None => return Some(i),
             Some((next_index, t)) if ends_clause(t) => {
                 if t.pos_detail_1 == "接続助詞"
-                    && matches!(t.surface, "から" | "ので")
+                    && (matches!(t.surface, "から" | "ので")
+                        || (t.surface == "ば" && token.conjugated_form == "仮定形"))
                     && negated_explanation(&following[next_index..])
                 {
                     return None;
@@ -88,7 +89,7 @@ fn ends_clause(token: &Token) -> bool {
         || matches!(token.surface, "," | "か")
 }
 
-/// 「からではない」「から選んだわけではない」では、否定が理由まで及ぶ。
+/// 否定された説明に含まれる理由や条件にも、否定が及ぶ。
 fn negated_explanation(tokens: &[Token]) -> bool {
     let end = tokens
         .iter()
@@ -98,8 +99,8 @@ fn negated_explanation(tokens: &[Token]) -> bool {
         .map_or(tokens.len(), |(i, _)| i);
     let clause = &tokens[..end];
     for (i, token) in clause.iter().enumerate() {
-        if i != 0 && !(token.pos_detail_1 == "非自立" && matches!(token.reading, "ワケ" | "ノ"))
-        {
+        let nominalizer = token.pos_detail_1 == "非自立" && matches!(token.reading, "ワケ" | "ノ");
+        if !(nominalizer || i == 0 && matches!(token.surface, "から" | "ので")) {
             continue;
         }
         let predicate = match &clause[i + 1..] {
