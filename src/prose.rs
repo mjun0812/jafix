@@ -525,7 +525,7 @@ fn code_span_end(bytes: &[u8], from: usize, run: usize) -> Option<usize> {
 }
 
 /// `text` のうち、`（` と対にならない最初の `）` から終わりまでの範囲を返す。`start` は `text` のソース上の開始位置
-fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
+pub(crate) fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
     let mut depth = 0;
     for (offset, c) in text.char_indices() {
         match c {

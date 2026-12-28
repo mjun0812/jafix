@@ -61,10 +61,17 @@ impl Projection {
         let prose = matches!(inlines, Inlines::Prose);
         for child in children {
             match child.kind {
-                InlineKind::Text if prose => self.push_prose_text(src, child),
-                InlineKind::Link { literal: true, .. }
-                | InlineKind::LinkReference { full: false }
-                    if prose => {}
+                InlineKind::Text if prose => self.push_prose_text(src, child.range.clone()),
+                InlineKind::Link { literal: true, .. } if prose => {
+                    let raw = &src[child.range.clone()];
+                    if !raw.starts_with('<')
+                        && let Some(suffix) =
+                            prose::after_unmatched_closing_paren(raw, child.range.start)
+                    {
+                        self.push_prose_text(src, suffix);
+                    }
+                }
+                InlineKind::LinkReference { full: false } if prose => {}
                 InlineKind::Html | InlineKind::Break
                     if prose && prose::is_line_break(src, child) =>
                 {
@@ -105,12 +112,12 @@ impl Projection {
         }
     }
 
-    fn push_prose_text(&mut self, src: &str, child: &Inline) {
-        let start = child.range.start;
+    fn push_prose_text(&mut self, src: &str, range: Range<usize>) {
+        let start = range.start;
         // 本文の範囲は先頭のエスケープを外すが、文字を復元するときにはそのエスケープが必要になる。
         let escaped = src[..start].ends_with('\\') && src.as_bytes()[start].is_ascii_punctuation();
         let raw_start = start - usize::from(escaped);
-        prose::for_each_decoded_char(&src[raw_start..child.range.end], |c, range| {
+        prose::for_each_decoded_char(&src[raw_start..range.end], |c, range| {
             let source = (raw_start + range.start).max(start);
             let end = raw_start + range.end;
             self.push(c, source, (end - source != c.len_utf8()).then_some(end));
@@ -201,6 +208,20 @@ mod tests {
         assert_eq!(text, "前代替文字後。");
         assert_eq!(source, src.find('!').unwrap());
         assert_eq!(project(src, "字").1, src.find("字").unwrap());
+    }
+
+    #[test]
+    fn keeps_decoded_prose_after_bare_urls_and_excludes_autolinks() {
+        let src = "前（https://example.com/日本語）&#x53C2;照。 <https://example.com/）除外> 後。";
+        let paragraph = &prose::parse(src).paragraphs[0];
+        let projection = Projection::prose_paragraph(src, paragraph);
+
+        assert_eq!(projection.text, "前（）参照。  後。");
+        let start = projection.text.find('参').unwrap();
+        assert_eq!(
+            &src[projection.source_range(start..start + '参'.len_utf8())],
+            "&#x53C2;"
+        );
     }
 
     #[test]
