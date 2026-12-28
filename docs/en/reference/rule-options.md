@@ -245,7 +245,7 @@ Each category section below lists its individual setting keys and option details
 
 | Setting | Check | Enabled by |
 | --- | --- | --- |
-| `expression.ai-vocabulary.attribution` | Flags vague appeals to authority without a cited source, such as `専門家は〜と指摘しています` | - |
+| `expression.ai-vocabulary.attribution` | Flags vague appeals to authority without a cited source, such as `専門家は〜と指摘しています`. Links and footnote references in the same or an adjacent sentence in the same paragraph count as sources | - |
 | `expression.ai-vocabulary.calques` | Flags English calques in Japanese prose, such as `ローカルの枝` and `背景実行` | - |
 | `expression.ai-vocabulary.contrast` | Flags negative parallelism patterns such as `AではなくB` and `AでもBでもない。Cだ。` | - |
 | `expression.ai-vocabulary.evaluation` | Flags vague evaluation sentences such as `操作性が高い` | - |
@@ -261,7 +261,7 @@ Each category section below lists its individual setting keys and option details
 | `expression.draft-residue.instruction` | Flags writing instructions left in the prose and scope exclusions without a reference | `anti-ai-slop` |
 | `expression.draft-residue.placeholder` | Flags placeholders and AI citation markers left in prose: `〇〇`, `XXX`, `[ここに…]`, `【要確認】`, `[cite: 12]`, and `【1†source】` | `anti-ai-slop` |
 | `expression.draft-residue.todo` | Flags `TODO:` and unchecked task items | - |
-| `expression.draft-residue.wrapped` | Flags documents wrapped as a whole in a code fence such as ```` ```markdown ```` | - |
+| `expression.draft-residue.wrapped` | Flags documents wrapped as a whole in a code fence such as ```` ```markdown ````, after skipping YAML (`---`) or TOML (`+++`) front matter | - |
 | `expression.boilerplate.count` | Flags count announcements such as `ポイントは3つです` | `anti-ai-slop` |
 | `expression.boilerplate.filler` | Flags stock openers and closers left in prose, such as `重要なのは` and `いかがでしたでしょうか` | `anti-ai-slop` |
 | `expression.boilerplate.intro` | Flags previews that start with `本記事では` | - |

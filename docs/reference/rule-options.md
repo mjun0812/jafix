@@ -387,7 +387,7 @@ enableDocumentAnalysis = false
 
 | 設定キー | 判定内容 | 有効にするpreset |
 | --- | --- | --- |
-| `expression.ai-vocabulary.attribution` | 「専門家は〜と指摘しています」「調査によると」など、出典をぼかした権威付けを指摘する | - |
+| `expression.ai-vocabulary.attribution` | 「専門家は〜と指摘しています」「調査によると」など、出典をぼかした権威付けを指摘する。同じ段落で、その文か前後1文にリンクや脚注への参照があれば指摘しない | - |
 | `expression.ai-vocabulary.calques` | 「ローカルの枝」「背景実行」など、英語の直訳表現を指摘する | - |
 | `expression.ai-vocabulary.contrast` | 「AではなくB」「AでもBでもない。Cだ。」のような否定対比構文を指摘する | - |
 | `expression.ai-vocabulary.evaluation` | 「座り心地が快適です」「操作性が高い」のような中身の薄い評価文を指摘する | - |
@@ -403,7 +403,7 @@ enableDocumentAnalysis = false
 | `expression.draft-residue.instruction` | 本文に残った執筆時の指示や、参照先のない範囲の除外を指摘する | `anti-ai-slop` |
 | `expression.draft-residue.placeholder` | `〇〇`・`XXX`・`[ここに〜]`・`【要確認】`や`[cite: 12]`・`【1†source】`など、本文に残った仮置きや引用マーカーの残骸を指摘する | `anti-ai-slop` |
 | `expression.draft-residue.todo` | `TODO:` や未完了のタスク項目を指摘する | - |
-| `expression.draft-residue.wrapped` | 文書全体が` ```markdown `などのコードフェンスで包まれている状態を指摘する | - |
+| `expression.draft-residue.wrapped` | 文書全体が` ```markdown `などのコードフェンスで包まれている状態を指摘する。YAML(`---`)とTOML(`+++`)のfront matterは判定から外す | - |
 | `expression.boilerplate.count` | 「ポイントは3つです」のような数の宣言を指摘する | `anti-ai-slop` |
 | `expression.boilerplate.filler` | 「重要なのは」「いかがでしたでしょうか」など、本文に残った定型の前置きと結びを指摘する | `anti-ai-slop` |
 | `expression.boilerplate.intro` | 「本記事では」で始まる予告を指摘する | - |

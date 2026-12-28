@@ -779,6 +779,7 @@ pub fn fix_rules_hitting(parts: &[FixedPart], builtin: &Builtin) -> Vec<RuleId> 
 fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
     let text = &part.text;
     let document = Document {
+        frontmatter_end: 0,
         texts: vec![Prose {
             range: 0..text.len(),
             context: Context {
@@ -1185,6 +1186,7 @@ mod tests {
     /// 見出しの外にある本文の範囲を1つだけ持つ文書
     fn body(range: Range<usize>) -> Document {
         Document {
+            frontmatter_end: 0,
             texts: vec![Prose {
                 range,
                 context: Context::default(),

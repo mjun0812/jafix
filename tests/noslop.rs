@@ -65,6 +65,27 @@ fn vague_attribution_detects_unsourced_claims_and_skips_cited_ones() {
 }
 
 #[test]
+fn vague_attribution_accepts_markdown_citations_in_the_same_or_adjacent_sentence() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("[rules]\nexpression.ai-vocabulary.attribution = true\n");
+    sandbox.write(
+        "footnote.md",
+        "専門家は新しい方式を推奨しています[^1]。\n\n[^1]: 実証実験の結果。\n",
+    );
+    sandbox.write(
+        "link-reference.md",
+        concat!(
+            "調査によると新しい方式が広まっています。",
+            "詳しくは**[調査結果][source]**を参照してください。",
+            "専門家は新しい方式を推奨しています。\n\n",
+            "[source]: https://example.com\n",
+        ),
+    );
+    let check = sandbox.run(&["check", "footnote.md", "link-reference.md"]);
+    assert_eq!(check.status.code(), Some(0), "{check:?}");
+}
+
+#[test]
 fn particles_max_no_chain_detects_three_or_more_consecutive_rentai_no() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("[rules.sentence.repetition.particles]\nmaxNoChain = 3\n");
@@ -109,6 +130,27 @@ fn wrapped_document_detects_whole_file_markdown_fence() {
     );
     let normal = sandbox.run(&["check", "normal.md"]);
     assert_eq!(normal.status.code(), Some(0), "{normal:?}");
+}
+
+#[test]
+fn wrapped_document_detects_the_fence_after_frontmatter() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config("[rules]\nexpression.draft-residue.wrapped = true\n");
+    for (name, frontmatter) in [
+        ("yaml.md", "---\ntitle: 案内\n---\n"),
+        ("toml.md", "+++\r\ntitle = \"案内\"\r\n+++\r\n"),
+    ] {
+        sandbox.write(
+            name,
+            &format!("{frontmatter}```markdown\n# 見出し\n\n本文です。\n```\n"),
+        );
+        let check = sandbox.run(&["check", name]);
+        assert_eq!(check.status.code(), Some(1), "{name}: {check:?}");
+        let output = stdout(&check);
+        assert_eq!(output.lines().count(), 1, "{output}");
+        assert!(output.starts_with(&format!("{name}:4:1:")), "{output}");
+        assert!(output.contains("[expression.draft-residue]"), "{output}");
+    }
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         reports.extend(vague_attribution(src, document));
     }
     if builtin.noslop_wrapped_document {
-        reports.extend(wrapped_document(src));
+        reports.extend(wrapped_document(src, document.frontmatter_end));
     }
     reports
 }
@@ -66,7 +66,7 @@ fn vague_attribution(src: &str, document: &Document) -> Vec<Report> {
             .iter()
             .map(|s| {
                 let (text, sources) = visible_with_sources(src, &s.range, document);
-                let has_ref = has_link(&s.children) || REFERENCE.is_match(&text);
+                let has_ref = has_citation(&s.children) || REFERENCE.is_match(&text);
                 (text, sources, has_ref)
             })
             .collect();
@@ -97,8 +97,7 @@ fn vague_attribution(src: &str, document: &Document) -> Vec<Report> {
 }
 
 /// 文書全体のコードフェンス包み残骸 (noslop S13相当)
-fn wrapped_document(src: &str) -> Vec<Report> {
-    let mut offset = skip_frontmatter(src);
+fn wrapped_document(src: &str, mut offset: usize) -> Vec<Report> {
     let rest = &src[offset..];
     let mut lines: Vec<(usize, &str)> = Vec::new();
     for raw in rest.split('\n') {
@@ -175,10 +174,15 @@ fn wrapped_document(src: &str) -> Vec<Report> {
     )]
 }
 
-fn has_link(children: &[Inline]) -> bool {
-    children
-        .iter()
-        .any(|child| matches!(child.kind, InlineKind::Link { .. }) || has_link(&child.children))
+fn has_citation(children: &[Inline]) -> bool {
+    children.iter().any(|child| {
+        matches!(
+            child.kind,
+            InlineKind::Link { .. }
+                | InlineKind::LinkReference { .. }
+                | InlineKind::FootnoteReference
+        ) || has_citation(&child.children)
+    })
 }
 
 /// かぎ括弧「…」『…』の中を、元の文字数と同じ数のASCII空白で伏せる
@@ -246,26 +250,6 @@ fn visible_with_sources(
         );
     }
     (text, sources)
-}
-
-fn skip_frontmatter(src: &str) -> usize {
-    let after_open = if let Some(rest) = src.strip_prefix("---\n") {
-        rest
-    } else if let Some(rest) = src.strip_prefix("---\r\n") {
-        rest
-    } else {
-        return 0;
-    };
-    let open_len = src.len() - after_open.len();
-    let mut offset = open_len;
-    for raw in after_open.split('\n') {
-        let line = raw.strip_suffix('\r').unwrap_or(raw);
-        offset += raw.len() + 1;
-        if line == "---" || line == "..." {
-            return offset.min(src.len());
-        }
-    }
-    0
 }
 
 fn parse_opening_fence(line: &str) -> Option<(char, usize, &str)> {

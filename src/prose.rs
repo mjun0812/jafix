@@ -6,6 +6,8 @@ use crate::sentence::Sentence;
 /// Markdownから取り出した、ルールを当てる単位
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Document {
+    /// front matterの直後のバイト位置。front matterがなければ0
+    pub(crate) frontmatter_end: usize,
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
     /// 段落。文に区切るルールと、段落の末尾を見るルールが使う。見出しと表のセルは段落ではない
@@ -218,6 +220,7 @@ pub(crate) fn decode_text(source: &str) -> String {
 pub fn parse(src: &str) -> Document {
     let blocks = blocks::parse(src);
     let mut document = Document {
+        frontmatter_end: blocks.frontmatter_end,
         texts: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
