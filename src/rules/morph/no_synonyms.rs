@@ -17,7 +17,7 @@ static HEADWORDS: &str = include_str!(concat!(env!("OUT_DIR"), "/synonyms-headwo
 static TABLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/synonyms-table.bin"));
 
 /// 見出しに当てる、空白をまたがずにつなげたトークンの並びの長さの上限
-const MAX_TOKENS: usize = 8;
+pub(super) const MAX_HEADWORD_TOKENS: usize = 8;
 
 /// 32bitのFNV-1aの初期値
 const FNV_OFFSET_BASIS: u32 = 0x811c_9dc5;
@@ -34,6 +34,16 @@ pub struct Occurrences {
 
 /// 同義語の集まり。グループの番号と、語彙番号ごとに分けるときは語彙番号 (分けないときと、語彙番号の無い項目は空)
 type Collection = (&'static str, &'static str);
+
+/// 同じ語彙番号の日本語の見出しを、表記揺れの候補にするための集まり
+pub(crate) fn spelling_groups(headword: &str) -> impl Iterator<Item = Collection> {
+    lookup(headword, fnv1a(FNV_OFFSET_BASIS, headword.as_bytes()))
+        .into_iter()
+        .flat_map(|(_, value)| collections_of(value, true))
+        .filter_map(|(collection, alphabet)| {
+            (!alphabet && !collection.1.is_empty()).then_some(collection)
+        })
+}
 
 /// 文書の中で使われた見出し
 struct Used {
@@ -56,7 +66,7 @@ impl Occurrences {
             let mut end = start;
             let mut hash = FNV_OFFSET_BASIS;
             let mut longest = None;
-            for (j, token) in tokens[i..].iter().enumerate().take(MAX_TOKENS) {
+            for (j, token) in tokens[i..].iter().enumerate().take(MAX_HEADWORD_TOKENS) {
                 if token.pos_detail_1 == "空白" {
                     break;
                 }

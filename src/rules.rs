@@ -25,6 +25,7 @@ use crate::filter::Ignored;
 use crate::js_regex::FixedPart;
 use crate::prose::{self, Context, Document, InlineNodeKind, Prose};
 
+pub(crate) use self::morph::{noun_terms, spelling_groups};
 pub(crate) use self::prh::dictionary::parse_yaml;
 
 use self::builtin::Builtin;
@@ -466,7 +467,8 @@ pub fn report(
         let replacements = match replacements {
             Some(replacements) => replacements,
             None => {
-                calculated = user_replacements_in(src, &texts, builtin, ignored);
+                calculated =
+                    user_replacements_in(src, &texts, &document.rendered, builtin, ignored);
                 &calculated
             }
         };
@@ -683,7 +685,7 @@ pub fn user_replacements(
         return Vec::new();
     }
     let (texts, _) = target_texts(src, document, builtin, targets);
-    user_replacements_in(src, &texts, builtin, ignored)
+    user_replacements_in(src, &texts, &document.rendered, builtin, ignored)
 }
 
 /// 利用者の置き換えの箇所を、`ignored` に含まれるものと、すでに置き換え後の形になっているものを除き、重なりを解いて
@@ -691,12 +693,13 @@ pub fn user_replacements(
 fn user_replacements_in(
     src: &str,
     texts: &[&Prose],
+    rendered: &[prose::RenderedProse],
     builtin: &Builtin,
     ignored: &Ignored,
 ) -> Vec<UserReplacement> {
     let mut replacements = Vec::new();
     if let Some(rule) = &builtin.prh {
-        replacements.extend(prh::replacements(src, texts, rule));
+        replacements.extend(prh::replacements(src, texts, rendered, rule));
     }
     if let Some(rule) = &builtin.textlint_rule_pattern {
         replacements.extend(textlint_rule_pattern::replacements(src, texts, rule));
@@ -781,6 +784,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
                 ..Context::default()
             },
         }],
+        rendered: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
@@ -1185,6 +1189,7 @@ mod tests {
                 range,
                 context: Context::default(),
             }],
+            rendered: Vec::new(),
             paragraphs: Vec::new(),
             headings: Vec::new(),
             table_cells: Vec::new(),

@@ -6,6 +6,7 @@ use regex::Regex;
 
 use super::{
     Context, Document, Inline, InlineKind, InlineNode, InlineNodeKind, LinkDestination, Prose,
+    RenderedProse,
 };
 
 pub(super) fn parse(
@@ -15,13 +16,58 @@ pub(super) fn parse(
     references: &HashSet<String>,
     footnotes: &HashSet<String>,
     document: &mut Document,
+    render: bool,
 ) -> Vec<Inline> {
     let mut source = Source::new(src, lines);
     source
         .value
         .truncate(source.value.trim_end_matches([' ', '\t']).len());
     let nodes = scan(&source.value, references, footnotes, context.table);
+    if render {
+        let mut rendered = RenderedProse::default();
+        render_nodes(&source, &nodes, &mut rendered);
+        document.rendered.push(rendered);
+    }
     emit(&source, &nodes, context, true, true, document)
+}
+
+fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedProse) {
+    for node in nodes {
+        let raw = &source.value[node.range.clone()];
+        match &node.kind {
+            Kind::Text => {
+                decode_pieces(raw, |range, piece| {
+                    let range = node.range.start + range.start..node.range.start + range.end;
+                    rendered.push(piece, source.range(range));
+                });
+            }
+            Kind::Link { bare: true, .. } => {
+                rendered.push(' ', source.range(node.range.clone()));
+                let offset = source.offset(node.range.start);
+                if let Some(after) = super::after_unmatched_closing_paren(raw, offset) {
+                    decode_pieces(&source.original[after.clone()], |range, piece| {
+                        rendered.push(piece, after.start + range.start..after.start + range.end);
+                    });
+                }
+            }
+            Kind::Link { .. } if raw.starts_with('<') => {
+                rendered.push(' ', source.range(node.range.clone()));
+            }
+            Kind::Link { .. }
+            | Kind::Reference { full: true }
+            | Kind::Emphasis
+            | Kind::Strong
+            | Kind::Delete => render_nodes(source, &node.children, rendered),
+            Kind::Html if !super::is_html_break(raw) => {}
+            Kind::Code(_)
+            | Kind::Html
+            | Kind::Image { .. }
+            | Kind::Reference { full: false }
+            | Kind::Break
+            | Kind::Footnote => rendered.push(' ', source.range(node.range.clone())),
+            Kind::Delimiter { .. } => unreachable!(),
+        }
+    }
 }
 
 struct Source<'a> {
@@ -1162,28 +1208,38 @@ fn decode_inline_text(source: &str) -> String {
 
 pub(super) fn decode_text(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
+    decode_pieces(source, |_, c| output.push(c));
+    output
+}
+
+fn decode_pieces(source: &str, mut push: impl FnMut(Range<usize>, char)) {
+    use super::character_reference::Decoded;
+
     let mut pos = 0;
     while pos < source.len() {
         let tail = &source[pos..];
         if tail.starts_with('\\') && tail.as_bytes().get(1).is_some_and(u8::is_ascii_punctuation) {
-            output.push(tail.as_bytes()[1] as char);
+            push(pos..pos + 2, tail.as_bytes()[1] as char);
             pos += 2;
             continue;
         }
         if tail.starts_with('&')
             && let Some((len, decoded)) = super::character_reference::decode(tail)
         {
-            decoded.push_to(&mut output);
+            match decoded {
+                Decoded::Named(value) => {
+                    for c in value.chars() {
+                        push(pos..pos + len, c);
+                    }
+                }
+                Decoded::Numeric(c) => push(pos..pos + len, c),
+            }
             pos += len;
             continue;
         }
-        let character = tail.chars().next().unwrap();
-        output.push(if character == '\0' {
-            '\u{fffd}'
-        } else {
-            character
-        });
-        pos += character.len_utf8();
+        let c = tail.chars().next().unwrap();
+        let end = pos + c.len_utf8();
+        push(pos..end, if c == '\0' { '\u{fffd}' } else { c });
+        pos = end;
     }
-    output
 }

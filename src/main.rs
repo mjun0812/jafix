@@ -13,6 +13,7 @@ mod rules;
 mod sentence;
 mod text_file;
 mod usage;
+mod variants;
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -79,6 +80,9 @@ enum Command {
     /// 本文の言語 (`ja`・`other`・`unknown`) を判定し、範囲を色分けして表示する
     #[command(after_help = usage::after_help(Some("lang")))]
     Lang(LangArgs),
+    /// 複数のファイルから表記揺れの候補を集め、件数と出現箇所を表示する
+    #[command(after_help = usage::after_help(Some("variants")))]
+    Variants(variants::Options),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook {
@@ -201,6 +205,13 @@ fn main() -> ExitCode {
         Command::Rules(args) => run_rules(&args),
         Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
         Command::Lang(args) => run_lang(&args),
+        Command::Variants(args) => match variants::run(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("jafix: {error}");
+                ExitCode::from(2)
+            }
+        },
         Command::Hook {
             agent,
             all_languages,
@@ -1188,7 +1199,11 @@ fn fix_file(
 fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let builtin = config.builtin();
     let filters = config.filters();
-    let document = prose::parse(src);
+    let render = builtin
+        .prh
+        .as_ref()
+        .is_some_and(rules::builtin::Prh::matches_nouns);
+    let document = prose::parse_with_rendered(src, render);
     let ignored = Ignored::new(src, &document, filters);
     let replacements: Vec<_> = rules::user_replacements(src, &document, builtin, lines, &ignored)
         .into_iter()
@@ -1200,7 +1215,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let (mut document, mut ignored) = if fixed == src {
         (document, ignored)
     } else {
-        let document = prose::parse(&fixed);
+        let document = prose::parse_with_rendered(&fixed, render);
         let ignored = Ignored::new(&fixed, &document, filters);
         (document, ignored)
     };
@@ -1219,7 +1234,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
             };
         }
         let next = next.into_owned();
-        document = prose::parse(&next);
+        document = prose::parse_with_rendered(&next, render);
         ignored = Ignored::new(&next, &document, filters);
         fixed = next;
     }
