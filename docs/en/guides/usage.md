@@ -1,6 +1,6 @@
 # Checking and fixing
 
-This page covers how to use `jafix check` and `jafix fix`, proofread Git changes, compare against a baseline, and process standard input.
+This page covers how to use `jafix check` and `jafix fix`, proofread Git changes, review a rewrite, compare against a baseline, and process standard input.
 
 ## `check` and `fix` {#check-and-fix}
 
@@ -49,6 +49,31 @@ Pass file paths to limit the scope of any of these commands. Run `git add` to in
 ### Details {#git-diff-details}
 
 `--diff` compares `HEAD` with the working tree. `check --staged` compares `HEAD` with the index and reads the staged file contents. Both use settings from the working tree. See the [target-line and scope rules](../../guides/usage.md#git-diff) in Japanese.
+
+## Review changes in meaning {#meaning-diff}
+
+Use `jafix diff` after a rewrite to look for changes in meaning. If `上限は10件です。` becomes `上限は12件です。`, the report shows the original and revised sentence with their line numbers. It also flags changes such as an instruction to submit a form becoming an instruction to avoid submitting it.
+
+```sh
+# Compare a saved original with the revised file.
+jafix diff before.md after.md
+
+# Compare HEAD with the working tree for documents in Git.
+jafix diff --git docs/
+
+# Produce JSON and exit with code 1 if there are candidates.
+jafix diff --git --output-format json --fail-on-change docs/
+```
+
+`check --diff` proofreads lines added or edited in Git. `diff` compares the prose in both versions for changes in numbers, units, deadlines, negation and its scope, conditions, obligations, and requests, including changes in the subject of an obligation or the action or item requested.
+
+The comparison uses prose in paragraphs, lists, headings, and block quotes, as well as table cells. It excludes code and link destinations. It splits sentences after rendering the prose, so changing only bold formatting or making existing prose a link yields no candidate.
+
+The comparison anchors on identical sentences and pairs similar sentences one to one within changed regions. Moving an unchanged sentence yields no candidate. Unmatched additions and deletions can produce candidates for numbers, conditions, or other signals in that sentence. Splitting or joining sentences can leave parts reported as additions or deletions.
+
+The comparison pairs table rows and compares the cells in each column. Moving an unchanged row yields no candidate.
+
+Treat the results as candidates for review. Extensive paraphrasing can yield false positives or missed changes. See [`diff` output and exit codes](../reference/output.md#meaning-diff-output) for the report format.
 
 ## Detect new findings with a baseline {#baseline}
 

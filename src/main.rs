@@ -8,6 +8,7 @@ mod hook;
 mod js_regex;
 mod lang;
 mod mcp;
+mod meaning_diff;
 mod morph;
 mod prose;
 mod rules;
@@ -76,6 +77,9 @@ enum Command {
     /// 対象行に修正ルールを適用して書き戻す
     #[command(after_help = usage::after_help(Some("fix")))]
     Fix(FixArgs),
+    /// 改稿前後の本文を比べ、意味が変わった可能性のある箇所を表示する
+    #[command(arg_required_else_help = true, after_help = usage::after_help(Some("diff")))]
+    Diff(meaning_diff::Options),
     /// 組み込みのルールのIDと、設定を当てた後に有効かどうかを出力する
     #[command(after_help = usage::after_help(Some("rules")))]
     Rules(RulesArgs),
@@ -209,6 +213,13 @@ fn main() -> ExitCode {
         Command::Check(args) if args.schema => print_json(&schemars::schema_for!(CheckOutput)),
         Command::Check(args) => run_check(&args),
         Command::Fix(files) => run_fix(&files),
+        Command::Diff(args) => match meaning_diff::run(&args) {
+            Ok(code) => code,
+            Err(error) => {
+                eprintln!("jafix: {error}");
+                ExitCode::from(2)
+            }
+        },
         Command::Rules(args) if args.schema => print_json(&schemars::schema_for!(RulesOutput)),
         Command::Rules(args) => run_rules(&args),
         Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),

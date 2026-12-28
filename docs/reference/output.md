@@ -51,6 +51,35 @@
 - `--diff` / `--staged`で対象ファイルが0件だった場合は`checked_files`が0、終了コードは0です。
 - `--baseline`を指定すると、`findings`には新規の指摘だけが入ります。比較に成功したときだけ`baseline`に件数を出力します。キーは`new`(新規)、`resolved`(解消)、`continuing`(継続)です。件数はルールごとに数えるため、同じ範囲の新規の指摘をまとめた場合は`new`が`findings`の要素数を上回ります。
 
+## `diff`の出力と終了コード {#meaning-diff-output}
+
+テキスト出力では、候補の種類に続けて、改稿前の行を`- パス:行: 抜粋`、改稿後の行を`+ パス:行: 抜粋`で表示します。候補がなければ何も表示しません。行番号は1から始まり、各文の先頭行を指します。Gitモードのパスはリポジトリのルートからの相対パスです。
+
+`jafix diff --output-format json`は`schema_version`が1のJSONオブジェクトを1行で標準出力に書きます。`findings`には文の組と候補の種類ごとに1件が入ります。候補がなければ空配列です。
+
+```json
+{
+  "schema_version": 1,
+  "findings": [
+    {
+      "category": "number",
+      "before": { "path": "before.md", "line": 3, "excerpt": "上限は10件です。" },
+      "after": { "path": "after.md", "line": 4, "excerpt": "上限は12件です。" }
+    }
+  ]
+}
+```
+
+`category`は`number`(数値・単位・期限・数量)、`negation`(否定)、`condition`(条件)、`obligation`(義務・禁止)、`request`(依頼)のいずれかです。対応する文が片側にない場合、その側は`null`です。
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | 比較に成功した。`--fail-on-change`を指定していなければ候補があっても0 |
+| 1 | `--fail-on-change`を指定し、候補が1件以上ある |
+| 2 | 引数が不正、入力を読めない、Git差分を取得できない、標準出力に書き込めない |
+
+比較に失敗した場合は標準エラーに理由を表示します。
+
 ## `fix`の結果表示オプション {#fix-output}
 
 ファイルを渡した`jafix fix`は成功時に何も表示しません。確認したい内容に応じてオプションを付けます。
@@ -71,6 +100,7 @@
 
 ```sh
 jafix check --schema
+jafix diff --schema
 jafix rules --schema
 jafix lang --schema
 ```

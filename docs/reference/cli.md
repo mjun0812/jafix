@@ -8,6 +8,7 @@ jafixの全サブコマンドと主なオプションをまとめます。文字
 | --- | --- | --- |
 | `jafix check` | ファイルを書き換えずに指摘を表示する | [`check`と`fix`](#check-fix) |
 | `jafix fix` | 修正ルールを適用してファイルを保存する | [`check`と`fix`](#check-fix) |
+| `jafix diff` | 改稿前後の本文から意味の変化の候補を表示する | [`diff`](#meaning-diff) |
 | `jafix rules` | 現在の設定で有効なルールの一覧を表示する | [`rules`](#rules) |
 | `jafix lang` | 本文の言語判定結果を表示する | [`lang`](#lang) |
 | `jafix variants` | 表記揺れを集計し、選んだ表記の置き換えをprh辞書に出力する | [`variants`](#variants) |
@@ -58,6 +59,22 @@ t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わって
 両オプションとも校正するファイルパスが必要です。同じファイルを複数回指定しても、校正は1回だけ行います。`--diff`、`--staged`、標準入力(`-`)とは併用できません。`--write-baseline`は`--baseline`や`--output-format`とも併用できません。
 
 ベースラインファイルの`schema_version`は`1`です。`findings`は`path`、`rule_id`、`context_hash`を持つ項目の配列です。`path`はリンクを解決したパスで、作業ディレクトリ内では相対パスになります。指摘が始まる原文の行(文書先頭のBOMと行末の改行を除く)、LF、指摘の文面をUTF-8で順に連結し、SHA-256を小文字の16進数64桁で`context_hash`に記録します。原文の改行にはLF、CRLF、CRを使えます。同じ項目が複数あれば、その件数まで継続と判定します。未対応のバージョンや形式が不正なベースラインは終了コード2になります。[ベースラインの使い方](../guides/usage.md#baseline)
+
+## `diff` {#meaning-diff}
+
+`jafix diff <BEFORE> <AFTER>`は指定した2つのファイルの本文を比較します。`jafix diff --git [PATH]...`は`HEAD`と作業ツリーを比較します。入力はMarkdownとして読み、ファイルは書き換えません。
+
+| オプション | 動作 |
+| --- | --- |
+| `--git` | `HEAD`と作業ツリーで差分のあるファイルを比較する。ファイルやディレクトリを渡すと対象を絞る |
+| `--encoding <ENCODING>` | 入力の文字コードを`auto`、`utf-8`、`shift-jis`から指定する。既定値は`auto` |
+| `--output-format <FORMAT>` | `text`または`json`で表示する。既定値は`text` |
+| `--fail-on-change` | 候補が1件以上あれば終了コード1を返す |
+| `--schema` | JSON出力のJSON Schemaを表示する。単独で指定する |
+
+`--git`ではステージ済みと未ステージの編集を含む作業ツリーの内容を読みます。追加、削除、改名したファイルも対象です。パスを渡さなければリポジトリ全体が対象です。改名したファイルは、改名前後どちらのパスでも指定できます。未追跡のファイルを含めるには先に`git add`を実行します。バイナリとシンボリックリンクは対象外です。作業ツリーの文面を変更していない場合や、文面を変えずに改名しただけの場合は候補が出ません。
+
+比較方法と使い方は[改稿前後の意味を確認する](../guides/usage.md#meaning-diff)、出力仕様は[`diff`の出力と終了コード](./output.md#meaning-diff-output)を参照してください。
 
 ## `rules` {#rules}
 

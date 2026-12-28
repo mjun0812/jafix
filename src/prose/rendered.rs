@@ -4,6 +4,10 @@ use std::ops::Range;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RenderedProse {
     pub text: String,
+    /// 表のセルなら、元のソース上での中身の開始位置。空のセルも列として残す。
+    pub table_cell: Option<usize>,
+    /// 表示上の本文で、Markdownのハード改行を表す空白の位置。
+    pub hard_breaks: Vec<usize>,
     /// 表示上の各文字の開始位置と、その文字に対応する元のソースの範囲。
     positions: Vec<(usize, Range<usize>)>,
 }
