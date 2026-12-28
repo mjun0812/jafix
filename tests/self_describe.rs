@@ -6,7 +6,9 @@ use std::path::Path;
 use common::{Sandbox, stdout};
 use serde_json::Value;
 
-const SUBCOMMANDS: [&str; 6] = ["check", "fix", "rules", "lang", "hook", "mcp"];
+const SUBCOMMANDS: [&str; 8] = [
+    "check", "fix", "diff", "rules", "lang", "variants", "hook", "mcp",
+];
 
 /// 標準出力が1行のJSONオブジェクトであることを確かめて読む
 fn json_line(output: &std::process::Output) -> Value {
@@ -218,11 +220,13 @@ fn hook_commands_in_the_docs_are_accepted() {
 #[test]
 fn usage_lists_exit_codes() {
     let usage = usage(&Sandbox::new());
-    let expected: [(&str, &[u64]); 6] = [
+    let expected: [(&str, &[u64]); 8] = [
         ("check", &[0, 1, 2]),
         ("fix", &[0, 2]),
+        ("diff", &[0, 1, 2]),
         ("rules", &[0, 2]),
         ("lang", &[0, 2]),
+        ("variants", &[0, 2]),
         ("hook", &[0, 1, 2]),
         ("mcp", &[0, 2]),
     ];
@@ -407,8 +411,14 @@ fn check_output_matches_schema_keys() {
     let schema = json_line(&sandbox.run(&["check", "--schema"]));
     assert_eq!(
         object_keys(&json_line(&output)),
-        object_keys(&schema["properties"])
+        schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|key| key.as_str().unwrap())
+            .collect()
     );
+    assert!(schema["properties"].get("baseline").is_some());
 }
 
 #[test]

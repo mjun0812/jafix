@@ -21,6 +21,7 @@ mod no_insert_dropping_sa;
 mod no_mix_dearu_desumasu;
 mod no_short_topic_comma;
 mod no_synonyms;
+mod nouns;
 mod parallelism;
 mod particles;
 pub(super) mod pattern;
@@ -41,6 +42,8 @@ use crate::sentence::{self, Sentence};
 
 use self::dict::ABUSAGES;
 use self::no_mix_dearu_desumasu::{Kind, Styles};
+pub(crate) use self::no_synonyms::spelling_groups;
+pub(crate) use self::nouns::noun_terms;
 use self::projection::Projection;
 use super::builtin::Builtin;
 use super::{Report, RuleId};

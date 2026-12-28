@@ -39,12 +39,20 @@ pub const GUIDES: &[Guide] = &[
                 description: "修正ルールを適用してファイルに書き戻す",
             },
             Example {
+                command: "jafix diff before.md after.md",
+                description: "改稿前後の本文を比べ、意味の変化の候補を表示する",
+            },
+            Example {
                 command: "jafix rules",
                 description: "組み込みのルールと、設定で有効かどうかを一覧する",
             },
             Example {
                 command: "jafix lang notes.md",
                 description: "本文の言語を判定し、範囲を色分けして表示する",
+            },
+            Example {
+                command: "jafix variants docs/",
+                description: "複数のファイルの表記揺れの候補を集計する",
             },
             Example {
                 command: "jafix --usage",
@@ -61,6 +69,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "2つのファイルの箇所と指摘を出力する",
             },
             Example {
+                command: "jafix check src/main.rs src/App.tsx",
+                description: "コメントと静的な日本語の文言を元のファイル上の位置で指摘する",
+            },
+            Example {
                 command: "jafix check -",
                 description: "パイプで標準入力に渡したテキストの箇所と指摘を、パスを `<stdin>` として出力する",
             },
@@ -71,6 +83,14 @@ pub const GUIDES: &[Guide] = &[
             Example {
                 command: "jafix check --staged",
                 description: "ステージ済みの差分で追加・変更した行だけを確認する",
+            },
+            Example {
+                command: "jafix check --write-baseline baseline.json notes.md",
+                description: "現在の指摘をベースラインJSONに保存する",
+            },
+            Example {
+                command: "jafix check --baseline baseline.json notes.md",
+                description: "新規の指摘だけを出力し、新規・解消・継続の件数を集計する",
             },
             Example {
                 command: "jafix check --all-languages README.md",
@@ -88,15 +108,15 @@ pub const GUIDES: &[Guide] = &[
         exit_codes: &[
             ExitCodeMeaning {
                 code: 0,
-                meaning: "修正ルールに当たる箇所も指摘も無い",
+                meaning: "指摘も修正箇所も無い。ベースラインとの比較では新規が無い。ベースラインの保存に成功した場合も含む",
             },
             ExitCodeMeaning {
                 code: 1,
-                meaning: "修正ルールに当たる箇所か指摘が1件以上ある",
+                meaning: "指摘か修正箇所が1件以上ある。ベースラインとの比較では新規だけを数える",
             },
             ExitCodeMeaning {
                 code: 2,
-                meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した",
+                meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した、ベースラインが不正か読み書きできない",
             },
         ],
     },
@@ -136,6 +156,41 @@ pub const GUIDES: &[Guide] = &[
             ExitCodeMeaning {
                 code: 2,
                 meaning: "引数が誤っている、ファイルを読み書きできない、標準入力を読めない、標準入力の結果を標準出力に書き込めない(読み手が先にパイプを閉じた場合を除く)、`--summary` や `--timing` の出力を標準エラーに書き込めない、設定ファイルが不正、Gitの実行や差分の読み取りに失敗した",
+            },
+        ],
+    },
+    Guide {
+        name: Some("diff"),
+        examples: &[
+            Example {
+                command: "jafix diff before.md after.md",
+                description: "2つの文書で数値・否定・条件・義務・依頼の変化を調べる",
+            },
+            Example {
+                command: "jafix diff --git docs/",
+                description: "HEADと作業ツリーの文書を比べる",
+            },
+            Example {
+                command: "jafix diff --git --output-format json --fail-on-change",
+                description: "変化の候補をJSONで出力し、候補があれば終了コード1を返す",
+            },
+            Example {
+                command: "jafix diff --schema",
+                description: "JSON出力のJSON Schemaを出力する",
+            },
+        ],
+        exit_codes: &[
+            ExitCodeMeaning {
+                code: 0,
+                meaning: "比較に成功した。候補があっても `--fail-on-change` を指定しなければ0を返す",
+            },
+            ExitCodeMeaning {
+                code: 1,
+                meaning: "`--fail-on-change` を指定し、意味の変化の候補が1件以上ある",
+            },
+            ExitCodeMeaning {
+                code: 2,
+                meaning: "引数が誤っている、ファイルを読めない、Git差分の取得に失敗した、標準出力に書き込めない",
             },
         ],
     },
@@ -198,6 +253,29 @@ pub const GUIDES: &[Guide] = &[
             ExitCodeMeaning {
                 code: 2,
                 meaning: "引数が誤っている、ファイルか標準入力を読めない、標準出力に書き込めない(テキスト出力の読み手が先にパイプを閉じた場合を除く)",
+            },
+        ],
+    },
+    Guide {
+        name: Some("variants"),
+        examples: &[
+            Example {
+                command: "jafix variants docs/",
+                description: "表記ごとの件数と出現箇所を表示する",
+            },
+            Example {
+                command: "jafix variants docs/ --prefer 申し込み --replace 申込 --replace 申込み",
+                description: "指定した表記を置き換えるprh辞書を標準出力に書く",
+            },
+        ],
+        exit_codes: &[
+            ExitCodeMeaning {
+                code: 0,
+                meaning: "集計か辞書の出力に成功した",
+            },
+            ExitCodeMeaning {
+                code: 2,
+                meaning: "引数が誤っている、指定した表記が同じ候補に無い、入力を読めない、標準出力に書き込めない",
             },
         ],
     },
