@@ -22,7 +22,7 @@ pub fn report(
     src: &str,
     texts: &[Prose],
     rule: &DateWeekdayMismatch,
-    invalid_dates: &[Report],
+    invalid_dates: &[&Report],
 ) -> Vec<Report> {
     let current_year = LazyCell::new(|| {
         rule.current_year

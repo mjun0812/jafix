@@ -12,7 +12,7 @@ mod number_range_consistency;
 
 use std::path::Path;
 
-use crate::apply::TargetLines;
+use crate::apply::{LineIndex, TargetLines};
 use crate::filter::Ignored;
 use crate::prose::Document;
 use crate::rules::Report;
@@ -42,18 +42,32 @@ pub fn report(
     if builtin.no_todo {
         reports.extend(no_todo::report(src, document));
     }
-    let mut invalid_dates = if builtin.date_consistency {
-        date_consistency::report(src, &document.texts)
+    let index = (matches!(targets, TargetLines::Lines(_))
+        && (builtin.list_count_mismatch
+            || (builtin.date_consistency && builtin.date_weekday_mismatch.is_some())))
+    .then(|| LineIndex::new(src));
+    let on_target = |start| {
+        index
+            .as_ref()
+            .is_none_or(|index| targets.contains(index.line(start)))
+    };
+    let invalid_dates = if builtin.date_consistency {
+        date_consistency::report(src, document)
     } else {
         Vec::new()
     };
-    invalid_dates.retain(|report| !ignored.covers(&report.range, report.rule));
     if let Some(rule) = &builtin.date_weekday_mismatch {
+        let visible_dates: Vec<_> = invalid_dates
+            .iter()
+            .filter(|report| {
+                on_target(report.range.start) && !ignored.covers(&report.range, report.rule)
+            })
+            .collect();
         reports.extend(date_weekday_mismatch::report(
             src,
             &document.texts,
             rule,
-            &invalid_dates,
+            &visible_dates,
         ));
     }
     reports.extend(invalid_dates);
@@ -64,7 +78,9 @@ pub fn report(
         reports.extend(number_range_consistency::report(src, &document.texts));
     }
     if builtin.list_count_mismatch {
-        reports.extend(list_count_mismatch::report(src, document, targets, ignored));
+        reports.extend(list_count_mismatch::report(
+            src, document, on_target, ignored,
+        ));
     }
     if let (Some(rule), Some(links)) = (&builtin.no_dead_link, links) {
         reports.extend(no_dead_link::report(document, rule, links, ignored));
