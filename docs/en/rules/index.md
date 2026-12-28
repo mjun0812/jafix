@@ -1,6 +1,6 @@
 # Rules
 
-jafix has 44 built-in rules.
+jafix has 48 built-in rules.
 Use `presets` or select individual rules under `[rules]` in the [configuration](../guides/configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
@@ -35,6 +35,8 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
 | [`characters.number`](./examples.mdx#characters.number) | Fix and report | - | Numerals, digit width, decimal marks, counters and ranges |
+| [`characters.number-conversion`](./examples.mdx#characters.number-conversion) | Report | - | Flags inconsistent percentages and large-number conversions written in parentheses |
+| [`characters.number-range-consistency`](./examples.mdx#characters.number-range-consistency) | Report | - | Flags contradictory notes about boundary values and ranges that contain no values |
 | [`characters.common-kanji`](./examples.mdx#characters.common-kanji)                       | Report         | -       | Flags kanji outside the jōyō kanji list                                      |
 | [`characters.hiragana`](./examples.mdx#characters.hiragana) | Report | - | Checks hiragana usage by part of speech or dictionary |
 | [`characters.kangxi-radicals`](./examples.mdx#characters.kangxi-radicals)                                                           | Fix            | On      | Replaces Kangxi radical characters with their corresponding kanji                                                                  |
@@ -92,6 +94,8 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`markdown.emphasis`](./examples.mdx#markdown.emphasis) | Fix and report | - | Broken bold markup, list decoration, emphasis and emoji |
 | [`markdown.colon`](./examples.mdx#markdown.colon)   | Report | -       | Flags paragraphs ending in a predicate and a colon before a code block, list, or similar block            |
 | [`markdown.date-weekday-mismatch`](./examples.mdx#markdown.date-weekday-mismatch) | Report | On      | Flags dates followed by a weekday in parentheses that falls on a different day of the week                            |
+| [`markdown.date-consistency`](./examples.mdx#markdown.date-consistency) | Report | - | Flags invalid dates and inconsistencies between Gregorian dates and Japanese eras |
+| [`markdown.list-count-mismatch`](./examples.mdx#markdown.list-count-mismatch) | Report | - | Flags a mismatch between an announced item count and the following list |
 | [`markdown.links`](./examples.mdx#skipped)                        | Report | -       | Flags missing local link targets, failed URL requests, and redirects. External URLs are checked only by `jafix check` |
 
 ## English spelling and style {#english}

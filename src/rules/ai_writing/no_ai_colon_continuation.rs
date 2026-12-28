@@ -17,7 +17,7 @@ pub fn report(src: &str, paragraphs: &[Paragraph], rule: &NoAiColonContinuation)
         };
         let (disabled, name) = match next {
             BlockKind::CodeBlock => (rule.disable_code_block, "コードブロック"),
-            BlockKind::List => (rule.disable_list, "リスト"),
+            BlockKind::List { .. } => (rule.disable_list, "リスト"),
             BlockKind::Blockquote => (rule.disable_quote, "引用"),
             BlockKind::Table => (rule.disable_table, "表"),
         };

@@ -59,7 +59,7 @@ pub fn report(src: &str, paragraphs: &[Paragraph], rule: &AiTechWritingGuideline
             continue;
         }
         if enabled(GuidelineCategory::Structure)
-            && paragraph.next_block == Some(BlockKind::List)
+            && matches!(paragraph.next_block, Some(BlockKind::List { .. }))
             && let Some(intro) = INTRO.find(text)
         {
             let word = intro.as_str().trim_end().trim_end_matches('。');

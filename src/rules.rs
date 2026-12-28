@@ -94,6 +94,10 @@ pub enum RuleId {
     NoSynonyms,
     NoTodo,
     DateWeekdayMismatch,
+    DateConsistency,
+    NumberConversion,
+    NumberRangeConsistency,
+    ListCountMismatch,
     NoDeadLink,
     Terminology,
     Spelling,
@@ -132,7 +136,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 122] = [
+    pub const ALL: [RuleId; 126] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -221,6 +225,10 @@ impl RuleId {
         RuleId::NoSynonyms,
         RuleId::NoTodo,
         RuleId::DateWeekdayMismatch,
+        RuleId::DateConsistency,
+        RuleId::NumberConversion,
+        RuleId::NumberRangeConsistency,
+        RuleId::ListCountMismatch,
         RuleId::NoDeadLink,
         RuleId::Terminology,
         RuleId::Spelling,
@@ -335,6 +343,10 @@ impl RuleId {
             RuleId::NoSynonyms => "wording.synonyms",
             RuleId::NoTodo => "expression.draft-residue.todo",
             RuleId::DateWeekdayMismatch => "markdown.date-weekday-mismatch",
+            RuleId::DateConsistency => "markdown.date-consistency",
+            RuleId::NumberConversion => "characters.number-conversion",
+            RuleId::NumberRangeConsistency => "characters.number-range-consistency",
+            RuleId::ListCountMismatch => "markdown.list-count-mismatch",
             RuleId::NoDeadLink => "markdown.links",
             RuleId::Terminology => "english.terminology",
             RuleId::Spelling => "english.spelling.dictionary",
@@ -497,7 +509,7 @@ pub fn report(
         let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
         reports.extend(supplementary.into_iter().filter(visible));
         reports.extend(
-            general::report(src, document, builtin, links, ignored)
+            general::report(src, document, builtin, targets, links, ignored)
                 .into_iter()
                 .filter(visible),
         );

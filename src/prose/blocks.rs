@@ -290,7 +290,8 @@ impl Blocks {
             if let Some(first) = marker(src, line)
                 && (!paragraph_continuation || (first.interrupt && !blank(src, first.content)))
             {
-                self.next_root(context, Some(BlockKind::List));
+                let first_item = self.list_items.len();
+                let mut count = 0;
                 let list = self.lists;
                 self.lists += 1;
                 let mut item_continuation = paragraph_continuation;
@@ -300,9 +301,11 @@ impl Blocks {
                     if item.bullet != first.bullet || thematic(src, line) {
                         break;
                     }
+                    count += 1;
                     let index = self.list_items.len();
                     self.list_items.push(ListItem {
                         range: line.source_start()..line.end,
+                        marker: item.range,
                         list,
                         checked: None,
                     });
@@ -395,6 +398,7 @@ impl Blocks {
                         offset += 1;
                     }
                 }
+                self.next_root(context, Some(BlockKind::List { first_item, count }));
                 if offset > 0 && blank(src, lines[offset - 1]) {
                     let last = lines[offset - 1];
                     end = Some(last.start);
@@ -852,6 +856,7 @@ fn quote(src: &str, line: Line) -> Option<Line> {
 }
 
 struct Marker {
+    range: Range<usize>,
     content: Line,
     indent: usize,
     bullet: u8,
@@ -908,6 +913,7 @@ fn marker(src: &str, line: Line) -> Option<Marker> {
         content = strip_indent(src, content, padding)?;
     }
     Some(Marker {
+        range: start..mark_end,
         content,
         indent: indent + mark_end - start + padding,
         bullet,

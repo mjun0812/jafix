@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="156" viewBox="0 0 720 156" role="img" aria-labelledby="title desc">
+<title id="title">Example of characters.number-conversion</title>
+<desc id="desc">Example: 参加者は3万人(3,000人)です。</desc>
+<style>text{fill:#e6edf3}.w{font:22px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle}.n{font:22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.c{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.l{font:13px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;fill:#a1a9b3}.r{fill:#ffaba8}.g{fill:#7ee787}.q{fill:#9198a1}</style>
+<rect x="0.5" y="0.5" width="719" height="155" rx="8" fill="#0d1117" stroke="#30363d"/>
+<path d="M1 46V9a8 8 0 0 1 8-8h702a8 8 0 0 1 8 8v37z" fill="#161b22"/>
+<path d="M1 46.5h718M1 112.5h718" stroke="#30363d"/>
+<text x="24" y="29" style='font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'>characters.number-conversion</text>
+<rect x="288" y="13" width="58.9" height="22" rx="11" fill="#3b2e09"/>
+<text x="317.4" y="28.5" style='font:600 12px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle;fill:#f2cc60'>Report</text>
+<text class="l" x="24" y="83">Example</text>
+<text class="w" x="115" y="84">参</text>
+<text class="w" x="137" y="84">加</text>
+<text class="w" x="159" y="84">者</text>
+<text class="w" x="181" y="84">は</text>
+<rect x="192" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="198.6" y="84">3</text>
+<rect x="205.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="216.2" y="84">万</text>
+<rect x="227.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="238.2" y="84">人</text>
+<rect x="249.2" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="255.8" y="84">(</text>
+<rect x="262.4" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="269" y="84">3</text>
+<rect x="275.6" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="282.2" y="84">,</text>
+<rect x="288.8" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="295.4" y="84">0</text>
+<rect x="302" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="308.6" y="84">0</text>
+<rect x="315.2" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="321.8" y="84">0</text>
+<rect x="328.4" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="339.4" y="84">人</text>
+<rect x="350.4" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="357" y="84">)</text>
+<text class="w" x="374.6" y="84">で</text>
+<text class="w" x="396.6" y="84">す</text>
+<text class="w" x="418.6" y="84">。</text>
+<text class="l" x="24" y="138">Flags inconsistent percentages and large-number conversions written in parentheses</text>
+<text class="l" x="696" y="138" style="text-anchor:end">1 finding</text>
+</svg>

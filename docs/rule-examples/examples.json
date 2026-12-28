@@ -46,6 +46,20 @@
           "value": "{ notation = true }"
         },
         {
+          "rule": "characters.number-conversion",
+          "text": "参加者は3万人(3,000人)です。",
+          "mark": "3万人(3,000人)",
+          "note": "括弧で併記した割合の換算も確かめます。",
+          "note_en": "The rule also checks percentages written with parenthesized conversions."
+        },
+        {
+          "rule": "characters.number-range-consistency",
+          "text": "100件以上50件以下を対象にします。",
+          "mark": "100件以上50件以下",
+          "note": "境界値を含むかどうかの注記との食い違いも指摘します。",
+          "note_en": "The rule also flags notes that contradict whether a boundary is included."
+        },
+        {
           "rule": "characters.common-kanji",
           "text": "処理の顛末をログに残します。",
           "mark": "顛"
@@ -284,6 +298,20 @@
           "mark": "木",
           "note": "曜日が合う日付は指摘しません。",
           "note_en": "A date whose weekday is correct is not reported."
+        },
+        {
+          "rule": "markdown.date-consistency",
+          "text": "締め切りは2026年2月29日です。",
+          "mark": "2026年2月29日",
+          "note": "和暦と西暦を併記した日付の食い違いも指摘します。",
+          "note_en": "The rule also flags inconsistencies between Gregorian and Japanese-era dates."
+        },
+        {
+          "rule": "markdown.list-count-mismatch",
+          "text": "次の3つを確認します。\n\n- 設定\n- 入力\n- 出力\n- ログ",
+          "mark": "3つを確認します。",
+          "note": "同じ階層にあるリスト項目の数を比べます。",
+          "note_en": "The rule counts list items at the same level."
         }
       ]
     },

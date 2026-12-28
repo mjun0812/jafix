@@ -252,7 +252,7 @@ fn usage_rejects_other_arguments() {
 fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
-    assert_eq!(output.lines().count(), 44);
+    assert_eq!(output.lines().count(), 48);
     assert_eq!(
         rule_line(&output, "typography.brackets"),
         ("有効", "technical")
@@ -261,6 +261,14 @@ fn rules_lists_all_rules_with_defaults() {
         rule_line(&output, "sentence.length"),
         ("無効", "standard,technical")
     );
+    for id in [
+        "markdown.date-consistency",
+        "characters.number-conversion",
+        "characters.number-range-consistency",
+        "markdown.list-count-mismatch",
+    ] {
+        assert_eq!(rule_line(&output, id), ("無効", "-"));
+    }
 }
 
 #[test]
@@ -328,7 +336,7 @@ fn rules_json_lists_all_rules() {
     let value = json_line(&output);
     assert_eq!(value["schema_version"], 1);
     let rules = value["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 44);
+    assert_eq!(rules.len(), 48);
     let enabled = rules.iter().filter(|rule| rule["enabled"] == true).count();
     assert_eq!(enabled, 7);
     let sentence_length = rules

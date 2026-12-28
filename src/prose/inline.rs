@@ -76,14 +76,14 @@ fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedPros
     }
 }
 
-struct Source<'a> {
+pub(crate) struct Source<'a> {
     original: &'a str,
-    value: String,
+    pub(crate) value: String,
     segments: Vec<(usize, Range<usize>)>,
 }
 
 impl<'a> Source<'a> {
-    fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
+    pub(crate) fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
         let mut value = String::new();
         let mut segments = Vec::with_capacity(lines.len());
         for (index, line) in lines.iter().enumerate() {
@@ -117,7 +117,7 @@ impl<'a> Source<'a> {
         range.start + offset - start
     }
 
-    fn range(&self, range: Range<usize>) -> Range<usize> {
+    pub(crate) fn range(&self, range: Range<usize>) -> Range<usize> {
         if range.is_empty() {
             let start = self.offset(range.start);
             return start..start;

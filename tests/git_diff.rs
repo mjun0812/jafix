@@ -183,3 +183,78 @@ fn staged_check_accepts_files_before_the_first_commit() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(stdout(&output).lines().count(), 2, "{output:?}");
 }
+
+#[test]
+fn checks_a_list_count_when_only_a_list_item_was_added() {
+    let sandbox = Sandbox::new();
+    init(&sandbox);
+    sandbox.write_xdg_config("[rules]\nmarkdown.list-count-mismatch = true\n");
+    let path = sandbox.write("t.md", "次の2点を確認します。\n\n- 設定\n- 入力\n");
+    commit(&sandbox);
+    fs::write(&path, "次の2点を確認します。\n\n- 設定\n- 入力\n- 出力\n").unwrap();
+
+    let output = sandbox.run(&["check", "--diff", "--all-languages"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim_end(),
+        "t.md:5:1: [markdown.list-count-mismatch] 予告は2件、直後のリストは3件"
+    );
+}
+
+#[test]
+fn reports_list_counts_at_the_first_visible_marker_in_diff_and_staged() {
+    let sandbox = Sandbox::new();
+    init(&sandbox);
+    sandbox.write_xdg_config(concat!(
+        "[rules]\nmarkdown.list-count-mismatch = true\n",
+        "[filters]\nallowlist = { allow = ['/^- (?=入力$)/m'] }\n",
+    ));
+    let bullet = sandbox.write("bullet.md", "次の1点を確認します。\n\n- 設定\n");
+    let ordered = sandbox.write("ordered.md", "次の1点を確認します。\n\n   1. 設定\n");
+    commit(&sandbox);
+    fs::write(
+        bullet,
+        "次の1点を確認します。\n\n- 設定\n- 入力\n  - 詳細\n  - 補足\n  - 続き\n- 出力\n",
+    )
+    .unwrap();
+    fs::write(ordered, "次の1点を確認します。\n\n   1. 設定\n   2. 入力\n").unwrap();
+    let expected = concat!(
+        "bullet.md:8:1: [markdown.list-count-mismatch] 予告は1件、直後のリストは3件\n",
+        "ordered.md:4:4: [markdown.list-count-mismatch] 予告は1件、直後のリストは2件\n",
+    );
+
+    let diff = sandbox.run(&["check", "--diff", "--all-languages"]);
+    assert_eq!(diff.status.code(), Some(1), "{diff:?}");
+    assert_eq!(stdout(&diff), expected);
+
+    git(&sandbox, &["add", "bullet.md", "ordered.md"]);
+    let staged = sandbox.run(&["check", "--staged", "--all-languages"]);
+    assert_eq!(staged.status.code(), Some(1), "{staged:?}");
+    assert_eq!(stdout(&staged), expected);
+}
+
+#[test]
+fn reports_a_weekday_when_the_date_diagnostic_is_outside_the_diff() {
+    let sandbox = Sandbox::new();
+    init(&sandbox);
+    sandbox.write_xdg_config(concat!(
+        "[rules]\nmarkdown.date-consistency = true\n",
+        "markdown.date-weekday-mismatch = true\n",
+    ));
+    let path = sandbox.write("date.md", "開催日は令和元年4月30日\n(火)です。\n");
+    commit(&sandbox);
+    fs::write(path, "開催日は令和元年4月30日\n(月)です。\n").unwrap();
+
+    let diff = sandbox.run(&["check", "--diff", "--all-languages"]);
+    assert_eq!(diff.status.code(), Some(1), "{diff:?}");
+    assert_eq!(
+        stdout(&diff).trim_end(),
+        "date.md:2:2: [markdown.date-weekday-mismatch] 「令和元年4月30日\\n(」の曜日は「火」で、「月」ではない",
+    );
+    let full = sandbox.run(&["check", "--all-languages", "date.md"]);
+    assert_eq!(full.status.code(), Some(1), "{full:?}");
+    assert_eq!(
+        stdout(&full).trim_end(),
+        "date.md:1:5: [markdown.date-consistency] 「令和元年4月30日」は元号の期間外に当たる。西暦2019年4月30日は平成31年",
+    );
+}

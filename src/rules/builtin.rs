@@ -79,6 +79,10 @@ pub struct Builtin {
     pub no_synonyms: Option<NoSynonyms>,
     pub no_todo: bool,
     pub date_weekday_mismatch: Option<DateWeekdayMismatch>,
+    pub date_consistency: bool,
+    pub number_conversion: bool,
+    pub number_range_consistency: bool,
+    pub list_count_mismatch: bool,
     pub no_dead_link: Option<NoDeadLink>,
     pub terminology: Option<Terminology>,
     pub spelling: Option<Spelling>,
@@ -175,6 +179,10 @@ impl Default for Builtin {
             no_synonyms: None,
             no_todo: false,
             date_weekday_mismatch: Some(DateWeekdayMismatch::default()),
+            date_consistency: false,
+            number_conversion: false,
+            number_range_consistency: false,
+            list_count_mismatch: false,
             no_dead_link: None,
             terminology: None,
             spelling: None,
@@ -374,6 +382,10 @@ impl Builtin {
             RuleId::NoSynonyms => self.no_synonyms.is_some(),
             RuleId::NoTodo => self.no_todo,
             RuleId::DateWeekdayMismatch => self.date_weekday_mismatch.is_some(),
+            RuleId::DateConsistency => self.date_consistency,
+            RuleId::NumberConversion => self.number_conversion,
+            RuleId::NumberRangeConsistency => self.number_range_consistency,
+            RuleId::ListCountMismatch => self.list_count_mismatch,
             RuleId::NoDeadLink => self.no_dead_link.is_some(),
             RuleId::Terminology => self.terminology.is_some(),
             RuleId::Spelling => self.spelling.is_some(),
@@ -645,6 +657,10 @@ impl Builtin {
                 self.date_weekday_mismatch =
                     options.map(DateWeekdayMismatch::from_options).transpose()?;
             }
+            RuleId::DateConsistency => self.date_consistency = enabled(options)?,
+            RuleId::NumberConversion => self.number_conversion = enabled(options)?,
+            RuleId::NumberRangeConsistency => self.number_range_consistency = enabled(options)?,
+            RuleId::ListCountMismatch => self.list_count_mismatch = enabled(options)?,
             RuleId::NoDeadLink => {
                 self.no_dead_link = options
                     .map(|options| NoDeadLink::from_options(options, config_dir))
