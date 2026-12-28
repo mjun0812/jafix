@@ -70,6 +70,10 @@ jafix rules docs/guide.md
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
 | [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | い抜き、ら抜き、さ入れ、さ抜き |
 | [`sentence.enumeration`](./examples.mdx#sentence.enumeration) | 指摘 | - | 短文の連続、名詞や動詞の列挙、読点を使った体言止め |
+| [`sentence.particles`](./examples.mdx#sentence.particles) | 指摘 | - | 格助詞の誤った連続と「依存する」に付く助詞の誤り |
+| [`sentence.negative-agreement`](./examples.mdx#sentence.negative-agreement) | 指摘 | - | 「しか」「決して」「めったに」に呼応する否定の抜け |
+| [`sentence.parallelism`](./examples.mdx#sentence.parallelism) | 指摘 | - | 名詞と動詞が混在する並列と、後半の「たり」の抜け |
+| [`sentence.subject-predicate`](./examples.mdx#sentence.subject-predicate) | 指摘 | - | 「目的は、処理時間を短縮します」のような主題と述語のねじれ |
 
 ## 語句と表現 {#japanese-wording}
 

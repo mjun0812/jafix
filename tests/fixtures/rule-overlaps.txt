@@ -18,13 +18,14 @@
 6	punctuation.period + sentence.repetition
 2	punctuation.period + sentence.successive-word
 7	punctuation.short-topic-comma + punctuation.marks
+1	sentence.negative-agreement + characters.hiragana
 1	sentence.repetition + wording.synonyms
 1	sentence.successive-word + wording.misuse
 11	typography.brackets + punctuation.period
 2	typography.brackets + sentence.successive-word
 20	typography.katakana + wording.synonyms
 2	wording.hedging + sentence.successive-word
-13	wording.redundancy + wording.technical-style
+18	wording.redundancy + wording.technical-style
 1	wording.synonyms + markdown.date-weekday-mismatch
 
 # 行と列が同じで、別の指摘のまま出る組 (範囲の終わりが違う指摘と、修正ルールの箇所)

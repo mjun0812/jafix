@@ -68,6 +68,10 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | Report         | -       | Flags double negatives such as `ないこともない`                                                                       |
 | [`sentence.inflection`](./examples.mdx#sentence.inflection) | Report | - | Missing い or ら and extra or missing さ |
 | [`sentence.enumeration`](./examples.mdx#sentence.enumeration) | Report | - | Runs of short sentences, noun and verb lists and noun endings |
+| [`sentence.particles`](./examples.mdx#sentence.particles) | Report | - | Flags incompatible adjacent case particles and the wrong particle with 依存する |
+| [`sentence.negative-agreement`](./examples.mdx#sentence.negative-agreement) | Report | - | Flags missing negation after しか, 決して, and めったに |
+| [`sentence.parallelism`](./examples.mdx#sentence.parallelism) | Report | - | Flags mixed noun and verb forms and a missing final たり |
+| [`sentence.subject-predicate`](./examples.mdx#sentence.subject-predicate) | Report | - | Flags topic–predicate mismatches such as 目的は、処理時間を短縮します |
 
 ## Wording {#japanese-wording}
 

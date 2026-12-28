@@ -371,6 +371,56 @@ This example uses the following configuration.
 sentence.enumeration = { fragments = true }
 ```
 
+### `sentence.particles` \{#sentence.particles}
+
+Check which particle belongs in をに. With 依存する, use に for what something depends on.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.particles.svg" alt="Example of sentence.particles" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.particles.dark.svg" alt="Example of sentence.particles" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.particles = { sequence = true, case = true }
+```
+
+### `sentence.negative-agreement` \{#sentence.negative-agreement}
+
+These words call for a negative predicate. For the first sentence, try 管理者しか実行できません or 管理者だけが実行できます.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.negative-agreement.svg" alt="Example of sentence.negative-agreement" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.negative-agreement.dark.svg" alt="Example of sentence.negative-agreement" width="720" height="192" loading="lazy" />
+</p>
+
+### `sentence.parallelism` \{#sentence.parallelism}
+
+Try matching noun forms (取得と保存をする) or adding たり to the second verb (編集したりします).
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.parallelism.svg" alt="Example of sentence.parallelism" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.parallelism.dark.svg" alt="Example of sentence.parallelism" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.parallelism = { forms = true, tari = true }
+```
+
+### `sentence.subject-predicate` \{#sentence.subject-predicate}
+
+Either state the purpose with 短縮することです or make the feature the topic with この機能は.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-predicate.svg" alt="Example of sentence.subject-predicate" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-predicate.dark.svg" alt="Example of sentence.subject-predicate" width="720" height="156" loading="lazy" />
+</p>
+
 ## Wording \{#japanese-wording}
 
 ### `wording.misuse` \{#wording.misuse}

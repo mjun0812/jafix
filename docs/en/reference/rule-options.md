@@ -220,6 +220,34 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 | [`sentence.kanji-run`](#max-kanji-continuous-len) | Flags runs of consecutive kanji that exceed the limit | `technical` |
 | [`sentence.successive-word`](#ja-no-successive-word) | Flags repeated words and certain repeated marks, including brackets | `technical` |
 | `sentence.double-negative` | Flags double negatives such as `ないこともない` | `technical` |
+| [`sentence.particles.sequence`](#particles) | Flags consecutive case particles such as をに | - |
+| [`sentence.particles.case`](#particles) | Suggests に for を directly before 依存する | - |
+| [`sentence.negative-agreement`](#negative-agreement) | Flags missing negation with しか, 決して, or めったに | - |
+| [`sentence.parallelism.forms`](#parallelism) | Flags noun–verb parallelism such as 取得と保存すること | - |
+| [`sentence.parallelism.tari`](#parallelism) | Flags missing たり in the final verb, as in 開いたり、編集します | - |
+| [`sentence.subject-predicate`](#subject-predicate) | Flags mismatches between 目的は and the final predicate | - |
+
+### `sentence.particles` {#particles}
+
+`sequence` flags consecutive, distinct case particles from が, を, に, へ, and で, as in をに or にを. Combinations such as には, からの, and としては are accepted.
+
+`case` suggests に when を appears directly before 依存する, as in この機能を依存しています. It also checks for を separated from 依存する by a comma. The check skips causatives such as 依存させる and forms that modify a following noun.
+
+### `sentence.negative-agreement` {#negative-agreement}
+
+The rule looks for missing negation in clauses containing しか, 決して, or めったに. For 管理者しか実行できます, it suggests formulations such as 管理者しか実行できません and 管理者だけが実行できます. It also recognizes negation after a comma before the predicate, as in 管理者しか、この画面では削除できません, and within a sentence, as in めったに発生しない問題を調べます. Choose the wording that preserves the intended meaning.
+
+Negation can also cover a reason or condition embedded in an explanation, as in 決して安いから選んだわけではありません and 決して安ければよいというわけではありません. The rule looks for a form such as わけではない or のではない after から, ので, or conditional ば, up to the next clause boundary.
+
+### `sentence.parallelism` {#parallelism}
+
+`forms` checks constructions such as データの取得と保存すること, where a verbal noun after の is coordinated with a verb formed with する. The second term must be a listed operation such as 保存 or 編集. The rule suggests matching forms such as 取得と保存をする.
+
+`tari` checks sentences where a second verb follows たり or だり, optionally after a comma, as in ファイルを開いたり、編集します. The second verb can take a simple noun phrase marked by を, as in ファイルを開いたり、内容を確認します. The rule also checks sentences enclosed in Japanese quotation marks. It suggests a matching form such as 確認したりします. A single たり is valid when giving one example, as in 間違えたりしない.
+
+### `sentence.subject-predicate` {#subject-predicate}
+
+The rule checks sentences with the topic 目的は and a final object and selected action predicate, such as 処理時間を短縮します. It also checks polite past forms such as 短縮しました and sentences enclosed in Japanese quotation marks. It uses morphological patterns and skips predicates such as 目的は後ほど説明します and sentences with independent clauses. The finding identifies both 目的は and 短縮します and suggests a rewrite such as 目的は〜することです.
 
 ### `sentence.inflection.i` {#inflection-i}
 
