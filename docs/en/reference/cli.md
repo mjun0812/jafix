@@ -39,13 +39,13 @@ Findings from report rules that cover exactly the same range become one line, wi
 
 ### Baselines {#baseline}
 
-`jafix check --write-baseline <FILE> <PATH>...` saves the findings a regular `check` would report, including findings from fix rules and report rules. It exits with 0 on a successful save, including when there are findings. If checking fails, it exits with 2 and leaves the destination file alone.
+`jafix check --write-baseline <FILE> <PATH>...` saves the findings a regular `check` would report, including findings from fix rules and report rules. It exits with 0 on a successful save, including when there are findings. If the destination is also a check input or checking fails, the command exits with 2 and leaves the destination file intact.
 
-`jafix check --baseline <FILE> <PATH>...` writes only new findings to standard output. It exits with 0 if there are no new findings, 1 if there are new findings, or 2 if the check fails. On a successful comparison, text mode reports the new, resolved, and continuing counts to standard error. JSON mode includes the counts in the [`baseline` field](./output.md#json). A finding that combines multiple rule IDs counts as one.
+`jafix check --baseline <FILE> <PATH>...` writes only new findings to standard output. It exits with 0 if there are no new findings, 1 if there are new findings, or 2 if the check fails. On a successful comparison, text mode reports the new, resolved, and continuing counts to standard error. JSON mode includes the counts in the [`baseline` field](./output.md#json). The comparison matches and counts findings individually, including when the output groups them.
 
-Both options require file paths. Either option conflicts with `--diff`, `--staged`, and standard input (`-`). `--write-baseline` also conflicts with `--baseline` and `--output-format`.
+Both options require file paths. If multiple arguments refer to the same file, the command checks it once. Either option conflicts with `--diff`, `--staged`, and standard input (`-`). `--write-baseline` also conflicts with `--baseline` and `--output-format`.
 
-The baseline file has `schema_version` 1 and a `findings` array whose entries contain `path`, `rule_ids`, and `context_hash`. The hash is the lowercase hexadecimal SHA-256 of the UTF-8 starting line without its line ending, followed by an LF and the finding message. Identical entries match one for one. An unsupported version or invalid JSON causes exit code 2. [Baseline workflow](../guides/usage.md#baseline)
+The baseline file has `schema_version` 1 and a `findings` array whose entries contain `path`, `rule_id`, and `context_hash`. Paths resolve symlinks and are relative to the working directory for files within it. The hash is the lowercase, 64-digit hexadecimal SHA-256 of the UTF-8 starting line without a leading document BOM or an LF, CRLF, or CR line ending, followed by an LF and the finding message. Identical entries match one for one. An unsupported version or an invalid baseline causes exit code 2. [Baseline workflow](../guides/usage.md#baseline)
 
 ## `diff` {#meaning-diff}
 
@@ -73,7 +73,7 @@ See [Review changes in meaning](../guides/usage.md#meaning-diff) for the workflo
 
 ## `variants` {#variants}
 
-`jafix variants <PATH>...` finds possible spelling variants in Markdown prose and lists each spelling's count and locations as `path:line:column`. Lines and character columns start at 1. The command leaves the input files intact.
+`jafix variants <PATH>...` finds possible spelling variants in rendered Markdown prose and lists each spelling's count and source locations as `path:line:column`. Lines and character columns start at 1. The command recognizes LF, CRLF, and CR as line endings. The command leaves the input files intact.
 
 You can pass files with any extension. The command searches directories recursively for `.md`, `.markdown`, and `.txt` files, ignoring extension case. The search skips dot-prefixed entries and symbolic links.
 

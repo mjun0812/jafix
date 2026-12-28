@@ -96,6 +96,185 @@ fn baseline_consumes_each_identical_finding_once() {
 }
 
 #[test]
+fn baseline_refuses_to_overwrite_an_input_file() {
+    let sandbox = Sandbox::new();
+    let original = "手順をを示します。\n";
+    let source = sandbox.write("guide.md", original);
+    let alias = sandbox.path("alias.md");
+    fs::hard_link(&source, &alias).unwrap();
+
+    for destination in ["./guide.md", "alias.md"] {
+        let output = sandbox.run(&["check", "--write-baseline", destination, "guide.md"]);
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(stdout(&output).is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(destination));
+        assert_eq!(fs::read_to_string(&source).unwrap(), original);
+        assert_eq!(fs::read_to_string(&alias).unwrap(), original);
+    }
+}
+
+#[test]
+fn baseline_checks_duplicate_file_arguments_once() {
+    let sandbox = Sandbox::new();
+    let repeated = "手順をを示します。\n";
+    let source = sandbox.write("guide.md", repeated);
+    fs::hard_link(&source, sandbox.path("alias.md")).unwrap();
+    let recorded = sandbox.run(&[
+        "check",
+        "--write-baseline",
+        "snapshot.json",
+        "guide.md",
+        "./guide.md",
+        "alias.md",
+    ]);
+    assert_eq!(recorded.status.code(), Some(0), "{recorded:?}");
+    sandbox.write("guide.md", &format!("{repeated}\n{repeated}"));
+
+    for paths in [
+        &[source.to_str().unwrap()][..],
+        &["./guide.md", "guide.md", "alias.md"],
+    ] {
+        let report = json_report(&compare(&sandbox, paths), 1);
+        assert_eq!(report["checked_files"], 1);
+        assert_eq!(
+            report["baseline"],
+            json!({"new": 1, "resolved": 0, "continuing": 1})
+        );
+        assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+        assert_eq!(report["findings"][0]["line"], 3);
+    }
+}
+
+#[test]
+fn baseline_ignores_the_bom_and_recognizes_markdown_line_endings() {
+    let sandbox = Sandbox::new();
+    for newline in ["\n", "\r\n", "\r"] {
+        for bom in ["", "\u{feff}"] {
+            let sentence = "手順をを示します。";
+            sandbox.write("guide.md", &format!("{bom}{sentence}{newline}"));
+            let recorded = sandbox.run(&[
+                "check",
+                "--all-languages",
+                "--write-baseline",
+                "snapshot.json",
+                "guide.md",
+            ]);
+            assert_eq!(recorded.status.code(), Some(0), "{recorded:?}");
+
+            let moved = format!(
+                "{bom}導入です。{newline}{newline}{sentence}{newline}{newline}結びです。{newline}"
+            );
+            sandbox.write("guide.md", &moved);
+            let report = json_report(&compare(&sandbox, &["--all-languages", "guide.md"]), 0);
+            assert_eq!(
+                report["baseline"],
+                json!({"new": 0, "resolved": 0, "continuing": 1}),
+                "{newline:?}, {bom:?}"
+            );
+            assert_eq!(report["findings"], json!([]));
+        }
+    }
+}
+
+#[test]
+fn baseline_compares_rules_individually_before_grouping_the_output() {
+    let sandbox = Sandbox::new();
+    common::init(&sandbox);
+    let both = "[rules]\npunctuation.period.paragraph = true\nmarkdown.colon = true\n";
+    let period = "[rules]\npunctuation.period.paragraph = true\nmarkdown.colon = false\n";
+    let with_code = "次を実行します:\n\n```sh\ncargo test\n```\n";
+    sandbox.write("guide.md", with_code);
+    sandbox.write(".jafix.toml", both);
+
+    let record = || {
+        let output = sandbox.run(&["check", "--write-baseline", "snapshot.json", "guide.md"]);
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+    };
+    record();
+    let unchanged = json_report(&compare(&sandbox, &["guide.md"]), 0);
+    assert_eq!(
+        unchanged["baseline"],
+        json!({"new": 0, "resolved": 0, "continuing": 2})
+    );
+
+    sandbox.write(".jafix.toml", period);
+    let disabled = json_report(&compare(&sandbox, &["guide.md"]), 0);
+    sandbox.write(".jafix.toml", both);
+    sandbox.write("guide.md", "次を実行します:\n\n詳細は別紙に記載します。\n");
+    let edited = json_report(&compare(&sandbox, &["guide.md"]), 0);
+    for report in [disabled, edited] {
+        assert_eq!(
+            report["baseline"],
+            json!({"new": 0, "resolved": 1, "continuing": 1})
+        );
+        assert_eq!(report["findings"], json!([]));
+    }
+
+    record();
+    sandbox.write("guide.md", with_code);
+    let added = json_report(&compare(&sandbox, &["guide.md"]), 1);
+    assert_eq!(
+        added["baseline"],
+        json!({"new": 1, "resolved": 0, "continuing": 1})
+    );
+    assert_eq!(added["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(added["findings"][0]["rule_ids"], json!(["markdown.colon"]));
+
+    sandbox.write("snapshot.json", r#"{"schema_version":1,"findings":[]}"#);
+    let grouped = json_report(&compare(&sandbox, &["guide.md"]), 1);
+    assert_eq!(
+        grouped["baseline"],
+        json!({"new": 2, "resolved": 0, "continuing": 0})
+    );
+    assert_eq!(grouped["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        grouped["findings"][0]["rule_ids"],
+        json!(["punctuation.period", "markdown.colon"])
+    );
+}
+
+#[test]
+fn baseline_rejects_invalid_context_hashes_even_without_current_findings() {
+    let sandbox = Sandbox::new();
+    sandbox.write("guide.md", "手順をを示します。\n");
+    let recorded = sandbox.run(&["check", "--write-baseline", "snapshot.json", "guide.md"]);
+    assert_eq!(recorded.status.code(), Some(0), "{recorded:?}");
+    let mut snapshot: Value =
+        serde_json::from_slice(&fs::read(sandbox.path("snapshot.json")).unwrap()).unwrap();
+    for sentence in ["手順をを示します。\n", "手順を示します。\n"] {
+        sandbox.write("guide.md", sentence);
+        for hash in ["g".repeat(64), "a".repeat(63), "A".repeat(64)] {
+            snapshot["findings"][0]["context_hash"] = json!(hash);
+            sandbox.write("snapshot.json", &snapshot.to_string());
+            let report = json_report(&compare(&sandbox, &["guide.md"]), 2);
+            assert!(report.get("baseline").is_none());
+            assert!(
+                report["errors"][0]["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("context_hash")
+            );
+        }
+    }
+}
+
+fn compare(sandbox: &Sandbox, args: &[&str]) -> Output {
+    sandbox.run(
+        &[
+            &[
+                "check",
+                "--baseline",
+                "snapshot.json",
+                "--output-format",
+                "json",
+            ][..],
+            args,
+        ]
+        .concat(),
+    )
+}
+
+#[test]
 fn baseline_creation_leaves_the_previous_snapshot_on_input_failure() {
     let sandbox = Sandbox::new();
     sandbox.write("guide.md", "設定（補足）です。\n");

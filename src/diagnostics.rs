@@ -4,8 +4,10 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::apply::{LineIndex, TargetLines};
+use crate::baseline::FileBaseline;
 use crate::config::Config;
 use crate::filter::Ignored;
+use crate::rules::builtin::Prh;
 use crate::rules::general::Links;
 use crate::{prose, rules};
 
@@ -27,13 +29,15 @@ pub fn check(
     targets: &TargetLines,
     links: Option<&Links<'_>>,
     report_excluded: bool,
+    baseline: Option<FileBaseline<'_, '_>>,
 ) -> Vec<Diagnostic> {
-    let document = prose::parse(src);
     let builtin = config.builtin();
+    let document =
+        prose::parse_with_rendered(src, builtin.prh.as_ref().is_some_and(Prh::matches_nouns));
     let ignored = Ignored::new(src, &document, config.filters());
     let replacements = rules::user_replacements(src, &document, builtin, targets, &ignored);
     let fixes = rules::fix_findings(src, &document, builtin, targets, &ignored);
-    let reports = if report_excluded {
+    let mut reports = if report_excluded {
         Vec::new()
     } else {
         rules::report(
@@ -46,7 +50,7 @@ pub fn check(
             links,
         )
     };
-    let mut spots: Vec<_> = replacements
+    let mut fixable: Vec<_> = replacements
         .into_iter()
         .filter(|replacement| replacement.unfixable(src).is_none())
         .map(|replacement| replacement.finding)
@@ -56,15 +60,31 @@ pub fn check(
                 .filter(|fix| !fix.heading)
                 .map(|fix| fix.finding),
         )
+        .collect();
+    let index = LineIndex::new(src);
+    if let Some(mut baseline) = baseline {
+        // 同じ指摘は文書の先頭から照合し、ベースラインに無い指摘だけを表示用にまとめる。
+        fixable.sort_by_key(|finding| finding.position);
+        reports.sort_by_key(|report| report.range.start);
+        fixable.retain(|finding| {
+            targets.contains(index.line(finding.position))
+                && baseline.is_new(finding.position, finding.rule.name(), &finding.message)
+        });
+        reports.retain(|report| {
+            targets.contains(index.line(report.range.start))
+                && baseline.is_new(report.range.start, report.rule, &report.message)
+        });
+    }
+    let mut spots: Vec<_> = fixable
+        .into_iter()
         .map(|f| (f.position, f.message, vec![f.rule.name()], true))
         .chain(
-            reports
+            rules::merge_reports(reports, &document)
                 .into_iter()
                 .map(|r| (r.range.start, Cow::Owned(r.message), r.rules, false)),
         )
         .collect();
     spots.sort_by_key(|&(start, ..)| start);
-    let index = LineIndex::new(src);
     spots
         .into_iter()
         .filter_map(|(start, message, rule_ids, fixable)| {
