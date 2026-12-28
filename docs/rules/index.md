@@ -68,7 +68,7 @@ jafix rules docs/guide.md
 | [`sentence.repetition`](./examples.mdx#sentence.repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞、文末の繰り返し |
 | [`sentence.successive-word`](./examples.mdx#sentence.successive-word)                           | 指摘       | 有効     | 同じ語や、括弧など一部の記号の繰り返しを指摘する                         |
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
-| [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | ら抜き、さ入れ、さ抜き |
+| [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | い抜き、ら抜き、さ入れ、さ抜き |
 | [`sentence.enumeration`](./examples.mdx#sentence.enumeration) | 指摘 | - | 短文の連続、名詞や動詞の列挙、読点を使った体言止め |
 
 ## 語句と表現 {#japanese-wording}
@@ -76,6 +76,7 @@ jafix rules docs/guide.md
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
 | [`wording.misuse`](./examples.mdx#wording.misuse) | 指摘 | - | `値を返却する`などの誤用や、`接続を確率する`などの変換ミスを指摘する |
+| [`wording.double-honorific`](./examples.mdx#wording.double-honorific) | 指摘 | - | 「ご覧になられる」などの二重敬語を指摘する |
 | [`wording.okurigana`](./examples.mdx#wording.okurigana) | 指摘 | - | 登録した用例で送り仮名の重複や脱落を指摘する |
 | [`wording.redundancy`](./examples.mdx#wording.redundancy)                 | 指摘       | -        | 「することができる」などの冗長な表現を指摘する                           |
 | [`wording.hedging`](./examples.mdx#wording.hedging) | 指摘 | - | 断定を避ける言い回し |

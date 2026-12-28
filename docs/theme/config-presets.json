@@ -20,6 +20,7 @@
     "sentence.successive-word",
     "wording.misuse",
     "wording.redundancy",
+    "wording.double-honorific",
     "markdown.emphasis",
     "expression.ai-vocabulary",
     "markdown.colon",

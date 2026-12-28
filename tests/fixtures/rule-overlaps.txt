@@ -68,6 +68,8 @@
 1	typography.brackets | english.spelling
 1	typography.brackets | markdown.date-weekday-mismatch
 7	typography.katakana (fixable) | punctuation.period
+1	wording.double-honorific | characters.hiragana
+1	wording.redundancy | characters.hiragana
 3	wording.redundancy | expression.ai-vocabulary
 2	wording.redundancy | sentence.style
 46	wording.synonyms | typography.katakana

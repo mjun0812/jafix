@@ -275,6 +275,7 @@ allowFullWidthQuestion = false
 | `sentence.enumeration.fragments` | 「速い。軽い。安い。」のように、短い文を3つ以上続ける書き方を指摘する | - |
 | `sentence.enumeration.nouns` | 「〜のは、」の後に名詞を並べ、述語を書かずに終える文を指摘する | - |
 | `sentence.enumeration.verbs` | 「書く、試す、直す。」のように、主語も目的語もない動詞を読点で並べる文を指摘する | - |
+| [`sentence.inflection.i`](#inflection-i) | 「処理してます」などのい抜き言葉を指摘する | - |
 | `sentence.inflection.ra` | `見れる` などのら抜き言葉を指摘する | `technical` |
 | `sentence.inflection.sa` | `辛さそう` のようなさ入れと、`良そう` のようなさ抜きを指摘する | - |
 | `sentence.repetition.conjunctions` | 同じ段落で、接続詞を含む文の最初の接続詞が繰り返されると指摘する | `technical` |
@@ -289,6 +290,14 @@ allowFullWidthQuestion = false
 | [`sentence.kanji-run`](#max-kanji-continuous-len) | 上限を超えて連続する漢字を指摘する | `technical` |
 | [`sentence.successive-word`](#ja-no-successive-word) | 同じ語や、括弧など一部の記号の繰り返しを指摘する | `technical` |
 | `sentence.double-negative` | `ないこともない` などの二重否定を指摘する | `technical` |
+
+### `sentence.inflection.i` {#inflection-i}
+
+`[rules]`に`sentence.inflection.i = true`と書くと、動詞の後の接続助詞「て」「で」に「ます」「ました」が直接続く箇所を指摘します。「処理してます」には「処理しています」、「読んでました」には「読んでいました」を候補に出します。
+
+語句の一部を太字や強調にした場合も指摘します。たとえば、`読んで**ます**`には「読んでいます」を候補に出します。
+
+Markdownの引用ブロックは対象から外れます。かぎ括弧で囲んだ会話文は本文として調べるため、口語を残す箇所には[`comments` filter](../guides/filters.md#filters)を使えます。
 
 ### `sentence.length` {#sentence-length}
 
@@ -357,12 +366,23 @@ allow = []
 | `wording.verbal-noun` | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する | - |
 | [`wording.technical-style`](#technical-style) | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する | - |
 | [`wording.misuse`](#wording-misuse) | 辞書に登録した誤用や同音語の変換ミスを指摘する | `standard`, `technical` |
+| [`wording.double-honorific`](#double-honorific) | 「ご覧になられる」などの二重敬語を指摘する | - |
 | [`wording.okurigana`](#okurigana) | 登録した用例で送り仮名の重複や脱落を指摘する | - |
 | [`wording.redundancy`](#ja-no-redundant-expression) | 「することができる」などの冗長な表現を指摘する | `technical` |
 
 ### `wording.misuse` {#wording-misuse}
 
 前後の語から、同じ読みの語を取り違えた箇所を指摘します。「接続を確率する」では「確立」、「障害の発生確立」では「確率」を候補に出します。
+
+慣用句の表記も調べます。「歯に絹を着せず」では「歯に衣を着せず」を候補に出します。
+
+### `wording.double-honorific` {#double-honorific}
+
+`[rules]`に`wording.double-honorific = true`と書いて有効にします。「ご覧になる」と「お読みになる」に尊敬の「れる」を重ねた形を指摘し、「ご覧になられました」には「ご覧になりました」のように時制と丁寧さを保った候補を出します。
+
+語句の一部を太字や強調にした場合も指摘します。たとえば、`ご覧に**なられました**`には「ご覧になりました」を候補に出します。
+
+対象の語尾は「られる」「られた」「られます」「られました」です。「お読みになっていらっしゃる」のような敬語連結や、「お召し上がりになる」のように定着した形は指摘しません。
 
 ### `wording.okurigana` {#okurigana}
 
@@ -380,7 +400,9 @@ dictOptions = {}
 
 `wording.redundancy`の`allowNodeTypes`の要素は`BlockQuote`・`ListItem`・`Link`・`LinkReference`・`Image`・`Emphasis`・`Strong`・`Delete`・`Code`・`ReferenceDef`のどれかです。`BlockQuote`と`ListItem`は引用とリスト項目の中の段落を対象から外します。`Link`から`Delete`までは一致の先頭がその要素の中にあれば指摘しません。`Code`と`ReferenceDef`は書けますが何も変えません。
 
-`wording.redundancy`の`dictOptions`は`dict1`から`dict6`をキーにする表です。各キーの値は`disabled`(真偽値)と`allows`(パターンの配列)を指定できる表です。`allows`を指定した項目では既定の`allows`を上書きします。 [設定例](../guides/configuration.md#rules)
+`wording.redundancy`の`dictOptions`は`dict1`から`dict7`をキーにする表です。各キーの値は`disabled`(真偽値)と`allows`(パターンの配列)を指定できる表です。`allows`を指定した項目では既定の`allows`を上書きします。 [設定例](../guides/configuration.md#rules)
+
+`dict7`は「あらかじめ事前に」や「予め事前に」を指摘し、どちらか一方を省くよう提案します。
 
 ### `wording.synonyms` {#ja-synonyms}
 

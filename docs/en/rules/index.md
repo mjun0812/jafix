@@ -66,7 +66,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`sentence.repetition`](./examples.mdx#sentence.repetition) | Report | - | Repeated particles, adversative が, conjunctions and sentence endings |
 | [`sentence.successive-word`](./examples.mdx#sentence.successive-word)                           | Report         | On      | Flags repeated words and certain repeated marks, including brackets                                                   |
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | Report         | -       | Flags double negatives such as `ないこともない`                                                                       |
-| [`sentence.inflection`](./examples.mdx#sentence.inflection) | Report | - | Missing ら and extra or missing さ |
+| [`sentence.inflection`](./examples.mdx#sentence.inflection) | Report | - | Missing い or ら and extra or missing さ |
 | [`sentence.enumeration`](./examples.mdx#sentence.enumeration) | Report | - | Runs of short sentences, noun and verb lists and noun endings |
 
 ## Wording {#japanese-wording}
@@ -74,6 +74,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | Rule ID | Kind | Default | Description |
 | --- | --- | --- | --- |
 | [`wording.misuse`](./examples.mdx#wording.misuse) | Report | - | Flags listed usage errors and homophone mix-ups, such as `接続を確率する` |
+| [`wording.double-honorific`](./examples.mdx#wording.double-honorific) | Report | - | Flags double honorific forms such as `ご覧になられる` |
 | [`wording.okurigana`](./examples.mdx#wording.okurigana) | Report | - | Flags doubled or missing okurigana in listed forms |
 | [`wording.redundancy`](./examples.mdx#wording.redundancy)                 | Report         | -       | Flags redundant expressions such as `することができる`                                                                |
 | [`wording.hedging`](./examples.mdx#wording.hedging) | Report | - | Hedges and tentative endings |

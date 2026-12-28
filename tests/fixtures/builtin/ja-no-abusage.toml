@@ -307,3 +307,21 @@ name = "abusage-prh-disable"
 note = "textlintはprh:disableのコメントで文字列の一致を無効にするが、jafixはprh:disableを扱わない"
 text = "値を返却する。 prh:disable"
 findings = ["1:1"]
+
+[[cases]]
+name = "abusage-idiom-ha-ni-kinu"
+text = "歯に絹を着せずに話す。"
+findings = ["1:1"]
+messages = ["誤用の可能性がある: 「歯に絹を着せず」は「歯に衣を着せず」と書く"]
+fixed = "歯に絹を着せずに話す。"
+
+[[cases]]
+name = "abusage-idiom-ha-ni-kinu-variants"
+text = "歯に絹着せぬ。歯に絹着せない。"
+findings = ["1:1", "1:8"]
+messages = ["誤用の可能性がある: 「歯に絹着せぬ」は「歯に衣着せぬ」と書く", "誤用の可能性がある: 「歯に絹着せない」は「歯に衣着せない」と書く"]
+
+[[cases]]
+name = "abusage-idiom-valid"
+text = "歯に衣を着せずに話す。歯に衣着せぬ。歯に衣着せない。絹をまとう。的を得ない説明。"
+findings = []

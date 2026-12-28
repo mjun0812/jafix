@@ -205,6 +205,7 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 | `sentence.enumeration.fragments` | Flags runs of three or more very short sentences, such as `速い。軽い。安い。` | - |
 | `sentence.enumeration.nouns` | Flags sentences that follow `〜のは、` with a list of nouns and no predicate | - |
 | `sentence.enumeration.verbs` | Flags sentences that list verbs with commas and no subject or object, such as `書く、試す、直す。` | - |
+| [`sentence.inflection.i`](#inflection-i) | Flags forms that drop `い`, such as `処理してます` | - |
 | `sentence.inflection.ra` | Flags forms that drop `ら`, such as `見れる` | `technical` |
 | `sentence.inflection.sa` | Flags an extra `さ`, as in `辛さそう`, or a missing `さ`, as in `良そう` | - |
 | `sentence.repetition.conjunctions` | Flags repetition of the first conjunction in sentences that contain one within the same paragraph | `technical` |
@@ -219,6 +220,14 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 | [`sentence.kanji-run`](#max-kanji-continuous-len) | Flags runs of consecutive kanji that exceed the limit | `technical` |
 | [`sentence.successive-word`](#ja-no-successive-word) | Flags repeated words and certain repeated marks, including brackets | `technical` |
 | `sentence.double-negative` | Flags double negatives such as `ないこともない` | `technical` |
+
+### `sentence.inflection.i` {#inflection-i}
+
+Set `sentence.inflection.i = true` under `[rules]` to flag dropped `い` after the connective particles `て` and `で`. For example, the rule suggests `処理しています` for `処理してます` and `読んでいました` for `読んでました`.
+
+The rule also checks expressions that are partly bold or italic. For example, it suggests `読んでいます` for `読んで**ます**`.
+
+The rule checks `ます` and `ました` immediately after the particle and skips Markdown block quotes. It checks dialogue in Japanese quotation marks as prose. Use the [`comments` filter](../guides/filters.md#filters) to keep colloquial wording in specific passages.
 
 ### `sentence.length` {#sentence-length}
 
@@ -250,12 +259,23 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 | `wording.verbal-noun` | Flags verb stems used as nouns after `の`, such as `結果の確かめ` | - |
 | [`wording.technical-style`](#technical-style) | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling | - |
 | [`wording.misuse`](#wording-misuse) | Flags listed usage errors and homophone mix-ups | `standard`, `technical` |
+| [`wording.double-honorific`](#double-honorific) | Flags double honorific forms such as `ご覧になられる` | - |
 | [`wording.okurigana`](#okurigana) | Flags doubled or missing okurigana in listed forms | - |
 | [`wording.redundancy`](#ja-no-redundant-expression) | Flags redundant expressions such as `することができる` | `technical` |
 
 ### `wording.misuse` {#wording-misuse}
 
 The rule uses surrounding words to flag certain homophone mix-ups. It suggests `確立` in `接続を確率する` and `確率` in `障害の発生確立`.
+
+The rule also checks listed idioms. It suggests `歯に衣を着せず` for `歯に絹を着せず`.
+
+### `wording.double-honorific` {#double-honorific}
+
+Set `wording.double-honorific = true` under `[rules]` to flag forms that add the honorific `れる` to `ご覧になる` or `お読みになる`. The suggestion preserves tense and politeness, as in `ご覧になられました` → `ご覧になりました`.
+
+The rule also checks expressions that are partly bold or italic. For example, it suggests `ご覧になりました` for `ご覧に**なられました**`.
+
+The rule checks `られる`, `られた`, `られます`, and `られました`. It leaves expressions such as `お読みになっていらっしゃる` and the established form `お召し上がりになる` as written.
 
 ### `wording.okurigana` {#okurigana}
 
@@ -264,6 +284,8 @@ Set `wording.okurigana = true` to enable this rule. The default is `false`.
 The rule flags doubled kana as in `行ななう` and missing `っ` as in `受け取た` and `受け取たいずれか`. Other verb endings such as `受け取たかった` are outside the missing-`っ` check. Both `行う` and `行なう` are accepted.
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
+
+`dictOptions.dict7` flags `あらかじめ事前に` and `予め事前に` and suggests dropping either of the redundant elements.
 
 [Options and defaults](../../reference/rule-options.md#ja-no-redundant-expression)
 

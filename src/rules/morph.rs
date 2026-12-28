@@ -1,6 +1,7 @@
-//! 形態素解析を使う20ルール
+//! 形態素解析を使うルール
 
 mod dict;
+mod double_honorific;
 mod hiragana;
 mod hiragana_dict;
 mod ja_no_abusage;
@@ -13,6 +14,7 @@ mod no_double_negative_ja;
 mod no_doubled_conjunction;
 mod no_doubled_conjunctive_particle_ga;
 mod no_doubled_joshi;
+mod no_dropping_the_i;
 mod no_dropping_the_ra;
 mod no_insert_dropping_sa;
 mod no_mix_dearu_desumasu;
@@ -31,7 +33,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::morph::{self, Token};
-use crate::prose::{Context, Document, Inline, InlineKind};
+use crate::prose::{Context, Document, Inline, InlineKind, InlineNodeKind, Source};
 use crate::sentence::{self, Sentence};
 
 use self::dict::ABUSAGES;
@@ -122,6 +124,9 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         }
         reports.extend(styles.reports(rule));
     }
+    if builtin.no_dropping_the_i || builtin.double_honorific {
+        report_usage(src, document, builtin, skips_japanese, &mut reports);
+    }
     let hiragana = (builtin.ja_hiragana_hojodoushi.is_some()
         || builtin.ja_keishikimeishi.is_some()
         || builtin.ja_hiragana_fukushi.is_some()
@@ -206,6 +211,66 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         reports.extend(occurrences.report(rule));
     }
     reports
+}
+
+fn report_usage(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    skips_japanese: impl Fn(usize) -> bool,
+    reports: &mut Vec<Report>,
+) {
+    let markers: HashSet<usize> = document
+        .inline_nodes
+        .iter()
+        .filter_map(|node| {
+            let len = match node.kind {
+                InlineNodeKind::Emphasis => 1,
+                InlineNodeKind::Strong => 2,
+                _ => return None,
+            };
+            let range = &node.range;
+            Some((range.start..range.start + len).chain(range.end - len..range.end))
+        })
+        .flatten()
+        .collect();
+    // 太字と強調の記号だけを飛ばす。コードや画像などを挟む本文は別々に解析する。
+    for parts in document.texts.chunk_by(|left, right| {
+        left.range.end < right.range.start
+            && (left.range.end..right.range.start).all(|offset| markers.contains(&offset))
+    }) {
+        let first = &parts[0];
+        if skips_japanese(first.range.start)
+            || (first.context.blockquote && !builtin.double_honorific)
+        {
+            continue;
+        }
+        let joined = (parts.len() > 1)
+            .then(|| Source::join(src, parts.iter().map(|part| part.range.clone())));
+        let (start, text) = joined.as_ref().map_or_else(
+            || (first.range.start, &src[first.range.clone()]),
+            |source| (0, source.value.as_str()),
+        );
+        let tokens = morph::tokenize(text);
+        let analyzed = AnalyzedProse {
+            start,
+            context: first.context,
+            text,
+            tokens: &tokens,
+        };
+        let first_report = reports.len();
+        if builtin.no_dropping_the_i {
+            reports.extend(no_dropping_the_i::report(&analyzed));
+        }
+        if builtin.double_honorific {
+            reports.extend(double_honorific::report(&analyzed));
+        }
+        if let Some(source) = joined {
+            for report in &mut reports[first_report..] {
+                report.range = source.range(report.range.clone());
+            }
+        }
+    }
 }
 
 fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {

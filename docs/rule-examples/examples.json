@@ -187,9 +187,11 @@
         },
         {
           "rule": "sentence.inflection",
-          "text": "ログは画面で見られます。履歴もここから見れます。",
-          "mark": "れ",
-          "value": "{ ra = true }"
+          "text": "処理してます。本を読んでました。履歴もここから見れます。",
+          "mark": ["してます", "読んでました", "れ"],
+          "value": "{ i = true, ra = true }",
+          "note": "「しています」「読んでいました」のように「い」を補う候補を出します。",
+          "note_en": "The rule suggests restoring い, as in しています and 読んでいました."
         },
         {
           "rule": "sentence.enumeration",
@@ -206,13 +208,21 @@
       "rules": [
         {
           "rule": "wording.misuse",
-          "text": "接続を確率した後、障害の発生確立を求めます。",
+          "text": "接続を確率した後、障害の発生確立を求めます。\n歯に絹を着せずに話す。",
           "mark": [
             "確率",
-            "確立"
+            "確立",
+            "歯に絹を着せず"
           ],
-          "note": "「接続を確率した」では「確立」、「障害の発生確立」では「確率」を候補に出します。",
-          "note_en": "The rule suggests 確立 for establishing the connection and 確率 for the probability of a failure."
+          "note": "「接続を確率した」では「確立」、「障害の発生確立」では「確率」、「歯に絹を着せず」では「歯に衣を着せず」を候補に出します。",
+          "note_en": "The rule suggests 確立 for establishing the connection, 確率 for the probability of a failure, and 衣 in the idiom 歯に衣を着せず."
+        },
+        {
+          "rule": "wording.double-honorific",
+          "text": "資料をご覧になられました。手紙をお読みになりました。",
+          "mark": "ご覧になられました",
+          "note": "尊敬語が重なった「ご覧になられました」に「ご覧になりました」を候補として出します。",
+          "note_en": "The rule suggests ご覧になりました to remove the repeated honorific and preserve the polite past tense."
         },
         {
           "rule": "wording.okurigana",
@@ -226,8 +236,10 @@
         },
         {
           "rule": "wording.redundancy",
-          "text": "設定は変更することができます。値はコマンドからも指定できます。",
-          "mark": "することができます"
+          "text": "設定は変更することができます。\nあらかじめ事前に登録する。",
+          "mark": ["することができます", "あらかじめ事前に"],
+          "note": "「あらかじめ」か「事前に」のどちらかを省くと、意味を保てます。",
+          "note_en": "Removing either あらかじめ or 事前に preserves the meaning."
         },
         {
           "rule": "wording.hedging",

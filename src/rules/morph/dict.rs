@@ -542,9 +542,9 @@ pub const ABUSAGES: [Phrase; 6] = [
     },
 ];
 
-/// `ja-no-abusage` のうち、文字列で見つける73件。textlint-rule-ja-no-abusage 3.0.0 の `dict/prh.yml` から作った。
+/// `ja-no-abusage` のうち、文字列で見つける用例。textlint-rule-ja-no-abusage 3.0.0 の `dict/prh.yml` に独自の用例を加えた。
 /// `pattern` は `regex` crateの正規表現、`expected` は置き換え後の文字列で、`$1` などは一致したグループである
-pub const ABUSAGE_WORDS: [Word; 73] = [
+pub const ABUSAGE_WORDS: [Word; 74] = [
     Word {
         pattern: "値を返却する",
         expected: "値を返す",
@@ -837,11 +837,15 @@ pub const ABUSAGE_WORDS: [Word; 73] = [
         pattern: "一同に会する",
         expected: "一堂に会する",
     },
+    Word {
+        pattern: "歯に絹(を?着せ(?:ず|ぬ|ない))",
+        expected: "歯に衣$1",
+    },
 ];
 
-/// `ja-no-redundant-expression` の辞書。textlint-rule-ja-no-redundant-expression 4.0.1 の `lib/dictionary.js` から作った。
+/// `ja-no-redundant-expression` の辞書。textlint-rule-ja-no-redundant-expression 4.0.1 の `lib/dictionary.js` に独自の用例を加えた。
 /// `allows` は、一致したトークンの表層をつなげた文字列に当てる既定のパターンで、`js_regex::pattern` で読む
-pub const REDUNDANTS: [Redundant; 6] = [
+pub const REDUNDANTS: [Redundant; 7] = [
     Redundant {
         id: "dict1",
         pattern: &[
@@ -1179,6 +1183,15 @@ pub const REDUNDANTS: [Redundant; 6] = [
             "/^[ァ-ヶ]+を.?実行/",
             "/^[a-zA-Z]+を.?実行/",
         ],
+    },
+    Redundant {
+        id: "dict7",
+        pattern: &[
+            expect(&[(Surface, &["あらかじめ", "予め"])]),
+            expect(&[(Surface, &["事前"])]),
+            expect(&[(Surface, &["に"]), PARTICLE]),
+        ],
+        allows: &[],
     },
 ];
 
