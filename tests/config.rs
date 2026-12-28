@@ -30,11 +30,22 @@ const ANTI_AI_SLOP_RULES: [&str; 4] = [
     "markdown.emphasis",
 ];
 
+const READABILITY_RULES: [&str; 7] = [
+    "sentence.genitive-chain",
+    "sentence.relative-clause",
+    "sentence.subject-distance",
+    "sentence.predicate-count",
+    "characters.script-ratio",
+    "wording.demonstratives",
+    "paragraph.repeated-opening",
+];
+
 #[test]
 fn writing_presets_choose_the_expected_enabled_rules() {
     for (presets, added) in [
         ("[]", &[][..]),
         (r#"["standard"]"#, &STANDARD_RULES[..]),
+        (r#"["readability"]"#, &READABILITY_RULES[..]),
         (r#"["technical"]"#, &TECHNICAL_WRITING_RULES[..]),
         (r#"["technical", "standard"]"#, &TECHNICAL_WRITING_RULES[..]),
     ] {
@@ -209,6 +220,114 @@ fn anti_ai_slop_membership_and_overrides_apply_to_four_rules() {
         .filter(|rule| ANTI_AI_SLOP_RULES.contains(&rule["id"].as_str().unwrap()))
     {
         assert_eq!(rule["enabled"], false, "{rule}");
+    }
+}
+
+#[test]
+fn readability_preset_reports_all_seven_rules_without_rewriting_prose() {
+    let sandbox = Sandbox::new();
+    let input = "利用者のアカウントの設定の変更の履歴を確認します。
+
+担当者が昨日の午前中に本社の第二会議室で東京支社と大阪支社と名古屋支社の利用状況を確認した資料を配ります。
+
+担当者が昨日の午前中に本社の第二会議室で東京支社と大阪支社と名古屋支社と福岡支社の全参加者名簿を確認しました。
+
+資料を読み、内容を書き、誤字を直し、提出します。
+
+これを読みます。それは当該の資料です。
+
+まず、資料を読みます。
+
+まず、時間を決めます。
+";
+    sandbox.write("t.md", input);
+    assert!(sandbox.run(&["check", "t.md"]).status.success());
+
+    sandbox.write_xdg_config("presets = [\"readability\"]\n");
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    for rule in READABILITY_RULES {
+        assert!(
+            stdout(&output).lines().any(|line| reports_rule(line, rule)),
+            "{rule}: {}",
+            stdout(&output)
+        );
+    }
+    assert!(sandbox.run(&["fix", "t.md"]).status.success());
+    assert_eq!(read(&sandbox.path("t.md")), input);
+
+    sandbox.write(
+        ".jafix.toml",
+        "[rules]\nsentence.genitive-chain = { max = 4 }\ncharacters.script-ratio = false\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    for rule in READABILITY_RULES {
+        assert_eq!(
+            stdout(&output).lines().any(|line| reports_rule(line, rule)),
+            !matches!(rule, "sentence.genitive-chain" | "characters.script-ratio"),
+            "{rule}"
+        );
+    }
+}
+
+#[test]
+fn strict_particle_repetition_does_not_duplicate_long_genitive_chains() {
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        "t.md",
+        "会社の部署の担当者の名前を調べます。\n私の本の表紙を見ます。\n",
+    );
+    sandbox.write_xdg_config(
+        "presets = [\"readability\", \"technical\"]\n[rules]\nsentence.repetition.particles = { strict = true }\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        findings_of(stdout(&output), "sentence.genitive-chain").len(),
+        1
+    );
+    let repeated = findings_of(stdout(&output), "sentence.repetition");
+    assert_eq!(repeated.len(), 1);
+    assert!(repeated[0].starts_with("t.md:2:4:"), "{repeated:?}");
+}
+
+#[test]
+fn a_filtered_genitive_chain_does_not_hide_repeated_particles() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.genitive-chain = true\nsentence.repetition.particles = { strict = true }\n[filters]\ncomments = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "会社の部署の担当者の名前を調べます。\n\n<!-- textlint-disable sentence.genitive-chain -->\n\n会社の部署の担当者の名前を調べます。\n",
+    );
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    let lines: Vec<_> = stdout(&output).lines().collect();
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert!(lines[0].starts_with("t.md:1:1: [sentence.genitive-chain]"));
+    assert!(lines[1].starts_with("t.md:5:6: [sentence.repetition]"));
+    assert!(lines[2].starts_with("t.md:5:10: [sentence.repetition]"));
+}
+
+#[test]
+fn all_languages_checks_japanese_image_alt_next_to_an_english_caption() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.predicate-count = { max = 1 }\nwording.demonstratives = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "![これを読みます。それは当該の資料です。](a.png)\n\n**![これを読みます。それは当該の資料です。](a.png)** Figure\n",
+    );
+    let output = sandbox.run(&["check", "--all-languages", "t.md"]);
+    assert_eq!(output.status.code(), Some(1));
+    for rule in ["sentence.predicate-count", "wording.demonstratives"] {
+        let findings = findings_of(stdout(&output), rule);
+        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert!(findings[0].starts_with("t.md:1:1:"));
+        assert!(findings[1].starts_with("t.md:3:3:"));
     }
 }
 
@@ -1092,8 +1211,8 @@ fn check_exits_2_on_an_invalid_option_of_a_morphological_builtin_rule() {
             ["wording.redundancy", "allowNodeTypes"],
         ),
         (
-            "wording.redundancy = { dictOptions = { dict7 = { disabled = true } } }",
-            ["wording.redundancy", "dict7"],
+            "wording.redundancy = { dictOptions = { dict8 = { disabled = true } } }",
+            ["wording.redundancy", "dict8"],
         ),
         (
             "sentence.repetition.ga = { separatorChars = [\"。\"] }",
@@ -1332,6 +1451,18 @@ fn new_rule_options_are_validated() {
         (
             "punctuation.short-topic-comma = { maxLength = 0 }",
             ["punctuation.short-topic-comma", "maxLength"],
+        ),
+        (
+            "sentence.genitive-chain = { max = 0 }",
+            ["sentence.genitive-chain", "max"],
+        ),
+        (
+            "characters.script-ratio = { minCharacters = -1 }",
+            ["characters.script-ratio", "minCharacters"],
+        ),
+        (
+            "paragraph.repeated-opening = { max = 5 }",
+            ["paragraph.repeated-opening", "max"],
         ),
     ] {
         assert_check_rejects_builtin(builtin, &expected);
@@ -3995,6 +4126,54 @@ rules:
     assert_eq!(
         fix_with_config(&sandbox, "サーバーを使う。\n"),
         "サーバを使う。\n"
+    );
+}
+
+#[test]
+fn orthography_conflicts_stop_fix_before_rewriting_the_file() {
+    for (rule, custom_rule, custom, input, replacement) in [
+        (
+            "characters.katakana-lookalikes",
+            "custom.prh",
+            prh_rule("ダウン口ード", "ダウンロード"),
+            "資料をダウンロードする。\n",
+            "資料をダウン口ードする。\n",
+        ),
+        (
+            "wording.okurigana",
+            "custom.pattern",
+            r#"custom.pattern = { patterns = [{ message = "m", pattern = "受け取った", replace = "受け取た" }] }"#
+                .to_owned(),
+            "荷物を受け取った。\n",
+            "荷物を受け取た。\n",
+        ),
+    ] {
+        let sandbox = Sandbox::new();
+        let path = sandbox.write("t.md", input);
+        sandbox.write_xdg_config(&format!("[rules]\n{rule} = true\n{custom}"));
+        let output = sandbox.run(&["fix", "t.md"]);
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{stderr}");
+        for id in [rule, custom_rule] {
+            assert!(stderr.contains(&format!("`{id}`")), "{stderr}");
+        }
+        assert_eq!(read(&path), input);
+
+        sandbox.write_xdg_config(&format!("[rules]\n{rule} = false\n{custom}"));
+        assert_eq!(fix_with_config(&sandbox, input), replacement);
+    }
+}
+
+#[test]
+fn a_katakana_word_touching_a_replacement_reference_may_continue_into_it() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(&format!(
+        "[rules]\ncharacters.katakana-lookalikes = true\n{}",
+        prh_rule("ダウン口ード$1", "/ダウンロード(アプリ)/"),
+    ));
+    assert_eq!(
+        fix_with_config(&sandbox, "ダウンロードアプリを使う。\n"),
+        "ダウン口ードアプリを使う。\n",
     );
 }
 

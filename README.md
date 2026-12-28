@@ -1,4 +1,7 @@
-# jafix
+<h1 align="center">
+  <img src="docs/public/icon.svg" width="112" alt=""><br>
+  jafix
+</h1>
 
 jafixはtextlintの日本語向けルールをRustで実装した高速なLinterです。
 バイナリ1つで文章をチェックし、直せる箇所は自動で修正できます。
@@ -37,7 +40,7 @@ jafix fix example.txt
 ```
 
 `check` はファイルを書き換えず、ルールに当たった箇所を表示します。`fix` は修正ルールを適用してファイルに保存します。
-どちらもMarkdownの構文に従って本文を判定し、コードブロックなどを対象から外します。
+Markdownでは本文を校正します。`check`は[対応するソースファイル](https://mjunya.com/jafix/reference/cli.html#source-files)のコメントや静的文字列も校正します。
 
 入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/reference/output.html#encoding)
 Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。
@@ -81,7 +84,7 @@ jafix lang example.md
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
 
-一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。
+一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。修飾の長さや段落の書き出しなどを調べるには[`readability`を指定します](https://mjunya.com/jafix/reference/rule-options#readability)。
 
 ```toml
 presets = ["technical", "anti-ai-slop"]

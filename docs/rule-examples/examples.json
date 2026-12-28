@@ -45,6 +45,20 @@
           "value": "{ notation = true }"
         },
         {
+          "rule": "characters.number-conversion",
+          "text": "参加者は3万人(3,000人)です。",
+          "mark": "3万人(3,000人)",
+          "note": "括弧で併記した割合の換算も確かめます。",
+          "note_en": "The rule also checks percentages written with parenthesized conversions."
+        },
+        {
+          "rule": "characters.number-range-consistency",
+          "text": "100件以上50件以下を対象にします。",
+          "mark": "100件以上50件以下",
+          "note": "境界値を含むかどうかの注記との食い違いも指摘します。",
+          "note_en": "The rule also flags notes that contradict whether a boundary is included."
+        },
+        {
           "rule": "characters.common-kanji",
           "text": "処理の顛末をログに残します。",
           "mark": "顛"
@@ -64,6 +78,11 @@
           "note_en": "The two characters look the same but have different code points."
         },
         {
+          "rule": "characters.katakana-lookalikes",
+          "text": "ファイルをダウン口ードします。",
+          "mark": "口"
+        },
+        {
           "rule": "characters.normalization",
           "text": "パッケージを更新します。"
         },
@@ -76,6 +95,12 @@
           "rule": "characters.unnatural-alphabet",
           "text": "C言語のプロジェクトをgビルドします。",
           "mark": "g"
+        },
+        {
+          "rule": "characters.script-ratio",
+          "text": "手順を読み、テストを実行します。",
+          "mark": "手順を読み、テストを実行します。",
+          "value": "{ minCharacters = 10 }"
         }
       ]
     },
@@ -167,15 +192,65 @@
         },
         {
           "rule": "sentence.inflection",
-          "text": "ログは画面で見られます。履歴もここから見れます。",
-          "mark": "れ",
-          "value": "{ ra = true }"
+          "text": "処理してます。本を読んでました。履歴もここから見れます。",
+          "mark": ["してます", "読んでました", "れ"],
+          "value": "{ i = true, ra = true }",
+          "note": "「しています」「読んでいました」のように「い」を補う候補を出します。",
+          "note_en": "The rule suggests restoring い, as in しています and 読んでいました."
         },
         {
           "rule": "sentence.enumeration",
           "text": "テストが通りました。速い。軽い。安い。",
           "mark": "速い。軽い。安い。",
           "value": "{ fragments = true }"
+        },
+        {
+          "rule": "sentence.particles",
+          "text": "ファイルをに保存する。\nこの機能を依存しています。",
+          "mark": ["をに", "を"],
+          "value": "{ sequence = true, case = true }",
+          "note_en": "Check which particle belongs in をに. With 依存する, use に for what something depends on."
+        },
+        {
+          "rule": "sentence.negative-agreement",
+          "text": "管理者しか実行できます。\n決して削除します。めったに発生します。",
+          "mark": ["しか", "決して", "めったに"],
+          "note_en": "These words call for a negative predicate. For the first sentence, try 管理者しか実行できません or 管理者だけが実行できます."
+        },
+        {
+          "rule": "sentence.parallelism",
+          "text": "データの取得と保存することができます。\nファイルを開いたり、編集します。",
+          "mark": ["取得と保存する", "編集します"],
+          "value": "{ forms = true, tari = true }",
+          "note_en": "Try matching noun forms (取得と保存をする) or adding たり to the second verb (編集したりします)."
+        },
+        {
+          "rule": "sentence.subject-predicate",
+          "text": "この機能の目的は、処理時間を短縮します。",
+          "mark": "目的は、処理時間を短縮します",
+          "note_en": "Either state the purpose with 短縮することです or make the feature the topic with この機能は."
+        },
+        {
+          "rule": "sentence.genitive-chain",
+          "text": "利用者のアカウントの設定の変更の履歴を確認します。",
+          "mark": "利用者のアカウントの設定の変更の履歴"
+        },
+        {
+          "rule": "sentence.relative-clause",
+          "text": "担当者が昨年の会議で各部署からの要望を整理していた資料を配ります。",
+          "value": "{ max = 20 }",
+          "mark": "担当者が昨年の会議で各部署からの要望を整理していた資料"
+        },
+        {
+          "rule": "sentence.subject-distance",
+          "text": "担当者が昨日の会議で各部署の月別の集計結果を確認しました。",
+          "value": "{ max = 15 }",
+          "mark": "担当者が昨日の会議で各部署の月別の集計結果を確認し"
+        },
+        {
+          "rule": "sentence.predicate-count",
+          "text": "資料を読み、内容を書き、誤字を直し、提出します。",
+          "mark": "資料を読み、内容を書き、誤字を直し、提出し"
         }
       ]
     },
@@ -186,16 +261,38 @@
       "rules": [
         {
           "rule": "wording.misuse",
-          "text": "例外を補足して、メソッドの返却値を確認します。",
+          "text": "接続を確率した後、障害の発生確立を求めます。\n歯に絹を着せずに話す。",
           "mark": [
-            "例外を補足",
-            "メソッドの返却値"
-          ]
+            "確率",
+            "確立",
+            "歯に絹を着せず"
+          ],
+          "note": "「接続を確率した」では「確立」、「障害の発生確立」では「確率」、「歯に絹を着せず」では「歯に衣を着せず」を候補に出します。",
+          "note_en": "The rule suggests 確立 for establishing the connection, 確率 for the probability of a failure, and 衣 in the idiom 歯に衣を着せず."
+        },
+        {
+          "rule": "wording.double-honorific",
+          "text": "資料をご覧になられました。手紙をお読みになりました。",
+          "mark": "ご覧になられました",
+          "note": "尊敬語が重なった「ご覧になられました」に「ご覧になりました」を候補として出します。",
+          "note_en": "The rule suggests ご覧になりました to remove the repeated honorific and preserve the polite past tense."
+        },
+        {
+          "rule": "wording.okurigana",
+          "text": "式を行ななう。荷物を受け取た。",
+          "mark": [
+            "な",
+            "た"
+          ],
+          "note": "重複した仮名と、抜けた「っ」の直後を指摘します。",
+          "note_en": "The rule marks the repeated kana and the character after the missing っ."
         },
         {
           "rule": "wording.redundancy",
-          "text": "設定は変更することができます。値はコマンドからも指定できます。",
-          "mark": "することができます"
+          "text": "設定は変更することができます。\nあらかじめ事前に登録する。",
+          "mark": ["することができます", "あらかじめ事前に"],
+          "note": "「あらかじめ」か「事前に」のどちらかを省くと、意味を保てます。",
+          "note_en": "Removing either あらかじめ or 事前に preserves the meaning."
         },
         {
           "rule": "wording.hedging",
@@ -226,6 +323,23 @@
             "まず最初に",
             "することができます"
           ]
+        },
+        {
+          "rule": "wording.demonstratives",
+          "text": "これを読みます。それは当該の資料です。",
+          "mark": "当該"
+        }
+      ]
+    },
+    {
+      "id": "paragraphs",
+      "title": "段落",
+      "title_en": "Paragraphs",
+      "rules": [
+        {
+          "rule": "paragraph.repeated-opening",
+          "text": "まず、資料を読みます。\n\nまず、時間を決めます。",
+          "mark": "まず"
         }
       ]
     },
@@ -283,6 +397,20 @@
           "mark": "木",
           "note": "曜日が合う日付は指摘しません。",
           "note_en": "A date whose weekday is correct is not reported."
+        },
+        {
+          "rule": "markdown.date-consistency",
+          "text": "締め切りは2026年2月29日です。",
+          "mark": "2026年2月29日",
+          "note": "和暦と西暦を併記した日付の食い違いも指摘します。",
+          "note_en": "The rule also flags inconsistencies between Gregorian and Japanese-era dates."
+        },
+        {
+          "rule": "markdown.list-count-mismatch",
+          "text": "次の3つを確認します。\n\n- 設定\n- 入力\n- 出力\n- ログ",
+          "mark": "3つを確認します。",
+          "note": "同じ階層にあるリスト項目の数を比べます。",
+          "note_en": "The rule counts list items at the same level."
         }
       ]
     },

@@ -38,16 +38,25 @@
   margin: 0;
   padding: 18px;
   border: 1px solid var(--rp-c-divider-light);
-  border-radius: 12px;
+  border-radius: 0.8rem;
+  box-shadow: var(--rp-shadow-1);
+  font-size: 0.9rem;
 }
 
-.config-section legend, .config-section h2, .config-output h2, .config-section > summary {
+.config-section > legend, .config-section h2, .config-output h2, .config-section > summary {
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 17px;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.5;
+}
+
+.config-section h3 {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-weight: 550;
 }
 
 .config-import input[type="file"] {
@@ -63,12 +72,23 @@
   overflow-wrap: anywhere;
 }
 
-.config-section legend {
-  padding-inline: 6px;
+/* legendは枠線の上に描かれるので、floatで枠の中に入れる */
+.config-section > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.config-section > legend + * {
+  clear: both;
 }
 
 .config-destinations {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.config-preset + .config-preset {
+  margin-top: 8px;
 }
 
 .config-destinations label, .config-preset {
@@ -156,7 +176,7 @@
 
 .config-visibility-switch[aria-checked='true'] .config-switch-track::before {
   transform: translateX(16px);
-  background: #fff;
+  background: var(--rp-c-bg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -328,8 +348,9 @@
 
 .config-actions button {
   padding: 8px 14px;
-  border-radius: 8px;
-  font-weight: 650;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+  font-weight: 550;
 }
 
 .config-copy {
@@ -347,11 +368,11 @@
 
 .config-download {
   background: var(--rp-c-brand);
-  color: #fff;
+  color: var(--rp-c-bg);
 }
 
 .config-download:hover:not(:disabled) {
-  background: var(--rp-c-brand-dark);
+  opacity: 0.85;
 }
 
 .config-actions button:disabled {

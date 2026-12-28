@@ -225,3 +225,27 @@ name = "redundant-surrogate"
 note = "textlintは前にある絵文字の分だけ1文字左に出す (1:3)。jafixは一致の最初のトークン `する` の位置に出す"
 text = "\U0001f600解析することができます。"
 findings = ["1:4"]
+
+[[cases]]
+name = "redundant-dict7"
+text = "あらかじめ事前に登録する。"
+findings = ["1:1"]
+messages = ["冗長な表現「あらかじめ事前に」(dict7): 「あらかじめ」か「事前に」を省ける"]
+fixed = "あらかじめ事前に登録する。"
+
+[[cases]]
+name = "redundant-dict7-kanji"
+text = "予め事前に登録する。"
+findings = ["1:1"]
+messages = ["冗長な表現「予め事前に」(dict7): 「予め」か「事前に」を省ける"]
+
+[[cases]]
+name = "redundant-dict7-valid"
+text = "事前に登録する。あらかじめ登録する。予め登録する。"
+findings = []
+
+[[cases]]
+name = "redundant-dict7-disabled"
+builtin = "wording.redundancy = { dictOptions = { dict7 = { disabled = true } } }"
+text = "あらかじめ事前に登録する。"
+findings = []

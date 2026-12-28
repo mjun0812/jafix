@@ -113,7 +113,8 @@ for n in 10 100 1000; do
         printf '%s\n' "$block"
     done >"$work/files/blocks-$n.md"
 done
-cp README.md "$work/files/README.md"
+# READMEの更新で比較対象の文章やサイズが変わらないよう、掲載時の版を使う。
+git show 0d414e1:README.md >"$work/files/README.md"
 files=(blocks-10 README blocks-100 blocks-1000)
 
 echo "## 環境"
@@ -166,14 +167,14 @@ echo "| 場面 | ファイル | jafix | textlint | 倍率 |"
 echo "| --- | --- | --: | --: | --: |"
 for scene in check fix hook; do
     for file in "${files[@]}"; do
-        size=$(($(wc -c <"$work/files/$file.md") / 1024))
+        size=$(wc -c <"$work/files/$file.md" | LC_ALL=C awk '{printf "%.3g", $1 / 1024}')
         # hyperfine 2.xは `summary` に、1.xは結果の直下に平均を書く。メモリは2.xだけが書く
-        jq -r --arg scene "$scene" --arg file "$file.md (${size}KB)" '
+        jq -r --arg scene "$scene" --arg file "$file.md ($size KiB)" '
             def mean: .summary.time_wall_clock.mean // .mean;
-            def cell: "\(mean * 10000 | round / 10)ms"
-                + (if .summary.memory_peak_resident then " / \(.summary.memory_peak_resident.mean / 1048576 | round)MB" else "" end);
+            def cell($scale): "\(mean * 1000 * $scale | round / $scale)ms"
+                + (if .summary.memory_peak_resident then " / \(.summary.memory_peak_resident.mean / 1048576 | round)MiB" else "" end);
             .results as [$jafix, $textlint]
-            | "| \($scene) | \($file) | \($jafix | cell) | \($textlint | cell) | \(($textlint | mean) / ($jafix | mean) | round)倍 |"
+            | "| \($scene) | \($file) | \($jafix | cell(100)) | \($textlint | cell(10)) | \(($textlint | mean) / ($jafix | mean) | round)倍 |"
         ' "$results/$scene-$file.json"
     done
 done

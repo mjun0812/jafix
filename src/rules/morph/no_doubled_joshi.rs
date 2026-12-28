@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::morph::Token;
 use crate::rules::builtin::NoDoubledJoshi;
 use crate::rules::{Report, RuleId};
@@ -5,7 +7,11 @@ use crate::rules::{Report, RuleId};
 use super::Analyzed;
 
 /// 同じ助詞が、数えるトークンの列で `min_interval` 以下の間隔で続いたら、後ろの助詞に指摘を出す
-pub(super) fn report(sentence: &Analyzed, rule: &NoDoubledJoshi) -> Vec<Report> {
+pub(super) fn report(
+    sentence: &Analyzed,
+    rule: &NoDoubledJoshi,
+    visible_chains: &[Range<usize>],
+) -> Vec<Report> {
     let merged = merge(&sentence.tokens);
     // `merged` の中の番号。並びの位置の差が、助詞の間隔になる
     let countable: Vec<usize> = (0..merged.len())
@@ -41,8 +47,13 @@ pub(super) fn report(sentence: &Analyzed, rule: &NoDoubledJoshi) -> Vec<Report> 
             continue;
         }
         for (pair, &i) in positions.windows(2).zip(&indices[1..]) {
-            if pair[1] - pair[0] <= rule.min_interval {
-                let particle = &merged[i];
+            let particle = &merged[i];
+            let in_chain = particle.pos_detail_1 == "連体化"
+                && visible_chains.iter().any(|range| {
+                    range.contains(&merged[countable[pair[0]]].token.range.start)
+                        && range.contains(&particle.token.range.start)
+                });
+            if pair[1] - pair[0] <= rule.min_interval && !in_chain {
                 reports.push(sentence.report(
                     particle.token,
                     RuleId::NoDoubledJoshi,
@@ -52,12 +63,16 @@ pub(super) fn report(sentence: &Analyzed, rule: &NoDoubledJoshi) -> Vec<Report> 
         }
     }
     if let Some(max_no_chain) = rule.max_no_chain {
-        reports.extend(no_chain_reports(sentence, max_no_chain));
+        reports.extend(no_chain_reports(sentence, max_no_chain, visible_chains));
     }
     reports
 }
 
-fn no_chain_reports(sentence: &Analyzed, min_chain: usize) -> Vec<Report> {
+fn no_chain_reports(
+    sentence: &Analyzed,
+    min_chain: usize,
+    visible_chains: &[Range<usize>],
+) -> Vec<Report> {
     let mut reports = Vec::new();
     let mut chain: Vec<&Token> = Vec::new();
     for token in &sentence.tokens {
@@ -66,10 +81,22 @@ fn no_chain_reports(sentence: &Analyzed, min_chain: usize) -> Vec<Report> {
             continue;
         }
         if breaks_no_chain(token) {
-            flush_no_chain(sentence, min_chain, &mut chain, &mut reports);
+            flush_no_chain(
+                sentence,
+                min_chain,
+                &mut chain,
+                visible_chains,
+                &mut reports,
+            );
         }
     }
-    flush_no_chain(sentence, min_chain, &mut chain, &mut reports);
+    flush_no_chain(
+        sentence,
+        min_chain,
+        &mut chain,
+        visible_chains,
+        &mut reports,
+    );
     reports
 }
 
@@ -77,16 +104,22 @@ fn flush_no_chain(
     sentence: &Analyzed,
     min_chain: usize,
     chain: &mut Vec<&Token>,
+    visible_chains: &[Range<usize>],
     reports: &mut Vec<Report>,
 ) {
     if chain.len() >= min_chain {
         let first = chain.first().unwrap();
         let last = chain.last().unwrap();
-        reports.push(Report {
-            range: sentence.source(first).start..sentence.source(last).end,
-            rule: RuleId::NoDoubledJoshi.name(),
-            message: format!("連体化の「の」が{}回連続している", chain.len()).into(),
-        });
+        if !visible_chains
+            .iter()
+            .any(|range| range.start <= first.range.start && last.range.end <= range.end)
+        {
+            reports.push(Report {
+                range: sentence.source(first).start..sentence.source(last).end,
+                rule: RuleId::NoDoubledJoshi.name(),
+                message: format!("連体化の「の」が{}回連続している", chain.len()).into(),
+            });
+        }
     }
     chain.clear();
 }

@@ -69,6 +69,7 @@ Select presets by purpose in the top-level `presets` array. Each preset enables 
 | `standard` | General Japanese prose. Checks sentence length, style consistency, Japanese comma count and word usage | 11 |
 | `technical` | Includes all general checks and adds checks for numbers, punctuation, repeated particles and redundant expressions | 22 |
 | `anti-ai-slop` | [Draft residue, boilerplate, AI vocabulary and list formatting](../rules/index.md#anti-ai-slop) | 11 |
+| `readability` | [Long modifiers, predicate counts, script proportions, demonstratives and paragraph openings](../reference/rule-options.md#readability) | 14 |
 
 With no other settings, the following combination enables 26 rules. The individual setting raises the sentence length limit to 120 characters.
 

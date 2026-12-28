@@ -43,11 +43,26 @@ pub struct Builtin {
     pub no_doubled_conjunctive_particle_ga: bool,
     pub no_double_negative_ja: bool,
     pub no_doubled_joshi: Option<NoDoubledJoshi>,
+    pub particle_sequence: bool,
+    pub case_particle: bool,
+    pub negative_agreement: bool,
+    pub parallel_forms: bool,
+    pub missing_tari: bool,
+    pub subject_predicate: bool,
+    pub genitive_chain: Option<usize>,
+    pub relative_clause: Option<usize>,
+    pub subject_distance: Option<usize>,
+    pub predicate_count: Option<usize>,
+    pub script_ratio: Option<usize>,
+    pub demonstratives: Option<usize>,
+    pub repeated_opening: Option<usize>,
     pub no_dropping_the_ra: bool,
+    pub no_dropping_the_i: bool,
     pub ja_no_weak_phrase: bool,
     pub ja_no_successive_word: Option<JaNoSuccessiveWord>,
     pub ja_no_abusage: bool,
     pub ja_no_redundant_expression: Option<JaNoRedundantExpression>,
+    pub double_honorific: bool,
     pub no_ai_list_formatting: Option<NoAiListFormatting>,
     pub no_ai_hype_expressions: Option<NoAiHypeExpressions>,
     pub no_ai_emphasis_patterns: Option<NoAiEmphasisPatterns>,
@@ -70,6 +85,8 @@ pub struct Builtin {
     pub ja_space_around_strong: Option<JaSpaceAround>,
     pub no_mixed_zenkaku_and_hankaku_alphabet: Option<NoMixedZenkakuAndHankakuAlphabet>,
     pub no_kangxi_radicals: bool,
+    pub katakana_lookalikes: bool,
+    pub okurigana: bool,
     pub jtf_style: JtfStyle,
     pub ja_hiragana_hojodoushi: Option<JaHiragana>,
     pub ja_keishikimeishi: Option<JaKeishikimeishi>,
@@ -79,6 +96,10 @@ pub struct Builtin {
     pub no_synonyms: Option<NoSynonyms>,
     pub no_todo: bool,
     pub date_weekday_mismatch: Option<DateWeekdayMismatch>,
+    pub date_consistency: bool,
+    pub number_conversion: bool,
+    pub number_range_consistency: bool,
+    pub list_count_mismatch: bool,
     pub no_dead_link: Option<NoDeadLink>,
     pub terminology: Option<Terminology>,
     pub spelling: Option<Spelling>,
@@ -141,11 +162,26 @@ impl Default for Builtin {
             no_doubled_conjunctive_particle_ga: false,
             no_double_negative_ja: false,
             no_doubled_joshi: None,
+            particle_sequence: false,
+            case_particle: false,
+            negative_agreement: false,
+            parallel_forms: false,
+            missing_tari: false,
+            subject_predicate: false,
+            genitive_chain: None,
+            relative_clause: None,
+            subject_distance: None,
+            predicate_count: None,
+            script_ratio: None,
+            demonstratives: None,
+            repeated_opening: None,
             no_dropping_the_ra: false,
+            no_dropping_the_i: false,
             ja_no_weak_phrase: false,
             ja_no_successive_word: Some(JaNoSuccessiveWord::default()),
             ja_no_abusage: false,
             ja_no_redundant_expression: None,
+            double_honorific: false,
             no_ai_list_formatting: None,
             no_ai_hype_expressions: None,
             no_ai_emphasis_patterns: None,
@@ -168,6 +204,8 @@ impl Default for Builtin {
             ja_space_around_strong: None,
             no_mixed_zenkaku_and_hankaku_alphabet: None,
             no_kangxi_radicals: true,
+            katakana_lookalikes: false,
+            okurigana: false,
             jtf_style: JtfStyle::default(),
             ja_hiragana_hojodoushi: None,
             ja_keishikimeishi: None,
@@ -177,6 +215,10 @@ impl Default for Builtin {
             no_synonyms: None,
             no_todo: false,
             date_weekday_mismatch: Some(DateWeekdayMismatch::default()),
+            date_consistency: false,
+            number_conversion: false,
+            number_range_consistency: false,
+            list_count_mismatch: false,
             no_dead_link: None,
             terminology: None,
             spelling: None,
@@ -336,11 +378,26 @@ impl Builtin {
             RuleId::NoDoubledConjunctiveParticleGa => self.no_doubled_conjunctive_particle_ga,
             RuleId::NoDoubleNegativeJa => self.no_double_negative_ja,
             RuleId::NoDoubledJoshi => self.no_doubled_joshi.is_some(),
+            RuleId::ParticleSequence => self.particle_sequence,
+            RuleId::CaseParticle => self.case_particle,
+            RuleId::NegativeAgreement => self.negative_agreement,
+            RuleId::ParallelForms => self.parallel_forms,
+            RuleId::MissingTari => self.missing_tari,
+            RuleId::SubjectPredicate => self.subject_predicate,
+            RuleId::GenitiveChain => self.genitive_chain.is_some(),
+            RuleId::RelativeClause => self.relative_clause.is_some(),
+            RuleId::SubjectDistance => self.subject_distance.is_some(),
+            RuleId::PredicateCount => self.predicate_count.is_some(),
+            RuleId::ScriptRatio => self.script_ratio.is_some(),
+            RuleId::Demonstratives => self.demonstratives.is_some(),
+            RuleId::RepeatedOpening => self.repeated_opening.is_some(),
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra,
+            RuleId::NoDroppingTheI => self.no_dropping_the_i,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase,
             RuleId::JaNoSuccessiveWord => self.ja_no_successive_word.is_some(),
             RuleId::JaNoAbusage => self.ja_no_abusage,
             RuleId::JaNoRedundantExpression => self.ja_no_redundant_expression.is_some(),
+            RuleId::DoubleHonorific => self.double_honorific,
             RuleId::NoAiListFormatting => self.no_ai_list_formatting.is_some(),
             RuleId::NoAiHypeExpressions => self.no_ai_hype_expressions.is_some(),
             RuleId::NoAiEmphasisPatterns => self.no_ai_emphasis_patterns.is_some(),
@@ -369,6 +426,8 @@ impl Builtin {
                 self.no_mixed_zenkaku_and_hankaku_alphabet.is_some()
             }
             RuleId::NoKangxiRadicals => self.no_kangxi_radicals,
+            RuleId::KatakanaLookalikes => self.katakana_lookalikes,
+            RuleId::Okurigana => self.okurigana,
             RuleId::JtfStyle(rule) => self.jtf_style.enabled(rule),
             RuleId::JaHiraganaHojodoushi => self.ja_hiragana_hojodoushi.is_some(),
             RuleId::JaKeishikimeishi => self.ja_keishikimeishi.is_some(),
@@ -378,6 +437,10 @@ impl Builtin {
             RuleId::NoSynonyms => self.no_synonyms.is_some(),
             RuleId::NoTodo => self.no_todo,
             RuleId::DateWeekdayMismatch => self.date_weekday_mismatch.is_some(),
+            RuleId::DateConsistency => self.date_consistency,
+            RuleId::NumberConversion => self.number_conversion,
+            RuleId::NumberRangeConsistency => self.number_range_consistency,
+            RuleId::ListCountMismatch => self.list_count_mismatch,
             RuleId::NoDeadLink => self.no_dead_link.is_some(),
             RuleId::Terminology => self.terminology.is_some(),
             RuleId::Spelling => self.spelling.is_some(),
@@ -537,13 +600,30 @@ impl Builtin {
             RuleId::NoDoubledJoshi => {
                 self.no_doubled_joshi = options.map(NoDoubledJoshi::from_options).transpose()?;
             }
+            RuleId::ParticleSequence => self.particle_sequence = enabled(options)?,
+            RuleId::CaseParticle => self.case_particle = enabled(options)?,
+            RuleId::NegativeAgreement => self.negative_agreement = enabled(options)?,
+            RuleId::ParallelForms => self.parallel_forms = enabled(options)?,
+            RuleId::MissingTari => self.missing_tari = enabled(options)?,
+            RuleId::SubjectPredicate => self.subject_predicate = enabled(options)?,
+            RuleId::GenitiveChain => self.genitive_chain = threshold(options, "max", 2)?,
+            RuleId::RelativeClause => self.relative_clause = threshold(options, "max", 30)?,
+            RuleId::SubjectDistance => self.subject_distance = threshold(options, "max", 40)?,
+            RuleId::PredicateCount => self.predicate_count = threshold(options, "max", 3)?,
+            RuleId::ScriptRatio => self.script_ratio = threshold(options, "minCharacters", 30)?,
+            RuleId::Demonstratives => self.demonstratives = threshold(options, "max", 2)?,
+            RuleId::RepeatedOpening => {
+                self.repeated_opening = threshold(options, "prefixLength", 8)?
+            }
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra = enabled(options)?,
+            RuleId::NoDroppingTheI => self.no_dropping_the_i = enabled(options)?,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase = enabled(options)?,
             RuleId::JaNoSuccessiveWord => {
                 self.ja_no_successive_word =
                     options.map(JaNoSuccessiveWord::from_options).transpose()?;
             }
             RuleId::JaNoAbusage => self.ja_no_abusage = enabled(options)?,
+            RuleId::DoubleHonorific => self.double_honorific = enabled(options)?,
             RuleId::JaNoRedundantExpression => {
                 self.ja_no_redundant_expression = options
                     .map(JaNoRedundantExpression::from_options)
@@ -627,6 +707,8 @@ impl Builtin {
                     .transpose()?;
             }
             RuleId::NoKangxiRadicals => self.no_kangxi_radicals = enabled(options)?,
+            RuleId::KatakanaLookalikes => self.katakana_lookalikes = enabled(options)?,
+            RuleId::Okurigana => self.okurigana = enabled(options)?,
             RuleId::JtfStyle(rule) => self.jtf_style.set(rule, options)?,
             RuleId::JaHiraganaHojodoushi => {
                 self.ja_hiragana_hojodoushi = options
@@ -651,6 +733,10 @@ impl Builtin {
                 self.date_weekday_mismatch =
                     options.map(DateWeekdayMismatch::from_options).transpose()?;
             }
+            RuleId::DateConsistency => self.date_consistency = enabled(options)?,
+            RuleId::NumberConversion => self.number_conversion = enabled(options)?,
+            RuleId::NumberRangeConsistency => self.number_range_consistency = enabled(options)?,
+            RuleId::ListCountMismatch => self.list_count_mismatch = enabled(options)?,
             RuleId::NoDeadLink => {
                 self.no_dead_link = options
                     .map(|options| NoDeadLink::from_options(options, config_dir))
@@ -778,16 +864,23 @@ pub enum Preset {
     Standard,
     Technical,
     AntiAiSlop,
+    Readability,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 3] = [Self::Standard, Self::Technical, Self::AntiAiSlop];
+    pub const ALL: [Preset; 4] = [
+        Self::Standard,
+        Self::Technical,
+        Self::AntiAiSlop,
+        Self::Readability,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Standard => "standard",
             Self::Technical => "technical",
             Self::AntiAiSlop => "anti-ai-slop",
+            Self::Readability => "readability",
         }
     }
 
@@ -800,7 +893,7 @@ impl Preset {
         ];
         let common = match self {
             Self::Standard | Self::Technical => GENERAL,
-            Self::AntiAiSlop => &[],
+            Self::AntiAiSlop | Self::Readability => &[],
         };
         let additional: &[RuleId] = match self {
             Self::Standard => &[],
@@ -837,6 +930,15 @@ impl Preset {
                 RuleId::NoAiHypeExpressions,
                 RuleId::NoAiListFormatting,
             ],
+            Self::Readability => &[
+                RuleId::GenitiveChain,
+                RuleId::RelativeClause,
+                RuleId::SubjectDistance,
+                RuleId::PredicateCount,
+                RuleId::ScriptRatio,
+                RuleId::Demonstratives,
+                RuleId::RepeatedOpening,
+            ],
         };
         common.iter().chain(additional).copied()
     }
@@ -860,6 +962,24 @@ fn integer(key: &str, value: &Value, min: usize) -> Result<usize, String> {
         .and_then(|n| usize::try_from(n).ok())
         .filter(|&n| n >= min)
         .ok_or_else(|| format!("`{key}` は{min}以上の整数で書く"))
+}
+
+fn threshold(
+    options: Option<&Table>,
+    option: &str,
+    default: usize,
+) -> Result<Option<usize>, String> {
+    let Some(options) = options else {
+        return Ok(None);
+    };
+    let mut threshold = default;
+    for (key, value) in options {
+        if key != option {
+            return Err(unknown_option(key));
+        }
+        threshold = integer(key, value, 1)?;
+    }
+    Ok(Some(threshold))
 }
 
 fn boolean(key: &str, value: &Value) -> Result<bool, String> {
@@ -910,7 +1030,7 @@ pub struct SentenceLength {
     /// 文字列が宛先と同じリンクを数えない
     pub skip_url_string_link: bool,
     pub count_by: CountBy,
-    /// 本文の段落が10文以上あるとき、文長のばらつきが極端に小さい文書を指摘する
+    /// 本文の段落に10文以上あるとき、文長のばらつきが極端に小さい文書を指摘する
     pub check_rhythm: bool,
 }
 
@@ -1374,8 +1494,8 @@ pub struct DictOption {
 #[derive(Debug)]
 pub struct JaNoRedundantExpression {
     pub allow_node_types: Vec<NodeType>,
-    /// `dict1` から `dict6` の順
-    pub dicts: [DictOption; 6],
+    /// `dict1` から `dict7` の順
+    pub dicts: [DictOption; 7],
 }
 
 impl Default for JaNoRedundantExpression {
@@ -1415,7 +1535,7 @@ impl JaNoRedundantExpression {
                             .strip_prefix("dict")
                             .and_then(|n| n.parse::<usize>().ok())
                             .and_then(|n| rule.dicts.get_mut(n.checked_sub(1)?))
-                            .ok_or_else(|| format!("`{key}` の `{id}` は辞書の項目ではない (`dict1`〜`dict6` を使える)"))?;
+                            .ok_or_else(|| format!("`{key}` の `{id}` は辞書の項目ではない (`dict1`〜`dict7` を使える)"))?;
                         *dict = DictOption::from_options(option)
                             .map_err(|reason| format!("`{key}` の `{id}`: {reason}"))?;
                     }
@@ -1806,6 +1926,10 @@ pub struct Prh {
 }
 
 impl Prh {
+    pub fn matches_nouns(&self) -> bool {
+        self.dictionary.matches_nouns()
+    }
+
     /// `config_dir` は、`rulePaths` の相対パスと `ruleContents` の中の `imports` を解決するディレクトリである。
     /// `rulePaths` と `ruleContents` に辞書が1つも無ければ理由を返す
     fn from_options(options: &Table, config_dir: &Path) -> Result<Self, String> {

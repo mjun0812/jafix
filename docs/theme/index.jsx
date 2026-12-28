@@ -1,17 +1,51 @@
-import { HomeHero as BasicHomeHero, Layout as BasicLayout } from '@rspress/core/theme-original'
+import { useFrontmatter } from '@rspress/core/runtime'
+import { HomeLayout as BasicHomeLayout, Link } from '@rspress/core/theme-original'
+import { ArrowRight, ArrowUpRight, ListChecks, SpellCheck, Webhook } from 'lucide-react'
 import HomeBenchmark from './HomeBenchmark.jsx'
 import HomeBenchmarkChart from './HomeBenchmarkChart.jsx'
-import './HomeBenchmark.css'
+import HomeTerminal from './HomeTerminal.jsx'
+import './style.css'
+import './home.css'
 import './rule-examples.css'
 
-// 既定のHomeLayoutは `@rspress/core/theme` からHomeHeroを読むので、ここで差し替えたものが使われる
-function HomeHero(props) {
-  return <BasicHomeHero {...props} image={<HomeBenchmarkChart />} />
-}
-
-function Layout() {
-  return <BasicLayout afterHero={<HomeBenchmark />} />
-}
-
 export * from '@rspress/core/theme-original'
-export { HomeHero, Layout }
+
+const featureIcons = [SpellCheck, Webhook]
+
+export function HomeLayout() {
+  const { hero, features } = useFrontmatter().frontmatter
+  // index.mdとllms-full.txtに書き出すMarkdownは、既定のHomeLayoutがfrontmatterから作る
+  if (import.meta.env.SSG_MD) return <BasicHomeLayout />
+
+  const [quickStart, rules] = hero.actions
+  return (
+    <main className="home">
+      <section className="home-intro">
+        <h1>{hero.text}</h1>
+        <p>{hero.tagline}</p>
+        <div className="home-actions">
+          <Link href={quickStart.link}>{quickStart.text}<ArrowRight /></Link>
+          <Link href={rules.link}><ListChecks />{rules.text}</Link>
+        </div>
+      </section>
+      <div className="home-stage">
+        <HomeTerminal />
+        <HomeBenchmarkChart />
+      </div>
+      <HomeBenchmark />
+      <div className="home-features">
+        {features.map(({ title, details, link }, index) => {
+          const Icon = featureIcons[index]
+          return (
+            <Link key={link} href={link}>
+              <Icon />
+              <ArrowUpRight />
+              <h2>{title}</h2>
+              <p>{details}</p>
+            </Link>
+          )
+        })}
+      </div>
+    </main>
+  )
+}

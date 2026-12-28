@@ -24,7 +24,7 @@ pub(super) fn report(prose: &AnalyzedProse) -> Vec<Report> {
     reports
 }
 
-/// トークンの並びに一致した箇所ごとに、一致の最初のトークンに指摘を出す
+/// トークンの並びに一致した箇所ごとに、誤用の位置に指摘を出す
 pub(super) fn phrase_reports(prose: &AnalyzedProse) -> Vec<Report> {
     let tokens = prose.tokens;
     ABUSAGES
@@ -35,22 +35,27 @@ pub(super) fn phrase_reports(prose: &AnalyzedProse) -> Vec<Report> {
                 .map(move |found| (phrase, found))
         })
         .map(|(phrase, found)| {
-            let first = &tokens[found.tokens[0].expect("誤用の並びにskippableは無い")];
-            let message = match phrase.name {
-                "を適応" => "誤用の可能性がある: 「適応」は「適用」と書く".to_owned(),
-                "可変する" => "「可変する」という使い方は適切でない".to_owned(),
-                "ずらい" => format!(
-                    "誤用の可能性がある: 「{verb}ずらい」は「{verb}づらい」と書く",
-                    verb = first.surface
+            let token = |i: usize| &tokens[found.tokens[i].expect("誤用の並びにskippableは無い")];
+            let (position, message) = match phrase.name {
+                "を適応" => (0, "誤用の可能性がある: 「適応」は「適用」と書く".to_owned()),
+                "可変する" => (0, "「可変する」という使い方は適切でない".to_owned()),
+                "ずらい" => (
+                    0,
+                    format!(
+                        "誤用の可能性がある: 「{verb}ずらい」は「{verb}づらい」と書く",
+                        verb = token(0).surface
+                    ),
                 ),
+                "を確率する" => (1, "この文脈では「確率」は「確立」が候補".to_owned()),
+                "発生確立" => (1, "この文脈では「確立」は「確率」が候補".to_owned()),
                 name => unreachable!("誤用の並びの名前ではない: {name}"),
             };
-            prose.report(first.range.clone(), RuleId::JaNoAbusage, message)
+            prose.report(token(position).range.clone(), RuleId::JaNoAbusage, message)
         })
         .collect()
 }
 
-/// 73件の文字列の一致を合わせ、重なる一致は先頭に近いものだけを残して指摘を出す
+/// 辞書の文字列の一致を合わせ、重なる一致は先頭に近いものだけを残して指摘を出す
 pub(super) fn word_reports(prose: &AnalyzedProse) -> Vec<Report> {
     let mut found: Vec<_> = WORDS
         .iter()

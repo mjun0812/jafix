@@ -1,6 +1,7 @@
-//! 形態素解析を使う20ルール
+//! 形態素解析を使うルール
 
 mod dict;
+mod double_honorific;
 mod hiragana;
 mod hiragana_dict;
 mod ja_no_abusage;
@@ -8,18 +9,25 @@ mod ja_no_redundant_expression;
 mod ja_no_successive_word;
 mod ja_no_weak_phrase;
 mod max_ten;
+mod negative_agreement;
 mod no_ai_words;
 mod no_double_negative_ja;
 mod no_doubled_conjunction;
 mod no_doubled_conjunctive_particle_ga;
 mod no_doubled_joshi;
+mod no_dropping_the_i;
 mod no_dropping_the_ra;
 mod no_insert_dropping_sa;
 mod no_mix_dearu_desumasu;
 mod no_short_topic_comma;
 mod no_synonyms;
+mod nouns;
+mod parallelism;
+mod particles;
 pub(super) mod pattern;
 pub(super) mod projection;
+mod readability;
+mod subject_predicate;
 
 use std::borrow::Cow;
 use std::cell::LazyCell;
@@ -30,17 +38,24 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::morph::{self, Token};
-use crate::prose::{Context, Document, Inline, InlineKind};
+use crate::prose::{Context, Document, Inline, InlineKind, InlineNodeKind, Source};
 use crate::sentence::{self, Sentence};
 
 use self::dict::ABUSAGES;
 use self::no_mix_dearu_desumasu::{Kind, Styles};
+pub(crate) use self::no_synonyms::spelling_groups;
+pub(crate) use self::nouns::noun_terms;
 use self::projection::Projection;
 use super::builtin::Builtin;
 use super::{Report, RuleId};
 
 /// 有効なルールの指摘を返す。呼び出し側が位置の順に並べる
-pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> {
+pub fn report(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    visible_chain: impl Fn(&Report) -> bool,
+) -> Vec<Report> {
     let mut reports = Vec::new();
     let mut styles = Styles::default();
     let non_japanese = LazyCell::new(|| non_japanese_blocks(src, document));
@@ -49,19 +64,34 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
             .get(non_japanese.partition_point(|range| range.end <= start))
             .is_some_and(|range| range.contains(&start))
     };
+    let readability_rules = builtin.genitive_chain.is_some()
+        || builtin.relative_clause.is_some()
+        || builtin.subject_distance.is_some()
+        || builtin.predicate_count.is_some()
+        || builtin.demonstratives.is_some();
     // `ja-no-redundant-expression` 以外の文の単位のルールは、引用の中の段落を対象にしない
     let unquoted_rules = builtin.max_ten.is_some()
         || builtin.no_doubled_joshi.is_some()
+        || builtin.particle_sequence
+        || builtin.case_particle
+        || builtin.negative_agreement
+        || builtin.parallel_forms
+        || builtin.missing_tari
+        || builtin.subject_predicate
         || builtin.no_doubled_conjunctive_particle_ga
         || builtin.no_doubled_conjunction
         || builtin.no_mix_dearu_desumasu.is_some();
     for paragraph in &document.paragraphs {
+        let japanese = LazyCell::new(|| !skips_japanese(paragraph.range.start));
         let redundant = builtin
             .ja_no_redundant_expression
             .as_ref()
-            .filter(|rule| ja_no_redundant_expression::targets(rule, paragraph));
-        let unquoted = unquoted_rules && !paragraph.blockquote;
-        if (!unquoted && redundant.is_none()) || skips_japanese(paragraph.range.start) {
+            .filter(|rule| *japanese && ja_no_redundant_expression::targets(rule, paragraph));
+        let unquoted = unquoted_rules && !paragraph.blockquote && *japanese;
+        let readability = readability_rules
+            && !paragraph.blockquote
+            && (*japanese || has_japanese_alt(&paragraph.children));
+        if !unquoted && !readability && redundant.is_none() {
             continue;
         }
         let sentences = sentence::list_sentences(src, paragraph);
@@ -79,15 +109,38 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
                 reports.extend(ja_no_redundant_expression::report(sentence, rule));
             }
         }
-        if !unquoted {
-            continue;
-        }
         for sentence in &analyzed {
-            if let Some(rule) = &builtin.max_ten {
+            if unquoted && let Some(rule) = &builtin.max_ten {
                 reports.extend(max_ten::report(sentence, rule));
             }
+            let chains = if readability {
+                readability::sentence(sentence, builtin, &mut reports, &visible_chain)
+            } else {
+                Vec::new()
+            };
+            if !unquoted {
+                continue;
+            }
             if let Some(rule) = &builtin.no_doubled_joshi {
-                reports.extend(no_doubled_joshi::report(sentence, rule));
+                reports.extend(no_doubled_joshi::report(sentence, rule, &chains));
+            }
+            if builtin.particle_sequence {
+                reports.extend(particles::sequence(sentence));
+            }
+            if builtin.case_particle {
+                reports.extend(particles::case(sentence));
+            }
+            if builtin.negative_agreement {
+                reports.extend(negative_agreement::report(sentence));
+            }
+            if builtin.parallel_forms {
+                reports.extend(parallelism::forms(sentence));
+            }
+            if builtin.missing_tari {
+                reports.extend(parallelism::missing_tari(sentence));
+            }
+            if builtin.subject_predicate {
+                reports.extend(subject_predicate::report(sentence));
             }
             if builtin.no_doubled_conjunctive_particle_ga {
                 reports.extend(no_doubled_conjunctive_particle_ga::report(sentence));
@@ -101,7 +154,10 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
                 styles.count(kind, sentence, rule.strict);
             }
         }
-        if builtin.no_doubled_conjunction {
+        if readability && let Some(max) = builtin.demonstratives {
+            reports.extend(readability::demonstratives(&analyzed, max));
+        }
+        if unquoted && builtin.no_doubled_conjunction {
             reports.extend(no_doubled_conjunction::report(&analyzed));
         }
     }
@@ -118,6 +174,9 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
             }
         }
         reports.extend(styles.reports(rule));
+    }
+    if builtin.no_dropping_the_i || builtin.double_honorific {
+        report_usage(src, document, builtin, skips_japanese, &mut reports);
     }
     let hiragana = (builtin.ja_hiragana_hojodoushi.is_some()
         || builtin.ja_keishikimeishi.is_some()
@@ -205,11 +264,82 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
     reports
 }
 
-fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
-    // 漢字だけの短文や日英混在は判定を保留し、日本語向けルールも適用する。
+fn report_usage(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    skips_japanese: impl Fn(usize) -> bool,
+    reports: &mut Vec<Report>,
+) {
+    let markers: HashSet<usize> = document
+        .inline_nodes
+        .iter()
+        .filter_map(|node| {
+            let len = match node.kind {
+                InlineNodeKind::Emphasis => 1,
+                InlineNodeKind::Strong => 2,
+                _ => return None,
+            };
+            let range = &node.range;
+            Some((range.start..range.start + len).chain(range.end - len..range.end))
+        })
+        .flatten()
+        .collect();
+    // 太字と強調の記号だけを飛ばす。コードや画像などを挟む本文は別々に解析する。
+    for parts in document.texts.chunk_by(|left, right| {
+        left.range.end < right.range.start
+            && (left.range.end..right.range.start).all(|offset| markers.contains(&offset))
+    }) {
+        let first = &parts[0];
+        if skips_japanese(first.range.start)
+            || (first.context.blockquote && !builtin.double_honorific)
+        {
+            continue;
+        }
+        let joined = (parts.len() > 1)
+            .then(|| Source::join(src, parts.iter().map(|part| part.range.clone())));
+        let (start, text) = joined.as_ref().map_or_else(
+            || (first.range.start, &src[first.range.clone()]),
+            |source| (0, source.value.as_str()),
+        );
+        let tokens = morph::tokenize(text);
+        let analyzed = AnalyzedProse {
+            start,
+            context: first.context,
+            text,
+            tokens: &tokens,
+        };
+        let first_report = reports.len();
+        if builtin.no_dropping_the_i {
+            reports.extend(no_dropping_the_i::report(&analyzed));
+        }
+        if builtin.double_honorific {
+            reports.extend(double_honorific::report(&analyzed));
+        }
+        if let Some(source) = joined {
+            for report in &mut reports[first_report..] {
+                report.range = source.range(report.range.clone());
+            }
+        }
+    }
+}
+
+fn has_japanese_alt(children: &[Inline]) -> bool {
+    children.iter().any(|child| {
+        (child.kind == InlineKind::Image && has_japanese(&child.text))
+            || has_japanese_alt(&child.children)
+    })
+}
+
+fn has_japanese(text: &str) -> bool {
     static JAPANESE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々〻、。「」『』]").unwrap()
     });
+    !text.is_ascii() && JAPANESE.is_match(text)
+}
+
+fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
+    // 漢字だけの短文や日英混在は判定を保留し、日本語向けルールも適用する。
     let mut ranges = Vec::new();
     for block in document.paragraphs.iter().chain(&document.headings) {
         let first = document
@@ -219,10 +349,7 @@ fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
             .iter()
             .take_while(|text| text.range.start < block.range.end)
             .map(|text| &src[text.range.clone()]);
-        if texts
-            .clone()
-            .any(|text| !text.is_ascii() && JAPANESE.is_match(text))
-        {
+        if texts.clone().any(has_japanese) {
             continue;
         }
         if texts.flat_map(str::chars).any(char::is_alphabetic) {
@@ -368,6 +495,40 @@ impl<'a> Analyzed<'a> {
             rule: rule.name(),
             message: Cow::Owned(message),
         }
+    }
+
+    fn report_range(&self, range: Range<usize>, rule: RuleId, message: String) -> Report {
+        Report {
+            range: self.projection.source_range(range),
+            rule: rule.name(),
+            message: Cow::Owned(message),
+        }
+    }
+
+    fn without_sentence_delimiters(&self) -> &[Token<'a>] {
+        let end = |tokens: &[Token]| {
+            tokens
+                .iter()
+                .rposition(|token| {
+                    !token
+                        .surface
+                        .chars()
+                        .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
+                })
+                .map_or(0, |i| i + 1)
+        };
+        let tokens = &self.tokens[..end(&self.tokens)];
+        // 文全体を囲むかぎ括弧の内側にも文末の区切りがある。
+        if let [open, inner @ .., close] = tokens
+            && matches!((open.surface, close.surface), ("「", "」") | ("『", "』"))
+        {
+            let inner = &inner[..end(inner)];
+            let start = inner
+                .iter()
+                .position(|token| !token.surface.chars().all(sentence::is_space));
+            return &inner[start.unwrap_or(inner.len())..];
+        }
+        tokens
     }
 
     /// 元のソースの位置 `position` が、文の子孫のうち `kind` に当たるインラインの要素の範囲の中にあるか

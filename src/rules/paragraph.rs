@@ -1,3 +1,5 @@
+mod readability;
+
 use std::borrow::Cow;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -14,9 +16,11 @@ use super::{Report, RuleId};
 /// 段落ごとに当てる指摘ルール (`sentence-length`、`max-comma`、`ja-no-mixed-period`、`no-unmatched-pair`) の指摘を返す
 pub fn report(src: &str, paragraphs: &[Paragraph], builtin: &Builtin) -> Vec<Report> {
     let mut reports = Vec::new();
+    let mut readability = readability::Readability::default();
     let mut rhythm_lengths: Vec<f64> = Vec::new();
     let mut rhythm_first_range: Option<Range<usize>> = None;
     for paragraph in paragraphs {
+        readability.report(src, paragraph, builtin, &mut reports);
         if let Some(rule) = &builtin.ja_no_mixed_period {
             reports.extend(mixed_period(src, paragraph, rule));
         }
@@ -86,7 +90,7 @@ fn sentence_text(sentence: &Sentence, rule: &SentenceLength) -> String {
     let mut text = String::new();
     for child in sentence.children.iter().filter(|child| {
         !(rule.skip_url_string_link
-            && matches!(&child.kind, InlineKind::Link { url } if *url == child.text))
+            && matches!(&child.kind, InlineKind::Link { url, .. } if *url == child.text))
     }) {
         if child.kind != InlineKind::Text {
             if child.kind == InlineKind::Break {
@@ -129,7 +133,7 @@ fn sentence_length(sentence: &Sentence, text: &str, rule: &SentenceLength) -> Op
     })
 }
 
-/// 本文の段落が10文以上あるとき、文長リズムの単調さ (burstiness < -0.50) を指摘する (noslop R01相当)
+/// 本文の段落に10文以上あるとき、文長リズムの単調さ (burstiness < -0.50) を指摘する (noslop R01相当)
 fn sentence_rhythm(lengths: &[f64], first_range: Range<usize>) -> Option<Report> {
     const MIN_SENTENCES: usize = 10;
     const THRESHOLD: f64 = -0.50;

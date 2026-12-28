@@ -1,0 +1,89 @@
+rule = "characters.katakana-lookalikes"
+builtin = "characters.katakana-lookalikes = true"
+
+[[cases]]
+name = "six-kanji-and-their-katakana-candidates"
+text = """
+ダウン口ードする。
+力スタム設定を開く。
+工ラーを調べる。
+デー夕を読む。
+メ二ューを開く。
+サ一バーを起動する。"""
+findings = ["1:4", "2:1", "3:1", "4:3", "5:2", "6:2"]
+messages = [
+    "「ダウン口ード」の「口」はカタカナの「ロ」が候補",
+    "「力スタム」の「力」はカタカナの「カ」が候補",
+    "「工ラー」の「工」はカタカナの「エ」が候補",
+    "「デー夕」の「夕」はカタカナの「タ」が候補",
+    "「メ二ュー」の「二」はカタカナの「ニ」が候補",
+    "「サ一バー」の「一」はカタカナの「ー」が候補",
+]
+fixed = """
+ダウン口ードする。
+力スタム設定を開く。
+工ラーを調べる。
+デー夕を読む。
+メ二ューを開く。
+サ一バーを起動する。"""
+
+[[cases]]
+name = "each-mistyped-character-in-a-compound"
+text = "**入力デ一夕ベース**を更新する。"
+findings = ["1:6", "1:7"]
+messages = [
+    "「デ一夕ベース」の「一」はカタカナの「ー」が候補",
+    "「デ一夕ベース」の「夕」はカタカナの「タ」が候補",
+]
+
+[[cases]]
+name = "word-final-lookalikes-and-counters"
+text = """
+エラ一処理を確認する。
+工ラ一処理を確認する。
+メニュ一画面を開く。
+サーバ一設定を更新する。
+サーバ一か所に保存する。
+サーバ一箇所に保存する。
+サーバ一台を起動する。
+サーバ一つを起動する。
+サ一バ一台を起動する。"""
+findings = ["1:3", "2:1", "2:3", "3:4", "4:4", "9:2"]
+messages = [
+    "「エラ一」の「一」はカタカナの「ー」が候補",
+    "「工ラ一」の「工」はカタカナの「エ」が候補",
+    "「工ラ一」の「一」はカタカナの「ー」が候補",
+    "「メニュ一」の「一」はカタカナの「ー」が候補",
+    "「サーバ一」の「一」はカタカナの「ー」が候補",
+    "「サ一バ一」の「一」はカタカナの「ー」が候補",
+]
+
+[[cases]]
+name = "valid-kanji-and-katakana"
+text = """
+窓口サービス、非常口、入力フォーム、工場エリア、一人、工場、サーバ一台、データ一式、テスト二セット。
+ダウンロード、カスタム、エラー、データ、メニュー、サーバー。"""
+findings = []
+
+[[cases]]
+name = "kangxi-radicals-are-handled-by-the-existing-rule"
+text = "ダウン⼝ードする。"
+findings = []
+fixed = "ダウン口ードする。"
+
+[[cases]]
+name = "excludes-inline-and-block-code"
+text = """
+設定ファイルに `ダウン口ード` と書く。
+
+```text
+力スタム、工ラー、デー夕、メ二ュー、サ一バー
+```
+"""
+findings = []
+
+[[cases]]
+name = "disabled"
+builtin = "characters.katakana-lookalikes = false"
+text = "ダウン口ードする。"
+findings = []

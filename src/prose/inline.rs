@@ -6,6 +6,7 @@ use regex::Regex;
 
 use super::{
     Context, Document, Inline, InlineKind, InlineNode, InlineNodeKind, LinkDestination, Prose,
+    RenderedProse,
 };
 
 pub(super) fn parse(
@@ -15,25 +16,79 @@ pub(super) fn parse(
     references: &HashSet<String>,
     footnotes: &HashSet<String>,
     document: &mut Document,
+    render: bool,
 ) -> Vec<Inline> {
     let mut source = Source::new(src, lines);
     source
         .value
         .truncate(source.value.trim_end_matches([' ', '\t']).len());
     let nodes = scan(&source.value, references, footnotes, context.table);
+    if render {
+        let mut rendered = RenderedProse::default();
+        if context.table {
+            rendered.table_cell = Some(lines[0].start);
+        }
+        render_nodes(&source, &nodes, &mut rendered);
+        document.rendered.push(rendered);
+    }
     emit(&source, &nodes, context, true, true, document)
 }
 
-struct Source<'a> {
+fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedProse) {
+    for node in nodes {
+        let raw = &source.value[node.range.clone()];
+        match &node.kind {
+            Kind::Text => {
+                for_each_decoded_char(raw, |piece, range| {
+                    let range = node.range.start + range.start..node.range.start + range.end;
+                    rendered.push(piece, source.range(range));
+                });
+            }
+            Kind::Link { bare: true, .. } => {
+                rendered.push(' ', source.range(node.range.clone()));
+                let offset = source.offset(node.range.start);
+                if let Some(after) = super::after_unmatched_closing_paren(raw, offset) {
+                    for_each_decoded_char(&source.original[after.clone()], |piece, range| {
+                        rendered.push(piece, after.start + range.start..after.start + range.end);
+                    });
+                }
+            }
+            Kind::Link { .. } if raw.starts_with('<') => {
+                rendered.push(' ', source.range(node.range.clone()));
+            }
+            Kind::Link { .. }
+            | Kind::Reference { full: true }
+            | Kind::Emphasis
+            | Kind::Strong
+            | Kind::Delete => render_nodes(source, &node.children, rendered),
+            Kind::Html if !super::is_html_break(raw) => {}
+            Kind::Break => {
+                rendered.hard_breaks.push(rendered.text.len());
+                rendered.push(' ', source.range(node.range.clone()));
+            }
+            Kind::Code(_)
+            | Kind::Html
+            | Kind::Image { .. }
+            | Kind::Reference { full: false }
+            | Kind::Footnote => rendered.push(' ', source.range(node.range.clone())),
+            Kind::Delimiter { .. } => unreachable!(),
+        }
+    }
+}
+
+pub(crate) struct Source<'a> {
     original: &'a str,
-    value: String,
+    pub(crate) value: String,
     segments: Vec<(usize, Range<usize>)>,
 }
 
 impl<'a> Source<'a> {
-    fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
-        let mut value = String::new();
-        let mut segments = Vec::with_capacity(lines.len());
+    pub(crate) fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
+        let mut source = Self {
+            original,
+            value: String::new(),
+            segments: Vec::with_capacity(lines.len()),
+        };
         for (index, line) in lines.iter().enumerate() {
             if index > 0 {
                 let previous = lines[index - 1].end;
@@ -46,17 +101,33 @@ impl<'a> Source<'a> {
                 } else {
                     "\n"
                 };
-                segments.push((value.len(), previous..previous + eol.len()));
-                value.push_str(eol);
+                source
+                    .segments
+                    .push((source.value.len(), previous..previous + eol.len()));
+                source.value.push_str(eol);
             }
-            segments.push((value.len(), line.clone()));
-            value.push_str(&original[line.clone()]);
+            source.push(line.clone());
         }
-        Self {
+        source
+    }
+
+    /// 元のソースの範囲を、区切り文字を挟まずにつなぐ。
+    pub(crate) fn join(original: &'a str, ranges: impl IntoIterator<Item = Range<usize>>) -> Self {
+        let ranges = ranges.into_iter();
+        let mut source = Self {
             original,
-            value,
-            segments,
+            value: String::new(),
+            segments: Vec::with_capacity(ranges.size_hint().0),
+        };
+        for range in ranges {
+            source.push(range);
         }
+        source
+    }
+
+    fn push(&mut self, range: Range<usize>) {
+        self.segments.push((self.value.len(), range.clone()));
+        self.value.push_str(&self.original[range]);
     }
 
     fn offset(&self, offset: usize) -> usize {
@@ -65,7 +136,7 @@ impl<'a> Source<'a> {
         range.start + offset - start
     }
 
-    fn range(&self, range: Range<usize>) -> Range<usize> {
+    pub(crate) fn range(&self, range: Range<usize>) -> Range<usize> {
         if range.is_empty() {
             let start = self.offset(range.start);
             return start..start;
@@ -1064,7 +1135,10 @@ fn emit(
                 }
                 child_collect &= !literal_link;
                 children_context.link = true;
-                InlineKind::Link { url: url.clone() }
+                InlineKind::Link {
+                    url: url.clone(),
+                    literal: literal_link,
+                }
             }
             Kind::Reference { full } => {
                 child_collect &= *full;
@@ -1162,28 +1236,46 @@ fn decode_inline_text(source: &str) -> String {
 
 pub(super) fn decode_text(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
+    for_each_decoded_char(source, |character, _| output.push(character));
+    output
+}
+
+/// Markdownの文字をエスケープと文字参照を解いて渡す。範囲は変換前のバイト位置。
+pub(crate) fn for_each_decoded_char(source: &str, mut emit: impl FnMut(char, Range<usize>)) {
+    use super::character_reference::{Decoded, decode};
+
     let mut pos = 0;
     while pos < source.len() {
         let tail = &source[pos..];
         if tail.starts_with('\\') && tail.as_bytes().get(1).is_some_and(u8::is_ascii_punctuation) {
-            output.push(tail.as_bytes()[1] as char);
+            emit(tail.as_bytes()[1] as char, pos..pos + 2);
             pos += 2;
             continue;
         }
         if tail.starts_with('&')
-            && let Some((len, decoded)) = super::character_reference::decode(tail)
+            && let Some((len, decoded)) = decode(tail)
         {
-            decoded.push_to(&mut output);
+            match decoded {
+                Decoded::Named(text) => {
+                    for character in text.chars() {
+                        emit(character, pos..pos + len);
+                    }
+                }
+                Decoded::Numeric(character) => emit(character, pos..pos + len),
+            }
             pos += len;
             continue;
         }
         let character = tail.chars().next().unwrap();
-        output.push(if character == '\0' {
-            '\u{fffd}'
-        } else {
-            character
-        });
-        pos += character.len_utf8();
+        let end = pos + character.len_utf8();
+        emit(
+            if character == '\0' {
+                '\u{fffd}'
+            } else {
+                character
+            },
+            pos..end,
+        );
+        pos = end;
     }
-    output
 }

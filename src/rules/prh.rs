@@ -4,7 +4,7 @@ pub mod dictionary;
 
 use std::borrow::Cow;
 
-use crate::prose::{Context, Prose};
+use crate::prose::{Context, Prose, RenderedProse};
 
 use self::dictionary::Replacement;
 use super::builtin::Prh;
@@ -50,8 +50,39 @@ impl Checks {
 
 /// 対象行と重なる本文の範囲のうち `rule.checks` が見るものに辞書を当て、置き換えの箇所を返す。
 /// 本文の範囲の中の重なりは辞書が解き、`@textlint-rule/pattern` の箇所との重なりは `rules::user_replacements` が解く
-pub fn replacements(src: &str, texts: &[&Prose], rule: &Prh) -> Vec<UserReplacement> {
+pub fn replacements(
+    src: &str,
+    texts: &[&Prose],
+    rendered: &[RenderedProse],
+    rule: &Prh,
+) -> Vec<UserReplacement> {
     let mut replacements = Vec::new();
+    let mut push =
+        |matched: &str, range: std::ops::Range<usize>, replaced: String, index: usize, heading| {
+            let dictionary_rule = &rule.dictionary.rules()[index];
+            let mut message = format!(
+                "「{}」を「{}」にする",
+                one_line(matched),
+                one_line(&replaced)
+            );
+            if let Some(note) = &dictionary_rule.note {
+                message.push_str(": ");
+                message.push_str(note);
+            }
+            replacements.push((
+                index,
+                UserReplacement {
+                    finding: Finding {
+                        position: range.start,
+                        range,
+                        replacement: Cow::Owned(replaced),
+                        rule: RuleId::Prh,
+                        message: Cow::Owned(message),
+                    },
+                    heading,
+                },
+            ));
+        };
     for prose in texts {
         if !rule.checks.covers(&prose.context) {
             continue;
@@ -63,28 +94,41 @@ pub fn replacements(src: &str, texts: &[&Prose], rule: &Prh) -> Vec<UserReplacem
             rule: index,
         } in rule.dictionary.replacements(text)
         {
-            let dictionary_rule = &rule.dictionary.rules()[index];
-            let mut message = format!(
-                "「{}」を「{}」にする",
-                one_line(&text[range.clone()]),
-                one_line(&replaced)
+            push(
+                &text[range.clone()],
+                prose.range.start + range.start..prose.range.start + range.end,
+                replaced,
+                index,
+                prose.context.heading,
             );
-            if let Some(note) = &dictionary_rule.note {
-                message.push_str(": ");
-                message.push_str(note);
-            }
-            let start = prose.range.start + range.start;
-            replacements.push(UserReplacement {
-                finding: Finding {
-                    range: start..prose.range.start + range.end,
-                    replacement: Cow::Owned(replaced),
-                    rule: RuleId::Prh,
-                    position: start,
-                    message: Cow::Owned(message),
-                },
-                heading: prose.context.heading,
-            });
         }
     }
+    for part in rendered {
+        for replacement in rule.dictionary.noun_replacements(&part.text) {
+            let range = part.source_range(replacement.range.clone());
+            // 本文の範囲をまたぐ置き換えは、間にある装飾なども消してしまう。
+            let i = texts.partition_point(|prose| prose.range.end <= range.start);
+            if let Some(prose) = texts.get(i)
+                && prose.range.start <= range.start
+                && range.end <= prose.range.end
+                && rule.checks.covers(&prose.context)
+            {
+                push(
+                    &part.text[replacement.range],
+                    range,
+                    replacement.text,
+                    replacement.rule,
+                    prose.context.heading,
+                );
+            }
+        }
+    }
+    // 同じ範囲に両方の方式が当たったときも、重なりの解決では辞書の順を保つ。
+    if !rendered.is_empty() {
+        replacements.sort_by_key(|(index, _)| *index);
+    }
     replacements
+        .into_iter()
+        .map(|(_, replacement)| replacement)
+        .collect()
 }

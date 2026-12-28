@@ -3,13 +3,15 @@ use std::sync::OnceLock;
 
 use crate::sentence::Sentence;
 
-/// Markdownから取り出した、ルールを当てる単位
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 入力から取り出した、ルールを当てる単位
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Document {
     /// front matterの直後のバイト位置。front matterがなければ0
     pub(crate) frontmatter_end: usize,
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
+    /// 表示上の本文。必要な場合だけ作る
+    pub rendered: Vec<RenderedProse>,
     /// 段落。文に区切るルールと、段落の末尾を見るルールが使う。見出しと表のセルは段落ではない
     pub paragraphs: Vec<Paragraph>,
     /// 見出し。段落と同じ形で持つ。`footnote`・`list_item_index`・`next_block` は使わない。
@@ -85,8 +87,10 @@ pub enum InlineNodeKind {
 /// リスト項目
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListItem {
-    /// 元のソース上のバイト範囲。リストの記号から、入れ子の項目と継続行を含む項目の終わりまでである
+    /// 元のソース上のバイト範囲。字下げから、入れ子の項目と継続行を含む項目の終わりまでである
     pub range: Range<usize>,
+    /// 元のソース上のリスト記号の範囲。番号付きリストでは番号も含む
+    pub marker: Range<usize>,
     /// 項目が属するリストの、文書の中での出現順の番号。同じリストの項目は同じ番号を持ち、入れ子のリストは
     /// 親のリストと別の番号を持つ
     pub list: usize,
@@ -164,7 +168,11 @@ pub struct Paragraph {
 pub enum BlockKind {
     /// コードブロック (フェンスとインデントの両方)
     CodeBlock,
-    List,
+    /// リストの最初の項目の番号と、同じ階層の項目数
+    List {
+        first_item: usize,
+        count: usize,
+    },
     Blockquote,
     Table,
 }
@@ -191,6 +199,8 @@ pub enum InlineKind {
     /// リンク (自動リンクと裸のURLを含む)。裸のURLの範囲は、Markdownの解析結果のままにする
     Link {
         url: String,
+        /// 自動リンクと裸のURLは、表示文字列も本文の範囲に入らない。
+        literal: bool,
     },
     /// 参照形式のリンク
     LinkReference {
@@ -211,6 +221,11 @@ pub enum InlineKind {
 mod blocks;
 pub(crate) mod character_reference;
 mod inline;
+mod rendered;
+
+pub use rendered::RenderedProse;
+
+pub(crate) use inline::{Source, for_each_decoded_char};
 
 pub(crate) fn decode_text(source: &str) -> String {
     inline::decode_text(source)
@@ -218,10 +233,15 @@ pub(crate) fn decode_text(source: &str) -> String {
 
 /// Markdownを解析し、校正で使う範囲と文脈を集める
 pub fn parse(src: &str) -> Document {
+    parse_with_rendered(src, false)
+}
+
+pub fn parse_with_rendered(src: &str, render: bool) -> Document {
     let blocks = blocks::parse(src);
     let mut document = Document {
         frontmatter_end: blocks.frontmatter_end,
         texts: Vec::new(),
+        rendered: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
@@ -272,6 +292,7 @@ pub fn parse(src: &str) -> Document {
             &blocks.references,
             &blocks.footnotes,
             &mut document,
+            render,
         );
         if table {
             let index = document
@@ -308,23 +329,32 @@ pub fn parse(src: &str) -> Document {
 /// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に出現順に足す
 pub fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
     for inline in inlines {
-        let line_break = match inline.kind {
-            InlineKind::Break => true,
-            InlineKind::Html => {
-                let tag = &src[inline.range.clone()];
-                tag.get(..3)
-                    .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
-                    && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
-            }
-            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、表示上の行を分けない
-            InlineKind::LinkReference { full: false } => continue,
-            _ => false,
-        };
-        if line_break {
+        // 本文の範囲に入らないラベル ([x][]・[x]) の中の改行は、表示上の行を分けない。
+        if matches!(inline.kind, InlineKind::LinkReference { full: false }) {
+            continue;
+        }
+        if is_line_break(src, inline) {
             breaks.push(inline.range.start);
         }
         push_line_breaks(src, &inline.children, breaks);
     }
+}
+
+pub(crate) fn is_line_break(src: &str, inline: &Inline) -> bool {
+    match inline.kind {
+        InlineKind::Break => true,
+        InlineKind::Html => {
+            let tag = &src[inline.range.clone()];
+            is_html_break(tag)
+        }
+        _ => false,
+    }
+}
+
+fn is_html_break(tag: &str) -> bool {
+    tag.get(..3)
+        .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+        && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
 }
 
 /// HTML内の `<!--` から次の `-->` までをコメントとして集める
@@ -498,7 +528,7 @@ fn code_span_end(bytes: &[u8], from: usize, run: usize) -> Option<usize> {
 }
 
 /// `text` のうち、`（` と対にならない最初の `）` から終わりまでの範囲を返す。`start` は `text` のソース上の開始位置
-fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
+pub(crate) fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
     let mut depth = 0;
     for (offset, c) in text.char_indices() {
         match c {
@@ -1164,7 +1194,13 @@ mod tests {
             next,
             vec![
                 ("a", Some(BlockKind::CodeBlock)),
-                ("b", Some(BlockKind::List)),
+                (
+                    "b",
+                    Some(BlockKind::List {
+                        first_item: 0,
+                        count: 1
+                    })
+                ),
                 ("c", None),
                 ("d", Some(BlockKind::Blockquote)),
                 ("e", None),

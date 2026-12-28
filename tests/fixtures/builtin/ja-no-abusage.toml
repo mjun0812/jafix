@@ -33,6 +33,44 @@ text = "例外を補足する。"
 findings = ["1:1"]
 
 [[cases]]
+name = "contextual-kakuritsu-in-both-directions"
+note = "jafix独自の用例。"
+text = """
+接続を確率する。
+障害の発生確立を求める。
+再び接続を確率した。"""
+findings = ["1:4", "2:6", "3:6"]
+messages = [
+    "この文脈では「確率」は「確立」が候補",
+    "この文脈では「確立」は「確率」が候補",
+    "この文脈では「確率」は「確立」が候補",
+]
+fixed = """
+接続を確率する。
+障害の発生確立を求める。
+再び接続を確率した。"""
+
+[[cases]]
+name = "contextual-kakuritsu-valid"
+note = "jafix独自の用例。"
+text = """
+接続を確立した。発生確率を求める。手法を確立する。
+接続を確率的に制御する。接続の確率を推定する。"""
+findings = []
+
+[[cases]]
+name = "contextual-kakuritsu-excludes-code"
+note = "jafix独自の用例。"
+text = """
+設定例に `接続を確率する` と書く。
+
+```text
+障害の発生確立
+```
+"""
+findings = []
+
+[[cases]]
 name = "abusage-konnichiwa"
 text = "こんにちわ。"
 findings = ["1:1"]
@@ -269,3 +307,21 @@ name = "abusage-prh-disable"
 note = "textlintはprh:disableのコメントで文字列の一致を無効にするが、jafixはprh:disableを扱わない"
 text = "値を返却する。 prh:disable"
 findings = ["1:1"]
+
+[[cases]]
+name = "abusage-idiom-ha-ni-kinu"
+text = "歯に絹を着せずに話す。"
+findings = ["1:1"]
+messages = ["誤用の可能性がある: 「歯に絹を着せず」は「歯に衣を着せず」と書く"]
+fixed = "歯に絹を着せずに話す。"
+
+[[cases]]
+name = "abusage-idiom-ha-ni-kinu-variants"
+text = "歯に絹着せぬ。歯に絹着せない。"
+findings = ["1:1", "1:8"]
+messages = ["誤用の可能性がある: 「歯に絹着せぬ」は「歯に衣着せぬ」と書く", "誤用の可能性がある: 「歯に絹着せない」は「歯に衣着せない」と書く"]
+
+[[cases]]
+name = "abusage-idiom-valid"
+text = "歯に衣を着せずに話す。歯に衣着せぬ。歯に衣着せない。絹をまとう。的を得ない説明。"
+findings = []

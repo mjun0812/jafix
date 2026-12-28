@@ -107,6 +107,30 @@ fn particles_max_no_chain_detects_three_or_more_consecutive_rentai_no() {
 }
 
 #[test]
+fn particles_max_no_chain_yields_to_visible_genitive_chain_findings() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.genitive-chain = true\nsentence.repetition.particles = { maxNoChain = 2 }\n[filters]\ncomments = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        concat!(
+            "会社の部署の担当者の名前を調べます。\n\n",
+            "私の本の表紙は青いです。\n\n",
+            "<!-- textlint-disable sentence.genitive-chain -->\n\n",
+            "会社の部署の担当者の名前を調べます。\n",
+        ),
+    );
+    let check = sandbox.run(&["check", "t.md"]);
+    assert_eq!(check.status.code(), Some(1));
+    let lines: Vec<_> = stdout(&check).lines().collect();
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert!(lines[0].starts_with("t.md:1:1: [sentence.genitive-chain]"));
+    assert!(lines[1].starts_with("t.md:3:2: [sentence.repetition]"));
+    assert!(lines[2].starts_with("t.md:7:3: [sentence.repetition]"));
+}
+
+#[test]
 fn wrapped_document_detects_whole_file_markdown_fence() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config("[rules]\nexpression.draft-residue.wrapped = true\n");

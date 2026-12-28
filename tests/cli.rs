@@ -464,6 +464,24 @@ fn check_merges_redundant_expression_with_ai_guideline() {
 }
 
 #[test]
+fn check_reports_new_wording_suggestions_once() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nwording.misuse = true\nwording.redundancy = true\nwording.technical-style = true\n",
+    );
+    sandbox.write(
+        "t.md",
+        "あらかじめ事前に登録する。\n歯に絹を着せずに話す。\n事前に登録する。\n歯に衣を着せずに話す。\n",
+    );
+    let output = sandbox.run(&["check", "t.md"]);
+    assert_eq!(
+        stdout(&output),
+        "t.md:1:1: [wording.redundancy] 冗長な表現「あらかじめ事前に」(dict7): 「あらかじめ」か「事前に」を省ける\n\
+         t.md:2:1: [wording.misuse] 誤用の可能性がある: 「歯に絹を着せず」は「歯に衣を着せず」と書く\n"
+    );
+}
+
+#[test]
 fn check_json_merges_findings_with_the_same_range() {
     let sandbox = Sandbox::new();
     sandbox.write_xdg_config(COLON_CONTINUATION_CONFIG);

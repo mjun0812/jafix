@@ -1,12 +1,18 @@
-//! 言語によらない3つの指摘ルール (`no-todo`・`date-weekday-mismatch`・`no-dead-link`)
+//! 日付、数値、Markdownの構造などを確かめる指摘ルール
 
 mod date;
+mod date_consistency;
 mod date_weekday_mismatch;
+mod list_count_mismatch;
 mod no_dead_link;
 mod no_todo;
+mod number;
+mod number_conversion;
+mod number_range_consistency;
 
 use std::path::Path;
 
+use crate::apply::{LineIndex, TargetLines};
 use crate::filter::Ignored;
 use crate::prose::Document;
 use crate::rules::Report;
@@ -23,11 +29,12 @@ pub struct Links<'a> {
     pub urls: Option<&'a UrlChecker>,
 }
 
-/// 有効な3つのルールの指摘を返す。`ignored` に含まれる宛先は、確かめる前に飛ばす
+/// 有効なルールの指摘を返す。`ignored` に含まれる宛先は、確かめる前に飛ばす
 pub fn report(
     src: &str,
     document: &Document,
     builtin: &Builtin,
+    targets: &TargetLines,
     links: Option<&Links<'_>>,
     ignored: &Ignored,
 ) -> Vec<Report> {
@@ -35,8 +42,45 @@ pub fn report(
     if builtin.no_todo {
         reports.extend(no_todo::report(src, document));
     }
+    let index = (matches!(targets, TargetLines::Lines(_))
+        && (builtin.list_count_mismatch
+            || (builtin.date_consistency && builtin.date_weekday_mismatch.is_some())))
+    .then(|| LineIndex::new(src));
+    let on_target = |start| {
+        index
+            .as_ref()
+            .is_none_or(|index| targets.contains(index.line(start)))
+    };
+    let invalid_dates = if builtin.date_consistency {
+        date_consistency::report(src, document)
+    } else {
+        Vec::new()
+    };
     if let Some(rule) = &builtin.date_weekday_mismatch {
-        reports.extend(date_weekday_mismatch::report(src, &document.texts, rule));
+        let visible_dates: Vec<_> = invalid_dates
+            .iter()
+            .filter(|report| {
+                on_target(report.range.start) && !ignored.covers(&report.range, report.rule)
+            })
+            .collect();
+        reports.extend(date_weekday_mismatch::report(
+            src,
+            &document.texts,
+            rule,
+            &visible_dates,
+        ));
+    }
+    reports.extend(invalid_dates);
+    if builtin.number_conversion {
+        reports.extend(number_conversion::report(src, &document.texts));
+    }
+    if builtin.number_range_consistency {
+        reports.extend(number_range_consistency::report(src, &document.texts));
+    }
+    if builtin.list_count_mismatch {
+        reports.extend(list_count_mismatch::report(
+            src, document, on_target, ignored,
+        ));
     }
     if let (Some(rule), Some(links)) = (&builtin.no_dead_link, links) {
         reports.extend(no_dead_link::report(document, rule, links, ignored));

@@ -19,6 +19,7 @@
 | 2 | 読み書き失敗・設定不正・Git差分取得失敗・引数誤り | 読み書き失敗・設定不正・Git差分取得失敗・引数誤り | パス不在・設定不正・JSON出力失敗・引数誤り |
 
 - `jafix lang`の終了コードは[言語判定](../concepts/language.md#lang-exit-codes)、`jafix hook`は[PostToolUse hook](../integrations/hooks.md#output)を参照してください。
+- `check --baseline`は新規の指摘だけで終了コード0と1を判定します。`check --write-baseline`は保存に成功すれば0を返します。ベースラインが不正か読み書きできない場合は2を返します。
 - ファイルを渡した`jafix fix`の`--show-diff`・`--list`は標準出力に書き込めなくても保存に成功していれば終了コード0を返します。
 - ファイルサイズ上限(`ulimit -f`)超過時は通常OSの`SIGXFSZ`で終了します。`SIGXFSZ`が無視されている環境では書き込み失敗として終了コード2を返します。
 
@@ -48,6 +49,36 @@
 - `checked_files`: 読み込んで確認したファイル数(`exclude`や非日本語スキップの入力は数えません)。
 - `errors`: 読み込み失敗などの一覧(`path`と`message`。ファイルに紐付かない場合は`path`が`null`)。失敗があっても残りのファイルの結果を返し、終了コードは2になります。
 - `--diff` / `--staged`で対象ファイルが0件だった場合は`checked_files`が0、終了コードは0です。
+- `--baseline`を指定すると、`findings`には新規の指摘だけが入ります。比較に成功したときだけ`baseline`に件数を出力します。キーは`new`(新規)、`resolved`(解消)、`continuing`(継続)です。件数はルールごとに数えるため、同じ範囲の新規の指摘をまとめた場合は`new`が`findings`の要素数を上回ります。
+
+## `diff`の出力と終了コード {#meaning-diff-output}
+
+テキスト出力では、候補の種類に続けて、改稿前の行を`- パス:行: 抜粋`、改稿後の行を`+ パス:行: 抜粋`で表示します。候補がなければ何も表示しません。行番号は1から始まり、各文の先頭行を指します。Gitモードのパスはリポジトリのルートからの相対パスです。
+
+`jafix diff --output-format json`は`schema_version`が1のJSONオブジェクトを1行で標準出力に書きます。`findings`には文の組と候補の種類ごとに1件が入ります。候補がなければ空配列です。
+
+```json
+{
+  "schema_version": 1,
+  "findings": [
+    {
+      "category": "number",
+      "before": { "path": "before.md", "line": 3, "excerpt": "上限は10件です。" },
+      "after": { "path": "after.md", "line": 4, "excerpt": "上限は12件です。" }
+    }
+  ]
+}
+```
+
+`category`は`number`(数値・単位・期限・数量)、`negation`(否定)、`condition`(条件)、`obligation`(義務・禁止)、`request`(依頼)のいずれかです。対応する文が片側にない場合、その側は`null`です。
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | 比較に成功した。`--fail-on-change`を指定していなければ候補があっても0 |
+| 1 | `--fail-on-change`を指定し、候補が1件以上ある |
+| 2 | 引数が不正、入力を読めない、Git差分を取得できない、標準出力に書き込めない |
+
+比較に失敗した場合は標準エラーに理由を表示します。
 
 ## `fix`の結果表示オプション {#fix-output}
 
@@ -69,6 +100,7 @@
 
 ```sh
 jafix check --schema
+jafix diff --schema
 jafix rules --schema
 jafix lang --schema
 ```

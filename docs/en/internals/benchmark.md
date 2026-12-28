@@ -1,12 +1,13 @@
 # Performance comparison with textlint {#benchmark}
 
-textlint took about 20 to 71 times as long as jafix. jafix's mean peak resident memory was at most half of textlint's in every case.
-We timed three workflows (`check`, `fix`, and a hook run) on four files from 3.44 KiB to 344 KiB.
-We took the measurements on November 30, 2026, with `scripts/bench-vs-textlint.sh`.
+textlint took about 25 to 44 times as long as jafix for `check`, 29 to 52 times as long for `fix`, and 48 to 88 times as long for the hook.
+We measured all three workflows on December 27, 2026, using four files ranging from 3.44 KiB to 344 KiB.
 
 ## Method {#method}
 
-We configured both tools to check for the following five things.
+We configured both tools to perform the five checks below.
+The homepage chart and table show the `check` results with these settings.
+We left the `wording.synonyms` rule disabled.
 
 | Operation                                                             | jafix                        | textlint                                                |
 | --------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
@@ -33,14 +34,14 @@ We used four input files.
 | File             | Size   | Content                                       |
 | ---------------- | ------ | --------------------------------------------- |
 | `blocks-10.md`   | 3.44 KiB | A 352-byte block repeated 10 times |
-| `README.md`      | 6.13 KiB | The README at the benchmarked commit          |
+| `README.md`      | 6.13 KiB | The README from commit `0d414e1` |
 | `blocks-100.md`  | 34.4 KiB | The same block, repeated 100 times            |
 | `blocks-1000.md` | 344 KiB | The same block, repeated 1,000 times          |
 
 The block contains headings and paragraphs as well as lists, emphasis, and code blocks.
 It matches every rule.
-With hyperfine, we ran three warmups and then averaged 20 runs (10 for the 344 KiB file).
-We repeated the whole measurement five times, and the tables show the mean of the five.
+Each set consisted of three warmups followed by 20 timed runs in hyperfine (10 for the 344 KiB file).
+We ran five sets for jafix and one for textlint in each case. The tables show the mean of all timed runs for each tool.
 
 ## Matching counts {#work-performed}
 
@@ -60,9 +61,9 @@ That gives jafix three more findings per block and 30 more overall.
 
 | Item      | Value                            |
 | --------- | -------------------------------- |
-| Machine   | Apple M5 (macOS, arm64)          |
-| jafix     | Release build of 0.0.5 (0d414e1) |
-| textlint  | v16.1.3 (Node.js v24.22.3)       |
+| Machine   | AMD Ryzen 7 5700X (Linux, x86_64) |
+| jafix     | 0.2.0 (release build of `c8c4544` with the expanded synonym dictionary) |
+| textlint  | v16.1.3 (Node.js v24.22.1) |
 | hyperfine | 2.0.0                            |
 
 Times are mean wall-clock times, and memory is mean peak resident memory.
@@ -70,29 +71,27 @@ Speedup is textlint's mean time divided by jafix's, before rounding.
 
 | Workflow | File | jafix | textlint | Ratio |
 | --- | --- | ---: | ---: | ---: |
-| check | blocks-10.md (3.44 KiB) | 4.0 ms / 7 MiB | 104.7 ms / 81 MiB | 26× |
-| check | README.md (6.13 KiB) | 3.8 ms / 7 MiB | 86.5 ms / 77 MiB | 23× |
-| check | blocks-100.md (34.4 KiB) | 6.7 ms / 8 MiB | 135.1 ms / 109 MiB | 20× |
-| check | blocks-1000.md (344 KiB) | 37.9 ms / 19 MiB | 1204.1 ms / 158 MiB | 32× |
-| fix | blocks-10.md (3.44 KiB) | 3.8 ms / 7 MiB | 106.3 ms / 82 MiB | 28× |
-| fix | README.md (6.13 KiB) | 3.4 ms / 6 MiB | 88.6 ms / 77 MiB | 26× |
-| fix | blocks-100.md (34.4 KiB) | 4.7 ms / 7 MiB | 131.6 ms / 111 MiB | 28× |
-| fix | blocks-1000.md (344 KiB) | 12.5 ms / 14 MiB | 568.1 ms / 216 MiB | 45× |
-| hook | blocks-10.md (3.44 KiB) | 4.0 ms / 8 MiB | 200.6 ms / 82 MiB | 50× |
-| hook | README.md (6.13 KiB) | 3.6 ms / 7 MiB | 182.8 ms / 77 MiB | 51× |
-| hook | blocks-100.md (34.4 KiB) | 4.5 ms / 8 MiB | 235.0 ms / 111 MiB | 53× |
-| hook | blocks-1000.md (344 KiB) | 10.6 ms / 13 MiB | 752.2 ms / 216 MiB | 71× |
+| check | blocks-10.md (3.44 KiB) | 3.55 ms / 10 MiB | 154.3 ms / 79 MiB | 44× |
+| check | README.md (6.13 KiB) | 3.12 ms / 10 MiB | 134.1 ms / 77 MiB | 43× |
+| check | blocks-100.md (34.4 KiB) | 7.65 ms / 11 MiB | 194.1 ms / 96 MiB | 25× |
+| check | blocks-1000.md (344 KiB) | 46.06 ms / 17 MiB | 1735.8 ms / 147 MiB | 38× |
+| fix | blocks-10.md (3.44 KiB) | 2.98 ms / 10 MiB | 155.9 ms / 81 MiB | 52× |
+| fix | README.md (6.13 KiB) | 2.75 ms / 10 MiB | 135.2 ms / 77 MiB | 49× |
+| fix | blocks-100.md (34.4 KiB) | 5.37 ms / 10 MiB | 194.6 ms / 98 MiB | 36× |
+| fix | blocks-1000.md (344 KiB) | 29.89 ms / 17 MiB | 865.2 ms / 200 MiB | 29× |
+| hook | blocks-10.md (3.44 KiB) | 3.42 ms / 11 MiB | 289.6 ms / 81 MiB | 85× |
+| hook | README.md (6.13 KiB) | 3.06 ms / 10 MiB | 268.4 ms / 77 MiB | 88× |
+| hook | blocks-100.md (34.4 KiB) | 5.33 ms / 11 MiB | 345.6 ms / 98 MiB | 65× |
+| hook | blocks-1000.md (344 KiB) | 23.48 ms / 15 MiB | 1123.1 ms / 201 MiB | 48× |
 
 ## Speedup trends {#interpretation}
 
-On the 344 KiB file, textlint took 32 times as long for `check`, 45 times as long for `fix` and 71 times as long for the hook workflow.
-The mean hook time across individual repetitions ranged from 10 to 11 ms for jafix and from 737 to 771 ms for textlint.
+On the 344 KiB file, textlint took about 38 times as long as jafix for `check`, 29 times as long for `fix`, and 48 times as long for the hook.
 
 For the hook workflow, textlint runs in two processes and parses the whole file in each one.
 The jafix hook runs in one process and limits fixes and findings to the edited lines.
 
-jafix's mean peak resident memory was 7–8 MiB on the 3.44 KiB file and 13–19 MiB on the 344 KiB file.
-textlint averaged at least 77 MiB in every case.
+Across all four files and three workflows, mean peak resident memory ranged from 10 to 17 MiB for jafix and from 77 to 201 MiB for textlint.
 
 ## jafix runtimes by file size {#jafix-by-file-size}
 
@@ -112,7 +111,8 @@ Both builds produced identical output, exit codes, and edited bytes on every inp
 
 ## Reproducing the benchmark {#reproduce}
 
-Run `scripts/bench-vs-textlint.sh` at commit `0d414e1` to print one repetition of the textlint comparison.
+Run `scripts/bench-vs-textlint.sh` to measure one set for each tool and print the results.
+The script reads the README from commit `0d414e1`, so your local Git history must include that commit.
 Pass a directory to keep hyperfine's JSON results there.
 
 ```sh

@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -26,6 +27,7 @@ use crate::filter::Ignored;
 use crate::js_regex::FixedPart;
 use crate::prose::{self, Context, Document, InlineNodeKind, Prose};
 
+pub(crate) use self::morph::{noun_terms, spelling_groups};
 pub(crate) use self::prh::dictionary::parse_yaml;
 
 use self::builtin::Builtin;
@@ -57,11 +59,26 @@ pub enum RuleId {
     NoDoubledConjunctiveParticleGa,
     NoDoubleNegativeJa,
     NoDoubledJoshi,
+    ParticleSequence,
+    CaseParticle,
+    NegativeAgreement,
+    ParallelForms,
+    MissingTari,
+    SubjectPredicate,
+    GenitiveChain,
+    RelativeClause,
+    SubjectDistance,
+    PredicateCount,
+    ScriptRatio,
+    Demonstratives,
+    RepeatedOpening,
     NoDroppingTheRa,
+    NoDroppingTheI,
     JaNoWeakPhrase,
     JaNoSuccessiveWord,
     JaNoAbusage,
     JaNoRedundantExpression,
+    DoubleHonorific,
     NoAiListFormatting,
     NoAiHypeExpressions,
     NoAiEmphasisPatterns,
@@ -84,6 +101,8 @@ pub enum RuleId {
     JaSpaceAroundStrong,
     NoMixedZenkakuAndHankakuAlphabet,
     NoKangxiRadicals,
+    KatakanaLookalikes,
+    Okurigana,
     /// JTFの判定
     JtfStyle(JtfRule),
     JaHiraganaHojodoushi,
@@ -94,6 +113,10 @@ pub enum RuleId {
     NoSynonyms,
     NoTodo,
     DateWeekdayMismatch,
+    DateConsistency,
+    NumberConversion,
+    NumberRangeConsistency,
+    ListCountMismatch,
     NoDeadLink,
     Terminology,
     Spelling,
@@ -134,7 +157,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 122] = [
+    pub const ALL: [RuleId; 143] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -156,11 +179,26 @@ impl RuleId {
         RuleId::NoDoubledConjunctiveParticleGa,
         RuleId::NoDoubleNegativeJa,
         RuleId::NoDoubledJoshi,
+        RuleId::ParticleSequence,
+        RuleId::CaseParticle,
+        RuleId::NegativeAgreement,
+        RuleId::ParallelForms,
+        RuleId::MissingTari,
+        RuleId::SubjectPredicate,
+        RuleId::GenitiveChain,
+        RuleId::RelativeClause,
+        RuleId::SubjectDistance,
+        RuleId::PredicateCount,
+        RuleId::ScriptRatio,
+        RuleId::Demonstratives,
+        RuleId::RepeatedOpening,
         RuleId::NoDroppingTheRa,
+        RuleId::NoDroppingTheI,
         RuleId::JaNoWeakPhrase,
         RuleId::JaNoSuccessiveWord,
         RuleId::JaNoAbusage,
         RuleId::JaNoRedundantExpression,
+        RuleId::DoubleHonorific,
         RuleId::NoAiListFormatting,
         RuleId::NoAiHypeExpressions,
         RuleId::NoAiEmphasisPatterns,
@@ -183,6 +221,8 @@ impl RuleId {
         RuleId::JaSpaceAroundStrong,
         RuleId::NoMixedZenkakuAndHankakuAlphabet,
         RuleId::NoKangxiRadicals,
+        RuleId::KatakanaLookalikes,
+        RuleId::Okurigana,
         RuleId::JtfStyle(JtfRule::R1_1_2),
         RuleId::JtfStyle(JtfRule::R1_1_3),
         RuleId::JtfStyle(JtfRule::R1_1_5),
@@ -221,6 +261,10 @@ impl RuleId {
         RuleId::NoSynonyms,
         RuleId::NoTodo,
         RuleId::DateWeekdayMismatch,
+        RuleId::DateConsistency,
+        RuleId::NumberConversion,
+        RuleId::NumberRangeConsistency,
+        RuleId::ListCountMismatch,
         RuleId::NoDeadLink,
         RuleId::Terminology,
         RuleId::Spelling,
@@ -301,11 +345,26 @@ impl RuleId {
             RuleId::NoDoubledConjunctiveParticleGa => "sentence.repetition.ga",
             RuleId::NoDoubleNegativeJa => "sentence.double-negative",
             RuleId::NoDoubledJoshi => "sentence.repetition.particles",
+            RuleId::ParticleSequence => "sentence.particles.sequence",
+            RuleId::CaseParticle => "sentence.particles.case",
+            RuleId::NegativeAgreement => "sentence.negative-agreement",
+            RuleId::ParallelForms => "sentence.parallelism.forms",
+            RuleId::MissingTari => "sentence.parallelism.tari",
+            RuleId::SubjectPredicate => "sentence.subject-predicate",
+            RuleId::GenitiveChain => "sentence.genitive-chain",
+            RuleId::RelativeClause => "sentence.relative-clause",
+            RuleId::SubjectDistance => "sentence.subject-distance",
+            RuleId::PredicateCount => "sentence.predicate-count",
+            RuleId::ScriptRatio => "characters.script-ratio",
+            RuleId::Demonstratives => "wording.demonstratives",
+            RuleId::RepeatedOpening => "paragraph.repeated-opening",
             RuleId::NoDroppingTheRa => "sentence.inflection.ra",
+            RuleId::NoDroppingTheI => "sentence.inflection.i",
             RuleId::JaNoWeakPhrase => "wording.hedging.weak",
             RuleId::JaNoSuccessiveWord => "sentence.successive-word",
             RuleId::JaNoAbusage => "wording.misuse",
             RuleId::JaNoRedundantExpression => "wording.redundancy",
+            RuleId::DoubleHonorific => "wording.double-honorific",
             RuleId::NoAiListFormatting => "markdown.emphasis.list",
             RuleId::NoAiHypeExpressions => "expression.ai-vocabulary.hype",
             RuleId::NoAiEmphasisPatterns => "markdown.emphasis.emphasis",
@@ -328,6 +387,8 @@ impl RuleId {
             RuleId::JaSpaceAroundStrong => "typography.inline-spacing.strong",
             RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width",
             RuleId::NoKangxiRadicals => "characters.kangxi-radicals",
+            RuleId::KatakanaLookalikes => "characters.katakana-lookalikes",
+            RuleId::Okurigana => "wording.okurigana",
             RuleId::JtfStyle(rule) => rule.path(),
             RuleId::JaHiraganaHojodoushi => "characters.hiragana.auxiliary",
             RuleId::JaKeishikimeishi => "characters.hiragana.noun",
@@ -337,6 +398,10 @@ impl RuleId {
             RuleId::NoSynonyms => "wording.synonyms",
             RuleId::NoTodo => "expression.draft-residue.todo",
             RuleId::DateWeekdayMismatch => "markdown.date-weekday-mismatch",
+            RuleId::DateConsistency => "markdown.date-consistency",
+            RuleId::NumberConversion => "characters.number-conversion",
+            RuleId::NumberRangeConsistency => "characters.number-range-consistency",
+            RuleId::ListCountMismatch => "markdown.list-count-mismatch",
             RuleId::NoDeadLink => "markdown.links",
             RuleId::Terminology => "english.terminology",
             RuleId::Spelling => "english.spelling.dictionary",
@@ -441,7 +506,7 @@ pub struct Report {
 /// JTFの辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
-/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`markdown.links` が宛先を確かめる文脈である
+/// `ignored` に含まれる指摘は除く。範囲が同じ指摘をまとめるのは表示時に行う。`links` は、`markdown.links` が宛先を確かめる文脈である
 pub fn report(
     src: &str,
     document: &Document,
@@ -450,18 +515,24 @@ pub fn report(
     fixes: (&[FixRuleFinding], Option<&[UserReplacement]>),
     ignored: &Ignored,
     links: Option<&Links<'_>>,
-) -> Vec<MergedReport> {
+) -> Vec<Report> {
     let (fixes, replacements) = fixes;
     let (texts, alts) = target_texts(src, document, builtin, targets);
     // 英語の4ルールは、`english.spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
     // ほかのルールと並行に当てる (threadを立てる箇所は `english::report` に書いた)。指摘は、ほかのルールの指摘の後に足すので、
     // 並びは並行にしない場合と同じである
-    let reports = thread::scope(|scope| {
+    thread::scope(|scope| {
         let english = english::enabled(builtin)
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
         reports.extend(paragraph::report(src, &document.paragraphs, builtin));
-        reports.extend(morph::report(src, document, builtin));
+        let index = LazyCell::new(|| LineIndex::new(src));
+        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
+        reports.extend(morph::report(src, document, builtin, |chain| {
+            visible(chain)
+                && (matches!(targets, TargetLines::All)
+                    || targets.contains(index.line(chain.range.start)))
+        }));
         reports.extend(ai_writing::report(src, document, builtin));
         reports.extend(yomiyasu::report(src, document, builtin));
         reports.extend(noslop::report(src, document, builtin));
@@ -472,7 +543,8 @@ pub fn report(
         let replacements = match replacements {
             Some(replacements) => replacements,
             None => {
-                calculated = user_replacements_in(src, &texts, builtin, ignored);
+                calculated =
+                    user_replacements_in(src, &texts, &document.rendered, builtin, ignored);
                 &calculated
             }
         };
@@ -496,12 +568,11 @@ pub fn report(
             },
         ));
         // 除外した指摘を根拠に、別の範囲に残る指摘を重複として消さない。
-        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
         reports.retain(visible);
         let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
         reports.extend(supplementary.into_iter().filter(visible));
         reports.extend(
-            general::report(src, document, builtin, links, ignored)
+            general::report(src, document, builtin, targets, links, ignored)
                 .into_iter()
                 .filter(visible),
         );
@@ -509,8 +580,7 @@ pub fn report(
             reports.extend(english.join().unwrap().into_iter().filter(visible));
         }
         reports
-    });
-    merge_same_range(reports, &image_ranges(document))
+    })
 }
 
 // 同じ語には品詞を示す指摘を優先し、使用を禁じた記号には字幅や直後の空白を指示しない。
@@ -559,6 +629,13 @@ pub struct MergedReport {
     pub rules: Vec<&'static str>,
     /// 各指摘の文面を `rules` と同じ順に ` / ` でつないだもの。同じ文面は1回だけ入る
     pub message: String,
+}
+
+pub fn merge_reports(reports: Vec<Report>, document: &Document) -> Vec<MergedReport> {
+    if reports.is_empty() {
+        return Vec::new();
+    }
+    merge_same_range(reports, &image_ranges(document))
 }
 
 /// 始まりと終わりが両方とも同じ指摘を、一覧で最初に現れた位置の1件にまとめる。始まりだけが同じ指摘と、一部だけ重なる指摘は
@@ -689,7 +766,7 @@ pub fn user_replacements(
         return Vec::new();
     }
     let (texts, _) = target_texts(src, document, builtin, targets);
-    user_replacements_in(src, &texts, builtin, ignored)
+    user_replacements_in(src, &texts, &document.rendered, builtin, ignored)
 }
 
 /// 利用者の置き換えの箇所を、`ignored` に含まれるものと、すでに置き換え後の形になっているものを除き、重なりを解いて
@@ -697,12 +774,13 @@ pub fn user_replacements(
 fn user_replacements_in(
     src: &str,
     texts: &[&Prose],
+    rendered: &[prose::RenderedProse],
     builtin: &Builtin,
     ignored: &Ignored,
 ) -> Vec<UserReplacement> {
     let mut replacements = Vec::new();
     if let Some(rule) = &builtin.prh {
-        replacements.extend(prh::replacements(src, texts, rule));
+        replacements.extend(prh::replacements(src, texts, rendered, rule));
     }
     if let Some(rule) = &builtin.textlint_rule_pattern {
         replacements.extend(textlint_rule_pattern::replacements(src, texts, rule));
@@ -788,6 +866,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
                 ..Context::default()
             },
         }],
+        rendered: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
@@ -866,7 +945,9 @@ fn bold_fix_hits(parts: &[FixedPart], builtin: &Builtin) -> bool {
 
 /// 辞書で語を別の書き方にするよう求める組み込みの指摘ルール。利用者の置き換えの結果をこれらが指摘すると、hookが直した語を
 /// agentが指摘に従って戻し、次の編集でhookがまた直す往復になる。ほかの指摘ルールは、別の言い方で両方を満たせる
-pub const DICTIONARY_REPORT_RULES: [RuleId; 12] = [
+pub const DICTIONARY_REPORT_RULES: [RuleId; 14] = [
+    RuleId::KatakanaLookalikes,
+    RuleId::Okurigana,
     RuleId::JtfStyle(JtfRule::R2_1_5),
     RuleId::JtfStyle(JtfRule::R2_1_6),
     RuleId::JtfStyle(JtfRule::R2_2_1),
@@ -895,8 +976,14 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
         &texts,
         (0..parts.len()).filter(|&i| texts[i].bytes().any(|b| b.is_ascii_alphabetic())),
     );
-    let jtf = |text: &str, _: &[Range<usize>]| {
-        jtf_style::dictionary_report(text, &[&whole_prose(text)], builtin)
+    let jtf_and_orthography = |text: &str, _: &[Range<usize>]| {
+        let mut reports = jtf_style::dictionary_report(text, &[&whole_prose(text)], builtin);
+        text::orthography::report(text, builtin, |mut report, matched| {
+            // 指摘する1字が内側でも、語が参照に接していれば指摘の有無が変わりうる。
+            report.range = matched;
+            reports.push(report);
+        });
+        reports
     };
     let english_rules = |text: &str, _: &[Range<usize>]| {
         english::dictionary_report(text, &whole_prose(text), builtin)
@@ -904,7 +991,7 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
     let morph = |text: &str, parts: &[Range<usize>]| morph::dictionary_report(text, parts, builtin);
     // hookは設定を読み終えるまで文書を解析しないので、この時間はそのままhookの時間に足される。3つの組を並行に当てる
     let candidates = thread::scope(|scope| {
-        let jtf_candidates = scope.spawn(|| all.candidates(&jtf));
+        let jtf_candidates = scope.spawn(|| all.candidates(&jtf_and_orthography));
         let english_candidates = scope.spawn(|| english.candidates(&english_rules));
         let morph_candidates = all.candidates(&morph);
         [
@@ -913,7 +1000,7 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
             morph_candidates,
         ]
     });
-    let checks: [&DictionaryCheck; 3] = [&jtf, &english_rules, &morph];
+    let checks: [&DictionaryCheck; 3] = [&jtf_and_orthography, &english_rules, &morph];
     let mut found = vec![Vec::new(); parts.len()];
     for (candidates, check) in candidates.into_iter().zip(checks) {
         for i in candidates {
@@ -1191,6 +1278,7 @@ mod tests {
                 range,
                 context: Context::default(),
             }],
+            rendered: Vec::new(),
             paragraphs: Vec::new(),
             headings: Vec::new(),
             table_cells: Vec::new(),

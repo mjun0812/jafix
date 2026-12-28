@@ -1,6 +1,6 @@
 # ルール一覧
 
-組み込みのルールは44個です。
+組み込みのルールは62個です。
 使うルールは[設定ファイル](../guides/configuration.md#rules)の`presets`や`[rules]`で選べます。
 
 | 列       | 意味                                                                                                                   |
@@ -37,12 +37,16 @@ jafix rules docs/guide.md
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
 | [`characters.number`](./examples.mdx#characters.number) | 修正と指摘 | - | 算用数字と漢数字、字幅、小数点、助数詞、範囲の表記 |
+| [`characters.number-conversion`](./examples.mdx#characters.number-conversion) | 指摘 | - | 括弧で併記した割合や万・億・兆の換算の食い違いを指摘する |
+| [`characters.number-range-consistency`](./examples.mdx#characters.number-range-consistency) | 指摘 | - | 境界値の注記と食い違う条件や、成立しない数値範囲を指摘する |
 | [`characters.common-kanji`](./examples.mdx#characters.common-kanji)                       | 指摘       | -        | 常用漢字表にない漢字を指摘する                             |
 | [`characters.hiragana`](./examples.mdx#characters.hiragana) | 指摘 | - | ひらがなで書く語を品詞や辞書で判定する |
 | [`characters.kangxi-radicals`](./examples.mdx#characters.kangxi-radicals)                                                           | 修正       | 有効     | 康熙部首を対応する漢字に置き換える。たとえば `⼭` (U+2F2D)を `山` (U+5C71)に直す   |
+| [`characters.katakana-lookalikes`](./examples.mdx#characters.katakana-lookalikes) | 指摘 | - | カタカナ語に紛れた字形の似た漢字を指摘する |
 | [`characters.normalization`](./examples.mdx#characters.normalization)                                                         | 修正と指摘 | 有効     | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する |
 | [`characters.invisible`](./examples.mdx#characters.invisible) | 修正 | 有効 | 制御文字とゼロ幅スペースの削除 |
 | [`characters.unnatural-alphabet`](./examples.mdx#characters.unnatural-alphabet)                           | 指摘       | -        | 日本語の文字に挟まれた1文字のアルファベットを指摘する                    |
+| [`characters.script-ratio`](./examples.mdx#characters.script-ratio) | 指摘 | - | 段落の漢字・ひらがな・カタカナの比率 |
 
 ## 句読点と記号 {#punctuation}
 
@@ -65,19 +69,36 @@ jafix rules docs/guide.md
 | [`sentence.repetition`](./examples.mdx#sentence.repetition) | 指摘 | - | 助詞、逆接の「が」、接続詞、文末の繰り返し |
 | [`sentence.successive-word`](./examples.mdx#sentence.successive-word)                           | 指摘       | 有効     | 同じ語や、括弧など一部の記号の繰り返しを指摘する                         |
 | [`sentence.double-negative`](./examples.mdx#sentence.double-negative)                           | 指摘       | -        | `ないこともない` などの二重否定を指摘する                                |
-| [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | ら抜き、さ入れ、さ抜き |
+| [`sentence.inflection`](./examples.mdx#sentence.inflection) | 指摘 | - | い抜き、ら抜き、さ入れ、さ抜き |
 | [`sentence.enumeration`](./examples.mdx#sentence.enumeration) | 指摘 | - | 短文の連続、名詞や動詞の列挙、読点を使った体言止め |
+| [`sentence.particles`](./examples.mdx#sentence.particles) | 指摘 | - | 格助詞の誤った連続と「依存する」に付く助詞の誤り |
+| [`sentence.negative-agreement`](./examples.mdx#sentence.negative-agreement) | 指摘 | - | 「しか」「決して」「めったに」に呼応する否定の抜け |
+| [`sentence.parallelism`](./examples.mdx#sentence.parallelism) | 指摘 | - | 名詞と動詞が混在する並列と、後半の「たり」の抜け |
+| [`sentence.subject-predicate`](./examples.mdx#sentence.subject-predicate) | 指摘 | - | 「目的は、処理時間を短縮します」のような主題と述語のねじれ |
+| [`sentence.genitive-chain`](./examples.mdx#sentence.genitive-chain) | 指摘 | - | 「の」で名詞をつなぐ長い修飾句 |
+| [`sentence.relative-clause`](./examples.mdx#sentence.relative-clause) | 指摘 | - | 名詞にかかる長い連体修飾節 |
+| [`sentence.subject-distance`](./examples.mdx#sentence.subject-distance) | 指摘 | - | 明示された主語から述語までの距離 |
+| [`sentence.predicate-count`](./examples.mdx#sentence.predicate-count) | 指摘 | - | 1文に含まれる述語の数 |
 
 ## 語句と表現 {#japanese-wording}
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`wording.misuse`](./examples.mdx#wording.misuse)                                           | 指摘       | -        | `値を返却する` など、辞書に登録した誤用を指摘する                        |
+| [`wording.misuse`](./examples.mdx#wording.misuse) | 指摘 | - | `値を返却する`などの誤用や、`接続を確率する`などの変換ミスを指摘する |
+| [`wording.double-honorific`](./examples.mdx#wording.double-honorific) | 指摘 | - | 「ご覧になられる」などの二重敬語を指摘する |
+| [`wording.okurigana`](./examples.mdx#wording.okurigana) | 指摘 | - | 登録した用例で送り仮名の重複や脱落を指摘する |
 | [`wording.redundancy`](./examples.mdx#wording.redundancy)                 | 指摘       | -        | 「することができる」などの冗長な表現を指摘する                           |
 | [`wording.hedging`](./examples.mdx#wording.hedging) | 指摘 | - | 断定を避ける言い回し |
 | [`wording.verbal-noun`](./examples.mdx#wording.verbal-noun)                   | 指摘       | -        | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する           |
 | [`wording.synonyms`](./examples.mdx#wording.synonyms)                     | 指摘 | -        | 「サーバ」と「サーバー」のような同義語の表記が文書内で混在すると指摘する       |
 | [`wording.technical-style`](./examples.mdx#wording.technical-style) | 指摘 | -        | 冗長な表現、受け身、具体性を欠く語、表記の揺れなどを指摘する                   |
+| [`wording.demonstratives`](./examples.mdx#wording.demonstratives) | 指摘 | - | 段落に多く現れる指示語 |
+
+## 段落 {#paragraphs}
+
+| ルールID | 種類 | 初期状態 | 内容 |
+| --- | --- | --- | --- |
+| [`paragraph.repeated-opening`](./examples.mdx#paragraph.repeated-opening) | 指摘 | - | 連続する段落の同じ書き出し |
 
 ## AI語・定型句・下書き {#ai-writing}
 
@@ -94,6 +115,8 @@ jafix rules docs/guide.md
 | [`markdown.emphasis`](./examples.mdx#markdown.emphasis) | 修正と指摘 | - | 太字の表示崩れ、リストの装飾、強調、絵文字 |
 | [`markdown.colon`](./examples.mdx#markdown.colon)   | 指摘 | -        | 述語とコロンで終わる段落に、コードブロックやリストなどを続ける書き方を指摘する |
 | [`markdown.date-weekday-mismatch`](./examples.mdx#markdown.date-weekday-mismatch) | 指摘 | 有効     | 日付の直後の括弧にある曜日が、実際の曜日と食い違うと指摘する                                                        |
+| [`markdown.date-consistency`](./examples.mdx#markdown.date-consistency) | 指摘 | - | 存在しない日付や和暦と西暦の食い違いを指摘する |
+| [`markdown.list-count-mismatch`](./examples.mdx#markdown.list-count-mismatch) | 指摘 | - | 本文で予告した項目数と直後のリストの件数の食い違いを指摘する |
 | [`markdown.links`](./examples.mdx#skipped)                        | 指摘 | -        | リンク先ファイルの欠落や、URLへの接続の失敗、リダイレクトを指摘する。外部URLを調べるのは `jafix check` の実行時だけ |
 
 ## 英語の綴りと表現 {#english}

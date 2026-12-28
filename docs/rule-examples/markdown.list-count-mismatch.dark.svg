@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="336" viewBox="0 0 720 336" role="img" aria-labelledby="title desc">
+<title id="title">markdown.list-count-mismatch の例</title>
+<desc id="desc">例文: 次の3つを確認します。
+
+- 設定
+- 入力
+- 出力
+- ログ</desc>
+<style>text{fill:#e6edf3}.w{font:22px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle}.n{font:22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.c{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.l{font:13px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;fill:#a1a9b3}.r{fill:#ffaba8}.g{fill:#7ee787}.q{fill:#9198a1}</style>
+<rect x="0.5" y="0.5" width="719" height="335" rx="8" fill="#0d1117" stroke="#30363d"/>
+<path d="M1 46V9a8 8 0 0 1 8-8h702a8 8 0 0 1 8 8v37z" fill="#161b22"/>
+<path d="M1 46.5h718M1 292.5h718" stroke="#30363d"/>
+<text x="24" y="29" style='font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'>markdown.list-count-mismatch</text>
+<rect x="288" y="13" width="44" height="22" rx="11" fill="#3b2e09"/>
+<text x="310" y="28.5" style='font:600 12px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle;fill:#f2cc60'>指摘</text>
+<text class="l" x="24" y="83">例文</text>
+<text class="w" x="115" y="84">次</text>
+<text class="w" x="137" y="84">の</text>
+<rect x="148" y="63" width="13.2" height="29" rx="3" fill="#4a1920"/>
+<text class="n r" x="154.6" y="84">3</text>
+<rect x="161.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="172.2" y="84">つ</text>
+<rect x="183.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="194.2" y="84">を</text>
+<rect x="205.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="216.2" y="84">確</text>
+<rect x="227.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="238.2" y="84">認</text>
+<rect x="249.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="260.2" y="84">し</text>
+<rect x="271.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="282.2" y="84">ま</text>
+<rect x="293.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="304.2" y="84">す</text>
+<rect x="315.2" y="63" width="22" height="29" rx="3" fill="#4a1920"/>
+<text class="w r" x="326.2" y="84">。</text>
+<text class="w q" x="348.2" y="84" style="font-size:16px">↵</text>
+<text class="w q" x="115" y="120" style="font-size:16px">↵</text>
+<text class="n" x="110.6" y="156">-</text>
+<path d="M119.7 153v5h8.2v-5" fill="none" stroke="#768390" stroke-width="1.5"/>
+<text class="w" x="141.4" y="156">設</text>
+<text class="w" x="163.4" y="156">定</text>
+<text class="w q" x="185.4" y="156" style="font-size:16px">↵</text>
+<text class="n" x="110.6" y="192">-</text>
+<path d="M119.7 189v5h8.2v-5" fill="none" stroke="#768390" stroke-width="1.5"/>
+<text class="w" x="141.4" y="192">入</text>
+<text class="w" x="163.4" y="192">力</text>
+<text class="w q" x="185.4" y="192" style="font-size:16px">↵</text>
+<text class="n" x="110.6" y="228">-</text>
+<path d="M119.7 225v5h8.2v-5" fill="none" stroke="#768390" stroke-width="1.5"/>
+<text class="w" x="141.4" y="228">出</text>
+<text class="w" x="163.4" y="228">力</text>
+<text class="w q" x="185.4" y="228" style="font-size:16px">↵</text>
+<text class="n" x="110.6" y="264">-</text>
+<path d="M119.7 261v5h8.2v-5" fill="none" stroke="#768390" stroke-width="1.5"/>
+<text class="w" x="141.4" y="264">ロ</text>
+<text class="w" x="163.4" y="264">グ</text>
+<text class="l" x="24" y="318">予告は3件、直後のリストは4件</text>
+<text class="l" x="696" y="318" style="text-anchor:end">1か所</text>
+</svg>

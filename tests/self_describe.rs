@@ -6,7 +6,9 @@ use std::path::Path;
 use common::{Sandbox, stdout};
 use serde_json::Value;
 
-const SUBCOMMANDS: [&str; 6] = ["check", "fix", "rules", "lang", "hook", "mcp"];
+const SUBCOMMANDS: [&str; 8] = [
+    "check", "fix", "diff", "rules", "lang", "variants", "hook", "mcp",
+];
 
 /// 標準出力が1行のJSONオブジェクトであることを確かめて読む
 fn json_line(output: &std::process::Output) -> Value {
@@ -218,11 +220,13 @@ fn hook_commands_in_the_docs_are_accepted() {
 #[test]
 fn usage_lists_exit_codes() {
     let usage = usage(&Sandbox::new());
-    let expected: [(&str, &[u64]); 6] = [
+    let expected: [(&str, &[u64]); 8] = [
         ("check", &[0, 1, 2]),
         ("fix", &[0, 2]),
+        ("diff", &[0, 1, 2]),
         ("rules", &[0, 2]),
         ("lang", &[0, 2]),
+        ("variants", &[0, 2]),
         ("hook", &[0, 1, 2]),
         ("mcp", &[0, 2]),
     ];
@@ -248,7 +252,7 @@ fn usage_rejects_other_arguments() {
 fn rules_lists_all_rules_with_defaults() {
     let sandbox = Sandbox::new();
     let output = rules_text(&sandbox, &[]);
-    assert_eq!(output.lines().count(), 44);
+    assert_eq!(output.lines().count(), 62);
     assert_eq!(
         rule_line(&output, "typography.brackets"),
         ("有効", "technical")
@@ -257,6 +261,21 @@ fn rules_lists_all_rules_with_defaults() {
         rule_line(&output, "sentence.length"),
         ("無効", "standard,technical")
     );
+    for id in [
+        "markdown.date-consistency",
+        "characters.number-conversion",
+        "characters.number-range-consistency",
+        "markdown.list-count-mismatch",
+        "characters.katakana-lookalikes",
+        "wording.okurigana",
+        "wording.double-honorific",
+        "sentence.particles",
+        "sentence.negative-agreement",
+        "sentence.parallelism",
+        "sentence.subject-predicate",
+    ] {
+        assert_eq!(rule_line(&output, id), ("無効", "-"));
+    }
 }
 
 #[test]
@@ -324,7 +343,7 @@ fn rules_json_lists_all_rules() {
     let value = json_line(&output);
     assert_eq!(value["schema_version"], 1);
     let rules = value["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 44);
+    assert_eq!(rules.len(), 62);
     let enabled = rules.iter().filter(|rule| rule["enabled"] == true).count();
     assert_eq!(enabled, 7);
     let sentence_length = rules
@@ -392,8 +411,14 @@ fn check_output_matches_schema_keys() {
     let schema = json_line(&sandbox.run(&["check", "--schema"]));
     assert_eq!(
         object_keys(&json_line(&output)),
-        object_keys(&schema["properties"])
+        schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|key| key.as_str().unwrap())
+            .collect()
     );
+    assert!(schema["properties"].get("baseline").is_some());
 }
 
 #[test]

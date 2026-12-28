@@ -19,6 +19,7 @@ const labels = {
       standard: '一般文の長さ、文体、読点、語句の誤用を確認',
       technical: '技術文書の数字や句点、助詞の重複なども確認',
       'anti-ai-slop': '下書きの残りやAIが多用する表現を確認',
+      readability: '修飾の長さや段落の書き出しなどを確認',
     },
     destination: '設定ファイルの種類',
     project: 'プロジェクト設定',
@@ -71,6 +72,7 @@ const labels = {
       standard: 'General writing: sentence length, style, commas and word usage',
       technical: 'Technical writing: also check numbers, periods and repeated particles',
       'anti-ai-slop': 'Check draft residue and common AI expressions',
+      readability: 'Check modifiers, paragraph openings and other readability features',
     },
     destination: 'Configuration file type',
     project: 'Project configuration',
@@ -117,7 +119,7 @@ const rulesWithRequiredOptions = new Set(['custom.prh', 'custom.pattern'])
 export default function ConfigBuilder() {
   const locale = useLang() === 'en' ? 'en' : 'ja'
   const text = labels[locale]
-  const examplesPath = locale === 'en' ? '/en/rule-examples' : '/rule-examples'
+  const examplesPath = locale === 'en' ? '/en/rules/examples' : '/rules/examples'
 
   const [source, setSource] = useState('')
   const fileInput = useRef(null)

@@ -55,7 +55,7 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
 | 列挙値 | `countBy`は`"codeunits"`/`"codepoints"`、`preferIn*`は`""`/`"ですます"`/`"である"`、`dictionaryMode`は`"append"`/`"override"`、`prefer`は`"全角"`/`"半角"`、`lang`は`"ja"`/`"en"`、`language`は`"en"`、`space`は`"never"`/`"always"`または`"alphabets"`/`"numbers"`/`"punctuation"`の配列 |
 | パターン・文字 | `characters.invisible.control.allow`は1字だけの文字列の配列、`wordDefinitionRegexp`は`/source/flags`形式(`y`不可)、その他パターン配列は[パターン記法](#patterns)に準拠 |
 | 外部辞書ファイル | `expression.ai-vocabulary.words.dictionaryPath`(JSON)・`characters.hiragana.{auxiliary,adverb}.rulePath`(YAML)・`english.terminology.terms`(JSON/JSONC)が読めない、形式不正、または`tokens`に無効キー(`word_id`・`word_type`・`word_position`等)を含む。`dictionaryMode = "override"`で`dictionaryPath`省略も不正 |
-| `wording.redundancy` | `allowNodeTypes`は対応10型のみ、`dictOptions`は`dict1`〜`dict6`キーで`disabled`/`allows`のみ |
+| `wording.redundancy` | `allowNodeTypes`は対応10型のみ、`dictOptions`は`dict1`〜`dict7`キーで`disabled`/`allows`のみ |
 | `typography.brackets.adjacent` | `allowOutsideHalfParentheses = false`と`requireOutsideHalfParentheses = true`の同時指定は不正 |
 
 ### 独自ルール(`custom.prh` / `custom.pattern`) {#errors-custom}
@@ -71,7 +71,7 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
   - 空白を求める`typography.spacing.boundary`(`"always"`または`"alphabets"`/`"numbers"`を含む)と`typography.spacing.outer`または`typography.spacing.ascii`
   - `requireOutsideHalfParentheses = true`の`typography.brackets.adjacent`と`typography.brackets.outer`
 - **組み込み修正ルールと逆の置き換え**: 利用者の置き換え(`expected`・`replace`・`terms`)の固定部分を、有効な組み込み修正ルールが書き換える場合。
-- **組み込み辞書ルールと逆の置き換え**: 利用者の置き換えの固定部分を、有効な辞書指摘ルール(`typography.katakana.{spelling,longVowel}`・`characters.hiragana`・`characters.number.counter`・`wording.misuse`・`preferWords`指定の`wording.synonyms`・`english.terminology`組み込み辞書・`english.spelling.common`)が指摘する場合。
+- **組み込み辞書ルールと逆の置き換え**: 利用者の置き換えの固定部分を、有効な辞書指摘ルール(`typography.katakana.{spelling,longVowel}`・`characters.hiragana`・`characters.number.counter`・`characters.katakana-lookalikes`・`wording.misuse`・`wording.okurigana`・`preferWords`指定の`wording.synonyms`・`english.terminology`組み込み辞書・`english.spelling.common`)が指摘する場合。
 
 ### `[filters]` {#errors-filters}
 

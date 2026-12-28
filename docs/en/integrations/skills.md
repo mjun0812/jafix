@@ -2,7 +2,7 @@
 
 With the Agent Skill installed, Claude Code and Codex proofread the lines they changed and the files they created after editing Japanese documents. Even without hooks, the agent runs automatic fixes, rewrites remaining findings by hand, and rechecks until none remain.
 
-The skill runs the `jafix` command, so [install jafix](../getting-started/installation.md) first.
+The skill runs the `jafix` command, so [install jafix](../getting-started/installation.mdx) first.
 
 ## Install {#install}
 

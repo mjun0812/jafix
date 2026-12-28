@@ -99,6 +99,24 @@ This example uses the following configuration.
 characters.number = { notation = true }
 ```
 
+### `characters.number-conversion` \{#characters.number-conversion}
+
+The rule also checks percentages written with parenthesized conversions.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.number-conversion.svg" alt="Example of characters.number-conversion" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.number-conversion.dark.svg" alt="Example of characters.number-conversion" width="720" height="156" loading="lazy" />
+</p>
+
+### `characters.number-range-consistency` \{#characters.number-range-consistency}
+
+The rule also flags notes that contradict whether a boundary is included.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.number-range-consistency.svg" alt="Example of characters.number-range-consistency" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.number-range-consistency.dark.svg" alt="Example of characters.number-range-consistency" width="720" height="156" loading="lazy" />
+</p>
+
 ### `characters.common-kanji` \{#characters.common-kanji}
 
 <p>
@@ -131,6 +149,13 @@ The two characters look the same but have different code points.
 <img className="rule-example-dark" src="../rule-examples/characters.kangxi-radicals.dark.svg" alt="Example of characters.kangxi-radicals" width="720" height="204" loading="lazy" />
 </p>
 
+### `characters.katakana-lookalikes` \{#characters.katakana-lookalikes}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.katakana-lookalikes.svg" alt="Example of characters.katakana-lookalikes" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.katakana-lookalikes.dark.svg" alt="Example of characters.katakana-lookalikes" width="720" height="156" loading="lazy" />
+</p>
+
 ### `characters.normalization` \{#characters.normalization}
 
 <p>
@@ -158,6 +183,20 @@ characters.invisible = { control = true }
 <img className="rule-example-light" src="../rule-examples/characters.unnatural-alphabet.svg" alt="Example of characters.unnatural-alphabet" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/characters.unnatural-alphabet.dark.svg" alt="Example of characters.unnatural-alphabet" width="720" height="156" loading="lazy" />
 </p>
+
+### `characters.script-ratio` \{#characters.script-ratio}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.script-ratio.svg" alt="Example of characters.script-ratio" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.script-ratio.dark.svg" alt="Example of characters.script-ratio" width="720" height="156" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+characters.script-ratio = { minCharacters = 10 }
+```
 
 ## Punctuation and symbols \{#punctuation}
 
@@ -311,16 +350,18 @@ sentence.repetition = { particles = true }
 
 ### `sentence.inflection` \{#sentence.inflection}
 
+The rule suggests restoring い, as in しています and 読んでいました.
+
 <p>
-<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="Example of sentence.inflection" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="Example of sentence.inflection" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="Example of sentence.inflection" width="720" height="192" loading="lazy" />
 </p>
 
 This example uses the following configuration.
 
 ```toml
 [rules]
-sentence.inflection = { ra = true }
+sentence.inflection = { i = true, ra = true }
 ```
 
 ### `sentence.enumeration` \{#sentence.enumeration}
@@ -337,16 +378,130 @@ This example uses the following configuration.
 sentence.enumeration = { fragments = true }
 ```
 
+### `sentence.particles` \{#sentence.particles}
+
+Check which particle belongs in をに. With 依存する, use に for what something depends on.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.particles.svg" alt="Example of sentence.particles" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.particles.dark.svg" alt="Example of sentence.particles" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.particles = { sequence = true, case = true }
+```
+
+### `sentence.negative-agreement` \{#sentence.negative-agreement}
+
+These words call for a negative predicate. For the first sentence, try 管理者しか実行できません or 管理者だけが実行できます.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.negative-agreement.svg" alt="Example of sentence.negative-agreement" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.negative-agreement.dark.svg" alt="Example of sentence.negative-agreement" width="720" height="192" loading="lazy" />
+</p>
+
+### `sentence.parallelism` \{#sentence.parallelism}
+
+Try matching noun forms (取得と保存をする) or adding たり to the second verb (編集したりします).
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.parallelism.svg" alt="Example of sentence.parallelism" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.parallelism.dark.svg" alt="Example of sentence.parallelism" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.parallelism = { forms = true, tari = true }
+```
+
+### `sentence.subject-predicate` \{#sentence.subject-predicate}
+
+Either state the purpose with 短縮することです or make the feature the topic with この機能は.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-predicate.svg" alt="Example of sentence.subject-predicate" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-predicate.dark.svg" alt="Example of sentence.subject-predicate" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.genitive-chain` \{#sentence.genitive-chain}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.genitive-chain.svg" alt="Example of sentence.genitive-chain" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.genitive-chain.dark.svg" alt="Example of sentence.genitive-chain" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.relative-clause` \{#sentence.relative-clause}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.relative-clause.svg" alt="Example of sentence.relative-clause" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.relative-clause.dark.svg" alt="Example of sentence.relative-clause" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.relative-clause = { max = 20 }
+```
+
+### `sentence.subject-distance` \{#sentence.subject-distance}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-distance.svg" alt="Example of sentence.subject-distance" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-distance.dark.svg" alt="Example of sentence.subject-distance" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.subject-distance = { max = 15 }
+```
+
+### `sentence.predicate-count` \{#sentence.predicate-count}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.predicate-count.svg" alt="Example of sentence.predicate-count" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.predicate-count.dark.svg" alt="Example of sentence.predicate-count" width="720" height="156" loading="lazy" />
+</p>
+
 ## Wording \{#japanese-wording}
 
 ### `wording.misuse` \{#wording.misuse}
 
+The rule suggests 確立 for establishing the connection, 確率 for the probability of a failure, and 衣 in the idiom 歯に衣を着せず.
+
 <p>
-<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="Example of wording.misuse" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="Example of wording.misuse" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="Example of wording.misuse" width="720" height="192" loading="lazy" />
+</p>
+
+### `wording.double-honorific` \{#wording.double-honorific}
+
+The rule suggests ご覧になりました to remove the repeated honorific and preserve the polite past tense.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.double-honorific.svg" alt="Example of wording.double-honorific" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.double-honorific.dark.svg" alt="Example of wording.double-honorific" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.okurigana` \{#wording.okurigana}
+
+The rule marks the repeated kana and the character after the missing っ.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.okurigana.svg" alt="Example of wording.okurigana" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.okurigana.dark.svg" alt="Example of wording.okurigana" width="720" height="156" loading="lazy" />
 </p>
 
 ### `wording.redundancy` \{#wording.redundancy}
+
+Removing either あらかじめ or 事前に preserves the meaning.
 
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.redundancy.svg" alt="Example of wording.redundancy" width="720" height="192" loading="lazy" />
@@ -386,6 +541,22 @@ wording.hedging = { weak = true }
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.technical-style.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/wording.technical-style.dark.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
+</p>
+
+### `wording.demonstratives` \{#wording.demonstratives}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.demonstratives.svg" alt="Example of wording.demonstratives" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.demonstratives.dark.svg" alt="Example of wording.demonstratives" width="720" height="156" loading="lazy" />
+</p>
+
+## Paragraphs \{#paragraphs}
+
+### `paragraph.repeated-opening` \{#paragraph.repeated-opening}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/paragraph.repeated-opening.svg" alt="Example of paragraph.repeated-opening" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/paragraph.repeated-opening.dark.svg" alt="Example of paragraph.repeated-opening" width="720" height="228" loading="lazy" />
 </p>
 
 ## AI vocabulary, boilerplate and drafts \{#ai-writing}
@@ -464,6 +635,24 @@ A date whose weekday is correct is not reported.
 <p>
 <img className="rule-example-light" src="../rule-examples/markdown.date-weekday-mismatch.svg" alt="Example of markdown.date-weekday-mismatch" width="720" height="176" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/markdown.date-weekday-mismatch.dark.svg" alt="Example of markdown.date-weekday-mismatch" width="720" height="176" loading="lazy" />
+</p>
+
+### `markdown.date-consistency` \{#markdown.date-consistency}
+
+The rule also flags inconsistencies between Gregorian and Japanese-era dates.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.date-consistency.svg" alt="Example of markdown.date-consistency" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.date-consistency.dark.svg" alt="Example of markdown.date-consistency" width="720" height="156" loading="lazy" />
+</p>
+
+### `markdown.list-count-mismatch` \{#markdown.list-count-mismatch}
+
+The rule counts list items at the same level.
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.list-count-mismatch.svg" alt="Example of markdown.list-count-mismatch" width="720" height="336" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.list-count-mismatch.dark.svg" alt="Example of markdown.list-count-mismatch" width="720" height="336" loading="lazy" />
 </p>
 
 ## English spelling and style \{#english}

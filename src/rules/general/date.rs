@@ -193,7 +193,7 @@ fn after_opening(found: &Match) -> Range<usize> {
 }
 
 /// 全角の数字を半角として読む
-fn number(digits: &str) -> i64 {
+pub(super) fn number(digits: &str) -> i64 {
     digits
         .chars()
         .filter_map(|c| match c {
@@ -358,13 +358,7 @@ fn read_japanese(text: &str, found: &Match) -> Read {
                 "元" => 1,
                 year => number(year),
             };
-            Year::Written(
-                year + match era {
-                    "令和" => 2018,
-                    "平成" => 1988,
-                    _ => 1925,
-                },
-            )
+            Year::Written(year + era_named(era).start.0 - 1)
         }
         (_, _, Some(year)) => Year::Written(number(year)),
         _ => Year::Missing,
@@ -377,18 +371,47 @@ fn read_japanese(text: &str, found: &Match) -> Read {
     )
 }
 
-/// 年・月・日の曜日 (日曜が0) を、グレゴリオ暦を年0より前にも延ばした暦で求める。存在しない日付 (月が1〜12でない、
-/// 日がその月の日数を超える) なら `None`
-pub fn weekday(year: i64, month: u32, day: u32) -> Option<usize> {
-    let leap = year.rem_euclid(4) == 0 && (year.rem_euclid(100) != 0 || year.rem_euclid(400) == 0);
-    let days_in_month = match month {
+pub(super) struct Era {
+    pub name: &'static str,
+    pub start: (i64, u32, u32),
+}
+
+// 日付の順に並べ、次の元号の初日の前日までを各元号の期間とする。
+pub(super) const ERAS: [Era; 3] = [
+    Era {
+        name: "昭和",
+        start: (1926, 12, 25),
+    },
+    Era {
+        name: "平成",
+        start: (1989, 1, 8),
+    },
+    Era {
+        name: "令和",
+        start: (2019, 5, 1),
+    },
+];
+
+pub(super) fn era_named(name: &str) -> &'static Era {
+    ERAS.iter().find(|era| era.name == name).unwrap()
+}
+
+pub(super) fn days_in_month(year: Option<i64>, month: u32) -> Option<u32> {
+    let leap = year.is_none_or(|year| {
+        year.rem_euclid(4) == 0 && (year.rem_euclid(100) != 0 || year.rem_euclid(400) == 0)
+    });
+    Some(match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
         2 if leap => 29,
         2 => 28,
         _ => return None,
-    };
-    if !(1..=days_in_month).contains(&day) {
+    })
+}
+
+/// 年・月・日の曜日 (日曜が0) を、グレゴリオ暦を年0より前にも延ばした暦で求める。存在しない日付なら `None`
+pub fn weekday(year: i64, month: u32, day: u32) -> Option<usize> {
+    if !(1..=days_in_month(Some(year), month)?).contains(&day) {
         return None;
     }
     // 1970年1月1日 (木曜) からの日数。3月始まりの年で数えると、閏日が年の末尾に来る

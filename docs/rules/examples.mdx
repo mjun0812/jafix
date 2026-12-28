@@ -98,6 +98,24 @@ typography.katakana = { width = true }
 characters.number = { notation = true }
 ```
 
+### `characters.number-conversion` \{#characters.number-conversion}
+
+括弧で併記した割合の換算も確かめます。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.number-conversion.svg" alt="characters.number-conversion の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.number-conversion.dark.svg" alt="characters.number-conversion の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `characters.number-range-consistency` \{#characters.number-range-consistency}
+
+境界値を含むかどうかの注記との食い違いも指摘します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.number-range-consistency.svg" alt="characters.number-range-consistency の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.number-range-consistency.dark.svg" alt="characters.number-range-consistency の例" width="720" height="156" loading="lazy" />
+</p>
+
 ### `characters.common-kanji` \{#characters.common-kanji}
 
 <p>
@@ -130,6 +148,13 @@ characters.hiragana = { auxiliary = true }
 <img className="rule-example-dark" src="../rule-examples/characters.kangxi-radicals.dark.svg" alt="characters.kangxi-radicals の例" width="720" height="204" loading="lazy" />
 </p>
 
+### `characters.katakana-lookalikes` \{#characters.katakana-lookalikes}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.katakana-lookalikes.svg" alt="characters.katakana-lookalikes の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.katakana-lookalikes.dark.svg" alt="characters.katakana-lookalikes の例" width="720" height="156" loading="lazy" />
+</p>
+
 ### `characters.normalization` \{#characters.normalization}
 
 <p>
@@ -157,6 +182,20 @@ characters.invisible = { control = true }
 <img className="rule-example-light" src="../rule-examples/characters.unnatural-alphabet.svg" alt="characters.unnatural-alphabet の例" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/characters.unnatural-alphabet.dark.svg" alt="characters.unnatural-alphabet の例" width="720" height="156" loading="lazy" />
 </p>
+
+### `characters.script-ratio` \{#characters.script-ratio}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.script-ratio.svg" alt="characters.script-ratio の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.script-ratio.dark.svg" alt="characters.script-ratio の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+characters.script-ratio = { minCharacters = 10 }
+```
 
 ## 句読点と記号 \{#punctuation}
 
@@ -310,16 +349,18 @@ sentence.repetition = { particles = true }
 
 ### `sentence.inflection` \{#sentence.inflection}
 
+「しています」「読んでいました」のように「い」を補う候補を出します。
+
 <p>
-<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="sentence.inflection の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/sentence.inflection.svg" alt="sentence.inflection の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.inflection.dark.svg" alt="sentence.inflection の例" width="720" height="192" loading="lazy" />
 </p>
 
 この例の設定は、次のとおりです。
 
 ```toml
 [rules]
-sentence.inflection = { ra = true }
+sentence.inflection = { i = true, ra = true }
 ```
 
 ### `sentence.enumeration` \{#sentence.enumeration}
@@ -336,16 +377,122 @@ sentence.inflection = { ra = true }
 sentence.enumeration = { fragments = true }
 ```
 
+### `sentence.particles` \{#sentence.particles}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.particles.svg" alt="sentence.particles の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.particles.dark.svg" alt="sentence.particles の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.particles = { sequence = true, case = true }
+```
+
+### `sentence.negative-agreement` \{#sentence.negative-agreement}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.negative-agreement.svg" alt="sentence.negative-agreement の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.negative-agreement.dark.svg" alt="sentence.negative-agreement の例" width="720" height="192" loading="lazy" />
+</p>
+
+### `sentence.parallelism` \{#sentence.parallelism}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.parallelism.svg" alt="sentence.parallelism の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.parallelism.dark.svg" alt="sentence.parallelism の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.parallelism = { forms = true, tari = true }
+```
+
+### `sentence.subject-predicate` \{#sentence.subject-predicate}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-predicate.svg" alt="sentence.subject-predicate の例" width="720" height="176" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-predicate.dark.svg" alt="sentence.subject-predicate の例" width="720" height="176" loading="lazy" />
+</p>
+
+### `sentence.genitive-chain` \{#sentence.genitive-chain}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.genitive-chain.svg" alt="sentence.genitive-chain の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.genitive-chain.dark.svg" alt="sentence.genitive-chain の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.relative-clause` \{#sentence.relative-clause}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.relative-clause.svg" alt="sentence.relative-clause の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.relative-clause.dark.svg" alt="sentence.relative-clause の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.relative-clause = { max = 20 }
+```
+
+### `sentence.subject-distance` \{#sentence.subject-distance}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-distance.svg" alt="sentence.subject-distance の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-distance.dark.svg" alt="sentence.subject-distance の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.subject-distance = { max = 15 }
+```
+
+### `sentence.predicate-count` \{#sentence.predicate-count}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.predicate-count.svg" alt="sentence.predicate-count の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.predicate-count.dark.svg" alt="sentence.predicate-count の例" width="720" height="156" loading="lazy" />
+</p>
+
 ## 語句と表現 \{#japanese-wording}
 
 ### `wording.misuse` \{#wording.misuse}
 
+「接続を確率した」では「確立」、「障害の発生確立」では「確率」、「歯に絹を着せず」では「歯に衣を着せず」を候補に出します。
+
 <p>
-<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
-<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="wording.misuse の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-light" src="../rule-examples/wording.misuse.svg" alt="wording.misuse の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.misuse.dark.svg" alt="wording.misuse の例" width="720" height="192" loading="lazy" />
+</p>
+
+### `wording.double-honorific` \{#wording.double-honorific}
+
+尊敬語が重なった「ご覧になられました」に「ご覧になりました」を候補として出します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.double-honorific.svg" alt="wording.double-honorific の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.double-honorific.dark.svg" alt="wording.double-honorific の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.okurigana` \{#wording.okurigana}
+
+重複した仮名と、抜けた「っ」の直後を指摘します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.okurigana.svg" alt="wording.okurigana の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.okurigana.dark.svg" alt="wording.okurigana の例" width="720" height="156" loading="lazy" />
 </p>
 
 ### `wording.redundancy` \{#wording.redundancy}
+
+「あらかじめ」か「事前に」のどちらかを省くと、意味を保てます。
 
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.redundancy.svg" alt="wording.redundancy の例" width="720" height="192" loading="lazy" />
@@ -385,6 +532,22 @@ wording.hedging = { weak = true }
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.technical-style.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/wording.technical-style.dark.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.demonstratives` \{#wording.demonstratives}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.demonstratives.svg" alt="wording.demonstratives の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.demonstratives.dark.svg" alt="wording.demonstratives の例" width="720" height="156" loading="lazy" />
+</p>
+
+## 段落 \{#paragraphs}
+
+### `paragraph.repeated-opening` \{#paragraph.repeated-opening}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/paragraph.repeated-opening.svg" alt="paragraph.repeated-opening の例" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/paragraph.repeated-opening.dark.svg" alt="paragraph.repeated-opening の例" width="720" height="228" loading="lazy" />
 </p>
 
 ## AI語・定型句・下書き \{#ai-writing}
@@ -463,6 +626,24 @@ markdown.emphasis = { bold = true }
 <p>
 <img className="rule-example-light" src="../rule-examples/markdown.date-weekday-mismatch.svg" alt="markdown.date-weekday-mismatch の例" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/markdown.date-weekday-mismatch.dark.svg" alt="markdown.date-weekday-mismatch の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `markdown.date-consistency` \{#markdown.date-consistency}
+
+和暦と西暦を併記した日付の食い違いも指摘します。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.date-consistency.svg" alt="markdown.date-consistency の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.date-consistency.dark.svg" alt="markdown.date-consistency の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `markdown.list-count-mismatch` \{#markdown.list-count-mismatch}
+
+同じ階層にあるリスト項目の数を比べます。
+
+<p>
+<img className="rule-example-light" src="../rule-examples/markdown.list-count-mismatch.svg" alt="markdown.list-count-mismatch の例" width="720" height="336" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/markdown.list-count-mismatch.dark.svg" alt="markdown.list-count-mismatch の例" width="720" height="336" loading="lazy" />
 </p>
 
 ## 英語の綴りと表現 \{#english}

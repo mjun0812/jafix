@@ -1,4 +1,4 @@
-//! トークンの並びと文字列の辞書。`DOUBLE_NEGATIVES` 以外は、textlintのpackageの辞書からscriptで作った
+//! トークンの並びと文字列の辞書。textlintの辞書をもとに、jafix独自の用例も収録する
 
 use super::pattern::Expect;
 use super::pattern::Field::*;
@@ -422,9 +422,8 @@ pub const WEAK_PHRASES: [Phrase; 5] = [
     },
 ];
 
-/// `ja-no-abusage` のうち、トークンの並びで見つける4項目。textlint-rule-ja-no-abusage 3.0.0 の `lib/dictionary.js` から作った。
-/// `ずらい` の2項目は、並びの最初のトークンが動詞である
-pub const ABUSAGES: [Phrase; 4] = [
+/// トークンの並びで見つける誤用。最初の4項目はtextlint-rule-ja-no-abusage 3.0.0の `lib/dictionary.js` から作った。
+pub const ABUSAGES: [Phrase; 6] = [
     Phrase {
         name: "を適応",
         pattern: &[
@@ -526,11 +525,26 @@ pub const ABUSAGES: [Phrase; 4] = [
             },
         ],
     },
+    Phrase {
+        name: "を確率する",
+        pattern: &[
+            expect(&[(Surface, &["を"]), PARTICLE]),
+            expect(&[(Surface, &["確率"])]),
+            expect(&[(BasicForm, &["する"]), VERB]),
+        ],
+    },
+    Phrase {
+        name: "発生確立",
+        pattern: &[
+            expect(&[(Surface, &["発生"])]),
+            expect(&[(Surface, &["確立"])]),
+        ],
+    },
 ];
 
-/// `ja-no-abusage` のうち、文字列で見つける73件。textlint-rule-ja-no-abusage 3.0.0 の `dict/prh.yml` から作った。
+/// `ja-no-abusage` のうち、文字列で見つける用例。textlint-rule-ja-no-abusage 3.0.0 の `dict/prh.yml` に独自の用例を加えた。
 /// `pattern` は `regex` crateの正規表現、`expected` は置き換え後の文字列で、`$1` などは一致したグループである
-pub const ABUSAGE_WORDS: [Word; 73] = [
+pub const ABUSAGE_WORDS: [Word; 74] = [
     Word {
         pattern: "値を返却する",
         expected: "値を返す",
@@ -823,11 +837,15 @@ pub const ABUSAGE_WORDS: [Word; 73] = [
         pattern: "一同に会する",
         expected: "一堂に会する",
     },
+    Word {
+        pattern: "歯に絹(を?着せ(?:ず|ぬ|ない))",
+        expected: "歯に衣$1",
+    },
 ];
 
-/// `ja-no-redundant-expression` の辞書。textlint-rule-ja-no-redundant-expression 4.0.1 の `lib/dictionary.js` から作った。
+/// `ja-no-redundant-expression` の辞書。textlint-rule-ja-no-redundant-expression 4.0.1 の `lib/dictionary.js` に独自の用例を加えた。
 /// `allows` は、一致したトークンの表層をつなげた文字列に当てる既定のパターンで、`js_regex::pattern` で読む
-pub const REDUNDANTS: [Redundant; 6] = [
+pub const REDUNDANTS: [Redundant; 7] = [
     Redundant {
         id: "dict1",
         pattern: &[
@@ -1165,6 +1183,15 @@ pub const REDUNDANTS: [Redundant; 6] = [
             "/^[ァ-ヶ]+を.?実行/",
             "/^[a-zA-Z]+を.?実行/",
         ],
+    },
+    Redundant {
+        id: "dict7",
+        pattern: &[
+            expect(&[(Surface, &["あらかじめ", "予め"])]),
+            expect(&[(Surface, &["事前"])]),
+            expect(&[(Surface, &["に"]), PARTICLE]),
+        ],
+        allows: &[],
     },
 ];
 

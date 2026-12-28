@@ -67,7 +67,7 @@ impl Proofreader {
     ) -> Result<Json<CheckedText>, String> {
         let mut configs = Configs::load()?;
         let config = configs.for_directory(&self.project_dir)?;
-        let findings = diagnostics::check(&text, config, &TargetLines::All, None, false);
+        let findings = diagnostics::check(&text, config, &TargetLines::All, None, false, None);
         Ok(Json(CheckedText { findings }))
     }
 
@@ -83,7 +83,7 @@ impl Proofreader {
         let config = configs.for_directory(&self.project_dir)?;
         let targets = TargetLines::All;
         let fixed = fix_content(&text, &targets, config);
-        let findings = diagnostics::check(&fixed.content, config, &targets, None, false);
+        let findings = diagnostics::check(&fixed.content, config, &targets, None, false, None);
         Ok(Json(FixedText {
             text: fixed.content,
             findings,
