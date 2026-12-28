@@ -42,17 +42,7 @@ pub fn list_sentences<'a>(src: &str, paragraph: &'a Paragraph) -> &'a [Sentence]
 /// 英語の略語の `.` と `!` では区切らない。`.` は、次の文字が空白か段落の終わりのときだけ区切る。
 /// ハード改行の扱いは `hard_break` で決める
 pub fn split(src: &str, paragraph: &Paragraph, hard_break: HardBreak) -> Vec<Sentence> {
-    let mut splitter = Splitter {
-        src,
-        paragraph: paragraph.range.clone(),
-        open_pairs: [false; PAIRS.len()],
-        abbreviation_end: 0,
-        may_have_abbreviations: src[paragraph.range.clone()]
-            .bytes()
-            .any(|byte| matches!(byte, b'.' | b'!')),
-        current: None,
-        sentences: Vec::new(),
-    };
+    let mut splitter = Splitter::new(src, paragraph.range.clone());
     for child in &paragraph.children {
         match (&child.kind, hard_break) {
             (InlineKind::Text, _) => splitter.text(child.range.clone()),
@@ -75,6 +65,26 @@ pub fn split(src: &str, paragraph: &Paragraph, hard_break: HardBreak) -> Vec<Sen
     }
     splitter.close();
     splitter.sentences
+}
+
+/// マークアップを取り除いた本文を、表示上の区切り文字で文に分ける。
+pub fn rendered_ranges(text: &str, hard_breaks: &[usize]) -> impl Iterator<Item = Range<usize>> {
+    let mut splitter = Splitter::new(text, 0..text.len());
+    let mut start = 0;
+    for &space in hard_breaks {
+        let next = space + 1;
+        if starts_list_item(&text[next..]) {
+            splitter.text(start..space);
+            splitter.close();
+            start = next;
+        }
+    }
+    splitter.text(start..text.len());
+    splitter.close();
+    splitter
+        .sentences
+        .into_iter()
+        .map(|sentence| sentence.range)
 }
 
 /// Markdownのリストにならない列挙も含む。記号の無い行は、文の途中か独立した項目か判別できないので継続する。
@@ -137,6 +147,20 @@ struct Splitter<'s> {
 }
 
 impl<'s> Splitter<'s> {
+    fn new(src: &'s str, paragraph: Range<usize>) -> Self {
+        Self {
+            src,
+            may_have_abbreviations: src[paragraph.clone()]
+                .bytes()
+                .any(|byte| matches!(byte, b'.' | b'!')),
+            paragraph,
+            open_pairs: [false; PAIRS.len()],
+            abbreviation_end: 0,
+            current: None,
+            sentences: Vec::new(),
+        }
+    }
+
     /// 段落の直下の文字列を1文字ずつ読む。空白と改行は文を開かず、開いている文があればその文に入る
     fn text(&mut self, range: Range<usize>) {
         let src = self.src;
@@ -214,6 +238,9 @@ impl<'s> Splitter<'s> {
                     .chars()
                     .next()
                     .is_none_or(is_space))
+            && !(c == '．'
+                && self.src[..i].ends_with(is_decimal_digit)
+                && self.src[i + c.len_utf8()..self.paragraph.end].starts_with(is_decimal_digit))
     }
 
     fn in_abbreviation(&self, i: usize) -> bool {
@@ -286,6 +313,10 @@ impl<'s> Splitter<'s> {
             .map_or(0, |(j, c)| j + c.len_utf8());
         self.word_at(self.paragraph.start + start)
     }
+}
+
+fn is_decimal_digit(c: char) -> bool {
+    matches!(c, '0'..='9' | '０'..='９')
 }
 
 /// sentence-splitterの英語の略語の規則。前後の単語は、要るときだけ求める

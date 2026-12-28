@@ -6,6 +6,7 @@ use regex::Regex;
 
 use super::{
     Context, Document, Inline, InlineKind, InlineNode, InlineNodeKind, LinkDestination, Prose,
+    RenderedProse,
 };
 
 pub(super) fn parse(
@@ -15,13 +16,64 @@ pub(super) fn parse(
     references: &HashSet<String>,
     footnotes: &HashSet<String>,
     document: &mut Document,
+    render: bool,
 ) -> Vec<Inline> {
     let mut source = Source::new(src, lines);
     source
         .value
         .truncate(source.value.trim_end_matches([' ', '\t']).len());
     let nodes = scan(&source.value, references, footnotes, context.table);
+    if render {
+        let mut rendered = RenderedProse::default();
+        if context.table {
+            rendered.table_cell = Some(lines[0].start);
+        }
+        render_nodes(&source, &nodes, &mut rendered);
+        document.rendered.push(rendered);
+    }
     emit(&source, &nodes, context, true, true, document)
+}
+
+fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedProse) {
+    for node in nodes {
+        let raw = &source.value[node.range.clone()];
+        match &node.kind {
+            Kind::Text => {
+                for_each_decoded_char(raw, |piece, range| {
+                    let range = node.range.start + range.start..node.range.start + range.end;
+                    rendered.push(piece, source.range(range));
+                });
+            }
+            Kind::Link { bare: true, .. } => {
+                rendered.push(' ', source.range(node.range.clone()));
+                let offset = source.offset(node.range.start);
+                if let Some(after) = super::after_unmatched_closing_paren(raw, offset) {
+                    for_each_decoded_char(&source.original[after.clone()], |piece, range| {
+                        rendered.push(piece, after.start + range.start..after.start + range.end);
+                    });
+                }
+            }
+            Kind::Link { .. } if raw.starts_with('<') => {
+                rendered.push(' ', source.range(node.range.clone()));
+            }
+            Kind::Link { .. }
+            | Kind::Reference { full: true }
+            | Kind::Emphasis
+            | Kind::Strong
+            | Kind::Delete => render_nodes(source, &node.children, rendered),
+            Kind::Html if !super::is_html_break(raw) => {}
+            Kind::Break => {
+                rendered.hard_breaks.push(rendered.text.len());
+                rendered.push(' ', source.range(node.range.clone()));
+            }
+            Kind::Code(_)
+            | Kind::Html
+            | Kind::Image { .. }
+            | Kind::Reference { full: false }
+            | Kind::Footnote => rendered.push(' ', source.range(node.range.clone())),
+            Kind::Delimiter { .. } => unreachable!(),
+        }
+    }
 }
 
 pub(crate) struct Source<'a> {

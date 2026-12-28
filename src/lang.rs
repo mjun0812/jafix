@@ -615,6 +615,14 @@ fn is_han(c: char) -> bool {
     )
 }
 
+/// ソースコードの断片は、別の断片の言語を引き継がない。静的な文言には仮名か漢字を求める。
+pub(crate) fn is_source_text(text: &str, comment: bool, all_languages: bool) -> bool {
+    let mut counts = Counts::default();
+    counts.add(text);
+    (comment || counts.kana + counts.han > 0)
+        && (all_languages || classify_block(BlockKind::Paragraph, &counts).0 != Language::Other)
+}
+
 /// 仮名なしで中国語とみなす漢字数の下限。短い見出しや熟語だけのブロックは文脈に委ねる
 const CHINESE_HAN_THRESHOLD: usize = 12;
 

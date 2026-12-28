@@ -1,4 +1,5 @@
 mod apply;
+mod baseline;
 mod config;
 mod diagnostics;
 mod filter;
@@ -7,12 +8,15 @@ mod hook;
 mod js_regex;
 mod lang;
 mod mcp;
+mod meaning_diff;
 mod morph;
 mod prose;
 mod rules;
 mod sentence;
+mod source;
 mod text_file;
 mod usage;
+mod variants;
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -29,6 +33,7 @@ use serde::Serialize;
 use similar::TextDiff;
 
 use crate::apply::{LineIndex, TargetLines};
+use crate::baseline::Baseline;
 use crate::config::{Config, Configs};
 use crate::diagnostics::Diagnostic;
 use crate::filter::Ignored;
@@ -73,12 +78,18 @@ enum Command {
     /// 対象行に修正ルールを適用して書き戻す
     #[command(after_help = usage::after_help(Some("fix")))]
     Fix(FixArgs),
+    /// 改稿前後の本文を比べ、意味が変わった可能性のある箇所を表示する
+    #[command(arg_required_else_help = true, after_help = usage::after_help(Some("diff")))]
+    Diff(meaning_diff::Options),
     /// 組み込みのルールのIDと、設定を当てた後に有効かどうかを出力する
     #[command(after_help = usage::after_help(Some("rules")))]
     Rules(RulesArgs),
     /// 本文の言語 (`ja`・`other`・`unknown`) を判定し、範囲を色分けして表示する
     #[command(after_help = usage::after_help(Some("lang")))]
     Lang(LangArgs),
+    /// 複数のファイルから表記揺れの候補を集め、件数と出現箇所を表示する
+    #[command(after_help = usage::after_help(Some("variants")))]
+    Variants(variants::Options),
     /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook {
@@ -102,6 +113,12 @@ struct CheckArgs {
     /// ステージ済みの内容を読み、HEADとの差分にある行だけを確認する
     #[arg(long, conflicts_with = "diff")]
     staged: bool,
+    /// 現在の指摘をベースラインJSONに保存する
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["baseline", "diff", "staged", "output_format"])]
+    write_baseline: Option<PathBuf>,
+    /// ベースラインJSONと比較し、新規の指摘だけを出力する
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["diff", "staged"])]
+    baseline: Option<PathBuf>,
     /// 指摘の出力形式
     #[arg(long, value_enum, default_value = "text")]
     output_format: OutputFormat,
@@ -197,10 +214,24 @@ fn main() -> ExitCode {
         Command::Check(args) if args.schema => print_json(&schemars::schema_for!(CheckOutput)),
         Command::Check(args) => run_check(&args),
         Command::Fix(files) => run_fix(&files),
+        Command::Diff(args) => match meaning_diff::run(&args) {
+            Ok(code) => code,
+            Err(error) => {
+                eprintln!("jafix: {error}");
+                ExitCode::from(2)
+            }
+        },
         Command::Rules(args) if args.schema => print_json(&schemars::schema_for!(RulesOutput)),
         Command::Rules(args) => run_rules(&args),
         Command::Lang(args) if args.schema => print_json(&schemars::schema_for!(LangOutput)),
         Command::Lang(args) => run_lang(&args),
+        Command::Variants(args) => match variants::run(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("jafix: {error}");
+                ExitCode::from(2)
+            }
+        },
         Command::Hook {
             agent,
             all_languages,
@@ -616,6 +647,9 @@ struct CheckOutput {
     checked_files: usize,
     findings: Vec<FileDiagnostic>,
     errors: Vec<CheckError>,
+    /// ベースラインとの比較に成功したときの件数
+    #[serde(skip_serializing_if = "Option::is_none")]
+    baseline: Option<baseline::Summary>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -638,12 +672,16 @@ fn run_check(args: &CheckArgs) -> ExitCode {
         checked_files: 0,
         findings: Vec::new(),
         errors: Vec::new(),
+        baseline: None,
     };
     if let Err(message) = check_files(args, &mut output) {
         output.errors.push(CheckError {
             path: None,
             message,
         });
+    }
+    if args.write_baseline.is_some() && output.errors.is_empty() {
+        return ExitCode::SUCCESS;
     }
     match args.output_format {
         OutputFormat::Text => {
@@ -675,6 +713,12 @@ fn run_check(args: &CheckArgs) -> ExitCode {
                     eprintln!("jafix: {}", error.message);
                 }
             }
+            if let Some(summary) = &output.baseline {
+                eprintln!(
+                    "ベースライン: 新規 {}件、解消 {}件、継続 {}件",
+                    summary.new, summary.resolved, summary.continuing
+                );
+            }
             // 指摘を書き込めなかったことを、呼び出し元が終了コードで見分けられるようにする
             if let Err(error) = written {
                 eprintln!("jafix: {error}");
@@ -700,8 +744,18 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         return Err("チェックするファイル、--diff、または --staged を指定してください".into());
     }
     if reads_stdin(&args.files, args.staged)? {
+        if args.baseline.is_some() || args.write_baseline.is_some() {
+            return Err(
+                "ベースラインには標準入力を使えない。校正するファイルを指定してください".into(),
+            );
+        }
         return check_stdin(&args.files, output);
     }
+    let mut baseline = match (&args.baseline, &args.write_baseline) {
+        (Some(path), _) => Some(Baseline::read(path)?),
+        (None, Some(path)) => Some(Baseline::record(path, &args.files.files)?),
+        (None, None) => None,
+    };
     let selection = select_files(&args.files, args.staged)?;
     let mut configs = Configs::load()?;
     for target in &selection.files {
@@ -730,6 +784,21 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         if excluded {
             continue;
         }
+        let baseline_path = if let Some(baseline) = &mut baseline {
+            match baseline.select(&path) {
+                Ok(Some(name)) => Some(name),
+                Ok(None) => continue,
+                Err(message) => {
+                    output.errors.push(CheckError {
+                        path: Some(display_path),
+                        message,
+                    });
+                    continue;
+                }
+            }
+        } else {
+            None
+        };
         let file = match &target.staged_blob {
             Some(blob) => git_diff::read_blob(blob).and_then(|bytes| {
                 TextFile::decode(bytes, args.files.encoding).map_err(|error| error.to_string())
@@ -746,26 +815,58 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
-        let Some(lines) =
-            lines_to_proofread(&file.content, &target.lines, args.files.all_languages)
-        else {
-            continue;
-        };
         let report_excluded = if args.staged {
             config.is_staged_report_excluded(&path)
         } else {
             config.is_report_excluded(&path)
         };
-        let links = Links {
-            file: &path,
-            urls: if report_excluded {
-                None
-            } else {
-                config.url_checker()
-            },
+        let file_baseline = baseline
+            .as_mut()
+            .zip(baseline_path)
+            .map(|(baseline, name)| baseline.file(name, &file.content));
+        let findings = if let Some(language) = source::Language::from_path(&path) {
+            let render = config
+                .builtin()
+                .prh
+                .as_ref()
+                .is_some_and(rules::builtin::Prh::matches_nouns);
+            let document = source::parse(&file.content, language, args.files.all_languages, render);
+            let mut findings = diagnostics::check_document(
+                &file.content,
+                &document,
+                config,
+                &target.lines,
+                None,
+                report_excluded,
+                file_baseline,
+            );
+            for finding in &mut findings {
+                finding.fixable = false;
+            }
+            findings
+        } else {
+            let Some(lines) =
+                lines_to_proofread(&file.content, &target.lines, args.files.all_languages)
+            else {
+                continue;
+            };
+            let links = Links {
+                file: &path,
+                urls: if report_excluded {
+                    None
+                } else {
+                    config.url_checker()
+                },
+            };
+            diagnostics::check(
+                &file.content,
+                config,
+                &lines,
+                Some(&links),
+                report_excluded,
+                file_baseline,
+            )
         };
-        let findings =
-            diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded);
         output.checked_files += 1;
         output
             .findings
@@ -773,6 +874,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 path: display_path.clone(),
                 diagnostic,
             }));
+    }
+    if output.errors.is_empty()
+        && let Some(baseline) = baseline
+    {
+        output.baseline = baseline.finish()?;
     }
     Ok(())
 }
@@ -795,7 +901,7 @@ fn check_stdin(args: &Files, output: &mut CheckOutput) -> Result<(), String> {
     let Some(lines) = lines_to_proofread(&file.content, &all, args.all_languages) else {
         return Ok(());
     };
-    let findings = diagnostics::check(&file.content, config, &lines, None, false);
+    let findings = diagnostics::check(&file.content, config, &lines, None, false, None);
     output.checked_files = 1;
     output
         .findings
@@ -859,6 +965,9 @@ fn run_fix(args: &FixArgs) -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     for target in &selection.files {
         let path = selection.root.join(&target.path);
+        if source::Language::from_path(&path).is_some() {
+            continue;
+        }
         let config = match configs.for_path(&path) {
             Ok(config) => config,
             Err(e) => {
@@ -1074,7 +1183,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
         }
         // 修正ルールは改行を足し引きしないので、対象行は直した後の内容でも同じ行番号である
         let index = LineIndex::new(&fixed.content);
-        let mut reports_in_file = rules::report(
+        let reports_in_file = rules::report(
             &fixed.content,
             &fixed.document,
             config.builtin(),
@@ -1086,6 +1195,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
                 urls: None,
             }),
         );
+        let mut reports_in_file = rules::merge_reports(reports_in_file, &fixed.document);
         reports_in_file.sort_by_key(|report| report.range.start);
         for report in reports_in_file {
             let (line, column) = index.line_col(report.range.start);
@@ -1188,7 +1298,11 @@ fn fix_file(
 fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let builtin = config.builtin();
     let filters = config.filters();
-    let document = prose::parse(src);
+    let render = builtin
+        .prh
+        .as_ref()
+        .is_some_and(rules::builtin::Prh::matches_nouns);
+    let document = prose::parse_with_rendered(src, render);
     let ignored = Ignored::new(src, &document, filters);
     let replacements: Vec<_> = rules::user_replacements(src, &document, builtin, lines, &ignored)
         .into_iter()
@@ -1200,7 +1314,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let (mut document, mut ignored) = if fixed == src {
         (document, ignored)
     } else {
-        let document = prose::parse(&fixed);
+        let document = prose::parse_with_rendered(&fixed, render);
         let ignored = Ignored::new(&fixed, &document, filters);
         (document, ignored)
     };
@@ -1219,7 +1333,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
             };
         }
         let next = next.into_owned();
-        document = prose::parse(&next);
+        document = prose::parse_with_rendered(&next, render);
         ignored = Ignored::new(&next, &document, filters);
         fixed = next;
     }

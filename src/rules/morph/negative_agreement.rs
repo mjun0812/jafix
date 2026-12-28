@@ -40,13 +40,10 @@ pub(super) fn report(sentence: &Analyzed) -> impl Iterator<Item = Report> {
     })
 }
 
-/// 読点だけでは節を区切らない。述語が終わってから読点や接続助詞を見つけたときは、後続の節の否定を数えない。
+/// 述語が終わってから読点や接続助詞を見つけたときは、通常は後続の節の否定を数えない。
 fn affirmative_end(tokens: &[Token]) -> Option<usize> {
     for (i, token) in tokens.iter().enumerate() {
-        if (token.pos == "助動詞" && matches!(token.basic_form, "ない" | "ぬ" | "ん" | "まい"))
-            || (token.pos == "形容詞" && matches!(token.basic_form, "ない" | "無い"))
-            || matches!(token.pos_detail_1, "括弧開" | "括弧閉")
-        {
+        if is_negative(token) || matches!(token.pos_detail_1, "括弧開" | "括弧閉") {
             return None;
         }
         if !matches!(token.pos, "動詞" | "形容詞" | "助動詞")
@@ -57,21 +54,69 @@ fn affirmative_end(tokens: &[Token]) -> Option<usize> {
         {
             continue;
         }
-        let next = tokens[i + 1..]
+        let following = &tokens[i + 1..];
+        let next = following
             .iter()
-            .find(|t| !t.surface.chars().all(char::is_whitespace));
+            .enumerate()
+            .find(|(_, t)| !t.surface.chars().all(char::is_whitespace));
         match next {
-            Some(t) if t.surface == "な" && t.pos_detail_1 == "終助詞" => return None,
+            Some((_, t)) if t.surface == "な" && t.pos_detail_1 == "終助詞" => return None,
             None => return Some(i),
-            Some(t)
-                if matches!(t.pos_detail_1, "句点" | "読点" | "接続助詞" | "終助詞")
-                    || t.surface.starts_with(sentence::SEPARATORS)
-                    || matches!(t.surface, "," | "か") =>
-            {
+            Some((next_index, t)) if ends_clause(t) => {
+                if t.pos_detail_1 == "接続助詞"
+                    && (matches!(t.surface, "から" | "ので")
+                        || (t.surface == "ば" && token.conjugated_form == "仮定形"))
+                    && negated_explanation(&following[next_index..])
+                {
+                    return None;
+                }
                 return Some(i);
             }
             _ => {}
         }
     }
     None
+}
+
+fn is_negative(token: &Token) -> bool {
+    (token.pos == "助動詞" && matches!(token.basic_form, "ない" | "ぬ" | "ん" | "まい"))
+        || (token.pos == "形容詞" && matches!(token.basic_form, "ない" | "無い"))
+}
+
+fn ends_clause(token: &Token) -> bool {
+    matches!(token.pos_detail_1, "句点" | "読点" | "接続助詞" | "終助詞")
+        || token.surface.starts_with(sentence::SEPARATORS)
+        || matches!(token.surface, "," | "か")
+}
+
+/// 否定された説明に含まれる理由や条件にも、否定が及ぶ。
+fn negated_explanation(tokens: &[Token]) -> bool {
+    let end = tokens
+        .iter()
+        .enumerate()
+        .skip(1)
+        .find(|(_, t)| ends_clause(t) || matches!(t.pos_detail_1, "括弧開" | "括弧閉"))
+        .map_or(tokens.len(), |(i, _)| i);
+    let clause = &tokens[..end];
+    for (i, token) in clause.iter().enumerate() {
+        let nominalizer = token.pos_detail_1 == "非自立" && matches!(token.reading, "ワケ" | "ノ");
+        if !(nominalizer || i == 0 && matches!(token.surface, "から" | "ので")) {
+            continue;
+        }
+        let predicate = match &clause[i + 1..] {
+            [de, wa, rest @ ..]
+                if de.basic_form == "だ" && de.surface == "で" && wa.surface == "は" =>
+            {
+                rest
+            }
+            [ja, rest @ ..] if ja.surface == "じゃ" => rest,
+            _ => continue,
+        };
+        if matches!(predicate, [negative, ..] if is_negative(negative))
+            || matches!(predicate, [ari, mase, n, ..] if ari.basic_form == "ある" && mase.surface == "ませ" && n.surface == "ん")
+        {
+            return true;
+        }
+    }
+    false
 }

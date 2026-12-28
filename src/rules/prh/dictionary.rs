@@ -8,7 +8,8 @@ use regress::Regex;
 use serde_json::{Map, Value};
 
 use crate::js_regex::{self, Flags};
-use crate::rules::drop_overlaps;
+use crate::morph;
+use crate::rules::{drop_overlaps, noun_terms};
 
 /// 辞書の出どころ
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +38,7 @@ pub struct Rule {
     /// ルールを読んだ出どころの、`Dictionary::load` に渡した一覧での番号。`imports` で取り込んだルールは、取り込んだ側の番号である
     pub source: usize,
     regex: Regex,
+    match_nouns: bool,
     literal_prefix: Option<String>,
     /// 正規表現の捕捉グループの数。`expected` の `$` が参照かを決めるのに使うので、`expected` が `$` を含まなければ0にする
     groups: usize,
@@ -91,8 +93,35 @@ impl Dictionary {
     /// `text` の中の置き換えの箇所を、重なりを解いて位置の順に返す
     pub fn replacements(&self, text: &str) -> Vec<Replacement> {
         let mut replacements = Vec::new();
-        for (index, rule) in self.rules.iter().enumerate() {
+        for (index, rule) in self
+            .rules
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| !rule.match_nouns)
+        {
             rule.push_replacements(text, index, &mut replacements);
+        }
+        drop_overlaps(&mut replacements, |replacement| &replacement.range, |_| ());
+        replacements
+    }
+
+    pub fn matches_nouns(&self) -> bool {
+        self.rules.iter().any(|rule| rule.match_nouns)
+    }
+
+    /// 表示上の本文を集計と同じ語に分け、生成した辞書のパターンを語全体に当てる。
+    pub fn noun_replacements(&self, text: &str) -> Vec<Replacement> {
+        let mut replacements = Vec::new();
+        let tokens = morph::tokenize(text);
+        for (range, _) in noun_terms(text, &tokens) {
+            for (index, rule) in self
+                .rules
+                .iter()
+                .enumerate()
+                .filter(|(_, rule)| rule.match_nouns)
+            {
+                rule.push_noun_replacements(text, range.clone(), index, &mut replacements);
+            }
         }
         drop_overlaps(&mut replacements, |replacement| &replacement.range, |_| ());
         replacements
@@ -295,15 +324,16 @@ fn rule(value: &Value, source: usize) -> Result<Rule, String> {
         ),
         _ => return Err("文字列か表で書く".to_owned()),
     };
-    let word_boundary = match table.get("options") {
-        None => false,
-        Some(Value::Object(options)) => match options.get("wordBoundary") {
-            None => false,
-            Some(Value::Bool(value)) => *value,
-            Some(_) => {
-                return Err("`options` の `wordBoundary` は `true` か `false` で書く".to_owned());
-            }
-        },
+    let (word_boundary, match_nouns) = match table.get("options") {
+        None => (false, false),
+        Some(Value::Object(options)) => {
+            let boolean = |key| match options.get(key) {
+                None => Ok(false),
+                Some(Value::Bool(value)) => Ok(*value),
+                _ => Err(format!("`options` の `{key}` は `true` か `false` で書く")),
+            };
+            (boolean("wordBoundary")?, boolean("jafixMatchNouns")?)
+        }
         Some(_) => return Err("`options` は表で書く".to_owned()),
     };
     let (compiled, shown, flags) = match ["pattern", "patterns"]
@@ -324,6 +354,11 @@ fn rule(value: &Value, source: usize) -> Result<Rule, String> {
                 },
             )
         }
+    };
+    let compiled = if match_nouns {
+        format!("^(?:{compiled})$")
+    } else {
+        compiled
     };
     let regex = js_regex::compile(&compiled, flags)
         .map_err(|reason| format!("`expected` の「{expected}」の `pattern` を{reason}"))?;
@@ -355,6 +390,7 @@ fn rule(value: &Value, source: usize) -> Result<Rule, String> {
         note,
         source,
         regex,
+        match_nouns,
         groups,
         must_empty,
     };
@@ -554,6 +590,21 @@ impl Rule {
         }
     }
 
+    fn push_noun_replacements(
+        &self,
+        text: &str,
+        range: Range<usize>,
+        index: usize,
+        replacements: &mut Vec<Replacement>,
+    ) {
+        let start = replacements.len();
+        self.push_replacements(&text[range.clone()], index, replacements);
+        for replacement in &mut replacements[start..] {
+            replacement.range.start += range.start;
+            replacement.range.end += range.start;
+        }
+    }
+
     /// `specs` の各要素で、このルールだけを `from` に当てた結果が `to` と同じかを確かめる
     fn check_specs(&self, specs: Option<&Value>) -> Result<(), String> {
         let specs = match specs {
@@ -571,7 +622,14 @@ impl Rule {
             };
             let (from, to) = (field("from")?, field("to")?);
             let mut replacements = Vec::new();
-            self.push_replacements(from, 0, &mut replacements);
+            if self.match_nouns {
+                let tokens = morph::tokenize(from);
+                for (range, _) in noun_terms(from, &tokens) {
+                    self.push_noun_replacements(from, range, 0, &mut replacements);
+                }
+            } else {
+                self.push_replacements(from, 0, &mut replacements);
+            }
             drop_overlaps(&mut replacements, |replacement| &replacement.range, |_| ());
             let mut result = String::new();
             let mut copied = 0;

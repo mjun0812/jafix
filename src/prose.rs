@@ -3,11 +3,13 @@ use std::sync::OnceLock;
 
 use crate::sentence::Sentence;
 
-/// Markdownから取り出した、ルールを当てる単位
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 入力から取り出した、ルールを当てる単位
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Document {
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
+    /// 表示上の本文。必要な場合だけ作る
+    pub rendered: Vec<RenderedProse>,
     /// 段落。文に区切るルールと、段落の末尾を見るルールが使う。見出しと表のセルは段落ではない
     pub paragraphs: Vec<Paragraph>,
     /// 見出し。段落と同じ形で持つ。`footnote`・`list_item_index`・`next_block` は使わない。
@@ -217,6 +219,9 @@ pub enum InlineKind {
 mod blocks;
 pub(crate) mod character_reference;
 mod inline;
+mod rendered;
+
+pub use rendered::RenderedProse;
 
 pub(crate) use inline::{Source, for_each_decoded_char};
 
@@ -226,9 +231,14 @@ pub(crate) fn decode_text(source: &str) -> String {
 
 /// Markdownを解析し、校正で使う範囲と文脈を集める
 pub fn parse(src: &str) -> Document {
+    parse_with_rendered(src, false)
+}
+
+pub fn parse_with_rendered(src: &str, render: bool) -> Document {
     let blocks = blocks::parse(src);
     let mut document = Document {
         texts: Vec::new(),
+        rendered: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
@@ -279,6 +289,7 @@ pub fn parse(src: &str) -> Document {
             &blocks.references,
             &blocks.footnotes,
             &mut document,
+            render,
         );
         if table {
             let index = document
@@ -331,12 +342,16 @@ pub(crate) fn is_line_break(src: &str, inline: &Inline) -> bool {
         InlineKind::Break => true,
         InlineKind::Html => {
             let tag = &src[inline.range.clone()];
-            tag.get(..3)
-                .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
-                && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
+            is_html_break(tag)
         }
         _ => false,
     }
+}
+
+fn is_html_break(tag: &str) -> bool {
+    tag.get(..3)
+        .is_some_and(|name| name.eq_ignore_ascii_case("<br"))
+        && tag[3..].starts_with(['>', '/', ' ', '\t', '\r', '\n'])
 }
 
 /// HTML内の `<!--` から次の `-->` までをコメントとして集める

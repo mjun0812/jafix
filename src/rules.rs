@@ -26,6 +26,7 @@ use crate::filter::Ignored;
 use crate::js_regex::FixedPart;
 use crate::prose::{self, Context, Document, InlineNodeKind, Prose};
 
+pub(crate) use self::morph::{noun_terms, spelling_groups};
 pub(crate) use self::prh::dictionary::parse_yaml;
 
 use self::builtin::Builtin;
@@ -500,7 +501,7 @@ pub struct Report {
 /// JTFの辞書の4ルールと `english.terminology` と `english.spelling` は、`targets` と重なる本文の範囲 (`english.spelling` は画像のaltも)
 /// だけに当てる。`fixes` は、同じ `src` と `document` の `fix_findings` の結果と、検査で求めた利用者の置き換えである。
 /// 利用者の置き換えを渡さないときは、修正後の `src` に当て直す。
-/// `ignored` に含まれる指摘は除き、範囲が同じ指摘は1件にまとめる。`links` は、`markdown.links` が宛先を確かめる文脈である
+/// `ignored` に含まれる指摘は除く。範囲が同じ指摘をまとめるのは表示時に行う。`links` は、`markdown.links` が宛先を確かめる文脈である
 pub fn report(
     src: &str,
     document: &Document,
@@ -509,13 +510,13 @@ pub fn report(
     fixes: (&[FixRuleFinding], Option<&[UserReplacement]>),
     ignored: &Ignored,
     links: Option<&Links<'_>>,
-) -> Vec<MergedReport> {
+) -> Vec<Report> {
     let (fixes, replacements) = fixes;
     let (texts, alts) = target_texts(src, document, builtin, targets);
     // 英語の4ルールは、`english.spelling` の辞書の読み込みと候補の計算に時間がかかるので、どれかが有効なときだけ1つのthreadで、
     // ほかのルールと並行に当てる (threadを立てる箇所は `english::report` に書いた)。指摘は、ほかのルールの指摘の後に足すので、
     // 並びは並行にしない場合と同じである
-    let reports = thread::scope(|scope| {
+    thread::scope(|scope| {
         let english = english::enabled(builtin)
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
@@ -536,7 +537,8 @@ pub fn report(
         let replacements = match replacements {
             Some(replacements) => replacements,
             None => {
-                calculated = user_replacements_in(src, &texts, builtin, ignored);
+                calculated =
+                    user_replacements_in(src, &texts, &document.rendered, builtin, ignored);
                 &calculated
             }
         };
@@ -572,8 +574,7 @@ pub fn report(
             reports.extend(english.join().unwrap().into_iter().filter(visible));
         }
         reports
-    });
-    merge_same_range(reports, &image_ranges(document))
+    })
 }
 
 // 同じ語には品詞を示す指摘を優先し、使用を禁じた記号には字幅や直後の空白を指示しない。
@@ -622,6 +623,13 @@ pub struct MergedReport {
     pub rules: Vec<&'static str>,
     /// 各指摘の文面を `rules` と同じ順に ` / ` でつないだもの。同じ文面は1回だけ入る
     pub message: String,
+}
+
+pub fn merge_reports(reports: Vec<Report>, document: &Document) -> Vec<MergedReport> {
+    if reports.is_empty() {
+        return Vec::new();
+    }
+    merge_same_range(reports, &image_ranges(document))
 }
 
 /// 始まりと終わりが両方とも同じ指摘を、一覧で最初に現れた位置の1件にまとめる。始まりだけが同じ指摘と、一部だけ重なる指摘は
@@ -752,7 +760,7 @@ pub fn user_replacements(
         return Vec::new();
     }
     let (texts, _) = target_texts(src, document, builtin, targets);
-    user_replacements_in(src, &texts, builtin, ignored)
+    user_replacements_in(src, &texts, &document.rendered, builtin, ignored)
 }
 
 /// 利用者の置き換えの箇所を、`ignored` に含まれるものと、すでに置き換え後の形になっているものを除き、重なりを解いて
@@ -760,12 +768,13 @@ pub fn user_replacements(
 fn user_replacements_in(
     src: &str,
     texts: &[&Prose],
+    rendered: &[prose::RenderedProse],
     builtin: &Builtin,
     ignored: &Ignored,
 ) -> Vec<UserReplacement> {
     let mut replacements = Vec::new();
     if let Some(rule) = &builtin.prh {
-        replacements.extend(prh::replacements(src, texts, rule));
+        replacements.extend(prh::replacements(src, texts, rendered, rule));
     }
     if let Some(rule) = &builtin.textlint_rule_pattern {
         replacements.extend(textlint_rule_pattern::replacements(src, texts, rule));
@@ -850,6 +859,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
                 ..Context::default()
             },
         }],
+        rendered: Vec::new(),
         paragraphs: Vec::new(),
         headings: Vec::new(),
         table_cells: Vec::new(),
@@ -1262,6 +1272,7 @@ mod tests {
                 range,
                 context: Context::default(),
             }],
+            rendered: Vec::new(),
             paragraphs: Vec::new(),
             headings: Vec::new(),
             table_cells: Vec::new(),

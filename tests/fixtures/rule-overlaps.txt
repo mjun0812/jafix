@@ -49,6 +49,8 @@
 1	characters.script-ratio | expression.ai-vocabulary
 1	characters.script-ratio | markdown.date-consistency
 1	characters.script-ratio | sentence.length
+2	characters.script-ratio | sentence.negative-agreement
+2	characters.script-ratio | sentence.predicate-count
 1	characters.script-ratio | sentence.predicate-count | expression.ai-vocabulary
 1	characters.script-ratio | typography.katakana
 4	characters.script-ratio | typography.katakana + wording.synonyms
@@ -74,6 +76,7 @@
 1	sentence.predicate-count | characters.hiragana
 16	sentence.predicate-count | expression.ai-vocabulary
 1	sentence.predicate-count | markdown.emphasis
+2	sentence.predicate-count | sentence.negative-agreement
 2	sentence.repetition | characters.number-range-consistency
 1	sentence.repetition | markdown.date-consistency
 2	sentence.repetition | sentence.repetition
