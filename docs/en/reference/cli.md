@@ -18,7 +18,7 @@ This page summarizes all jafix subcommands and main options. For exit codes, enc
 
 ## `check` and `fix` {#check-fix}
 
-`jafix check` reports findings in file order as `path:line:column: [rule-id] message`. Columns count characters and start at 1. `jafix fix` applies automatic fixes and saves the files. Both commands accept multiple files and use Markdown syntax regardless of the file extension.
+`jafix check` reports findings in file order as `path:line:column: [rule-id] message`. Columns count characters and start at 1. `jafix fix` applies automatic fixes and saves the files. Both commands accept multiple files. Use `check` for [supported source files](#source-files). `fix` skips those files. Both commands parse standard input and files with other extensions as Markdown.
 
 Findings from report rules that cover exactly the same range become one line, with the rule IDs joined by `, ` and the messages by ` / `. See [how findings are merged](../concepts/behavior.md#findings).
 
@@ -36,6 +36,29 @@ Findings from report rules that cover exactly the same range become one line, wi
 | `--schema` | `check` | Output JSON Schema for JSON output ([details](./output.md#schemas)) |
 | `--dry-run` | `fix` | Run without modifying files |
 | `--list` / `--show-diff` / `--summary` / `--timing` | `fix` | Control fix output ([details](./output.md#fix-output)) |
+
+### Supported source files {#source-files}
+
+`check` selects the source language by file extension, ignoring case.
+
+| Language | Extensions | Prose checked |
+| --- | --- | --- |
+| Rust | `.rs` | Line, block, and doc comments, and ordinary and raw strings |
+| JavaScript / JSX | `.js`, `.mjs`, `.cjs`, `.jsx` | Line and block comments, JSDoc, quoted strings, untagged template literals without substitutions, JSX child text, and selected attribute values |
+| TypeScript / TSX | `.ts`, `.mts`, `.cts`, `.tsx` | Same as JavaScript, with JSX syntax in `.tsx` files |
+| Python | `.py`, `.pyw` | `#` comments, module, class, and function docstrings, and ordinary, raw, and triple-quoted strings. Byte strings, f-strings, and t-strings are skipped. |
+| Go | `.go` | Line, block, and doc comments, and interpreted and raw strings. Compiler directives, import paths, and struct tags are skipped. |
+| HTML | `.html`, `.htm` | HTML comments, element text, and selected attribute values. The contents of `script` and `style` are skipped. |
+| YAML | `.yaml`, `.yml` | `#` comments and string values, including plain, quoted, and block scalars |
+| TOML | `.toml` | `#` comments and string values, including basic, literal, and multiline strings |
+
+Supported HTML and JSX attributes are `alt`, `aria-description`, `aria-label`, `placeholder`, and `title`. HTML attribute matching ignores case. Static strings in JSX child expressions and within supported attributes can also be checked. The extractor skips JS and TS property names and static module specifiers, and YAML and TOML keys. Static module specifiers include quoted strings and template literals without substitutions used as the first argument to `import()`.
+
+Each line of a comment or string is a separate prose fragment. The extractor removes comment markers, decorative asterisks, and quotes, and splits fragments at recognized escapes and HTML character references. Inside HTML `textarea` and `title` elements, comment-like text is treated as element text. It does not evaluate code or interpolation. Enabled rules run on the extracted prose wherever they apply. Rules that need Markdown structure, such as link destination checks, have no such structure to inspect.
+
+By default, `check` skips fragments classified as non-Japanese. Use `--all-languages` to include comments and Python docstrings in other languages. Static strings and display text still need kana or kanji.
+
+Text and JSON output both use the original file's line and character column, starting at 1. The column includes source characters before the finding, such as comment markers and quotes. Displayed line numbers count LF, CRLF, and lone CR as line breaks. `--diff` and `--staged` select lines using Git’s line numbers. JSON findings in source files always have `fixable: false`. `fix` skips supported source files before reading them and omits them from its summary.
 
 ### Baselines {#baseline}
 

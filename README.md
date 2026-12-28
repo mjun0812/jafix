@@ -40,7 +40,7 @@ jafix fix example.txt
 ```
 
 `check` はファイルを書き換えず、ルールに当たった箇所を表示します。`fix` は修正ルールを適用してファイルに保存します。
-どちらもMarkdownの構文に従って本文を判定し、コードブロックなどを対象から外します。
+Markdownでは本文を校正します。`check`は[対応するソースファイル](https://mjunya.com/jafix/reference/cli.html#source-files)のコメントや静的文字列も校正します。
 
 入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/reference/output.html#encoding)
 Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。

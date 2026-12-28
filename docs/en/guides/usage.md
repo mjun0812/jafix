@@ -11,7 +11,7 @@ jafix check example.md
 jafix fix example.md
 ```
 
-Both commands accept multiple files and parse each file as Markdown regardless of its extension.
+Both commands accept multiple files. You can check Markdown prose and text in supported source files together.
 
 ### Preview changes before writing {#dry-run}
 
@@ -27,9 +27,20 @@ jafix fix --list --summary example.md
 
 See [Output formats and exit codes](../reference/output.md#fix-output) for all display options.
 
+## Check text in source code {#source-prose}
+
+Pass source files to `jafix check` before reviewing or committing code. It checks comments, doc comments, and static strings containing Japanese, including display text in JSX and HTML.
+
+```sh
+jafix check src/main.rs src/App.tsx
+jafix check --staged -- src/main.rs src/App.tsx
+```
+
+Use the line and column in each finding to locate and edit the source in your editor. `fix` skips supported source files. [Supported languages and extraction rules](../reference/cli.md#source-files)
+
 ## Lint and fix Git changes {#git-diff}
 
-In a Git repository, `--diff` checks or fixes lines added or changed since `HEAD`. jafix reads each whole file for Markdown context.
+In a Git repository, `--diff` checks or fixes lines added or changed since `HEAD`. jafix reads each whole file and reports findings that start on changed lines.
 
 ```sh
 jafix check --diff

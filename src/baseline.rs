@@ -123,7 +123,7 @@ impl<'a> Baseline<'a> {
         FileBaseline {
             baseline: self,
             path,
-            lines: LineIndex::markdown(src),
+            lines: LineIndex::universal(src),
         }
     }
 
