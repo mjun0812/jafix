@@ -903,7 +903,9 @@ fn bold_fix_hits(parts: &[FixedPart], builtin: &Builtin) -> bool {
 
 /// 辞書で語を別の書き方にするよう求める組み込みの指摘ルール。利用者の置き換えの結果をこれらが指摘すると、hookが直した語を
 /// agentが指摘に従って戻し、次の編集でhookがまた直す往復になる。ほかの指摘ルールは、別の言い方で両方を満たせる
-pub const DICTIONARY_REPORT_RULES: [RuleId; 12] = [
+pub const DICTIONARY_REPORT_RULES: [RuleId; 14] = [
+    RuleId::KatakanaLookalikes,
+    RuleId::Okurigana,
     RuleId::JtfStyle(JtfRule::R2_1_5),
     RuleId::JtfStyle(JtfRule::R2_1_6),
     RuleId::JtfStyle(JtfRule::R2_2_1),
@@ -932,8 +934,14 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
         &texts,
         (0..parts.len()).filter(|&i| texts[i].bytes().any(|b| b.is_ascii_alphabetic())),
     );
-    let jtf = |text: &str, _: &[Range<usize>]| {
-        jtf_style::dictionary_report(text, &[&whole_prose(text)], builtin)
+    let jtf_and_orthography = |text: &str, _: &[Range<usize>]| {
+        let mut reports = jtf_style::dictionary_report(text, &[&whole_prose(text)], builtin);
+        text::orthography::report(text, builtin, |mut report, matched| {
+            // 指摘する1字が内側でも、語が参照に接していれば指摘の有無が変わりうる。
+            report.range = matched;
+            reports.push(report);
+        });
+        reports
     };
     let english_rules = |text: &str, _: &[Range<usize>]| {
         english::dictionary_report(text, &whole_prose(text), builtin)
@@ -941,7 +949,7 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
     let morph = |text: &str, parts: &[Range<usize>]| morph::dictionary_report(text, parts, builtin);
     // hookは設定を読み終えるまで文書を解析しないので、この時間はそのままhookの時間に足される。3つの組を並行に当てる
     let candidates = thread::scope(|scope| {
-        let jtf_candidates = scope.spawn(|| all.candidates(&jtf));
+        let jtf_candidates = scope.spawn(|| all.candidates(&jtf_and_orthography));
         let english_candidates = scope.spawn(|| english.candidates(&english_rules));
         let morph_candidates = all.candidates(&morph);
         [
@@ -950,7 +958,7 @@ pub fn dictionary_rules_reporting(parts: &[&FixedPart], builtin: &Builtin) -> Ve
             morph_candidates,
         ]
     });
-    let checks: [&DictionaryCheck; 3] = [&jtf, &english_rules, &morph];
+    let checks: [&DictionaryCheck; 3] = [&jtf_and_orthography, &english_rules, &morph];
     let mut found = vec![Vec::new(); parts.len()];
     for (candidates, check) in candidates.into_iter().zip(checks) {
         for i in candidates {

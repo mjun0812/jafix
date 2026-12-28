@@ -119,7 +119,7 @@ Each category section below lists its individual setting keys and option details
 
 Set `characters.katakana-lookalikes = true` to enable this rule. The default is `false`.
 
-For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, and `ー` for the similar-looking kanji `口`, `力`, `工`, `夕`, `二`, and `一`. For example, it flags `口` in `ダウン口ード`. It accepts the kanji in compounds such as `窓口サービス` and `サーバ一台`.
+For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, and `ー` for the similar-looking kanji `口`, `力`, `工`, `夕`, `二`, and `一`. For example, it flags `口` in `ダウン口ード` and `一` in `エラ一処理`. It accepts `口` in `窓口サービス` and the numeral `一` before recognized counters after `サーバ`, as in `サーバ一台` and `サーバ一か所`.
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
@@ -143,15 +143,15 @@ For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, 
 
 ### `characters.number-conversion` {#number-conversion}
 
-Set `characters.number-conversion = true` under `[rules]`. The rule compares a value with its parenthesized conversion, such as `3割(3%)` or `3万人(3,000人)`. It compares 割, 分 and 厘 with percentages, and numbers containing 万, 億 or 兆 with numerals in the same unit.
+Set `characters.number-conversion = true` under `[rules]`. The rule compares a value with its parenthesized conversion, such as `3割(3%)` or `3万人(3,000人)`. It compares 割, 分 and 厘 with percentages, including forms that omit 割, such as `1分5厘`. It compares numbers containing 万, 億 or 兆 with numerals in the same unit, including mixed notation such as `2千500万円`.
 
-The rule skips explicitly approximate values and breakdowns. It compares values with up to 12 decimal places without rounding and reports the conversion without editing either number.
+The rule skips breakdowns and explicit approximations, including those marked with 約 or ほぼ in bold. It compares values with up to 12 decimal places without rounding and reports the conversion without editing either number.
 
 ### `characters.number-range-consistency` {#number-range-consistency}
 
-Set `characters.number-range-consistency = true` under `[rules]`. The rule flags notes that contradict whether a boundary is included, such as `10件未満(10件を含む)`, and pairs of bounds that leave no possible value, such as `100件以上50件以下`.
+Set `characters.number-range-consistency = true` under `[rules]`. The rule flags notes that contradict whether a boundary is included, such as `10件未満(10件を含む)`, and bounds that leave no possible value, such as `100件以上50件以下`.
 
-It compares adjacent or explicitly conjoined bounds in the same unit. It skips alternatives and conditions with intervening words that identify separate subjects.
+It compares the tightest adjacent or explicitly conjoined bounds in the same unit, even when a parenthesized boundary note intervenes. For 件 and 人, it checks whether the range contains an integer. It skips explicitly stated alternatives and conditions with intervening words that identify separate subjects.
 
 ## Punctuation and symbols {#punctuation}
 
@@ -251,6 +251,8 @@ The rule checks sentences with the topic 目的は and a final object and select
 
 Set `sentence.inflection.i = true` under `[rules]` to flag dropped `い` after the connective particles `て` and `で`. For example, the rule suggests `処理しています` for `処理してます` and `読んでいました` for `読んでました`.
 
+The rule also checks expressions that are partly bold or italic. For example, it suggests `読んでいます` for `読んで**ます**`.
+
 The rule checks `ます` and `ました` immediately after the particle and skips Markdown block quotes. It checks dialogue in Japanese quotation marks as prose. Use the [`comments` filter](../guides/filters.md#filters) to keep colloquial wording in specific passages.
 
 ### `sentence.length` {#sentence-length}
@@ -297,13 +299,15 @@ The rule also checks listed idioms. It suggests `歯に衣を着せず` for `歯
 
 Set `wording.double-honorific = true` under `[rules]` to flag forms that add the honorific `れる` to `ご覧になる` or `お読みになる`. The suggestion preserves tense and politeness, as in `ご覧になられました` → `ご覧になりました`.
 
+The rule also checks expressions that are partly bold or italic. For example, it suggests `ご覧になりました` for `ご覧に**なられました**`.
+
 The rule checks `られる`, `られた`, `られます`, and `られました`. It leaves expressions such as `お読みになっていらっしゃる` and the established form `お召し上がりになる` as written.
 
 ### `wording.okurigana` {#okurigana}
 
 Set `wording.okurigana = true` to enable this rule. The default is `false`.
 
-The rule flags doubled kana as in `行ななう` and missing `っ` in verb forms such as `受け取た`. It accepts both `行う` and `行なう`.
+The rule flags doubled kana as in `行ななう` and missing `っ` as in `受け取た` and `受け取たいずれか`. Other verb endings such as `受け取たかった` are outside the missing-`っ` check. Both `行う` and `行なう` are accepted.
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 
@@ -384,15 +388,15 @@ The dictionary includes selected spelling variants of common nouns and verbs fro
 
 ### `markdown.date-consistency` {#date-consistency}
 
-Set `markdown.date-consistency = true` under `[rules]`. The rule flags invalid dates such as `2026年2月29日` and `2026-02-29`, and inconsistent Gregorian and Japanese-era dates written together, such as `2026年(令和7年)`. An unspecified year can be a leap year, so the rule accepts `2月29日`.
+Set `markdown.date-consistency = true` under `[rules]`. The rule flags invalid dates such as `2026年2月29日` and `2026-02-29`, and inconsistent Gregorian and Japanese-era dates written together, such as `2026年(令和7年)`. Gregorian dates in ISO format can also be paired with Japanese-era dates. Soft line breaks between the year, month and day are recognized within the same prose span. An unspecified year can be a leap year, so the rule accepts `2月29日`.
 
-The rule checks Shōwa, Heisei and Reiwa. When an era changed during the given year, either era can appear in a year-only date. A full date is checked against the day the new era began. When this rule flags a date, `markdown.date-weekday-mismatch` skips the same date.
+The rule checks Shōwa, Heisei and Reiwa. When an era changed during the given year, either era can appear in a year-only date. A full date is checked against the day the new era began. An invalid date is reported with the reason it is invalid. When this rule reports a date on a targeted line, `markdown.date-weekday-mismatch` skips a report about the same date.
 
 ### `markdown.list-count-mismatch` {#list-count-mismatch}
 
-Set `markdown.list-count-mismatch = true` under `[rules]`. When a top-level paragraph ends with an announcement such as `次の3つです` or `以下の二点を確認します`, the rule compares the announced count with the list that immediately follows. It counts direct items in ordered and unordered lists, including when an item spans multiple lines or contains a child list.
+Set `markdown.list-count-mismatch = true` under `[rules]`. When a top-level paragraph ends with an announcement such as `次の3つです` or `以下の二点を確認します`, the rule compares the announced count with the list that immediately follows. It reads the last announcement in the paragraph, including counts or predicates set in bold or emphasis. It counts direct items in ordered and unordered lists, including when an item spans multiple lines or contains a child list.
 
-Headings and other intervening blocks break the association. The report points to the announced count, or to the first targeted item marker when only the list item lines are in scope.
+Headings and other intervening blocks break the association. The report points to the announced count, or to the first targeted item marker that is not excluded by a filter when only the list item lines are in scope.
 
 ### `markdown.links` {#no-dead-link}
 

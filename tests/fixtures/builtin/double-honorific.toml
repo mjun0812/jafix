@@ -21,6 +21,24 @@ findings = ["1:4", "1:16"]
 messages = ["二重敬語「お読みになられる」は「お読みになる」が候補", "二重敬語「御読みになられた」は「御読みになった」が候補"]
 
 [[cases]]
+name = "emphasis-inside-expression"
+text = """
+# 資料をご覧に*なられました*。
+
+| ご**覧にな**られました。 |
+| --- |
+"""
+findings = ["1:6", "3:3"]
+messages = ["二重敬語「ご覧になられました」は「ご覧になりました」が候補", "二重敬語「ご覧になられました」は「ご覧になりました」が候補"]
+
+[[cases]]
+name = "allowlist-covers-the-expression-through-emphasis"
+filters = 'allowlist = { allow = ["ご覧に**なられました"] }'
+text = "資料をご覧に**なられました**。資料をご覧に*なられました*。"
+findings = ["1:21"]
+messages = ["二重敬語「ご覧になられました」は「ご覧になりました」が候補"]
+
+[[cases]]
 name = "single-honorific"
 text = "資料をご覧になりました。資料をご覧になってください。"
 findings = []

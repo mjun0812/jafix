@@ -24,16 +24,19 @@ pub(super) fn parse(
     emit(&source, &nodes, context, true, true, document)
 }
 
-struct Source<'a> {
+pub(crate) struct Source<'a> {
     original: &'a str,
-    value: String,
+    pub(crate) value: String,
     segments: Vec<(usize, Range<usize>)>,
 }
 
 impl<'a> Source<'a> {
-    fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
-        let mut value = String::new();
-        let mut segments = Vec::with_capacity(lines.len());
+    pub(crate) fn new(original: &'a str, lines: &[Range<usize>]) -> Self {
+        let mut source = Self {
+            original,
+            value: String::new(),
+            segments: Vec::with_capacity(lines.len()),
+        };
         for (index, line) in lines.iter().enumerate() {
             if index > 0 {
                 let previous = lines[index - 1].end;
@@ -46,17 +49,33 @@ impl<'a> Source<'a> {
                 } else {
                     "\n"
                 };
-                segments.push((value.len(), previous..previous + eol.len()));
-                value.push_str(eol);
+                source
+                    .segments
+                    .push((source.value.len(), previous..previous + eol.len()));
+                source.value.push_str(eol);
             }
-            segments.push((value.len(), line.clone()));
-            value.push_str(&original[line.clone()]);
+            source.push(line.clone());
         }
-        Self {
+        source
+    }
+
+    /// 元のソースの範囲を、区切り文字を挟まずにつなぐ。
+    pub(crate) fn join(original: &'a str, ranges: impl IntoIterator<Item = Range<usize>>) -> Self {
+        let ranges = ranges.into_iter();
+        let mut source = Self {
             original,
-            value,
-            segments,
+            value: String::new(),
+            segments: Vec::with_capacity(ranges.size_hint().0),
+        };
+        for range in ranges {
+            source.push(range);
         }
+        source
+    }
+
+    fn push(&mut self, range: Range<usize>) {
+        self.segments.push((self.value.len(), range.clone()));
+        self.value.push_str(&self.original[range]);
     }
 
     fn offset(&self, offset: usize) -> usize {
@@ -65,7 +84,7 @@ impl<'a> Source<'a> {
         range.start + offset - start
     }
 
-    fn range(&self, range: Range<usize>) -> Range<usize> {
+    pub(crate) fn range(&self, range: Range<usize>) -> Range<usize> {
         if range.is_empty() {
             let start = self.offset(range.start);
             return start..start;

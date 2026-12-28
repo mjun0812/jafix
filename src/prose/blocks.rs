@@ -305,6 +305,7 @@ impl Blocks {
                     let index = self.list_items.len();
                     self.list_items.push(ListItem {
                         range: line.source_start()..line.end,
+                        marker: item.range,
                         list,
                         checked: None,
                     });
@@ -855,6 +856,7 @@ fn quote(src: &str, line: Line) -> Option<Line> {
 }
 
 struct Marker {
+    range: Range<usize>,
     content: Line,
     indent: usize,
     bullet: u8,
@@ -911,6 +913,7 @@ fn marker(src: &str, line: Line) -> Option<Marker> {
         content = strip_indent(src, content, padding)?;
     }
     Some(Marker {
+        range: start..mark_end,
         content,
         indent: indent + mark_end - start + padding,
         bullet,

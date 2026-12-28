@@ -1,129 +1,170 @@
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
-use regex::{Captures, Regex};
+use regex::Regex;
 
 use super::date::{ERAS, Era, days_in_month, number};
 use super::number::{narrow, starts_number};
-use crate::prose::Prose;
+use crate::prose::{Document, Prose, Source};
 use crate::rules::{Report, RuleId, one_line};
 
-static JAPANESE: LazyLock<Regex> = LazyLock::new(|| {
+static DATES: LazyLock<Regex> = LazyLock::new(|| {
     let year = r"(?:(?:昭和|平成|令和)(?:[0-9０-９]{1,4}|元)|(?:西暦)?[0-9０-９]{4})年";
-    let day = r"[0-9０-９]{1,2}月[ \t　]*[0-9０-９]{1,2}日";
-    let space = r"[ \t　]*";
+    let space = r"[ \t\r\n　]*";
+    let day = format!(r"[0-9０-９]{{1,2}}月{space}[0-9０-９]{{1,2}}日");
+    let date = format!(r"(?:{year}(?:{space}{day})?|[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})");
     Regex::new(&format!(
-        r"(?P<year>{year})(?:{space}(?P<day>{day}))?(?:{space}[(（]{space}(?P<paired_year>{year})(?:{space}(?P<paired_day>{day}))?{space}[)）](?:{space}(?P<shared_day>{day}))?)?|(?P<yearless>{day})"
+        r"(?P<first>{date})(?:{space}[(（]{space}(?P<second>{date}){space}[)）](?:{space}(?P<shared>{day}))?)?|(?P<yearless>{day})"
     ))
     .unwrap()
 });
-static ISO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"([0-9]{4})-([0-9]{2})-([0-9]{2})").unwrap());
 
-pub(super) fn report(src: &str, texts: &[Prose]) -> Vec<Report> {
+struct WrittenDate<'a> {
+    year: i64,
+    year_text: &'a str,
+    era: Option<&'static Era>,
+    day: Option<(u32, u32)>,
+}
+
+pub(super) fn report(src: &str, document: &Document) -> Vec<Report> {
     let mut reports = Vec::new();
-    for prose in texts {
-        let text = &src[prose.range.clone()];
-        let rule = RuleId::DateConsistency.name();
-        let mut push = |matched: regex::Match<'_>, reason: String| {
-            let offset = prose.range.start;
-            reports.push(Report {
-                range: offset + matched.start()..offset + matched.end(),
-                rule,
-                message: Cow::Owned(format!("「{}」は{reason}", one_line(matched.as_str()))),
-            });
-        };
-        for fields in JAPANESE.captures_iter(text) {
+    for prose in &document.texts {
+        let raw = &src[prose.range.clone()];
+        let quoted = (prose.context.blockquote && raw.contains(['\r', '\n']))
+            .then(|| quoted_text(src, document, prose))
+            .flatten();
+        let text = quoted.as_ref().map_or(raw, |source| &source.value);
+        for fields in DATES.captures_iter(text) {
             let matched = fields.get(0).unwrap();
-            // 長い数字の後ろ4桁や、先頭の数字が多すぎる月日の末尾だけを読まない。
-            if text[..matched.start()]
-                .ends_with(|c: char| c.is_ascii_digit() || ('０'..='９').contains(&c))
-            {
+            let before = &text[..matched.start()];
+            let first = fields.name("first");
+            // 識別子の中のISO日付や、長い数の末尾だけを読まない。
+            if let Some(iso) = first.filter(|first| !first.as_str().contains('年')) {
+                if !starts_number(before)
+                    || text[iso.end()..].starts_with(|c| narrow(c).is_ascii_alphanumeric())
+                {
+                    continue;
+                }
+            } else if before.ends_with(|c| narrow(c).is_ascii_digit()) {
                 continue;
             }
-            if let Some(reason) = japanese_issue(&fields) {
-                push(matched, reason);
-            }
-        }
-        for fields in ISO.captures_iter(text) {
-            let matched = fields.get(0).unwrap();
-            if !starts_number(&text[..matched.start()])
-                || text[matched.end()..].starts_with(|c| narrow(c).is_ascii_alphanumeric())
-            {
-                continue;
-            }
-            let year = number(&fields[1]);
-            let day = (number(&fields[2]) as u32, number(&fields[3]) as u32);
-            if let Some(reason) = check_date(year, None, Some(day)) {
-                push(matched, reason);
+            let reason = if let Some(first) = first {
+                let shared = fields
+                    .name("shared")
+                    .map(|day| month_day(day.as_str(), '月'));
+                let first = read_date(first.as_str(), shared);
+                if let Some(second) = fields.name("second") {
+                    paired_issue(first, read_date(second.as_str(), shared))
+                } else {
+                    check_date(first.year, first.era, first.day)
+                }
+            } else {
+                invalid_day(None, month_day(&fields["yearless"], '月'))
+            };
+            if let Some(reason) = reason {
+                let range = quoted.as_ref().map_or_else(
+                    || prose.range.start + matched.start()..prose.range.start + matched.end(),
+                    |source| source.range(matched.range()),
+                );
+                let written = matched.as_str().replace("\r\n", "\n").replace('\r', "\n");
+                reports.push(Report {
+                    range,
+                    rule: RuleId::DateConsistency.name(),
+                    message: Cow::Owned(format!("「{}」は{reason}", one_line(&written))),
+                });
             }
         }
     }
     reports
 }
 
-fn japanese_issue(fields: &Captures<'_>) -> Option<String> {
-    let day = |name| {
-        fields.name(name).map(|field| {
-            let (month, day) = field
-                .as_str()
-                .trim_end_matches('日')
-                .split_once('月')
-                .unwrap();
-            (number(month) as u32, number(day) as u32)
-        })
+fn quoted_text<'a>(src: &'a str, document: &Document, prose: &Prose) -> Option<Source<'a>> {
+    let blocks = if prose.context.heading {
+        &document.headings
+    } else {
+        &document.paragraphs
     };
-    let Some(first_year) = fields.name("year") else {
-        return invalid_day(None, day("yearless").unwrap());
-    };
-    let first = first_year.as_str();
-    let (year, era) = read_year(first);
-    let shared = day("shared_day");
-    let first_day = day("day").or(shared);
-    let Some(other) = fields.name("paired_year").map(|field| field.as_str()) else {
-        return check_date(year, era, first_day);
-    };
-    let (other_year, other_era) = read_year(other);
-    let other_day = day("paired_day").or(shared);
-    let (western, western_day, era_year, era_day, era, era_written) = match (era, other_era) {
-        (None, Some(era)) => (year, first_day, other_year, other_day, era, other),
-        (Some(era), None) => (other_year, other_day, year, first_day, era, first),
-        _ => {
-            return check_date(year, era, first_day)
-                .or_else(|| check_date(other_year, other_era, other_day));
-        }
-    };
+    let block = blocks.partition_point(|block| block.range.start <= prose.range.start);
+    let paragraph = blocks.get(block.checked_sub(1)?)?;
+    // 引用記号を除いた行をつなぎ、マッチした範囲を元のソースの位置に戻す。
+    let lines: Vec<_> = paragraph
+        .lines
+        .iter()
+        .map(|line| line.start.max(prose.range.start)..line.end.min(prose.range.end))
+        .filter(|line| line.start <= line.end)
+        .collect();
+    (lines.len() > 1).then(|| Source::new(src, &lines))
+}
 
-    if western == 0 || era_year < era.start.0 {
-        return check_date(western, None, western_day)
-            .or_else(|| check_date(era_year, Some(era), era_day));
-    }
-    let western_day = western_day.or(era_day);
-    if western != era_year
-        || western_day
-            .zip(era_day)
-            .is_some_and(|(west, era)| west != era)
-    {
-        let mut reason = if let Some((month, day)) = era_day.filter(|&day| Some(day) != western_day)
-        {
-            format!(
-                "日付が一致しない。{era_written}{month}月{day}日は西暦{era_year}年{month}月{day}日"
-            )
-        } else {
-            format!("年が一致しない。{era_written}は西暦{era_year}年")
+fn month_day(written: &str, separator: char) -> (u32, u32) {
+    let (month, day) = written.split_once(separator).unwrap();
+    (number(month) as u32, number(day) as u32)
+}
+
+fn read_date(written: &str, shared: Option<(u32, u32)>) -> WrittenDate<'_> {
+    if let Some((year, day)) = written.split_once('年') {
+        let (year, era) = read_year(year);
+        let year_text = &written[..written.len() - day.len()];
+        let day = (!day.is_empty()).then(|| month_day(day, '月')).or(shared);
+        return WrittenDate {
+            year,
+            year_text,
+            era,
+            day,
         };
-        let expected = era_labels(western, western_day);
-        if !expected.is_empty() {
-            let written = display_date(western, western_day);
-            reason.push_str(&format!("、{written}は{expected}に当たる"));
+    }
+    let (year_text, day) = written.split_once('-').unwrap();
+    WrittenDate {
+        year: number(year_text),
+        year_text,
+        era: None,
+        day: Some(month_day(day, '-')),
+    }
+}
+
+fn paired_issue(first: WrittenDate<'_>, second: WrittenDate<'_>) -> Option<String> {
+    let (mut western, mut japanese, era) = match (first.era, second.era) {
+        (None, Some(era)) => (first, second, era),
+        (Some(era), None) => (second, first, era),
+        _ => {
+            return check_date(first.year, first.era, first.day)
+                .or_else(|| check_date(second.year, second.era, second.day));
         }
+    };
+    if western.year == japanese.year {
+        western.day = western.day.or(japanese.day);
+        japanese.day = japanese.day.or(western.day);
+    }
+    if let Some(reason) = check_date(western.year, None, western.day)
+        .or_else(|| check_date(japanese.year, Some(era), japanese.day))
+    {
         return Some(reason);
     }
-    check_date(era_year, Some(era), western_day)
+    let mut reason = if let Some((month, day)) = japanese
+        .day
+        .filter(|_| western.day.is_some() && western.day != japanese.day)
+    {
+        format!(
+            "日付が一致しない。{}{month}月{day}日は西暦{}年{month}月{day}日",
+            japanese.year_text, japanese.year
+        )
+    } else if western.year != japanese.year {
+        format!(
+            "年が一致しない。{}は西暦{}年",
+            japanese.year_text, japanese.year
+        )
+    } else {
+        return None;
+    };
+    let expected = era_labels(western.year, western.day);
+    if !expected.is_empty() {
+        let written = display_date(western.year, western.day);
+        reason.push_str(&format!("、{written}は{expected}に当たる"));
+    }
+    Some(reason)
 }
 
 fn read_year(written: &str) -> (i64, Option<&'static Era>) {
-    let written = written.trim_end_matches('年');
     for era in &ERAS {
         if let Some(year) = written.strip_prefix(era.name) {
             let ordinal = if year == "元" { 1 } else { number(year) };

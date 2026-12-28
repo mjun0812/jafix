@@ -3,7 +3,7 @@ use std::ops::Range;
 use std::sync::LazyLock;
 
 mod kangxi;
-mod orthography;
+pub(super) mod orthography;
 
 use regex::Regex;
 use unicode_normalization::UnicodeNormalization;
@@ -300,7 +300,11 @@ pub fn report(src: &str, texts: &[Prose], builtin: &Builtin) -> Vec<Report> {
                 ));
             }
         }
-        orthography::report(text, range.start, builtin, &mut reports);
+        orthography::report(text, builtin, |mut report, _| {
+            report.range.start += range.start;
+            report.range.end += range.start;
+            reports.push(report);
+        });
     }
     reports
 }
