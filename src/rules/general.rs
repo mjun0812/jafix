@@ -52,7 +52,7 @@ pub fn report(
             .is_none_or(|index| targets.contains(index.line(start)))
     };
     let invalid_dates = if builtin.date_consistency {
-        date_consistency::report(src, &document.texts)
+        date_consistency::report(src, document)
     } else {
         Vec::new()
     };

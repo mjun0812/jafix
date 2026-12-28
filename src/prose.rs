@@ -216,6 +216,8 @@ mod blocks;
 pub(crate) mod character_reference;
 mod inline;
 
+pub(crate) use inline::Source;
+
 pub(crate) fn decode_text(source: &str) -> String {
     inline::decode_text(source)
 }

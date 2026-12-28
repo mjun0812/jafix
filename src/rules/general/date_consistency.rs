@@ -5,7 +5,7 @@ use regex::Regex;
 
 use super::date::{ERAS, Era, days_in_month, number};
 use super::number::{narrow, starts_number};
-use crate::prose::Prose;
+use crate::prose::{Document, Prose, Source};
 use crate::rules::{Report, RuleId, one_line};
 
 static DATES: LazyLock<Regex> = LazyLock::new(|| {
@@ -26,10 +26,14 @@ struct WrittenDate<'a> {
     day: Option<(u32, u32)>,
 }
 
-pub(super) fn report(src: &str, texts: &[Prose]) -> Vec<Report> {
+pub(super) fn report(src: &str, document: &Document) -> Vec<Report> {
     let mut reports = Vec::new();
-    for prose in texts {
-        let text = &src[prose.range.clone()];
+    for prose in &document.texts {
+        let raw = &src[prose.range.clone()];
+        let quoted = (prose.context.blockquote && raw.contains(['\r', '\n']))
+            .then(|| quoted_text(src, document, prose))
+            .flatten();
+        let text = quoted.as_ref().map_or(raw, |source| &source.value);
         for fields in DATES.captures_iter(text) {
             let matched = fields.get(0).unwrap();
             let before = &text[..matched.start()];
@@ -58,10 +62,13 @@ pub(super) fn report(src: &str, texts: &[Prose]) -> Vec<Report> {
                 invalid_day(None, month_day(&fields["yearless"], '月'))
             };
             if let Some(reason) = reason {
-                let offset = prose.range.start;
+                let range = quoted.as_ref().map_or_else(
+                    || prose.range.start + matched.start()..prose.range.start + matched.end(),
+                    |source| source.range(matched.range()),
+                );
                 let written = matched.as_str().replace("\r\n", "\n").replace('\r', "\n");
                 reports.push(Report {
-                    range: offset + matched.start()..offset + matched.end(),
+                    range,
                     rule: RuleId::DateConsistency.name(),
                     message: Cow::Owned(format!("「{}」は{reason}", one_line(&written))),
                 });
@@ -69,6 +76,24 @@ pub(super) fn report(src: &str, texts: &[Prose]) -> Vec<Report> {
         }
     }
     reports
+}
+
+fn quoted_text<'a>(src: &'a str, document: &Document, prose: &Prose) -> Option<Source<'a>> {
+    let blocks = if prose.context.heading {
+        &document.headings
+    } else {
+        &document.paragraphs
+    };
+    let block = blocks.partition_point(|block| block.range.start <= prose.range.start);
+    let paragraph = blocks.get(block.checked_sub(1)?)?;
+    // 引用記号を除いた行をつなぎ、マッチした範囲を元のソースの位置に戻す。
+    let lines: Vec<_> = paragraph
+        .lines
+        .iter()
+        .map(|line| line.start.max(prose.range.start)..line.end.min(prose.range.end))
+        .filter(|line| line.start <= line.end)
+        .collect();
+    (lines.len() > 1).then(|| Source::new(src, &lines))
 }
 
 fn month_day(written: &str, separator: char) -> (u32, u32) {
