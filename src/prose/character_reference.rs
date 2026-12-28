@@ -5,15 +5,6 @@ pub(crate) enum Decoded {
     Numeric(char),
 }
 
-impl Decoded {
-    pub(crate) fn push_to(&self, output: &mut String) {
-        match self {
-            Self::Named(value) => output.push_str(value),
-            Self::Numeric(value) => output.push(*value),
-        }
-    }
-}
-
 /// 先頭の文字参照を解き、元のソースでのバイト数と値を返す。エスケープは呼び出し側で扱う
 pub(crate) fn decode(src: &str) -> Option<(usize, Decoded)> {
     let bytes = src.as_bytes();

@@ -27,6 +27,33 @@ fn detects_changed_meaning_with_paths_lines_and_excerpts() {
             vec!["number"],
         ),
         ("出力は30Wです。", "出力は30kWです。", vec!["number"]),
+        (
+            "搬送速度は10m/sです。",
+            "搬送速度は10m/minです。",
+            vec!["number"],
+        ),
+        (
+            "搬送速度は10m/minです。",
+            "搬送速度は10m/hです。",
+            vec!["number"],
+        ),
+        ("面積は10m²です。", "体積は10m³です。", vec!["number"]),
+        (
+            "密度は10kg/m^2です。",
+            "密度は10kg/m^3です。",
+            vec!["number"],
+        ),
+        ("速度は10m/sです。", "速度は10 m / sです。", vec![]),
+        (
+            "商品価格の上限は3万円です。",
+            "商品価格の上限は3万ドルです。",
+            vec!["number"],
+        ),
+        (
+            "定員は3万人までです。",
+            "定員は3万人以上です。",
+            vec!["number"],
+        ),
         ("料金は¥100です。", "料金は€100です。", vec!["number"]),
         (
             "12月1日までに送ります。",
@@ -52,6 +79,12 @@ fn detects_changed_meaning_with_paths_lines_and_excerpts() {
         (
             "ログを保存しません。",
             "ログを保存します。",
+            vec!["negation"],
+        ),
+        ("画像は保存しません。", "画像は、保存しません。", vec![]),
+        (
+            "画像は、保存しません。",
+            "書類は、保存しません。",
             vec!["negation"],
         ),
         (
@@ -97,6 +130,46 @@ fn detects_changed_meaning_with_paths_lines_and_excerpts() {
         ),
         ("雨なら中止します。", "雨ならば中止します。", vec![]),
         (
+            "雨または強風の場合は運休します。",
+            "雨かつ強風の場合は運休します。",
+            vec!["condition"],
+        ),
+        (
+            "雨、または強風の場合は運休します。",
+            "雨および強風の場合は運休します。",
+            vec!["condition"],
+        ),
+        (
+            "雨かつ強風の場合は運休します。",
+            "雨および強風の場合は運休します。",
+            vec![],
+        ),
+        (
+            "予約がある場合は入場できます。",
+            "予約がある場合にのみ入場できます。",
+            vec!["condition"],
+        ),
+        (
+            "予約がある場合は入場できます。",
+            "予約がある場合を除いて入場できます。",
+            vec!["condition"],
+        ),
+        (
+            "予約がある場合のみ入場できます。",
+            "予約がある場合にのみ入場できます。",
+            vec![],
+        ),
+        (
+            "予約がある場合のみ入場してください。",
+            "予約がある場合にのみ入場してください。",
+            vec![],
+        ),
+        (
+            "予約がある場合を除き、入場できます。",
+            "予約がある場合を除いて入場できます。",
+            vec![],
+        ),
+        (
             "書類を提出しなければならない。",
             "書類は提出しなくてもよい。",
             vec!["obligation"],
@@ -105,6 +178,37 @@ fn detects_changed_meaning_with_paths_lines_and_excerpts() {
             "登録は必須です。",
             "登録は必須ではありません。",
             vec!["obligation"],
+        ),
+        (
+            "原本の提出は必須、コピーの提出は任意です。",
+            "コピーの提出は必須、原本の提出は任意です。",
+            vec!["obligation"],
+        ),
+        (
+            "登録は必須、研修は任意です。",
+            "研修は必須、登録は任意です。",
+            vec!["obligation"],
+        ),
+        ("登録が必要です。", "登録は不必要です。", vec!["obligation"]),
+        (
+            "本人確認の必要性を検討します。",
+            "本人確認について検討します。",
+            vec![],
+        ),
+        (
+            "必要事項は別紙に記載されています。",
+            "確認事項は別紙に記載されています。",
+            vec![],
+        ),
+        (
+            "資料を保存してください。",
+            "資料を削除してください。",
+            vec!["request"],
+        ),
+        (
+            "原本を提出してください。",
+            "写しを提出してください。",
+            vec!["request"],
         ),
         (
             "資料を印刷してください。",
@@ -174,6 +278,125 @@ fn compares_sentences_inside_markdown_and_counts_duplicate_moves() {
             }),
             "{before}: {findings:?}"
         );
+    }
+}
+
+#[test]
+fn splits_rendered_sentences_and_reports_their_source_lines() {
+    let sandbox = Sandbox::new();
+    let args = [
+        "diff",
+        "before.md",
+        "after.md",
+        "--output-format=json",
+        "--fail-on-change",
+    ];
+    sandbox.write("before.md", "初期値は10件です。上限は20件です。\n");
+    for after in [
+        "**初期値は10件です。上限は20件です。**\n",
+        "[初期値は10件です。](setup.md)上限は20件です。\n",
+        "初期値は10件です&#12290;上限は20件です。\n",
+    ] {
+        sandbox.write("after.md", after);
+        assert_eq!(report(&sandbox.run(&args), 0)["findings"], json!([]));
+    }
+
+    for (opening, closing) in [("**", "**"), ("[", "](setup.md)")] {
+        for eol in ["\r", "\n", "\r\n"] {
+            for (path, value) in [("before.md", 20), ("after.md", 21)] {
+                sandbox.write(
+                    path,
+                    &format!("# 設定{eol}{eol}{opening}初期値は10件です。{eol}上限は{value}件です。{closing}{eol}"),
+                );
+            }
+            assert_eq!(
+                report(&sandbox.run(&args), 1)["findings"],
+                json!([{
+                    "category": "number",
+                    "before": {"path": "before.md", "line": 4, "excerpt": "上限は20件です。"},
+                    "after": {"path": "after.md", "line": 4, "excerpt": "上限は21件です。"},
+                }]),
+                "{opening}, {eol:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn compares_table_values_by_row_and_ignores_unchanged_rows_that_move() {
+    let sandbox = Sandbox::new();
+    let args = [
+        "diff",
+        "before.md",
+        "after.md",
+        "--output-format=json",
+        "--fail-on-change",
+    ];
+    let header = "| 区分 | 上限 |\n| --- | --- |\n";
+    for (first, second) in [("10件", "20件"), ("1234件", "9876件")] {
+        sandbox.write(
+            "before.md",
+            &format!("{header}| 一般 | {first} |\n| 優待 | {second} |\n"),
+        );
+        sandbox.write(
+            "after.md",
+            &format!("{header}| 優待 | {second} |\n| 一般 | {first} |\n"),
+        );
+        assert_eq!(report(&sandbox.run(&args), 0)["findings"], json!([]));
+
+        sandbox.write(
+            "after.md",
+            &format!("{header}| 一般 | {second} |\n| 優待 | {first} |\n"),
+        );
+        assert_eq!(
+            report(&sandbox.run(&args), 1)["findings"],
+            json!([
+                {
+                    "category": "number",
+                    "before": {"path": "before.md", "line": 3, "excerpt": first},
+                    "after": {"path": "after.md", "line": 3, "excerpt": second},
+                },
+                {
+                    "category": "number",
+                    "before": {"path": "before.md", "line": 4, "excerpt": second},
+                    "after": {"path": "after.md", "line": 4, "excerpt": first},
+                },
+            ]),
+        );
+    }
+}
+
+#[test]
+fn keeps_numbers_separate_across_table_cell_line_breaks() {
+    let sandbox = Sandbox::new();
+    let args = [
+        "diff",
+        "before.md",
+        "after.md",
+        "--output-format=json",
+        "--fail-on-change",
+    ];
+    let header = "| 確認番号 |\n| --- |\n";
+    sandbox.write("before.md", &format!("{header}| 1<br>20 |\n"));
+    for (text, code, expected) in [
+        ("12<br>0", 1, Some("12 0")),
+        ("1 <br>20", 0, None),
+        ("120", 1, Some("120")),
+    ] {
+        sandbox.write("after.md", &format!("{header}| {text} |\n"));
+        let findings = report(&sandbox.run(&args), code)["findings"].clone();
+        if let Some(excerpt) = expected {
+            assert_eq!(
+                findings,
+                json!([{
+                    "category": "number",
+                    "before": {"path": "before.md", "line": 3, "excerpt": "1 20"},
+                    "after": {"path": "after.md", "line": 3, "excerpt": excerpt},
+                }]),
+            );
+        } else {
+            assert_eq!(findings, json!([]));
+        }
     }
 }
 
@@ -270,6 +493,46 @@ fn git_compares_head_with_worktree_including_additions_removals_and_renames() {
             .any(|item| item["before"]["path"] == "docs/old.md"
                 && item["after"]["path"] == "docs/new name.md")
     );
+}
+
+#[test]
+fn git_rename_detection_precedes_path_selection() {
+    let sandbox = Sandbox::new();
+    init(&sandbox);
+    let context = "この資料は入口で配布します。受付で係員にお声がけください。\n";
+    sandbox.write("old.md", &format!("{context}上限は10件です。\n"));
+    sandbox.write("outside.md", "時間は30分です。\n");
+    commit(&sandbox);
+    std::fs::create_dir(sandbox.path("docs")).unwrap();
+    git(&sandbox, &["mv", "old.md", "docs/new.md"]);
+
+    let args = ["diff", "--git", "--output-format=json", "--fail-on-change"];
+    let paths: &[&[&str]] = &[
+        &[],
+        &["old.md"],
+        &["docs/new.md"],
+        &["old.md", "docs/new.md"],
+        &["docs/"],
+    ];
+    for selected in paths {
+        let output = sandbox.run(&[args.as_slice(), selected].concat());
+        assert_eq!(report(&output, 0)["findings"], json!([]), "{selected:?}");
+    }
+
+    sandbox.write("docs/new.md", &format!("{context}上限は12件です。\n"));
+    sandbox.write("outside.md", "時間は40分です。\n");
+    for selected in &paths[1..] {
+        let output = sandbox.run(&[args.as_slice(), selected].concat());
+        assert_eq!(
+            report(&output, 1)["findings"],
+            json!([{
+                "category": "number",
+                "before": {"path": "old.md", "line": 2, "excerpt": "上限は10件です。"},
+                "after": {"path": "docs/new.md", "line": 2, "excerpt": "上限は12件です。"},
+            }]),
+            "{selected:?}",
+        );
+    }
 }
 
 #[test]
