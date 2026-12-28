@@ -119,7 +119,7 @@ Each category section below lists its individual setting keys and option details
 
 Set `characters.katakana-lookalikes = true` to enable this rule. The default is `false`.
 
-For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, and `ー` for the similar-looking kanji `口`, `力`, `工`, `夕`, `二`, and `一`. For example, it flags `口` in `ダウン口ード`. It accepts the kanji in compounds such as `窓口サービス` and `サーバ一台`.
+For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, and `ー` for the similar-looking kanji `口`, `力`, `工`, `夕`, `二`, and `一`. For example, it flags `口` in `ダウン口ード` and `一` in `エラ一処理`. It accepts `口` in `窓口サービス` and the numeral `一` before recognized counters after `サーバ`, as in `サーバ一台` and `サーバ一か所`.
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
@@ -261,7 +261,7 @@ The rule uses surrounding words to flag certain homophone mix-ups. It suggests `
 
 Set `wording.okurigana = true` to enable this rule. The default is `false`.
 
-The rule flags doubled kana as in `行ななう` and missing `っ` in verb forms such as `受け取た`. It accepts both `行う` and `行なう`.
+The rule flags doubled kana as in `行ななう` and missing `っ` as in `受け取た` and `受け取たいずれか`. Other verb endings such as `受け取たかった` are outside the missing-`っ` check. Both `行う` and `行なう` are accepted.
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 

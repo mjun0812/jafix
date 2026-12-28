@@ -72,7 +72,7 @@ jafix: /path/to/.jafix.toml: [rules]: `foo` は未知のルール分野
   - `requireOutsideHalfParentheses = true`の`typography.brackets.adjacent`と`typography.brackets.outer`
   - `prefer = "全角"`の`typography.alphabet-width.preferWidth`と`typography.alphabet-width.half`
 - **組み込み修正ルールと逆の置き換え**: 利用者の置き換え(`expected`・`replace`・`terms`)の固定部分を、有効な組み込み修正ルールが書き換える場合。
-- **組み込み辞書ルールと逆の置き換え**: 利用者の置き換えの固定部分を、有効な辞書指摘ルール(`typography.katakana.{spelling,longVowel}`・`characters.hiragana`・`characters.number.counter`・`wording.misuse`・`preferWords`指定の`wording.synonyms`・`english.terminology`組み込み辞書・`english.spelling.common`)が指摘する場合。
+- **組み込み辞書ルールと逆の置き換え**: 利用者の置き換えの固定部分を、有効な辞書指摘ルール(`typography.katakana.{spelling,longVowel}`・`characters.hiragana`・`characters.number.counter`・`characters.katakana-lookalikes`・`wording.misuse`・`wording.okurigana`・`preferWords`指定の`wording.synonyms`・`english.terminology`組み込み辞書・`english.spelling.common`)が指摘する場合。
 
 ### `[filters]` {#errors-filters}
 
