@@ -471,18 +471,30 @@ impl<'a> Analyzed<'a> {
         }
     }
 
-    fn before_sentence_end(&self) -> &[Token<'a>] {
-        let end = self
-            .tokens
-            .iter()
-            .rposition(|token| {
-                !token
-                    .surface
-                    .chars()
-                    .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
-            })
-            .map_or(0, |i| i + 1);
-        &self.tokens[..end]
+    fn without_sentence_delimiters(&self) -> &[Token<'a>] {
+        let end = |tokens: &[Token]| {
+            tokens
+                .iter()
+                .rposition(|token| {
+                    !token
+                        .surface
+                        .chars()
+                        .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
+                })
+                .map_or(0, |i| i + 1)
+        };
+        let tokens = &self.tokens[..end(&self.tokens)];
+        // 文全体を囲むかぎ括弧の内側にも文末の区切りがある。
+        if let [open, inner @ .., close] = tokens
+            && matches!((open.surface, close.surface), ("「", "」") | ("『", "』"))
+        {
+            let inner = &inner[..end(inner)];
+            let start = inner
+                .iter()
+                .position(|token| !token.surface.chars().all(sentence::is_space));
+            return &inner[start.unwrap_or(inner.len())..];
+        }
+        tokens
     }
 
     /// 元のソースの位置 `position` が、文の子孫のうち `kind` に当たるインラインの要素の範囲の中にあるか

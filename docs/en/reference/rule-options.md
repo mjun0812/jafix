@@ -241,11 +241,11 @@ The rule looks for missing negation in clauses containing しか, 決して, or 
 
 `forms` checks constructions such as データの取得と保存すること, where a verbal noun after の is coordinated with a verb formed with する. The second term must be a listed operation such as 保存 or 編集. The rule suggests matching forms such as 取得と保存をする.
 
-`tari` checks sentences where a second verb follows たり or だり, optionally after a comma, as in ファイルを開いたり、編集します. It suggests a matching form such as 編集したりします. A single たり is valid when giving one example, as in 間違えたりしない.
+`tari` checks sentences where a second verb follows たり or だり, optionally after a comma, as in ファイルを開いたり、編集します. The second verb can take a simple noun phrase marked by を, as in ファイルを開いたり、内容を確認します. The rule also checks sentences enclosed in Japanese quotation marks. It suggests a matching form such as 確認したりします. A single たり is valid when giving one example, as in 間違えたりしない.
 
 ### `sentence.subject-predicate` {#subject-predicate}
 
-The rule checks sentences with the topic 目的は and a final object and selected action predicate, such as 処理時間を短縮します. It uses morphological patterns and skips predicates such as 目的は後ほど説明します and sentences with independent clauses. The finding identifies both 目的は and 短縮します and suggests a rewrite such as 目的は〜することです.
+The rule checks sentences with the topic 目的は and a final object and selected action predicate, such as 処理時間を短縮します. It also checks polite past forms such as 短縮しました and sentences enclosed in Japanese quotation marks. It uses morphological patterns and skips predicates such as 目的は後ほど説明します and sentences with independent clauses. The finding identifies both 目的は and 短縮します and suggests a rewrite such as 目的は〜することです.
 
 ### `sentence.inflection.i` {#inflection-i}
 

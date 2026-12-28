@@ -30,7 +30,7 @@ pub(super) fn forms(sentence: &Analyzed) -> impl Iterator<Item = Report> {
 }
 
 pub(super) fn missing_tari(sentence: &Analyzed) -> Option<Report> {
-    let tokens = sentence.before_sentence_end();
+    let tokens = sentence.without_sentence_delimiters();
     // 終わりの「たり」「だり」だけを調べ、後半が一つの述語で完結する形に絞る。
     let index = tokens
         .iter()
@@ -42,6 +42,23 @@ pub(super) fn missing_tari(sentence: &Analyzed) -> Option<Report> {
     let rest = match rest {
         [comma, rest @ ..] if comma.surface == "、" => rest,
         _ => rest,
+    };
+    let rest = if let Some(index) = rest
+        .iter()
+        .position(|token| token.surface == "を" && token.pos_detail_1 == "格助詞")
+    {
+        let (object, rest) = rest.split_at(index);
+        // 後半に別の節がある場合を除くため、目的語は名詞句の形に絞る。
+        if !object.last().is_some_and(|token| token.pos == "名詞")
+            || !object.iter().all(|token| {
+                matches!(token.pos, "名詞" | "連体詞") || token.pos_detail_1 == "連体化"
+            })
+        {
+            return None;
+        }
+        &rest[1..]
+    } else {
+        rest
     };
     let [first, ..] = rest else {
         return None;
