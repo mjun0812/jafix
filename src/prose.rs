@@ -83,8 +83,10 @@ pub enum InlineNodeKind {
 /// リスト項目
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListItem {
-    /// 元のソース上のバイト範囲。リストの記号から、入れ子の項目と継続行を含む項目の終わりまでである
+    /// 元のソース上のバイト範囲。字下げから、入れ子の項目と継続行を含む項目の終わりまでである
     pub range: Range<usize>,
+    /// 元のソース上のリスト記号の範囲。番号付きリストでは番号も含む
+    pub marker: Range<usize>,
     /// 項目が属するリストの、文書の中での出現順の番号。同じリストの項目は同じ番号を持ち、入れ子のリストは
     /// 親のリストと別の番号を持つ
     pub list: usize,
@@ -213,6 +215,8 @@ pub enum InlineKind {
 mod blocks;
 pub(crate) mod character_reference;
 mod inline;
+
+pub(crate) use inline::Source;
 
 pub(crate) fn decode_text(source: &str) -> String {
     inline::decode_text(source)

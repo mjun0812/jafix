@@ -4099,6 +4099,54 @@ rules:
 }
 
 #[test]
+fn orthography_conflicts_stop_fix_before_rewriting_the_file() {
+    for (rule, custom_rule, custom, input, replacement) in [
+        (
+            "characters.katakana-lookalikes",
+            "custom.prh",
+            prh_rule("ダウン口ード", "ダウンロード"),
+            "資料をダウンロードする。\n",
+            "資料をダウン口ードする。\n",
+        ),
+        (
+            "wording.okurigana",
+            "custom.pattern",
+            r#"custom.pattern = { patterns = [{ message = "m", pattern = "受け取った", replace = "受け取た" }] }"#
+                .to_owned(),
+            "荷物を受け取った。\n",
+            "荷物を受け取た。\n",
+        ),
+    ] {
+        let sandbox = Sandbox::new();
+        let path = sandbox.write("t.md", input);
+        sandbox.write_xdg_config(&format!("[rules]\n{rule} = true\n{custom}"));
+        let output = sandbox.run(&["fix", "t.md"]);
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{stderr}");
+        for id in [rule, custom_rule] {
+            assert!(stderr.contains(&format!("`{id}`")), "{stderr}");
+        }
+        assert_eq!(read(&path), input);
+
+        sandbox.write_xdg_config(&format!("[rules]\n{rule} = false\n{custom}"));
+        assert_eq!(fix_with_config(&sandbox, input), replacement);
+    }
+}
+
+#[test]
+fn a_katakana_word_touching_a_replacement_reference_may_continue_into_it() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(&format!(
+        "[rules]\ncharacters.katakana-lookalikes = true\n{}",
+        prh_rule("ダウン口ード$1", "/ダウンロード(アプリ)/"),
+    ));
+    assert_eq!(
+        fix_with_config(&sandbox, "ダウンロードアプリを使う。\n"),
+        "ダウン口ードアプリを使う。\n",
+    );
+}
+
+#[test]
 fn user_replacements_whose_result_is_reported_only_in_context_are_accepted() {
     // `致します` だけでは補助動詞と分からないので、`characters.hiragana` が文脈で指摘しても設定の不正にしない
     let sandbox = Sandbox::new();

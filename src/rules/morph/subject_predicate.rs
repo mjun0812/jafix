@@ -3,8 +3,18 @@ use crate::rules::{Report, RuleId};
 use super::Analyzed;
 
 pub(super) fn report(sentence: &Analyzed) -> Option<Report> {
-    let tokens = sentence.before_sentence_end();
-    let [before @ .., object, action, verb, polite] = tokens else {
+    let (tokens, last, copula) = match sentence.without_sentence_delimiters() {
+        [tokens @ .., polite] if polite.surface == "ます" => (tokens, polite, "です"),
+        [tokens @ .., polite, past]
+            if polite.surface == "まし"
+                && past.surface == "た"
+                && past.conjugated_type == "特殊・タ" =>
+        {
+            (tokens, past, "でした")
+        }
+        _ => return None,
+    };
+    let [before @ .., object, action, verb] = tokens else {
         return None;
     };
     // 「目的は説明します」のように、目的自体を話題にする述語は判定しない。
@@ -13,7 +23,6 @@ pub(super) fn report(sentence: &Analyzed) -> Option<Report> {
         || action.pos_detail_1 != "サ変接続"
         || !matches!(action.surface, "短縮" | "削減" | "改善" | "向上" | "自動化")
         || verb.basic_form != "する"
-        || polite.surface != "ます"
     {
         return None;
     }
@@ -44,19 +53,19 @@ pub(super) fn report(sentence: &Analyzed) -> Option<Report> {
     }
     let text = &sentence.projection.text;
     let start = tokens[0].range.start;
-    let predicate = &text[action.range.start..polite.range.end];
+    let predicate = &text[action.range.start..last.range.end];
     let mut message = format!(
-        "「{}」と「{predicate}」のつながりを確認。「{}することです」が候補",
+        "「{}」と「{predicate}」のつながりを確認。「{}すること{copula}」が候補",
         &text[purpose.range.start..wa.range.end],
         &text[start..action.range.end],
     );
     if let Some(genitive) = prefix.last().filter(|t| t.pos_detail_1 == "連体化") {
         let subject = &text[start..genitive.range.start];
-        let body = &text[first.range.start..polite.range.end];
+        let body = &text[first.range.start..last.range.end];
         message.push_str(&format!("。「{subject}は{body}」とも書ける"));
     }
     Some(sentence.report_range(
-        purpose.range.start..polite.range.end,
+        purpose.range.start..last.range.end,
         RuleId::SubjectPredicate,
         message,
     ))

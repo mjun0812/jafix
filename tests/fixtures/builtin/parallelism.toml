@@ -16,6 +16,24 @@ messages = ["「編集します」にも「たり」か「だり」を補うな�
 fixed = "ファイルを開いたり、編集します。"
 
 [[cases]]
+name = "quoted-missing-tari"
+text = "「ファイルを開いたり、編集します。」"
+findings = ["1:12"]
+messages = ["「編集します」にも「たり」か「だり」を補うなら「編集したりします」が候補"]
+
+[[cases]]
+name = "missing-tari-with-object"
+text = "ファイルを開いたり、内容を確認します。"
+findings = ["1:14"]
+messages = ["「確認します」にも「たり」か「だり」を補うなら「確認したりします」が候補"]
+fixed = "ファイルを開いたり、内容を確認します。"
+
+[[cases]]
+name = "matched-tari-and-separate-clause-with-object"
+text = "ファイルを開いたり、内容を確認したりします。ファイルを開いたり、担当者が内容を確認します。"
+findings = []
+
+[[cases]]
 name = "plain-and-past-with-sound-changes"
 text = "旗を振ったり、泳ぐ。\nファイルを見たり開きました。\n本を読んだり、泳いだ。"
 findings = ["1:8", "2:9", "3:8"]

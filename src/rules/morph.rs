@@ -37,7 +37,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::morph::{self, Token};
-use crate::prose::{Context, Document, Inline, InlineKind};
+use crate::prose::{Context, Document, Inline, InlineKind, InlineNodeKind, Source};
 use crate::sentence::{self, Sentence};
 
 use self::dict::ABUSAGES;
@@ -159,6 +159,9 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         }
         reports.extend(styles.reports(rule));
     }
+    if builtin.no_dropping_the_i || builtin.double_honorific {
+        report_usage(src, document, builtin, skips_japanese, &mut reports);
+    }
     let hiragana = (builtin.ja_hiragana_hojodoushi.is_some()
         || builtin.ja_keishikimeishi.is_some()
         || builtin.ja_hiragana_fukushi.is_some()
@@ -171,8 +174,6 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         .map(|rule| (rule, no_synonyms::Occurrences::default()));
     let prose_rules = builtin.no_double_negative_ja
         || builtin.no_dropping_the_ra
-        || builtin.no_dropping_the_i
-        || builtin.double_honorific
         || builtin.ja_no_weak_phrase
         || builtin.ja_no_successive_word.is_some()
         || builtin.ja_no_abusage
@@ -216,12 +217,6 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         if builtin.no_dropping_the_ra {
             reports.extend(no_dropping_the_ra::report(&analyzed));
         }
-        if builtin.no_dropping_the_i {
-            reports.extend(no_dropping_the_i::report(&analyzed));
-        }
-        if builtin.double_honorific {
-            reports.extend(double_honorific::report(&analyzed));
-        }
         if builtin.ja_no_weak_phrase {
             reports.extend(ja_no_weak_phrase::report(&analyzed));
         }
@@ -251,6 +246,66 @@ pub fn report(src: &str, document: &Document, builtin: &Builtin) -> Vec<Report> 
         reports.extend(occurrences.report(rule));
     }
     reports
+}
+
+fn report_usage(
+    src: &str,
+    document: &Document,
+    builtin: &Builtin,
+    skips_japanese: impl Fn(usize) -> bool,
+    reports: &mut Vec<Report>,
+) {
+    let markers: HashSet<usize> = document
+        .inline_nodes
+        .iter()
+        .filter_map(|node| {
+            let len = match node.kind {
+                InlineNodeKind::Emphasis => 1,
+                InlineNodeKind::Strong => 2,
+                _ => return None,
+            };
+            let range = &node.range;
+            Some((range.start..range.start + len).chain(range.end - len..range.end))
+        })
+        .flatten()
+        .collect();
+    // 太字と強調の記号だけを飛ばす。コードや画像などを挟む本文は別々に解析する。
+    for parts in document.texts.chunk_by(|left, right| {
+        left.range.end < right.range.start
+            && (left.range.end..right.range.start).all(|offset| markers.contains(&offset))
+    }) {
+        let first = &parts[0];
+        if skips_japanese(first.range.start)
+            || (first.context.blockquote && !builtin.double_honorific)
+        {
+            continue;
+        }
+        let joined = (parts.len() > 1)
+            .then(|| Source::join(src, parts.iter().map(|part| part.range.clone())));
+        let (start, text) = joined.as_ref().map_or_else(
+            || (first.range.start, &src[first.range.clone()]),
+            |source| (0, source.value.as_str()),
+        );
+        let tokens = morph::tokenize(text);
+        let analyzed = AnalyzedProse {
+            start,
+            context: first.context,
+            text,
+            tokens: &tokens,
+        };
+        let first_report = reports.len();
+        if builtin.no_dropping_the_i {
+            reports.extend(no_dropping_the_i::report(&analyzed));
+        }
+        if builtin.double_honorific {
+            reports.extend(double_honorific::report(&analyzed));
+        }
+        if let Some(source) = joined {
+            for report in &mut reports[first_report..] {
+                report.range = source.range(report.range.clone());
+            }
+        }
+    }
 }
 
 fn non_japanese_blocks(src: &str, document: &Document) -> Vec<Range<usize>> {
@@ -426,18 +481,30 @@ impl<'a> Analyzed<'a> {
         }
     }
 
-    fn before_sentence_end(&self) -> &[Token<'a>] {
-        let end = self
-            .tokens
-            .iter()
-            .rposition(|token| {
-                !token
-                    .surface
-                    .chars()
-                    .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
-            })
-            .map_or(0, |i| i + 1);
-        &self.tokens[..end]
+    fn without_sentence_delimiters(&self) -> &[Token<'a>] {
+        let end = |tokens: &[Token]| {
+            tokens
+                .iter()
+                .rposition(|token| {
+                    !token
+                        .surface
+                        .chars()
+                        .all(|c| sentence::SEPARATORS.contains(&c) || sentence::is_space(c))
+                })
+                .map_or(0, |i| i + 1)
+        };
+        let tokens = &self.tokens[..end(&self.tokens)];
+        // 文全体を囲むかぎ括弧の内側にも文末の区切りがある。
+        if let [open, inner @ .., close] = tokens
+            && matches!((open.surface, close.surface), ("「", "」") | ("『", "』"))
+        {
+            let inner = &inner[..end(inner)];
+            let start = inner
+                .iter()
+                .position(|token| !token.surface.chars().all(sentence::is_space));
+            return &inner[start.unwrap_or(inner.len())..];
+        }
+        tokens
     }
 
     /// 元のソースの位置 `position` が、文の子孫のうち `kind` に当たるインラインの要素の範囲の中にあるか

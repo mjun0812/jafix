@@ -4,7 +4,7 @@
 
 # 範囲が同じで、1件にまとまるルールの組
 1	characters.common-kanji + characters.hiragana
-1	characters.hiragana + wording.synonyms
+2	characters.hiragana + wording.synonyms
 1	english.spelling + english.write-good
 128	english.terminology + english.spelling
 1	expression.ai-vocabulary + characters.hiragana
@@ -22,6 +22,7 @@
 1	sentence.length + sentence.predicate-count + characters.script-ratio
 1	sentence.negative-agreement + characters.hiragana
 3	sentence.predicate-count + characters.script-ratio
+1	sentence.repetition + wording.synonyms
 1	sentence.successive-word + wording.misuse
 11	typography.brackets + punctuation.period
 2	typography.brackets + sentence.successive-word
@@ -41,6 +42,7 @@
 1	characters.number (fixable) | markdown.list-count-mismatch
 1	characters.number (fixable) | punctuation.period
 1	characters.number | characters.common-kanji
+1	characters.number-range-consistency | characters.number-range-consistency
 1	characters.script-ratio | characters.hiragana
 1	characters.script-ratio | expression.ai-vocabulary
 1	characters.script-ratio | sentence.length
@@ -70,6 +72,8 @@
 16	sentence.predicate-count | expression.ai-vocabulary
 1	sentence.predicate-count | markdown.emphasis
 1	sentence.predicate-count | wording.technical-style
+2	sentence.repetition | characters.number-range-consistency
+1	sentence.repetition | markdown.date-consistency
 2	sentence.repetition | sentence.repetition
 1	sentence.repetition | wording.technical-style | sentence.repetition
 13	sentence.style | sentence.style
