@@ -240,7 +240,7 @@ fn compare(
 
 fn units(source: &str) -> Vec<Unit> {
     let document = prose::parse_with_rendered(source, true);
-    let lines = LineIndex::markdown(source);
+    let lines = LineIndex::universal(source);
     let table_line = |block: &prose::RenderedProse| block.table_cell.map(|start| lines.line(start));
     let mut units = Vec::new();
     for blocks in document.rendered.chunk_by(|left, right| {

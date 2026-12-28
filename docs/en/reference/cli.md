@@ -54,11 +54,11 @@ Findings from report rules that cover exactly the same range become one line, wi
 
 Supported HTML and JSX attributes are `alt`, `aria-description`, `aria-label`, `placeholder`, and `title`. HTML attribute matching ignores case. Static strings in JSX child expressions and within supported attributes can also be checked. The extractor skips JS and TS property names and static module specifiers, and YAML and TOML keys.
 
-Each line of a comment or string is a separate prose fragment. The extractor removes comment markers, decorative asterisks, and quotes, and splits fragments at recognized escapes and HTML character references. It does not evaluate code or interpolation. Enabled rules run on the extracted prose wherever they apply. Rules that need Markdown structure, such as link destination checks, have no such structure to inspect.
+Each line of a comment or string is a separate prose fragment. The extractor removes comment markers, decorative asterisks, and quotes, and splits fragments at recognized escapes and HTML character references. Inside HTML `textarea` and `title` elements, comment-like text is treated as element text. It does not evaluate code or interpolation. Enabled rules run on the extracted prose wherever they apply. Rules that need Markdown structure, such as link destination checks, have no such structure to inspect.
 
 By default, `check` skips fragments classified as non-Japanese. Use `--all-languages` to include comments and Python docstrings in other languages. Static strings and display text still need kana or kanji.
 
-Text and JSON output both use the original file's line and character column, starting at 1. The column includes source characters before the finding, such as comment markers and quotes. JSON findings in source files always have `fixable: false`. `fix` skips supported source files before reading them and omits them from its summary.
+Text and JSON output both use the original file's line and character column, starting at 1. The column includes source characters before the finding, such as comment markers and quotes. Displayed line numbers count LF, CRLF, and lone CR as line breaks. `--diff` and `--staged` select lines using Git’s line numbers. JSON findings in source files always have `fixable: false`. `fix` skips supported source files before reading them and omits them from its summary.
 
 ### Baselines {#baseline}
 

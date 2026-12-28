@@ -1,4 +1,10 @@
-//! ソースコードを構文木で読み、校正する本文の範囲を原文のバイト位置で返す。
+//! ソースコードを解析し、校正する本文の範囲を原文のバイト位置で返す。
+
+mod html;
+mod javascript;
+mod toml;
+
+use std::borrow::Cow;
 
 use std::ops::Range;
 use std::path::Path;
@@ -6,7 +12,9 @@ use std::path::Path;
 use tree_sitter::{Node, Parser};
 
 use crate::lang;
-use crate::prose::{Context, Document, HtmlComment, Inline, InlineKind, Paragraph, Prose};
+use crate::prose::{
+    Context, Document, HtmlComment, Inline, InlineKind, Paragraph, Prose, RenderedProse,
+};
 
 #[derive(Clone, Copy)]
 pub enum Language {
@@ -42,51 +50,43 @@ impl Language {
     fn grammar(self) -> tree_sitter::Language {
         match self {
             Self::Rust => tree_sitter_rust::LANGUAGE.into(),
-            Self::JavaScript => tree_sitter_javascript::LANGUAGE.into(),
-            Self::TypeScript => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
-            Self::Tsx => tree_sitter_typescript::LANGUAGE_TSX.into(),
             Self::Python => tree_sitter_python::LANGUAGE.into(),
             Self::Go => tree_sitter_go::LANGUAGE.into(),
-            Self::Html => tree_sitter_html::LANGUAGE.into(),
             Self::Yaml => tree_sitter_yaml::LANGUAGE.into(),
-            Self::Toml => tree_sitter_toml_ng::LANGUAGE.into(),
+            Self::JavaScript | Self::TypeScript | Self::Tsx | Self::Html | Self::Toml => {
+                unreachable!("parsed without tree-sitter")
+            }
         }
     }
 }
 
-pub fn parse(src: &str, language: Language, all_languages: bool) -> Document {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&language.grammar())
-        .expect("bundled tree-sitter grammar");
-    let tree = parser
-        .parse(src, None)
-        .expect("parser with no cancellation");
+pub fn parse(src: &str, language: Language, all_languages: bool, render: bool) -> Document {
     let mut collected = Extracted {
         src,
         all_languages,
         ranges: Vec::new(),
         html_comments: Vec::new(),
     };
-    // 深く入れ子になった構文木でも呼び出しスタックを消費しない。
-    let mut cursor = tree.walk();
-    'walk: loop {
-        if collected.visit(language, cursor.node()) && cursor.goto_first_child() {
-            continue;
+    match language {
+        Language::JavaScript | Language::TypeScript | Language::Tsx => {
+            javascript::extract(&mut collected, language);
         }
-        while !cursor.goto_next_sibling() {
-            if !cursor.goto_parent() {
-                break 'walk;
-            }
-        }
+        Language::Html => html::extract(&mut collected),
+        Language::Toml => toml::extract(&mut collected),
+        _ => collected.tree_sitter(language),
     }
-    // YAMLのブロックの見出しにあるコメントは、先に集めたブロック本文より前にある。
     collected.ranges.sort_unstable_by_key(|range| range.start);
     let mut document = Document {
         comments: collected.html_comments,
         ..Document::default()
     };
     for range in collected.ranges {
+        let text = &src[range.clone()];
+        if render {
+            document
+                .rendered
+                .push(RenderedProse::from_plain(text, range.start));
+        }
         document.texts.push(Prose {
             range: range.clone(),
             context: Context {
@@ -103,7 +103,7 @@ pub fn parse(src: &str, language: Language, all_languages: bool) -> Document {
             next_block: None,
             children: vec![Inline {
                 kind: InlineKind::Text,
-                text: src[range.clone()].to_owned(),
+                text: text.to_owned(),
                 range,
                 children: Vec::new(),
             }],
@@ -122,27 +122,55 @@ struct Extracted<'a> {
 }
 
 impl Extracted<'_> {
-    /// 子もたどるときだけ `true` を返す。
+    fn tree_sitter(&mut self, language: Language) {
+        let mut input = Cow::Borrowed(self.src);
+        if matches!(language, Language::Python) {
+            // Pythonの単独CRを、バイト位置を保ったまま文法が認識する改行にする。
+            for (at, _) in self.src.match_indices('\r') {
+                if self.src.as_bytes().get(at + 1) != Some(&b'\n') {
+                    input.to_mut().replace_range(at..at + 1, "\n");
+                }
+            }
+        }
+        let mut parser = Parser::new();
+        parser
+            .set_language(&language.grammar())
+            .expect("bundled tree-sitter grammar");
+        let tree = parser
+            .parse(input.as_ref(), None)
+            .expect("parser with no cancellation");
+        // 本文から除外する構文の中にあるコメントも集める。
+        let mut comments_only_until = 0;
+        let mut cursor = tree.walk();
+        'walk: loop {
+            let node = cursor.node();
+            if matches!(node.kind(), "comment" | "line_comment" | "block_comment") {
+                self.comment(language, node);
+            } else {
+                if node.start_byte() >= comments_only_until && !self.visit(language, node) {
+                    comments_only_until = node.end_byte();
+                }
+                if cursor.goto_first_child() {
+                    continue;
+                }
+            }
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    break 'walk;
+                }
+            }
+        }
+    }
+
+    /// 子孫の本文も抽出するときだけ `true` を返す。
     fn visit(&mut self, language: Language, node: Node<'_>) -> bool {
         use Language::*;
         match (language, node.kind()) {
-            (_, "comment" | "line_comment" | "block_comment") => self.comment(language, node),
             (Rust, "string_literal" | "raw_string_literal") => {
                 let raw = &self.src[node.byte_range()];
                 if !node.has_error() && raw.starts_with(['"', 'r']) {
                     self.literal_children(node, "string_content");
                 }
-            }
-            (JavaScript | TypeScript | Tsx, "string" | "template_string") => {
-                self.javascript_string(node);
-            }
-            (JavaScript | Tsx, "jsx_attribute") => {
-                return node
-                    .named_child(0)
-                    .is_some_and(|name| display_attribute(&self.src[name.byte_range()], false));
-            }
-            (JavaScript | Tsx, "jsx_text") | (Html, "text") => {
-                self.lines(node.byte_range(), false, false);
             }
             (Python, "string") => self.python_string(node),
             (Go, "raw_string_literal" | "interpreted_string_literal") => {
@@ -155,12 +183,6 @@ impl Extracted<'_> {
                     self.literal_children(node, content);
                 }
             }
-            (Html, "attribute") => {
-                return node
-                    .named_child(0)
-                    .is_some_and(|name| display_attribute(&self.src[name.byte_range()], true));
-            }
-            (Html, "attribute_value") => self.html_attribute_value(node.byte_range()),
             (Yaml, "flow_node" | "block_node") => {
                 return !is_field(node, "key")
                     && node
@@ -173,9 +195,8 @@ impl Extracted<'_> {
                 if let Some(newline) = self.src[range.clone()].find('\n') {
                     self.lines(range.start + newline + 1..range.end, false, false);
                 }
-                return true;
             }
-            (Yaml, "double_quote_scalar" | "single_quote_scalar") | (Toml, "string") => {
+            (Yaml, "double_quote_scalar" | "single_quote_scalar") => {
                 if !node.has_error()
                     && let Some(open) = node.child(0)
                 {
@@ -193,38 +214,32 @@ impl Extracted<'_> {
         let range = node.byte_range();
         let raw = &self.src[range.clone()];
         if matches!(language, Language::Go)
-            && ["//go:", "//line ", "/*line ", "// +build "]
+            && (["//go:", "//line ", "/*line "]
                 .iter()
                 .any(|prefix| raw.starts_with(prefix))
+                || raw
+                    .strip_prefix("//")
+                    .and_then(|text| text.trim().strip_prefix("+build"))
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace)))
         {
             return;
         }
-        if matches!(language, Language::Html) {
-            if let Some(body) = raw
-                .strip_prefix("<!--")
-                .and_then(|raw| raw.strip_suffix("-->"))
-            {
-                let start = range.start + 4;
-                let content = start..start + body.len();
-                self.html_comments.push(HtmlComment {
-                    start: range.start,
-                    content: content.clone(),
-                });
-                self.lines(content, true, false);
-            }
+        if matches!(language, Language::Python) && range.start == 0 && raw.starts_with("#!") {
             return;
         }
-        if raw.starts_with("#!") {
+        if raw.starts_with('#') {
+            self.lines(range.start + 1..range.end, true, false);
             return;
         }
+        let start = node
+            .child_by_field_name("doc")
+            .map_or(range.start + 2, |doc| doc.start_byte());
+        self.c_comment(start, range);
+    }
+
+    fn c_comment(&mut self, start: usize, range: Range<usize>) {
+        let raw = &self.src[range.clone()];
         let block = raw.starts_with("/*");
-        let start = if let Some(doc) = node.child_by_field_name("doc") {
-            doc.start_byte()
-        } else if raw.starts_with('#') {
-            range.start + 1
-        } else {
-            range.start + 2
-        };
         let end = if block && raw.ends_with("*/") {
             range.end - 2
         } else {
@@ -233,36 +248,11 @@ impl Extracted<'_> {
         self.lines(start..end, true, block);
     }
 
-    fn javascript_string(&mut self, node: Node<'_>) {
-        if node.has_error()
-            || is_field(node, "key")
-            || is_field(node, "name")
-            || is_field(node, "property")
-            || is_field(node, "index")
-            || is_field(node, "source")
-            || node.kind() == "template_string"
-                && (is_field(node, "arguments")
-                    || node
-                        .named_children(&mut node.walk())
-                        .any(|child| child.kind() == "template_substitution"))
-        {
-            return;
-        }
-        self.literal_children(node, "string_fragment");
-    }
-
     fn python_string(&mut self, node: Node<'_>) {
-        if node.has_error() {
+        if node.has_error() || !is_python_text_string(self.src, node) {
             return;
         }
-        let Some(start) = node.named_child(0) else {
-            return;
-        };
-        let prefix = self.src[start.byte_range()].trim_end_matches(['\'', '"']);
-        if prefix.contains(['b', 'B', 'f', 'F', 't', 'T']) {
-            return;
-        }
-        let docstring = is_python_docstring(node);
+        let docstring = is_python_docstring(self.src, node);
         for child in node.named_children(&mut node.walk()) {
             if child.kind() == "string_content" {
                 self.without_escapes(child, child.byte_range(), docstring);
@@ -290,7 +280,7 @@ impl Extracted<'_> {
         self.lines(start..range.end, docstring, false);
     }
 
-    fn html_attribute_value(&mut self, range: Range<usize>) {
+    fn markup_text(&mut self, range: Range<usize>) {
         let mut start = range.start;
         for (offset, _) in self.src[range.clone()].match_indices('&') {
             let at = range.start + offset;
@@ -306,7 +296,7 @@ impl Extracted<'_> {
 
     fn lines(&mut self, range: Range<usize>, comment: bool, c_block: bool) {
         let mut start = range.start;
-        for raw in self.src[range].split_inclusive('\n') {
+        for raw in self.src[range].split_inclusive(['\r', '\n']) {
             let mut body = raw.trim_start_matches([' ', '\t', '\r', '\n']);
             if c_block {
                 // JSDocの先頭と、ブロックコメントの各行の飾りを取り除く。
@@ -328,25 +318,34 @@ fn is_field(node: Node<'_>, field: &str) -> bool {
         == Some(node)
 }
 
-fn display_attribute(name: &str, html: bool) -> bool {
-    [
-        "alt",
-        "aria-description",
-        "aria-label",
-        "placeholder",
-        "title",
-    ]
-    .into_iter()
-    .any(|attribute| name == attribute || html && name.eq_ignore_ascii_case(attribute))
+fn display_attribute(name: &[u8]) -> bool {
+    matches!(
+        name,
+        b"alt" | b"aria-description" | b"aria-label" | b"placeholder" | b"title"
+    )
 }
 
-fn is_python_docstring(mut node: Node<'_>) -> bool {
+fn is_python_text_string(src: &str, node: Node<'_>) -> bool {
+    node.named_child(0).is_some_and(|start| {
+        let prefix = src[start.byte_range()].trim_end_matches(['\'', '"']);
+        !prefix.contains(['b', 'B', 'f', 'F', 't', 'T'])
+    })
+}
+
+fn is_python_docstring(src: &str, mut node: Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
-        if !matches!(
-            parent.kind(),
-            "parenthesized_expression" | "concatenated_string"
-        ) {
-            break;
+        match parent.kind() {
+            "parenthesized_expression" => {}
+            "concatenated_string" => {
+                if parent
+                    .named_children(&mut parent.walk())
+                    .filter(|child| child.kind() == "string")
+                    .any(|child| !is_python_text_string(src, child))
+                {
+                    return false;
+                }
+            }
+            _ => break,
         }
         node = parent;
     }
@@ -356,6 +355,13 @@ fn is_python_docstring(mut node: Node<'_>) -> bool {
     else {
         return false;
     };
+    // 末尾にコンマがある式文は、構文木にtupleノードがなくてもタプルになる。
+    if statement
+        .children(&mut statement.walk())
+        .any(|child| child.kind() == ",")
+    {
+        return false;
+    }
     let Some(body) = statement.parent() else {
         return false;
     };

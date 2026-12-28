@@ -825,7 +825,12 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
             .zip(baseline_path)
             .map(|(baseline, name)| baseline.file(name, &file.content));
         let findings = if let Some(language) = source::Language::from_path(&path) {
-            let document = source::parse(&file.content, language, args.files.all_languages);
+            let render = config
+                .builtin()
+                .prh
+                .as_ref()
+                .is_some_and(rules::builtin::Prh::matches_nouns);
+            let document = source::parse(&file.content, language, args.files.all_languages, render);
             let mut findings = diagnostics::check_document(
                 &file.content,
                 &document,

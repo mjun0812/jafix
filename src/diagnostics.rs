@@ -87,17 +87,22 @@ pub fn check_document(
                 .map(|fix| fix.finding),
         )
         .collect();
-    let index = LineIndex::new(src);
+    let git_index = matches!(targets, TargetLines::Lines(_)).then(|| LineIndex::new(src));
+    let is_target = |offset| {
+        git_index
+            .as_ref()
+            .is_none_or(|index| targets.contains(index.line(offset)))
+    };
     if let Some(mut baseline) = baseline {
         // 同じ指摘は文書の先頭から照合し、ベースラインに無い指摘だけを表示用にまとめる。
         fixable.sort_by_key(|finding| finding.position);
         reports.sort_by_key(|report| report.range.start);
         fixable.retain(|finding| {
-            targets.contains(index.line(finding.position))
+            is_target(finding.position)
                 && baseline.is_new(finding.position, finding.rule.name(), &finding.message)
         });
         reports.retain(|report| {
-            targets.contains(index.line(report.range.start))
+            is_target(report.range.start)
                 && baseline.is_new(report.range.start, report.rule, &report.message)
         });
     }
@@ -111,16 +116,19 @@ pub fn check_document(
         )
         .collect();
     spots.sort_by_key(|&(start, ..)| start);
+    let display_index = LineIndex::universal(src);
     spots
         .into_iter()
         .filter_map(|(start, message, rule_ids, fixable)| {
-            let (line, column) = index.line_col(start);
-            targets.contains(line).then_some(Diagnostic {
-                line,
-                column,
-                rule_ids,
-                message,
-                fixable,
+            is_target(start).then(|| {
+                let (line, column) = display_index.line_col(start);
+                Diagnostic {
+                    line,
+                    column,
+                    rule_ids,
+                    message,
+                    fixable,
+                }
             })
         })
         .collect()

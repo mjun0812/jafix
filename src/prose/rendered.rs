@@ -13,6 +13,15 @@ pub struct RenderedProse {
 }
 
 impl RenderedProse {
+    pub fn from_plain(text: &str, source_start: usize) -> Self {
+        let mut rendered = Self::default();
+        for (offset, ch) in text.char_indices() {
+            let start = source_start + offset;
+            rendered.push(ch, start..start + ch.len_utf8());
+        }
+        rendered
+    }
+
     pub(super) fn push(&mut self, c: char, source: Range<usize>) {
         self.positions.push((self.text.len(), source));
         self.text.push(c);

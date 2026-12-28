@@ -111,7 +111,7 @@ fn collect_files(path: &Path, files: &mut BTreeMap<PathBuf, PathBuf>) -> Result<
 }
 
 fn collect(src: &str, file: usize, spellings: &mut BTreeMap<String, Spelling>) {
-    let index = LineIndex::markdown(src);
+    let index = LineIndex::universal(src);
     for part in prose::parse_with_rendered(src, true).rendered {
         let tokens = morph::tokenize(&part.text);
         for (range, term) in rules::noun_terms(&part.text, &tokens) {
