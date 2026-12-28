@@ -4,9 +4,9 @@ use std::sync::LazyLock;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     ComputedMemberExpression, ExportAllDeclaration, ExportFromDeclaration, Expression,
-    ImportDeclaration, JSXAttribute, JSXAttributeName, JSXAttributeValue, JSXText,
-    ModuleExportName, PropertyKey, StringLiteral, TSEnumMemberName, TSExternalModuleReference,
-    TSImportType, TaggedTemplateExpression, TemplateLiteral,
+    ImportDeclaration, ImportExpression, JSXAttribute, JSXAttributeName, JSXAttributeValue,
+    JSXText, ModuleExportName, PropertyKey, StringLiteral, TSEnumMemberName,
+    TSExternalModuleReference, TSImportType, TaggedTemplateExpression, TemplateLiteral,
 };
 use oxc_ast_visit::Visit;
 use oxc_span::SourceType;
@@ -54,16 +54,23 @@ impl<'ast> Visit<'ast> for Strings<'_, '_> {
 
     fn visit_property_key(&mut self, key: &PropertyKey<'ast>) {
         if let Some(expression) = key.as_expression() {
-            self.property_expression(expression);
+            self.visit_expression_except_static_string(expression);
         }
     }
 
     fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'ast>) {
         self.visit_expression(&member.object);
-        self.property_expression(&member.expression);
+        self.visit_expression_except_static_string(&member.expression);
     }
 
     fn visit_import_declaration(&mut self, _: &ImportDeclaration<'ast>) {}
+
+    fn visit_import_expression(&mut self, import: &ImportExpression<'ast>) {
+        self.visit_expression_except_static_string(&import.source);
+        if let Some(options) = &import.options {
+            self.visit_expression(options);
+        }
+    }
 
     fn visit_export_all_declaration(&mut self, _: &ExportAllDeclaration<'ast>) {}
 
@@ -103,7 +110,7 @@ impl<'ast> Visit<'ast> for Strings<'_, '_> {
 }
 
 impl Strings<'_, '_> {
-    fn property_expression<'ast>(&mut self, expression: &Expression<'ast>) {
+    fn visit_expression_except_static_string<'ast>(&mut self, expression: &Expression<'ast>) {
         match expression.get_inner_expression() {
             Expression::StringLiteral(_) => {}
             Expression::TemplateLiteral(literal) if literal.expressions.is_empty() => {}

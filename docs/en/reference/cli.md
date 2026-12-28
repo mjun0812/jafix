@@ -52,7 +52,7 @@ Findings from report rules that cover exactly the same range become one line, wi
 | YAML | `.yaml`, `.yml` | `#` comments and string values, including plain, quoted, and block scalars |
 | TOML | `.toml` | `#` comments and string values, including basic, literal, and multiline strings |
 
-Supported HTML and JSX attributes are `alt`, `aria-description`, `aria-label`, `placeholder`, and `title`. HTML attribute matching ignores case. Static strings in JSX child expressions and within supported attributes can also be checked. The extractor skips JS and TS property names and static module specifiers, and YAML and TOML keys.
+Supported HTML and JSX attributes are `alt`, `aria-description`, `aria-label`, `placeholder`, and `title`. HTML attribute matching ignores case. Static strings in JSX child expressions and within supported attributes can also be checked. The extractor skips JS and TS property names and static module specifiers, and YAML and TOML keys. Static module specifiers include quoted strings and template literals without substitutions used as the first argument to `import()`.
 
 Each line of a comment or string is a separate prose fragment. The extractor removes comment markers, decorative asterisks, and quotes, and splits fragments at recognized escapes and HTML character references. Inside HTML `textarea` and `title` elements, comment-like text is treated as element text. It does not evaluate code or interpolation. Enabled rules run on the extracted prose wherever they apply. Rules that need Markdown structure, such as link destination checks, have no such structure to inspect.
 

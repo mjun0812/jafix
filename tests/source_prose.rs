@@ -31,6 +31,9 @@ fn 除外() {
             "source.mjs",
             r#"#!/bin/node 除外
 import a from "除外";
+import(/* 校正 */ "./（除外）.js", options("校正"));
+import(`./除外.js`);
+import(resolvePath("校正"));
 // 校正
 /** 校正 */
 const 除外 = "😀校正\u30a2校正";
@@ -52,6 +55,7 @@ const field = object[(/* 校正 */ ("除外"))];
 const key = object[fn("校正")];
 export { thing } from "除外";
 type Module = import("除外");
+import(("./除外.js" as const));
 enum Choice { "除外" = "校正" }
 "#,
         ),
