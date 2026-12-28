@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::apply::{LineIndex, TargetLines};
 use crate::config::Config;
 use crate::filter::Ignored;
+use crate::rules::builtin::Prh;
 use crate::rules::general::Links;
 use crate::{prose, rules};
 
@@ -28,8 +29,9 @@ pub fn check(
     links: Option<&Links<'_>>,
     report_excluded: bool,
 ) -> Vec<Diagnostic> {
-    let document = prose::parse(src);
     let builtin = config.builtin();
+    let document =
+        prose::parse_with_rendered(src, builtin.prh.as_ref().is_some_and(Prh::matches_nouns));
     let ignored = Ignored::new(src, &document, config.filters());
     let replacements = rules::user_replacements(src, &document, builtin, targets, &ignored);
     let fixes = rules::fix_findings(src, &document, builtin, targets, &ignored);

@@ -1199,7 +1199,11 @@ fn fix_file(
 fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let builtin = config.builtin();
     let filters = config.filters();
-    let document = prose::parse(src);
+    let render = builtin
+        .prh
+        .as_ref()
+        .is_some_and(rules::builtin::Prh::matches_nouns);
+    let document = prose::parse_with_rendered(src, render);
     let ignored = Ignored::new(src, &document, filters);
     let replacements: Vec<_> = rules::user_replacements(src, &document, builtin, lines, &ignored)
         .into_iter()
@@ -1211,7 +1215,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
     let (mut document, mut ignored) = if fixed == src {
         (document, ignored)
     } else {
-        let document = prose::parse(&fixed);
+        let document = prose::parse_with_rendered(&fixed, render);
         let ignored = Ignored::new(&fixed, &document, filters);
         (document, ignored)
     };
@@ -1230,7 +1234,7 @@ fn fix_content(src: &str, lines: &TargetLines, config: &Config) -> Fixed {
             };
         }
         let next = next.into_owned();
-        document = prose::parse(&next);
+        document = prose::parse_with_rendered(&next, render);
         ignored = Ignored::new(&next, &document, filters);
         fixed = next;
     }
