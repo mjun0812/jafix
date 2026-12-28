@@ -43,6 +43,16 @@ impl<'a> LineIndex<'a> {
         Self { src, line_starts }
     }
 
+    /// Markdownは単独のCRも改行として扱う。差分で使う行番号はGitに合わせてLFで数える。
+    pub fn markdown(src: &'a str) -> Self {
+        let line_starts = std::iter::once(0)
+            .chain(src.match_indices(['\r', '\n']).filter_map(|(i, eol)| {
+                (eol == "\n" || src.as_bytes().get(i + 1) != Some(&b'\n')).then_some(i + 1)
+            }))
+            .collect();
+        Self { src, line_starts }
+    }
+
     pub fn line(&self, offset: usize) -> usize {
         self.line_starts.partition_point(|&start| start <= offset)
     }

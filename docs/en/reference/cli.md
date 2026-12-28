@@ -56,7 +56,7 @@ The baseline file has `schema_version` 1 and a `findings` array whose entries co
 
 ## `variants` {#variants}
 
-`jafix variants <PATH>...` finds possible spelling variants in Markdown prose and lists each spelling's count and locations as `path:line:column`. Lines and character columns start at 1. The command leaves the input files intact.
+`jafix variants <PATH>...` finds possible spelling variants in rendered Markdown prose and lists each spelling's count and source locations as `path:line:column`. Lines and character columns start at 1. The command recognizes LF, CRLF, and CR as line endings. The command leaves the input files intact.
 
 You can pass files with any extension. The command searches directories recursively for `.md`, `.markdown`, and `.txt` files, ignoring extension case. The search skips dot-prefixed entries and symbolic links.
 

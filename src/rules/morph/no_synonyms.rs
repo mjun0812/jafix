@@ -17,7 +17,7 @@ static HEADWORDS: &str = include_str!(concat!(env!("OUT_DIR"), "/synonyms-headwo
 static TABLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/synonyms-table.bin"));
 
 /// 見出しに当てる、空白をまたがずにつなげたトークンの並びの長さの上限
-const MAX_TOKENS: usize = 8;
+pub(super) const MAX_HEADWORD_TOKENS: usize = 8;
 
 /// 32bitのFNV-1aの初期値
 const FNV_OFFSET_BASIS: u32 = 0x811c_9dc5;
@@ -66,7 +66,7 @@ impl Occurrences {
             let mut end = start;
             let mut hash = FNV_OFFSET_BASIS;
             let mut longest = None;
-            for (j, token) in tokens[i..].iter().enumerate().take(MAX_TOKENS) {
+            for (j, token) in tokens[i..].iter().enumerate().take(MAX_HEADWORD_TOKENS) {
                 if token.pos_detail_1 == "空白" {
                     break;
                 }

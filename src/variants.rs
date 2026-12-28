@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::apply::LineIndex;
 use crate::morph::{self, Token};
 use crate::text_file::{InputEncoding, TextFile};
-use crate::{js_regex, lang, prose, rules, write_stdout};
+use crate::{lang, prose, rules, write_stdout};
 
 #[derive(Args)]
 pub struct Options {
@@ -111,27 +111,13 @@ fn collect_files(path: &Path, files: &mut BTreeMap<PathBuf, PathBuf>) -> Result<
 }
 
 fn collect(src: &str, file: usize, spellings: &mut BTreeMap<String, Spelling>) {
-    static JAPANESE_WORD: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ーA-Za-z0-9]+$").unwrap()
-    });
-    let index = LineIndex::new(src);
-    for part in prose::parse(src).texts {
-        let text = &src[part.range.clone()];
-        let tokens = morph::tokenize(text);
-        for term in tokens.chunk_by(|left, right| {
-            noun_part(left) && noun_part(right) && left.range.end == right.range.start
-        }) {
-            let last = &term[term.len() - 1];
-            if last.pos != "名詞" {
-                continue;
-            }
-            let start = term[0].range.start;
-            let word = &text[start..last.range.end];
-            if word.is_ascii() || !JAPANESE_WORD.is_match(word) {
-                continue;
-            }
+    let index = LineIndex::markdown(src);
+    for part in prose::parse_with_rendered(src, true).rendered {
+        let tokens = morph::tokenize(&part.text);
+        for (range, term) in rules::noun_terms(&part.text, &tokens) {
+            let (line, column) = index.line_col(part.source_range(range.clone()).start);
+            let word = &part.text[range];
             let spelling = spellings.entry(word.to_owned()).or_default();
-            let (line, column) = index.line_col(part.range.start + start);
             spelling.locations.push(Location { file, line, column });
             if let Some(form) = normalized_form(word, term) {
                 spelling.forms.insert(form);
@@ -140,13 +126,9 @@ fn collect(src: &str, file: usize, spellings: &mut BTreeMap<String, Spelling>) {
     }
 }
 
-fn noun_part(token: &Token<'_>) -> bool {
-    token.pos == "名詞" || (token.pos == "接頭詞" && token.pos_detail_1 == "名詞接続")
-}
-
 fn normalized_form(word: &str, tokens: &[Token<'_>]) -> Option<Form> {
     static KATAKANA_WORD: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^[\p{sc=Katakana}ーA-Za-z0-9]+$").unwrap());
+        LazyLock::new(|| Regex::new(r"^[\p{sc=Katakana}ーA-Za-z0-9Ａ-Ｚａ-ｚ０-９]+$").unwrap());
     static KANJI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{sc=Han}").unwrap());
     if KATAKANA_WORD.is_match(word) {
         // 英数字はそのまま残すので、ユーザーIDとユーザー名は別々に扱う。
@@ -259,18 +241,12 @@ fn prh_dictionary(
     {
         return Err("--prefer と --replace には同じ候補に出た表記を指定してください".into());
     }
-    // prhのパターンで複合語の一部や動詞の活用形を拾いにくくする。
-    // 直前に名詞を構成しうる文字があれば外し、後ろは助詞などが続く箇所を境界に含める。
     let mut yaml = format!(
-        "rules:\n  - expected: {}\n    patterns:\n",
+        "rules:\n  - expected: {}\n    options: {{ jafixMatchNouns: true }}\n    patterns:\n",
         json!(preferred)
     );
     for word in replacements {
-        let word = js_regex::escape(word);
-        let pattern = format!(
-            r"/(?<![\p{{sc=Han}}\p{{sc=Katakana}}ーおごA-Za-z0-9_]){word}(?=$|[^\p{{L}}\p{{M}}\p{{N}}_ー]|[はがをにとのへもでや]|から|まで|より|など|です|だ)/"
-        );
-        let _ = writeln!(yaml, "      - {}", json!(pattern));
+        let _ = writeln!(yaml, "      - {}", json!(word));
     }
     Ok(yaml)
 }
