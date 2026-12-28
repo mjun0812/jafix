@@ -65,9 +65,13 @@ jafix diff --git docs/
 jafix diff --git --output-format json --fail-on-change docs/
 ```
 
-`check --diff` proofreads lines added or edited in Git. `diff` compares the prose in both versions for changes in numbers, units, deadlines, negation and its scope, conditions, obligations, and requests.
+`check --diff` proofreads lines added or edited in Git. `diff` compares the prose in both versions for changes in numbers, units, deadlines, negation and its scope, conditions, obligations, and requests, including changes in the subject of an obligation or the action or item requested.
 
-The comparison uses prose in paragraphs, lists, headings, and block quotes, as well as table cells. It excludes code and link destinations. It anchors on identical sentences and pairs similar sentences one to one within changed regions. Moving an unchanged sentence yields no candidate. Unmatched additions and deletions can produce candidates for numbers, conditions, or other signals in that sentence. Splitting or joining sentences can leave parts reported as additions or deletions.
+The comparison uses prose in paragraphs, lists, headings, and block quotes, as well as table cells. It excludes code and link destinations. It splits sentences after rendering the prose, so changing only bold formatting or making existing prose a link yields no candidate.
+
+The comparison anchors on identical sentences and pairs similar sentences one to one within changed regions. Moving an unchanged sentence yields no candidate. Unmatched additions and deletions can produce candidates for numbers, conditions, or other signals in that sentence. Splitting or joining sentences can leave parts reported as additions or deletions.
+
+The comparison pairs table rows and compares the cells in each column. Moving an unchanged row yields no candidate.
 
 Treat the results as candidates for review. Extensive paraphrasing can yield false positives or missed changes. See [`diff` output and exit codes](../reference/output.md#meaning-diff-output) for the report format.
 

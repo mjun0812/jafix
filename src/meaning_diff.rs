@@ -141,139 +141,158 @@ struct Passage {
     normalized: String,
 }
 
+impl Passage {
+    fn new(text: &str, line: usize) -> Self {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let normalized = text
+            .chars()
+            .map(|ch| match ch {
+                '！'..='～' => char::from_u32(ch as u32 - 0xfee0).unwrap(),
+                '−' => '-',
+                '￥' => '¥',
+                _ => ch,
+            })
+            .collect();
+        Self {
+            line,
+            text,
+            normalized,
+        }
+    }
+}
+
+enum Unit {
+    Sentence(Passage),
+    TableRow {
+        normalized: String,
+        cells: Vec<Passage>,
+    },
+}
+
+impl Unit {
+    fn key(&self) -> (bool, &str) {
+        match self {
+            Self::Sentence(passage) => (false, &passage.normalized),
+            Self::TableRow { normalized, .. } => (true, normalized),
+        }
+    }
+
+    fn row_label(&self) -> Option<&str> {
+        match self {
+            Self::TableRow { cells, .. } if cells.len() > 1 => {
+                let label = &cells[0].normalized;
+                (!label.is_empty()).then_some(label)
+            }
+            _ => None,
+        }
+    }
+
+    fn passages(&self) -> &[Passage] {
+        match self {
+            Self::Sentence(passage) => std::slice::from_ref(passage),
+            Self::TableRow { cells, .. } => cells,
+        }
+    }
+}
+
 fn compare(
     before: Option<(&Path, String)>,
     after: Option<(&Path, String)>,
     findings: &mut Vec<Finding>,
 ) {
-    let passages = |input: &Option<(&Path, String)>| {
+    let read = |input: &Option<(&Path, String)>| {
         input
             .as_ref()
-            .map_or_else(Vec::new, |(_, text)| passages(text))
+            .map_or_else(Vec::new, |(_, text)| units(text))
     };
-    let old = passages(&before);
-    let new = passages(&after);
+    let old = read(&before);
+    let new = read(&after);
     align(&old, &new, |old, new| {
-        let old_signals = old.map_or_else(Signals::default, |unit| Signals::read(&unit.normalized));
-        let new_signals = new.map_or_else(Signals::default, |unit| Signals::read(&unit.normalized));
-        for category in old_signals.changes(&new_signals) {
-            let location = |input: &Option<(&Path, String)>, unit: Option<&Passage>| {
-                input.as_ref().zip(unit).map(|((path, _), unit)| Location {
-                    path: path.display().to_string(),
-                    line: unit.line,
-                    excerpt: unit.text.clone(),
-                })
-            };
-            findings.push(Finding {
-                category,
-                before: location(&before, old),
-                after: location(&after, new),
-            });
+        let old = old.map_or(&[][..], Unit::passages);
+        let new = new.map_or(&[][..], Unit::passages);
+        for index in 0..old.len().max(new.len()) {
+            let old = old.get(index).filter(|cell| !cell.text.is_empty());
+            let new = new.get(index).filter(|cell| !cell.text.is_empty());
+            if old.map(|part| &part.normalized) == new.map(|part| &part.normalized) {
+                continue;
+            }
+            let old_signals =
+                old.map_or_else(Signals::default, |unit| Signals::read(&unit.normalized));
+            let new_signals =
+                new.map_or_else(Signals::default, |unit| Signals::read(&unit.normalized));
+            for category in old_signals.changes(&new_signals) {
+                let location = |input: &Option<(&Path, String)>, unit: Option<&Passage>| {
+                    input.as_ref().zip(unit).map(|((path, _), unit)| Location {
+                        path: path.display().to_string(),
+                        line: unit.line,
+                        excerpt: unit.text.clone(),
+                    })
+                };
+                findings.push(Finding {
+                    category,
+                    before: location(&before, old),
+                    after: location(&after, new),
+                });
+            }
         }
     });
 }
 
-fn passages(source: &str) -> Vec<Passage> {
-    let document = prose::parse(source);
-    let mut ranges: Vec<_> = document
-        .paragraphs
-        .iter()
-        .chain(&document.headings)
-        .flat_map(|paragraph| {
-            sentence::list_sentences(source, paragraph)
+fn units(source: &str) -> Vec<Unit> {
+    let document = prose::parse_with_rendered(source, true);
+    let lines = LineIndex::markdown(source);
+    let table_line = |block: &prose::RenderedProse| block.table_cell.map(|start| lines.line(start));
+    let mut units = Vec::new();
+    for blocks in document.rendered.chunk_by(|left, right| {
+        table_line(left).is_some_and(|line| Some(line) == table_line(right))
+    }) {
+        let first = &blocks[0];
+        if let Some(line) = table_line(first) {
+            let cells: Vec<_> = blocks
                 .iter()
-                .map(|sentence| (sentence.range.clone(), paragraph.lines.as_slice()))
-        })
-        .chain(
-            document
-                .table_cells
-                .into_iter()
-                .map(|range| (range, &[][..])),
-        )
-        .collect();
-    ranges.sort_unstable_by_key(|(range, _)| range.start);
-    let lines = LineIndex::new(source);
-    ranges
-        .into_iter()
-        .filter_map(|(range, quote_lines)| {
-            let first = document
-                .texts
-                .partition_point(|text| text.range.end <= range.start);
-            let mut text = String::new();
-            let mut previous = range.start;
-            for part in document.texts[first..]
+                .map(|block| Passage::new(&block.text, line))
+                .collect();
+            // 移動を相殺する単位は行全体にし、対応する行の中では列ごとに比べる。
+            let normalized = cells
                 .iter()
-                .take_while(|part| part.range.start < range.end)
-            {
-                let start = part.range.start.max(range.start);
-                let end = part.range.end.min(range.end);
-                if source[previous..start].contains('\n') {
-                    text.push(' ');
-                }
-                if quote_lines.is_empty() {
-                    text.push_str(&prose::decode_text(&source[start..end]));
-                } else {
-                    let first = quote_lines.partition_point(|line| line.end <= start);
-                    for (index, line) in quote_lines[first..]
-                        .iter()
-                        .take_while(|line| line.start < end)
-                        .enumerate()
-                    {
-                        if index > 0 {
-                            text.push(' ');
-                        }
-                        text.push_str(&prose::decode_text(
-                            &source[start.max(line.start)..end.min(line.end)],
-                        ));
-                    }
-                }
-                previous = end;
-            }
-            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-            (!text.is_empty()).then(|| Passage {
-                line: lines.line(range.start),
-                normalized: text
-                    .chars()
-                    .map(|ch| match ch {
-                        '！'..='～' => char::from_u32(ch as u32 - 0xfee0).unwrap(),
-                        '−' => '-',
-                        '￥' => '¥',
-                        _ => ch,
-                    })
-                    .collect(),
-                text,
-            })
-        })
-        .collect()
+                .map(|cell| cell.normalized.as_str())
+                .collect::<Vec<_>>()
+                .join("\t");
+            units.push(Unit::TableRow { normalized, cells });
+            continue;
+        }
+        units.extend(
+            sentence::rendered_ranges(&first.text, &first.hard_breaks).map(|range| {
+                let line = lines.line(first.source_range(range.clone()).start);
+                Unit::Sentence(Passage::new(&first.text[range], line))
+            }),
+        );
+    }
+    units
 }
 
 fn align<'a>(
-    old: &'a [Passage],
-    new: &'a [Passage],
-    mut compare: impl FnMut(Option<&'a Passage>, Option<&'a Passage>),
+    old: &'a [Unit],
+    new: &'a [Unit],
+    mut compare: impl FnMut(Option<&'a Unit>, Option<&'a Unit>),
 ) {
-    let texts = |passages: &'a [Passage]| {
-        passages
-            .iter()
-            .map(|passage| passage.normalized.as_str())
-            .collect::<Vec<_>>()
-    };
-    let (old_texts, new_texts) = (texts(old), texts(new));
+    let keys = |units: &'a [Unit]| units.iter().map(Unit::key).collect::<Vec<_>>();
+    let (old_keys, new_keys) = (keys(old), keys(new));
     let changes: Vec<DiffOp> =
-        similar::capture_diff_slices(Algorithm::Patience, &old_texts, &new_texts)
+        similar::capture_diff_slices(Algorithm::Patience, &old_keys, &new_keys)
             .into_iter()
             .filter(|op| op.tag() != DiffTag::Equal)
             .collect();
     // 別の変更範囲へ移った文も、両側に残った出現回数が同じ分だけ相殺する。
-    let counts = |texts: &[&'a str], range: fn(&DiffOp) -> Range<usize>| {
-        let mut counts = HashMap::<&str, usize>::new();
-        for text in changes.iter().flat_map(|op| &texts[range(op)]) {
-            *counts.entry(text).or_default() += 1;
+    let counts = |keys: &[(bool, &'a str)], range: fn(&DiffOp) -> Range<usize>| {
+        let mut counts = HashMap::<_, usize>::new();
+        for &key in changes.iter().flat_map(|op| &keys[range(op)]) {
+            *counts.entry(key).or_default() += 1;
         }
         counts
     };
-    let mut old_moved = counts(&old_texts, DiffOp::old_range);
-    let new_counts = counts(&new_texts, DiffOp::new_range);
+    let mut old_moved = counts(&old_keys, DiffOp::old_range);
+    let new_counts = counts(&new_keys, DiffOp::new_range);
     old_moved.retain(|text, count| {
         let Some(other) = new_counts.get(text) else {
             return false;
@@ -285,26 +304,40 @@ fn align<'a>(
     for op in changes {
         let old_block = without_moves(&old[op.old_range()], &mut old_moved);
         let new_block = without_moves(&new[op.new_range()], &mut new_moved);
-        if let ([left], [right]) = (old_block.as_slice(), new_block.as_slice()) {
+        if let ([left], [right]) = (old_block.as_slice(), new_block.as_slice())
+            && left.key().0 == right.key().0
+        {
             compare(Some(left), Some(right));
             continue;
         }
         let mut remaining = new_block.as_slice();
         for left in old_block {
-            let left_pairs = bigrams(&left.normalized);
+            let (table, text) = left.key();
+            let left_pairs = bigrams(text);
+            let label = left.row_label();
             let best = remaining
                 .iter()
                 .take(4)
                 .enumerate()
                 .filter_map(|(index, right)| {
-                    let right_pairs = bigrams(&right.normalized);
+                    let (right_table, text) = right.key();
+                    if table != right_table {
+                        return None;
+                    }
+                    let right_pairs = bigrams(text);
                     let shared = left_pairs.intersection(&right_pairs).count();
                     let score =
                         2.0 * shared as f64 / (left_pairs.len() + right_pairs.len()).max(1) as f64;
-                    (score >= 0.45).then_some((index, score))
+                    let same_label = label.is_some() && label == right.row_label();
+                    (same_label || score >= 0.45).then_some((index, same_label, score))
                 })
-                .max_by(|(i, a), (j, b)| a.total_cmp(b).then_with(|| j.cmp(i)));
-            let Some((index, _)) = best else {
+                .max_by(|(i, left_label, a), (j, right_label, b)| {
+                    left_label
+                        .cmp(right_label)
+                        .then_with(|| a.total_cmp(b))
+                        .then_with(|| j.cmp(i))
+                });
+            let Some((index, _, _)) = best else {
                 compare(Some(left), None);
                 continue;
             };
@@ -321,13 +354,13 @@ fn align<'a>(
 }
 
 fn without_moves<'a>(
-    passages: &'a [Passage],
-    moved: &mut HashMap<&str, usize>,
-) -> Vec<&'a Passage> {
-    passages
+    units: &'a [Unit],
+    moved: &mut HashMap<(bool, &'a str), usize>,
+) -> Vec<&'a Unit> {
+    units
         .iter()
-        .filter(|passage| {
-            if let Some(count) = moved.get_mut(passage.normalized.as_str())
+        .filter(|unit| {
+            if let Some(count) = moved.get_mut(&unit.key())
                 && *count > 0
             {
                 *count -= 1;

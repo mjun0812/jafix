@@ -8,7 +8,7 @@ use crate::sentence::Sentence;
 pub struct Document {
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
-    /// 表示上の本文。表記揺れを集計する場合と、生成した辞書を当てる場合だけ作る
+    /// 表示上の本文。必要な場合だけ作る
     pub rendered: Vec<RenderedProse>,
     /// 段落。文に区切るルールと、段落の末尾を見るルールが使う。見出しと表のセルは段落ではない
     pub paragraphs: Vec<Paragraph>,

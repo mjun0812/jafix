@@ -41,10 +41,46 @@ pub struct DocumentTarget {
 }
 
 pub fn select_documents(paths: &[PathBuf]) -> Result<(PathBuf, Vec<DocumentTarget>), String> {
-    let (root, patch) = diff(paths, false, "--diff-filter=AMDR")?;
+    // パス指定で片側が消える前に、リポジトリ全体で改名を検出する。
+    let (root, patch) = diff(&[], false, "--diff-filter=AMDR")?;
+    let selected = if paths.is_empty() {
+        None
+    } else {
+        let names = git_output(
+            Command::new("git")
+                .args([
+                    "--literal-pathspecs",
+                    "diff",
+                    "--name-only",
+                    "--no-renames",
+                    "--no-relative",
+                    "--ignore-submodules=all",
+                    "-z",
+                    "HEAD",
+                    "--",
+                ])
+                .args(paths),
+        )?;
+        Some(
+            names
+                .split(|&byte| byte == 0)
+                .filter(|name| !name.is_empty())
+                .map(git_path)
+                .collect::<Result<BTreeSet<_>, _>>()?,
+        )
+    };
     let changes = parse(&patch).ok_or("Git差分から比較する文書を読み取れない")?;
     let files = changes
         .into_iter()
+        .filter(|change| {
+            selected.as_ref().is_none_or(|paths| {
+                change
+                    .before
+                    .iter()
+                    .chain(&change.after)
+                    .any(|(path, _)| paths.contains(path))
+            })
+        })
         .map(|change| DocumentTarget {
             before: change.before.map(|(path, blob)| (path, blob.to_owned())),
             after: change.after.map(|(path, _)| path),

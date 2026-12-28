@@ -25,6 +25,9 @@ pub(super) fn parse(
     let nodes = scan(&source.value, references, footnotes, context.table);
     if render {
         let mut rendered = RenderedProse::default();
+        if context.table {
+            rendered.table_cell = Some(lines[0].start);
+        }
         render_nodes(&source, &nodes, &mut rendered);
         document.rendered.push(rendered);
     }
@@ -59,11 +62,14 @@ fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedPros
             | Kind::Strong
             | Kind::Delete => render_nodes(source, &node.children, rendered),
             Kind::Html if !super::is_html_break(raw) => {}
+            Kind::Break => {
+                rendered.hard_breaks.push(rendered.text.len());
+                rendered.push(' ', source.range(node.range.clone()));
+            }
             Kind::Code(_)
             | Kind::Html
             | Kind::Image { .. }
             | Kind::Reference { full: false }
-            | Kind::Break
             | Kind::Footnote => rendered.push(' ', source.range(node.range.clone())),
             Kind::Delimiter { .. } => unreachable!(),
         }

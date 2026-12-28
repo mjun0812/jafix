@@ -59,7 +59,7 @@ The baseline file has `schema_version` 1 and a `findings` array whose entries co
 | `--fail-on-change` | Exit with code 1 when the report contains any candidates |
 | `--schema` | Print the JSON Schema for JSON output. Use this option on its own |
 
-Git mode reads working tree contents, including staged and unstaged changes. It covers additions, deletions, and renames. With no paths, it searches the whole repository. Run `git add` to include untracked files. It skips binaries and symlinks. Unchanged prose, including in a pure file rename, yields no candidates.
+Git mode reads working tree contents, including staged and unstaged changes. It covers additions, deletions, and renames. With no paths, it searches the whole repository. A path can select either the old or new location of a renamed file. Run `git add` to include untracked files. It skips binaries and symlinks. Unchanged prose, including in a pure file rename, yields no candidates.
 
 See [Review changes in meaning](../guides/usage.md#meaning-diff) for the workflow and [`diff` output and exit codes](./output.md#meaning-diff-output) for the report format.
 
