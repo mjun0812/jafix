@@ -12,9 +12,13 @@ jafix detects UTF-8 or Shift_JIS (including CP932) for each file. `--encoding ut
 
 `check` exits with 0 for no findings and 1 when it finds any. `fix`, `rules`, and `lang` exit with 0 on success. The commands use exit code 2 for invalid arguments or execution errors. See the [complete exit conditions](../../reference/output.md#exit-codes) for I/O and pipe behavior.
 
+With `check --baseline`, only new findings count toward exit code 1. `check --write-baseline` exits with 0 on a successful save. An invalid or inaccessible baseline results in exit code 2.
+
 ## JSON output {#json}
 
 `jafix check --output-format json` writes one JSON object with `schema_version`, `checked_files`, `findings`, and `errors`. Each finding has `rule_ids`, an array of rule IDs. It returns results for the readable files even if another file fails to load. See the [example and field definitions](../../reference/output.md#json).
+
+With `--baseline`, `findings` contains only new findings. A successful comparison also includes a `baseline` object with the `new`, `resolved`, and `continuing` counts. The counts use individual rule findings, so `new` can exceed the number of entries in `findings` when several new findings share a range.
 
 ## Fix output {#fix-output}
 

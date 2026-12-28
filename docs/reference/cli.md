@@ -1,6 +1,6 @@
 # CLIコマンド
 
-jafixの全サブコマンドと主なオプションをまとめます。文字コード・終了コード・JSON出力形式は[出力形式と終了コード](./output.md)、Git差分と標準入力の詳しい使い方は[チェックと自動修正](../guides/usage.md)を参照してください。
+jafixの全サブコマンドと主なオプションをまとめます。文字コード・終了コード・JSON出力形式は[出力形式と終了コード](./output.md)、Git差分・ベースライン・標準入力の使い方は[チェックと自動修正](../guides/usage.md)を参照してください。
 
 ## サブコマンド一覧 {#subcommands}
 
@@ -38,6 +38,8 @@ t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わって
 | --- | --- | --- |
 | `--diff` | `check` / `fix` | `HEAD`から追加・変更した行だけを対象にする([詳細](../guides/usage.md#git-diff)) |
 | `--staged` | `check` | ステージ済みで追加・変更した行だけを対象にする([詳細](../guides/usage.md#git-diff)) |
+| `--write-baseline <FILE>` | `check` | 現在の指摘をベースラインJSONに保存する([詳細](#baseline)) |
+| `--baseline <FILE>` | `check` | 保存したベースラインと比較し、新規の指摘だけを表示する([詳細](#baseline)) |
 | `--all-languages` | `check` / `fix` | 日本語以外の本文も校正対象に含める([詳細](../concepts/language.md#all-languages)) |
 | `--encoding <utf-8\|shift-jis>` | `check` / `fix` | 文字コードを明示指定する([詳細](./output.md#encoding)) |
 | `--output-format json` | `check` | 結果をJSONで出力する([詳細](./output.md#json)) |
@@ -46,6 +48,16 @@ t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わって
 | `--list` / `--show-diff` / `--summary` / `--timing` | `fix` | 修正結果の表示オプション([詳細](./output.md#fix-output)) |
 
 形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと`expression.ai-vocabulary`に追加した利用者の辞書は設定に従って適用します。
+
+### ベースライン {#baseline}
+
+`jafix check --write-baseline <FILE> <PATH>...`は通常の`check`で出る修正ルールと指摘ルールの指摘をJSONに保存します。指摘があっても保存に成功すれば終了コード0を返します。保存先が校正対象と同じファイルを指している場合や、読み込みや校正に失敗した場合は終了コード2を返し、保存先のファイルを更新しません。
+
+`jafix check --baseline <FILE> <PATH>...`は新規の指摘だけを標準出力に書きます。新規が0件なら終了コード0、1件以上なら1、読み込みや校正に失敗した場合は2を返します。比較に成功すると新規・解消・継続の件数をテキスト形式では標準エラーに、JSON形式では[`baseline`フィールド](./output.md#json)に出力します。複数のルールの指摘をまとめて表示する場合も、比較と集計は指摘ごとに行います。
+
+両オプションとも校正するファイルパスが必要です。同じファイルを複数回指定しても、校正は1回だけ行います。`--diff`、`--staged`、標準入力(`-`)とは併用できません。`--write-baseline`は`--baseline`や`--output-format`とも併用できません。
+
+ベースラインファイルの`schema_version`は`1`です。`findings`は`path`、`rule_id`、`context_hash`を持つ項目の配列です。`path`はリンクを解決したパスで、作業ディレクトリ内では相対パスになります。指摘が始まる原文の行(文書先頭のBOMと行末の改行を除く)、LF、指摘の文面をUTF-8で順に連結し、SHA-256を小文字の16進数64桁で`context_hash`に記録します。原文の改行にはLF、CRLF、CRを使えます。同じ項目が複数あれば、その件数まで継続と判定します。未対応のバージョンや形式が不正なベースラインは終了コード2になります。[ベースラインの使い方](../guides/usage.md#baseline)
 
 ## `rules` {#rules}
 
