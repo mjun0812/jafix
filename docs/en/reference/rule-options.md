@@ -235,7 +235,7 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 
 ### `sentence.negative-agreement` {#negative-agreement}
 
-The rule looks for missing negation in clauses containing しか, 決して, or めったに. For 管理者しか実行できます, it suggests formulations such as 管理者しか実行できません and 管理者だけが実行できます. A comma on its own does not end the clause. Negation may occur within the sentence, as in めったに発生しない問題を調べます. Choose the wording that preserves the intended meaning.
+The rule looks for missing negation in clauses containing しか, 決して, or めったに. For 管理者しか実行できます, it suggests formulations such as 管理者しか実行できません and 管理者だけが実行できます. A comma on its own does not end the clause. Negation may occur within the sentence, as in めったに発生しない問題を調べます. The rule also recognizes negated explanations with an embedded reason, as in 決して安いから選んだわけではありません. It looks for a form such as わけではない or のではない after から or ので within the same clause. Choose the wording that preserves the intended meaning.
 
 ### `sentence.parallelism` {#parallelism}
 
