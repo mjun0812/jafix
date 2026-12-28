@@ -70,6 +70,8 @@ pub struct Builtin {
     pub ja_space_around_strong: Option<JaSpaceAround>,
     pub no_mixed_zenkaku_and_hankaku_alphabet: Option<NoMixedZenkakuAndHankakuAlphabet>,
     pub no_kangxi_radicals: bool,
+    pub katakana_lookalikes: bool,
+    pub okurigana: bool,
     pub jtf_style: JtfStyle,
     pub ja_hiragana_hojodoushi: Option<JaHiragana>,
     pub ja_keishikimeishi: Option<JaKeishikimeishi>,
@@ -170,6 +172,8 @@ impl Default for Builtin {
             ja_space_around_strong: None,
             no_mixed_zenkaku_and_hankaku_alphabet: None,
             no_kangxi_radicals: true,
+            katakana_lookalikes: false,
+            okurigana: false,
             jtf_style: JtfStyle::default(),
             ja_hiragana_hojodoushi: None,
             ja_keishikimeishi: None,
@@ -373,6 +377,8 @@ impl Builtin {
                 self.no_mixed_zenkaku_and_hankaku_alphabet.is_some()
             }
             RuleId::NoKangxiRadicals => self.no_kangxi_radicals,
+            RuleId::KatakanaLookalikes => self.katakana_lookalikes,
+            RuleId::Okurigana => self.okurigana,
             RuleId::JtfStyle(rule) => self.jtf_style.enabled(rule),
             RuleId::JaHiraganaHojodoushi => self.ja_hiragana_hojodoushi.is_some(),
             RuleId::JaKeishikimeishi => self.ja_keishikimeishi.is_some(),
@@ -633,6 +639,8 @@ impl Builtin {
                     .transpose()?;
             }
             RuleId::NoKangxiRadicals => self.no_kangxi_radicals = enabled(options)?,
+            RuleId::KatakanaLookalikes => self.katakana_lookalikes = enabled(options)?,
+            RuleId::Okurigana => self.okurigana = enabled(options)?,
             RuleId::JtfStyle(rule) => self.jtf_style.set(rule, options)?,
             RuleId::JaHiraganaHojodoushi => {
                 self.ja_hiragana_hojodoushi = options

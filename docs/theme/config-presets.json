@@ -30,6 +30,8 @@
     "typography.inline-spacing",
     "typography.alphabet-width",
     "characters.kangxi-radicals",
+    "characters.katakana-lookalikes",
+    "wording.okurigana",
     "punctuation.marks",
     "characters.common-kanji",
     "characters.hiragana",

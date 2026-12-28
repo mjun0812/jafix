@@ -104,6 +104,7 @@ Each category section below lists its individual setting keys and option details
 | `characters.hiragana.dictionary` | Flags kanji spellings such as `予め` where the dictionary calls for hiragana | - |
 | [`characters.hiragana.noun`](#ja-hiragana-noun) | Flags formal nouns written in kanji, with options to exclude `ほう` and `うえ` | - |
 | `characters.hiragana.pronoun` | Flags kanji spellings of pronouns normally written in hiragana, such as `何処` | - |
+| [`characters.katakana-lookalikes`](#katakana-lookalikes) | Flags lookalike kanji in listed katakana words | - |
 | `characters.number.counter` | Flags listed counter spellings, such as `ヶ月` after a number | - |
 | `characters.number.decimal` | Flags commas used as decimal separators | - |
 | `characters.number.notation` | Checks where to use Arabic numerals or kanji numerals. In `一つ返事で三つ`, it flags only `三つ` because `一つ返事` is an exception. | `technical` |
@@ -113,6 +114,12 @@ Each category section below lists its individual setting keys and option details
 | `characters.number.width` | Converts full-width Arabic numerals to half-width | - |
 | `characters.normalization` | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose | `technical` |
 | [`characters.unnatural-alphabet`](#ja-unnatural-alphabet) | Flags a single Latin letter between Japanese characters | `technical` |
+
+### `characters.katakana-lookalikes` {#katakana-lookalikes}
+
+Set `characters.katakana-lookalikes = true` to enable this rule. The default is `false`.
+
+For listed katakana words, the rule suggests `ロ`, `カ`, `エ`, `タ`, `ニ`, and `ー` for the similar-looking kanji `口`, `力`, `工`, `夕`, `二`, and `一`. For example, it flags `口` in `ダウン口ード` and `一` in `エラ一処理`. It accepts `口` in `窓口サービス` and the numeral `一` before recognized counters after `サーバ`, as in `サーバ一台` and `サーバ一か所`.
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
@@ -242,8 +249,19 @@ It compares the tightest adjacent or explicitly conjoined bounds in the same uni
 | [`wording.synonyms`](#ja-synonyms) | Flags inconsistent forms for the same term in a document, such as `サーバ` and `サーバー` | - |
 | `wording.verbal-noun` | Flags verb stems used as nouns after `の`, such as `結果の確かめ` | - |
 | [`wording.technical-style`](#technical-style) | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling | - |
-| `wording.misuse` | Flags listed usage errors, such as `値を返却する` | `standard`, `technical` |
+| [`wording.misuse`](#wording-misuse) | Flags listed usage errors and homophone mix-ups | `standard`, `technical` |
+| [`wording.okurigana`](#okurigana) | Flags doubled or missing okurigana in listed forms | - |
 | [`wording.redundancy`](#ja-no-redundant-expression) | Flags redundant expressions such as `することができる` | `technical` |
+
+### `wording.misuse` {#wording-misuse}
+
+The rule uses surrounding words to flag certain homophone mix-ups. It suggests `確立` in `接続を確率する` and `確率` in `障害の発生確立`.
+
+### `wording.okurigana` {#okurigana}
+
+Set `wording.okurigana = true` to enable this rule. The default is `false`.
+
+The rule flags doubled kana as in `行ななう` and missing `っ` as in `受け取た` and `受け取たいずれか`. Other verb endings such as `受け取たかった` are outside the missing-`っ` check. Both `行う` and `行なう` are accepted.
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 

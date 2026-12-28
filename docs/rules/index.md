@@ -1,6 +1,6 @@
 # ルール一覧
 
-組み込みのルールは48個です。
+組み込みのルールは50個です。
 使うルールは[設定ファイル](../guides/configuration.md#rules)の`presets`や`[rules]`で選べます。
 
 | 列       | 意味                                                                                                                   |
@@ -42,6 +42,7 @@ jafix rules docs/guide.md
 | [`characters.common-kanji`](./examples.mdx#characters.common-kanji)                       | 指摘       | -        | 常用漢字表にない漢字を指摘する                             |
 | [`characters.hiragana`](./examples.mdx#characters.hiragana) | 指摘 | - | ひらがなで書く語を品詞や辞書で判定する |
 | [`characters.kangxi-radicals`](./examples.mdx#characters.kangxi-radicals)                                                           | 修正       | 有効     | 康熙部首を対応する漢字に置き換える。たとえば `⼭` (U+2F2D)を `山` (U+5C71)に直す   |
+| [`characters.katakana-lookalikes`](./examples.mdx#characters.katakana-lookalikes) | 指摘 | - | カタカナ語に紛れた字形の似た漢字を指摘する |
 | [`characters.normalization`](./examples.mdx#characters.normalization)                                                         | 修正と指摘 | 有効     | 分離した濁点や半濁点を前の文字と合成し、合成できない組み合わせを指摘する |
 | [`characters.invisible`](./examples.mdx#characters.invisible) | 修正 | 有効 | 制御文字とゼロ幅スペースの削除 |
 | [`characters.unnatural-alphabet`](./examples.mdx#characters.unnatural-alphabet)                           | 指摘       | -        | 日本語の文字に挟まれた1文字のアルファベットを指摘する                    |
@@ -74,7 +75,8 @@ jafix rules docs/guide.md
 
 | ルールID | 種類 | 初期状態 | 内容 |
 | --- | --- | --- | --- |
-| [`wording.misuse`](./examples.mdx#wording.misuse)                                           | 指摘       | -        | `値を返却する` など、辞書に登録した誤用を指摘する                        |
+| [`wording.misuse`](./examples.mdx#wording.misuse) | 指摘 | - | `値を返却する`などの誤用や、`接続を確率する`などの変換ミスを指摘する |
+| [`wording.okurigana`](./examples.mdx#wording.okurigana) | 指摘 | - | 登録した用例で送り仮名の重複や脱落を指摘する |
 | [`wording.redundancy`](./examples.mdx#wording.redundancy)                 | 指摘       | -        | 「することができる」などの冗長な表現を指摘する                           |
 | [`wording.hedging`](./examples.mdx#wording.hedging) | 指摘 | - | 断定を避ける言い回し |
 | [`wording.verbal-noun`](./examples.mdx#wording.verbal-noun)                   | 指摘       | -        | 「結果の確かめ」のように、動詞の連用形を名詞にした語を「の」で受ける形を指摘する           |
