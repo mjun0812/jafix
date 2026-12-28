@@ -1,6 +1,6 @@
 # Rules
 
-jafix has 50 built-in rules.
+jafix has 62 built-in rules.
 Use `presets` or select individual rules under `[rules]` in the [configuration](../guides/configuration.md#rules).
 
 | Column  | Meaning                                                                                                               |
@@ -44,6 +44,7 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`characters.normalization`](./examples.mdx#characters.normalization)                                                         | Fix and report | On      | Combines separate dakuten or handakuten marks with the preceding character and reports combinations it cannot compose |
 | [`characters.invisible`](./examples.mdx#characters.invisible) | Fix | On | Removal of control characters and zero-width spaces |
 | [`characters.unnatural-alphabet`](./examples.mdx#characters.unnatural-alphabet)                           | Report         | -       | Flags a single Latin letter between Japanese characters                                                               |
+| [`characters.script-ratio`](./examples.mdx#characters.script-ratio) | Report | - | Proportions of kanji, hiragana and katakana in a paragraph |
 
 ## Punctuation and symbols {#punctuation}
 
@@ -72,6 +73,10 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`sentence.negative-agreement`](./examples.mdx#sentence.negative-agreement) | Report | - | Flags missing negation after しか, 決して, and めったに |
 | [`sentence.parallelism`](./examples.mdx#sentence.parallelism) | Report | - | Flags mixed noun and verb forms and a missing final たり |
 | [`sentence.subject-predicate`](./examples.mdx#sentence.subject-predicate) | Report | - | Flags topic–predicate mismatches such as 目的は、処理時間を短縮します |
+| [`sentence.genitive-chain`](./examples.mdx#sentence.genitive-chain) | Report | - | Long chains of nouns joined by `の` |
+| [`sentence.relative-clause`](./examples.mdx#sentence.relative-clause) | Report | - | Long clauses modifying a noun |
+| [`sentence.subject-distance`](./examples.mdx#sentence.subject-distance) | Report | - | Distance from an explicit subject to its predicate |
+| [`sentence.predicate-count`](./examples.mdx#sentence.predicate-count) | Report | - | Number of predicates in a sentence |
 
 ## Wording {#japanese-wording}
 
@@ -85,6 +90,13 @@ A rule shows as enabled if any of its checks are enabled. See [individual settin
 | [`wording.verbal-noun`](./examples.mdx#wording.verbal-noun)                   | Report         | -       | Flags verb stems used as nouns after `の`, such as `結果の確かめ`                                               |
 | [`wording.synonyms`](./examples.mdx#wording.synonyms)                     | Report | -       | Flags inconsistent forms for the same term in a document, such as `サーバ` and `サーバー` |
 | [`wording.technical-style`](./examples.mdx#wording.technical-style) | Report | -       | Flags patterns such as redundancy, passive voice, vague wording, and inconsistent spelling                |
+| [`wording.demonstratives`](./examples.mdx#wording.demonstratives) | Report | - | Frequent demonstratives in a paragraph |
+
+## Paragraphs {#paragraphs}
+
+| Rule ID | Kind | Default | Description |
+| --- | --- | --- | --- |
+| [`paragraph.repeated-opening`](./examples.mdx#paragraph.repeated-opening) | Report | - | Identical openings in consecutive paragraphs |
 
 ## AI vocabulary, boilerplate and drafts {#ai-writing}
 

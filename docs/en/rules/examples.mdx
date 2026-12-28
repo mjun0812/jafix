@@ -191,6 +191,20 @@ characters.invisible = { control = true }
 <img className="rule-example-dark" src="../rule-examples/characters.unnatural-alphabet.dark.svg" alt="Example of characters.unnatural-alphabet" width="720" height="156" loading="lazy" />
 </p>
 
+### `characters.script-ratio` \{#characters.script-ratio}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.script-ratio.svg" alt="Example of characters.script-ratio" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.script-ratio.dark.svg" alt="Example of characters.script-ratio" width="720" height="156" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+characters.script-ratio = { minCharacters = 10 }
+```
+
 ## Punctuation and symbols \{#punctuation}
 
 ### `punctuation.period` \{#punctuation.period}
@@ -421,6 +435,48 @@ Either state the purpose with 短縮することです or make the feature the t
 <img className="rule-example-dark" src="../rule-examples/sentence.subject-predicate.dark.svg" alt="Example of sentence.subject-predicate" width="720" height="156" loading="lazy" />
 </p>
 
+### `sentence.genitive-chain` \{#sentence.genitive-chain}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.genitive-chain.svg" alt="Example of sentence.genitive-chain" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.genitive-chain.dark.svg" alt="Example of sentence.genitive-chain" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.relative-clause` \{#sentence.relative-clause}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.relative-clause.svg" alt="Example of sentence.relative-clause" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.relative-clause.dark.svg" alt="Example of sentence.relative-clause" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.relative-clause = { max = 20 }
+```
+
+### `sentence.subject-distance` \{#sentence.subject-distance}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-distance.svg" alt="Example of sentence.subject-distance" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-distance.dark.svg" alt="Example of sentence.subject-distance" width="720" height="192" loading="lazy" />
+</p>
+
+This example uses the following configuration.
+
+```toml
+[rules]
+sentence.subject-distance = { max = 15 }
+```
+
+### `sentence.predicate-count` \{#sentence.predicate-count}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.predicate-count.svg" alt="Example of sentence.predicate-count" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.predicate-count.dark.svg" alt="Example of sentence.predicate-count" width="720" height="156" loading="lazy" />
+</p>
+
 ## Wording \{#japanese-wording}
 
 ### `wording.misuse` \{#wording.misuse}
@@ -492,6 +548,22 @@ wording.hedging = { weak = true }
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.technical-style.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/wording.technical-style.dark.svg" alt="Example of wording.technical-style" width="720" height="176" loading="lazy" />
+</p>
+
+### `wording.demonstratives` \{#wording.demonstratives}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.demonstratives.svg" alt="Example of wording.demonstratives" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.demonstratives.dark.svg" alt="Example of wording.demonstratives" width="720" height="156" loading="lazy" />
+</p>
+
+## Paragraphs \{#paragraphs}
+
+### `paragraph.repeated-opening` \{#paragraph.repeated-opening}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/paragraph.repeated-opening.svg" alt="Example of paragraph.repeated-opening" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/paragraph.repeated-opening.dark.svg" alt="Example of paragraph.repeated-opening" width="720" height="228" loading="lazy" />
 </p>
 
 ## AI vocabulary, boilerplate and drafts \{#ai-writing}

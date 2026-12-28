@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -63,6 +64,13 @@ pub enum RuleId {
     ParallelForms,
     MissingTari,
     SubjectPredicate,
+    GenitiveChain,
+    RelativeClause,
+    SubjectDistance,
+    PredicateCount,
+    ScriptRatio,
+    Demonstratives,
+    RepeatedOpening,
     NoDroppingTheRa,
     NoDroppingTheI,
     JaNoWeakPhrase,
@@ -146,7 +154,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// すべての判定を宣言順に並べる
-    pub const ALL: [RuleId; 136] = [
+    pub const ALL: [RuleId; 143] = [
         RuleId::FullwidthParen,
         RuleId::SpaceBetweenJaAndAlnum,
         RuleId::SpaceBetweenJaAndParen,
@@ -174,6 +182,13 @@ impl RuleId {
         RuleId::ParallelForms,
         RuleId::MissingTari,
         RuleId::SubjectPredicate,
+        RuleId::GenitiveChain,
+        RuleId::RelativeClause,
+        RuleId::SubjectDistance,
+        RuleId::PredicateCount,
+        RuleId::ScriptRatio,
+        RuleId::Demonstratives,
+        RuleId::RepeatedOpening,
         RuleId::NoDroppingTheRa,
         RuleId::NoDroppingTheI,
         RuleId::JaNoWeakPhrase,
@@ -333,6 +348,13 @@ impl RuleId {
             RuleId::ParallelForms => "sentence.parallelism.forms",
             RuleId::MissingTari => "sentence.parallelism.tari",
             RuleId::SubjectPredicate => "sentence.subject-predicate",
+            RuleId::GenitiveChain => "sentence.genitive-chain",
+            RuleId::RelativeClause => "sentence.relative-clause",
+            RuleId::SubjectDistance => "sentence.subject-distance",
+            RuleId::PredicateCount => "sentence.predicate-count",
+            RuleId::ScriptRatio => "characters.script-ratio",
+            RuleId::Demonstratives => "wording.demonstratives",
+            RuleId::RepeatedOpening => "paragraph.repeated-opening",
             RuleId::NoDroppingTheRa => "sentence.inflection.ra",
             RuleId::NoDroppingTheI => "sentence.inflection.i",
             RuleId::JaNoWeakPhrase => "wording.hedging.weak",
@@ -499,7 +521,13 @@ pub fn report(
             .then(|| scope.spawn(|| english::report(src, document, builtin, &texts, &alts)));
         let mut reports = text::report(src, &document.texts, builtin);
         reports.extend(paragraph::report(src, &document.paragraphs, builtin));
-        reports.extend(morph::report(src, document, builtin));
+        let index = LazyCell::new(|| LineIndex::new(src));
+        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
+        reports.extend(morph::report(src, document, builtin, |chain| {
+            visible(chain)
+                && (matches!(targets, TargetLines::All)
+                    || targets.contains(index.line(chain.range.start)))
+        }));
         reports.extend(ai_writing::report(src, document, builtin));
         reports.extend(yomiyasu::report(src, document, builtin));
         if let Some(rule) = &builtin.textlint_rule_pattern {
@@ -534,7 +562,6 @@ pub fn report(
             },
         ));
         // 除外した指摘を根拠に、別の範囲に残る指摘を重複として消さない。
-        let visible = |report: &Report| !ignored.covers(&report.range, report.rule);
         reports.retain(visible);
         let supplementary = supplementary_reports(src, document, builtin, &texts, &reports);
         reports.extend(supplementary.into_iter().filter(visible));

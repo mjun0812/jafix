@@ -77,6 +77,7 @@ sentence.length = { countBy = "codepoints" }
 | `standard` | 一般文向け。文の長さ、文体の混在、読点の数、語句の誤用を確認 | 11 |
 | `technical` | 技術文書向け。一般文の判定に加えて数字の表記、句点、助詞の重複、冗長な表現などを確認 | 22 |
 | `anti-ai-slop` | [下書きの残り、定型句、AI語、箇条書きの装飾](../rules/index.md#anti-ai-slop)を確認 | 11 |
+| `readability` | [修飾の長さ、述語の数、文字種の比率、指示語、段落の書き出し](../reference/rule-options.md#readability)を確認 | 14 |
 
 次の例では技術文書の校正とAI表現のチェックを組み合わせ、文の長さの上限を120文字に変更します。ほかに設定がなければ、26ルールが有効になります。
 

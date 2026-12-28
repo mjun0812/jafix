@@ -197,6 +197,8 @@ pub enum InlineKind {
     /// リンク (自動リンクと裸のURLを含む)。裸のURLの範囲は、Markdownの解析結果のままにする
     Link {
         url: String,
+        /// 自動リンクと裸のURLは、表示文字列も本文の範囲に入らない。
+        literal: bool,
     },
     /// 参照形式のリンク
     LinkReference {
@@ -221,7 +223,7 @@ mod rendered;
 
 pub use rendered::RenderedProse;
 
-pub(crate) use inline::Source;
+pub(crate) use inline::{Source, for_each_decoded_char};
 
 pub(crate) fn decode_text(source: &str) -> String {
     inline::decode_text(source)
@@ -324,20 +326,25 @@ pub fn parse_with_rendered(src: &str, render: bool) -> Document {
 /// 表示上の行を分ける、ハード改行とHTMLの `<br>` の開始位置を `breaks` に出現順に足す
 pub fn push_line_breaks(src: &str, inlines: &[Inline], breaks: &mut Vec<usize>) {
     for inline in inlines {
-        let line_break = match inline.kind {
-            InlineKind::Break => true,
-            InlineKind::Html => {
-                let tag = &src[inline.range.clone()];
-                is_html_break(tag)
-            }
-            // 本文の範囲に入らないラベル (`[x][]`・`[x]`) の中の改行は、表示上の行を分けない
-            InlineKind::LinkReference { full: false } => continue,
-            _ => false,
-        };
-        if line_break {
+        // 本文の範囲に入らないラベル ([x][]・[x]) の中の改行は、表示上の行を分けない。
+        if matches!(inline.kind, InlineKind::LinkReference { full: false }) {
+            continue;
+        }
+        if is_line_break(src, inline) {
             breaks.push(inline.range.start);
         }
         push_line_breaks(src, &inline.children, breaks);
+    }
+}
+
+pub(crate) fn is_line_break(src: &str, inline: &Inline) -> bool {
+    match inline.kind {
+        InlineKind::Break => true,
+        InlineKind::Html => {
+            let tag = &src[inline.range.clone()];
+            is_html_break(tag)
+        }
+        _ => false,
     }
 }
 
@@ -518,7 +525,7 @@ fn code_span_end(bytes: &[u8], from: usize, run: usize) -> Option<usize> {
 }
 
 /// `text` のうち、`（` と対にならない最初の `）` から終わりまでの範囲を返す。`start` は `text` のソース上の開始位置
-fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
+pub(crate) fn after_unmatched_closing_paren(text: &str, start: usize) -> Option<Range<usize>> {
     let mut depth = 0;
     for (offset, c) in text.char_indices() {
         match c {

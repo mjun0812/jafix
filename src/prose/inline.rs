@@ -39,7 +39,7 @@ fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedPros
         let raw = &source.value[node.range.clone()];
         match &node.kind {
             Kind::Text => {
-                decode_pieces(raw, |range, piece| {
+                for_each_decoded_char(raw, |piece, range| {
                     let range = node.range.start + range.start..node.range.start + range.end;
                     rendered.push(piece, source.range(range));
                 });
@@ -48,7 +48,7 @@ fn render_nodes(source: &Source<'_>, nodes: &[Node], rendered: &mut RenderedPros
                 rendered.push(' ', source.range(node.range.clone()));
                 let offset = source.offset(node.range.start);
                 if let Some(after) = super::after_unmatched_closing_paren(raw, offset) {
-                    decode_pieces(&source.original[after.clone()], |range, piece| {
+                    for_each_decoded_char(&source.original[after.clone()], |piece, range| {
                         rendered.push(piece, after.start + range.start..after.start + range.end);
                     });
                 }
@@ -1135,7 +1135,10 @@ fn emit(
                 }
                 child_collect &= !literal_link;
                 children_context.link = true;
-                InlineKind::Link { url: url.clone() }
+                InlineKind::Link {
+                    url: url.clone(),
+                    literal: literal_link,
+                }
             }
             Kind::Reference { full } => {
                 child_collect &= *full;
@@ -1233,38 +1236,46 @@ fn decode_inline_text(source: &str) -> String {
 
 pub(super) fn decode_text(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
-    decode_pieces(source, |_, c| output.push(c));
+    for_each_decoded_char(source, |character, _| output.push(character));
     output
 }
 
-fn decode_pieces(source: &str, mut push: impl FnMut(Range<usize>, char)) {
-    use super::character_reference::Decoded;
+/// Markdownの文字をエスケープと文字参照を解いて渡す。範囲は変換前のバイト位置。
+pub(crate) fn for_each_decoded_char(source: &str, mut emit: impl FnMut(char, Range<usize>)) {
+    use super::character_reference::{Decoded, decode};
 
     let mut pos = 0;
     while pos < source.len() {
         let tail = &source[pos..];
         if tail.starts_with('\\') && tail.as_bytes().get(1).is_some_and(u8::is_ascii_punctuation) {
-            push(pos..pos + 2, tail.as_bytes()[1] as char);
+            emit(tail.as_bytes()[1] as char, pos..pos + 2);
             pos += 2;
             continue;
         }
         if tail.starts_with('&')
-            && let Some((len, decoded)) = super::character_reference::decode(tail)
+            && let Some((len, decoded)) = decode(tail)
         {
             match decoded {
-                Decoded::Named(value) => {
-                    for c in value.chars() {
-                        push(pos..pos + len, c);
+                Decoded::Named(text) => {
+                    for character in text.chars() {
+                        emit(character, pos..pos + len);
                     }
                 }
-                Decoded::Numeric(c) => push(pos..pos + len, c),
+                Decoded::Numeric(character) => emit(character, pos..pos + len),
             }
             pos += len;
             continue;
         }
-        let c = tail.chars().next().unwrap();
-        let end = pos + c.len_utf8();
-        push(pos..end, if c == '\0' { '\u{fffd}' } else { c });
+        let character = tail.chars().next().unwrap();
+        let end = pos + character.len_utf8();
+        emit(
+            if character == '\0' {
+                '\u{fffd}'
+            } else {
+                character
+            },
+            pos..end,
+        );
         pos = end;
     }
 }

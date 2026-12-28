@@ -1,11 +1,10 @@
 use std::ops::Range;
 
-use crate::prose::{Inline, InlineKind, Paragraph};
+use crate::prose::{self, Inline, InlineKind, Paragraph};
 use crate::sentence::Sentence;
 
 /// 文か段落の文字列と、元のソースへの位置の対応。文字列は、文か段落の子の `Inline` から作る。
-/// 段落の直下の文字列は元のソースのまま、インラインコードは中身と同じ文字数の置き換えの文字 (文では `ー`)、画像はalt、
-/// リンクや強調は中の文字列で、HTMLのタグ・ハード改行・脚注への参照は入らない
+/// 画像はalt、リンクや強調は内側の文字列を使う。文の解析ではインラインコードを `ー` に置き換える。
 pub struct Projection {
     pub text: String,
     /// `text` の各文字の先頭のバイト位置、戻す先の元のソースのバイト位置、その文字のある要素の終わりの組。
@@ -13,6 +12,12 @@ pub struct Projection {
     /// 同じ文字に戻らない文字 (エスケープや文字参照を解決した文字列、インラインコード、画像のalt、ハード改行) である。
     /// その文字の終わりが元のソースのどこかは分からないので、範囲の終わりには要素の終わりを使う
     positions: Vec<(usize, usize, Option<usize>)>,
+}
+
+#[derive(Clone, Copy)]
+enum Inlines {
+    Raw { code: char },
+    Prose,
 }
 
 impl Projection {
@@ -23,7 +28,7 @@ impl Projection {
             positions: Vec::new(),
         };
         // コードの中身を判定に入れず、後ろの `、` と1つの未知語にまとまらないように、`ー` にする
-        projection.push_inlines(src, &sentence.children, 'ー');
+        projection.push_inlines(src, &sentence.children, Inlines::Raw { code: 'ー' });
         projection
             .positions
             .push((projection.text.len(), sentence.range.end, None));
@@ -32,20 +37,46 @@ impl Projection {
 
     /// 段落の全体を、文と同じ作り方で1つの文字列にする。インラインコードは、中身と同じ文字数の `code` にする
     pub fn paragraph(src: &str, paragraph: &Paragraph, code: char) -> Self {
+        Self::from_paragraph(src, paragraph, Inlines::Raw { code })
+    }
+
+    /// 読みやすさの判定用に本文と画像altを取り出す。コードと表示上の改行は、書き出しの区切りとして残す。
+    pub fn prose_paragraph(src: &str, paragraph: &Paragraph) -> Self {
+        Self::from_paragraph(src, paragraph, Inlines::Prose)
+    }
+
+    fn from_paragraph(src: &str, paragraph: &Paragraph, inlines: Inlines) -> Self {
         let mut projection = Self {
             text: String::new(),
             positions: Vec::new(),
         };
-        projection.push_inlines(src, &paragraph.children, code);
+        projection.push_inlines(src, &paragraph.children, inlines);
         projection
             .positions
             .push((projection.text.len(), paragraph.range.end, None));
         projection
     }
 
-    fn push_inlines(&mut self, src: &str, children: &[Inline], code: char) {
+    fn push_inlines(&mut self, src: &str, children: &[Inline], inlines: Inlines) {
+        let prose = matches!(inlines, Inlines::Prose);
         for child in children {
             match child.kind {
+                InlineKind::Text if prose => self.push_prose_text(src, child.range.clone()),
+                InlineKind::Link { literal: true, .. } if prose => {
+                    let raw = &src[child.range.clone()];
+                    if !raw.starts_with('<')
+                        && let Some(suffix) =
+                            prose::after_unmatched_closing_paren(raw, child.range.start)
+                    {
+                        self.push_prose_text(src, suffix);
+                    }
+                }
+                InlineKind::LinkReference { full: false } if prose => {}
+                InlineKind::Html | InlineKind::Break
+                    if prose && prose::is_line_break(src, child) =>
+                {
+                    self.push('\n', child.range.start, Some(child.range.end));
+                }
                 // 段落の直下の文字列は元のソースのままなので、位置は1対1で戻る。リンクや強調の中の文字列は
                 // エスケープと文字参照を解決した値なので、元のソースと長さが変わることがある
                 InlineKind::Text => {
@@ -57,8 +88,12 @@ impl Projection {
                     }
                 }
                 InlineKind::Code => {
-                    for _ in child.text.chars() {
-                        self.push(code, child.range.start, Some(child.range.end));
+                    if let Inlines::Raw { code } = inlines {
+                        for _ in child.text.chars() {
+                            self.push(code, child.range.start, Some(child.range.end));
+                        }
+                    } else {
+                        self.push('\0', child.range.start, Some(child.range.end));
                     }
                 }
                 InlineKind::Image => {
@@ -70,11 +105,23 @@ impl Projection {
                 | InlineKind::LinkReference { .. }
                 | InlineKind::Emphasis
                 | InlineKind::Strong
-                | InlineKind::Delete => self.push_inlines(src, &child.children, code),
+                | InlineKind::Delete => self.push_inlines(src, &child.children, inlines),
                 InlineKind::Break => self.push(' ', child.range.start, Some(child.range.end)),
                 InlineKind::Html | InlineKind::FootnoteReference => {}
             }
         }
+    }
+
+    fn push_prose_text(&mut self, src: &str, range: Range<usize>) {
+        let start = range.start;
+        // 本文の範囲は先頭のエスケープを外すが、文字を復元するときにはそのエスケープが必要になる。
+        let escaped = src[..start].ends_with('\\') && src.as_bytes()[start].is_ascii_punctuation();
+        let raw_start = start - usize::from(escaped);
+        prose::for_each_decoded_char(&src[raw_start..range.end], |c, range| {
+            let source = (raw_start + range.start).max(start);
+            let end = raw_start + range.end;
+            self.push(c, source, (end - source != c.len_utf8()).then_some(end));
+        });
     }
 
     fn push(&mut self, c: char, source: usize, element_end: Option<usize>) {
@@ -161,6 +208,20 @@ mod tests {
         assert_eq!(text, "前代替文字後。");
         assert_eq!(source, src.find('!').unwrap());
         assert_eq!(project(src, "字").1, src.find("字").unwrap());
+    }
+
+    #[test]
+    fn keeps_decoded_prose_after_bare_urls_and_excludes_autolinks() {
+        let src = "前（https://example.com/日本語）&#x53C2;照。 <https://example.com/）除外> 後。";
+        let paragraph = &prose::parse(src).paragraphs[0];
+        let projection = Projection::prose_paragraph(src, paragraph);
+
+        assert_eq!(projection.text, "前（）参照。  後。");
+        let start = projection.text.find('参').unwrap();
+        assert_eq!(
+            &src[projection.source_range(start..start + '参'.len_utf8())],
+            "&#x53C2;"
+        );
     }
 
     #[test]

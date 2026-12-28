@@ -49,6 +49,13 @@ pub struct Builtin {
     pub parallel_forms: bool,
     pub missing_tari: bool,
     pub subject_predicate: bool,
+    pub genitive_chain: Option<usize>,
+    pub relative_clause: Option<usize>,
+    pub subject_distance: Option<usize>,
+    pub predicate_count: Option<usize>,
+    pub script_ratio: Option<usize>,
+    pub demonstratives: Option<usize>,
+    pub repeated_opening: Option<usize>,
     pub no_dropping_the_ra: bool,
     pub no_dropping_the_i: bool,
     pub ja_no_weak_phrase: bool,
@@ -159,6 +166,13 @@ impl Default for Builtin {
             parallel_forms: false,
             missing_tari: false,
             subject_predicate: false,
+            genitive_chain: None,
+            relative_clause: None,
+            subject_distance: None,
+            predicate_count: None,
+            script_ratio: None,
+            demonstratives: None,
+            repeated_opening: None,
             no_dropping_the_ra: false,
             no_dropping_the_i: false,
             ja_no_weak_phrase: false,
@@ -366,6 +380,13 @@ impl Builtin {
             RuleId::ParallelForms => self.parallel_forms,
             RuleId::MissingTari => self.missing_tari,
             RuleId::SubjectPredicate => self.subject_predicate,
+            RuleId::GenitiveChain => self.genitive_chain.is_some(),
+            RuleId::RelativeClause => self.relative_clause.is_some(),
+            RuleId::SubjectDistance => self.subject_distance.is_some(),
+            RuleId::PredicateCount => self.predicate_count.is_some(),
+            RuleId::ScriptRatio => self.script_ratio.is_some(),
+            RuleId::Demonstratives => self.demonstratives.is_some(),
+            RuleId::RepeatedOpening => self.repeated_opening.is_some(),
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra,
             RuleId::NoDroppingTheI => self.no_dropping_the_i,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase,
@@ -579,6 +600,15 @@ impl Builtin {
             RuleId::ParallelForms => self.parallel_forms = enabled(options)?,
             RuleId::MissingTari => self.missing_tari = enabled(options)?,
             RuleId::SubjectPredicate => self.subject_predicate = enabled(options)?,
+            RuleId::GenitiveChain => self.genitive_chain = threshold(options, "max", 2)?,
+            RuleId::RelativeClause => self.relative_clause = threshold(options, "max", 30)?,
+            RuleId::SubjectDistance => self.subject_distance = threshold(options, "max", 40)?,
+            RuleId::PredicateCount => self.predicate_count = threshold(options, "max", 3)?,
+            RuleId::ScriptRatio => self.script_ratio = threshold(options, "minCharacters", 30)?,
+            RuleId::Demonstratives => self.demonstratives = threshold(options, "max", 2)?,
+            RuleId::RepeatedOpening => {
+                self.repeated_opening = threshold(options, "prefixLength", 8)?
+            }
             RuleId::NoDroppingTheRa => self.no_dropping_the_ra = enabled(options)?,
             RuleId::NoDroppingTheI => self.no_dropping_the_i = enabled(options)?,
             RuleId::JaNoWeakPhrase => self.ja_no_weak_phrase = enabled(options)?,
@@ -839,16 +869,23 @@ pub enum Preset {
     Standard,
     Technical,
     AntiAiSlop,
+    Readability,
 }
 
 impl Preset {
-    pub const ALL: [Preset; 3] = [Self::Standard, Self::Technical, Self::AntiAiSlop];
+    pub const ALL: [Preset; 4] = [
+        Self::Standard,
+        Self::Technical,
+        Self::AntiAiSlop,
+        Self::Readability,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Standard => "standard",
             Self::Technical => "technical",
             Self::AntiAiSlop => "anti-ai-slop",
+            Self::Readability => "readability",
         }
     }
 
@@ -861,7 +898,7 @@ impl Preset {
         ];
         let common = match self {
             Self::Standard | Self::Technical => GENERAL,
-            Self::AntiAiSlop => &[],
+            Self::AntiAiSlop | Self::Readability => &[],
         };
         let additional: &[RuleId] = match self {
             Self::Standard => &[],
@@ -898,6 +935,15 @@ impl Preset {
                 RuleId::NoAiHypeExpressions,
                 RuleId::NoAiListFormatting,
             ],
+            Self::Readability => &[
+                RuleId::GenitiveChain,
+                RuleId::RelativeClause,
+                RuleId::SubjectDistance,
+                RuleId::PredicateCount,
+                RuleId::ScriptRatio,
+                RuleId::Demonstratives,
+                RuleId::RepeatedOpening,
+            ],
         };
         common.iter().chain(additional).copied()
     }
@@ -921,6 +967,24 @@ fn integer(key: &str, value: &Value, min: usize) -> Result<usize, String> {
         .and_then(|n| usize::try_from(n).ok())
         .filter(|&n| n >= min)
         .ok_or_else(|| format!("`{key}` は{min}以上の整数で書く"))
+}
+
+fn threshold(
+    options: Option<&Table>,
+    option: &str,
+    default: usize,
+) -> Result<Option<usize>, String> {
+    let Some(options) = options else {
+        return Ok(None);
+    };
+    let mut threshold = default;
+    for (key, value) in options {
+        if key != option {
+            return Err(unknown_option(key));
+        }
+        threshold = integer(key, value, 1)?;
+    }
+    Ok(Some(threshold))
 }
 
 fn boolean(key: &str, value: &Value) -> Result<bool, String> {

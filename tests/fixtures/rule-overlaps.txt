@@ -18,7 +18,10 @@
 6	punctuation.period + sentence.repetition
 2	punctuation.period + sentence.successive-word
 7	punctuation.short-topic-comma + punctuation.marks
+14	sentence.length + characters.script-ratio
+1	sentence.length + sentence.predicate-count + characters.script-ratio
 1	sentence.negative-agreement + characters.hiragana
+3	sentence.predicate-count + characters.script-ratio
 1	sentence.repetition + wording.synonyms
 1	sentence.successive-word + wording.misuse
 11	typography.brackets + punctuation.period
@@ -40,6 +43,19 @@
 1	characters.number (fixable) | punctuation.period
 1	characters.number | characters.common-kanji
 1	characters.number-range-consistency | characters.number-range-consistency
+1	characters.script-ratio | characters.hiragana
+1	characters.script-ratio | characters.number-conversion
+2	characters.script-ratio | characters.number-range-consistency
+1	characters.script-ratio | expression.ai-vocabulary
+1	characters.script-ratio | markdown.date-consistency
+1	characters.script-ratio | sentence.length
+2	characters.script-ratio | sentence.negative-agreement
+2	characters.script-ratio | sentence.predicate-count
+1	characters.script-ratio | sentence.predicate-count | expression.ai-vocabulary
+1	characters.script-ratio | typography.katakana
+4	characters.script-ratio | typography.katakana + wording.synonyms
+1	characters.script-ratio | wording.synonyms
+2	characters.script-ratio | wording.synonyms | typography.katakana
 1	characters.unnatural-alphabet | typography.brackets
 2	english.spelling | english.spelling
 1	english.terminology + english.spelling | english.terminology
@@ -55,9 +71,15 @@
 10	punctuation.dash | punctuation.dash
 1	sentence.inflection | sentence.repetition
 1	sentence.kanji-run | characters.common-kanji
+1	sentence.length | sentence.predicate-count
+1	sentence.predicate-count + characters.script-ratio | sentence.repetition
+1	sentence.predicate-count | characters.hiragana
+16	sentence.predicate-count | expression.ai-vocabulary
+1	sentence.predicate-count | markdown.emphasis
+2	sentence.predicate-count | sentence.negative-agreement
 2	sentence.repetition | characters.number-range-consistency
 1	sentence.repetition | markdown.date-consistency
-1	sentence.repetition | sentence.repetition
+2	sentence.repetition | sentence.repetition
 1	sentence.repetition | wording.technical-style | sentence.repetition
 13	sentence.style | sentence.style
 1	sentence.style | wording.technical-style
@@ -73,6 +95,6 @@
 1	wording.redundancy | characters.hiragana
 3	wording.redundancy | expression.ai-vocabulary
 2	wording.redundancy | sentence.style
-46	wording.synonyms | typography.katakana
+44	wording.synonyms | typography.katakana
 1	wording.technical-style | characters.common-kanji
 1	wording.technical-style | wording.technical-style

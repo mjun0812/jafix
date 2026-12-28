@@ -84,7 +84,7 @@ jafix lang example.md
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
 
-一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。
+一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。修飾の長さや段落の書き出しなどを調べるには[`readability`を指定します](https://mjunya.com/jafix/reference/rule-options#readability)。
 
 ```toml
 presets = ["technical", "anti-ai-slop"]

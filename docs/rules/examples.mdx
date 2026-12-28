@@ -190,6 +190,20 @@ characters.invisible = { control = true }
 <img className="rule-example-dark" src="../rule-examples/characters.unnatural-alphabet.dark.svg" alt="characters.unnatural-alphabet の例" width="720" height="156" loading="lazy" />
 </p>
 
+### `characters.script-ratio` \{#characters.script-ratio}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/characters.script-ratio.svg" alt="characters.script-ratio の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/characters.script-ratio.dark.svg" alt="characters.script-ratio の例" width="720" height="156" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+characters.script-ratio = { minCharacters = 10 }
+```
+
 ## 句読点と記号 \{#punctuation}
 
 ### `punctuation.period` \{#punctuation.period}
@@ -412,6 +426,48 @@ sentence.parallelism = { forms = true, tari = true }
 <img className="rule-example-dark" src="../rule-examples/sentence.subject-predicate.dark.svg" alt="sentence.subject-predicate の例" width="720" height="176" loading="lazy" />
 </p>
 
+### `sentence.genitive-chain` \{#sentence.genitive-chain}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.genitive-chain.svg" alt="sentence.genitive-chain の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.genitive-chain.dark.svg" alt="sentence.genitive-chain の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `sentence.relative-clause` \{#sentence.relative-clause}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.relative-clause.svg" alt="sentence.relative-clause の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.relative-clause.dark.svg" alt="sentence.relative-clause の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.relative-clause = { max = 20 }
+```
+
+### `sentence.subject-distance` \{#sentence.subject-distance}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.subject-distance.svg" alt="sentence.subject-distance の例" width="720" height="192" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.subject-distance.dark.svg" alt="sentence.subject-distance の例" width="720" height="192" loading="lazy" />
+</p>
+
+この例の設定は、次のとおりです。
+
+```toml
+[rules]
+sentence.subject-distance = { max = 15 }
+```
+
+### `sentence.predicate-count` \{#sentence.predicate-count}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/sentence.predicate-count.svg" alt="sentence.predicate-count の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/sentence.predicate-count.dark.svg" alt="sentence.predicate-count の例" width="720" height="156" loading="lazy" />
+</p>
+
 ## 語句と表現 \{#japanese-wording}
 
 ### `wording.misuse` \{#wording.misuse}
@@ -483,6 +539,22 @@ wording.hedging = { weak = true }
 <p>
 <img className="rule-example-light" src="../rule-examples/wording.technical-style.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
 <img className="rule-example-dark" src="../rule-examples/wording.technical-style.dark.svg" alt="wording.technical-style の例" width="720" height="156" loading="lazy" />
+</p>
+
+### `wording.demonstratives` \{#wording.demonstratives}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/wording.demonstratives.svg" alt="wording.demonstratives の例" width="720" height="156" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/wording.demonstratives.dark.svg" alt="wording.demonstratives の例" width="720" height="156" loading="lazy" />
+</p>
+
+## 段落 \{#paragraphs}
+
+### `paragraph.repeated-opening` \{#paragraph.repeated-opening}
+
+<p>
+<img className="rule-example-light" src="../rule-examples/paragraph.repeated-opening.svg" alt="paragraph.repeated-opening の例" width="720" height="228" loading="lazy" />
+<img className="rule-example-dark" src="../rule-examples/paragraph.repeated-opening.dark.svg" alt="paragraph.repeated-opening の例" width="720" height="228" loading="lazy" />
 </p>
 
 ## AI語・定型句・下書き \{#ai-writing}

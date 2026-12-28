@@ -656,6 +656,34 @@ It has several paragraphs written in English.
 }
 
 #[test]
+fn a_genitive_chain_outside_the_changed_lines_does_not_hide_repeated_particles() {
+    let sandbox = Sandbox::new();
+    sandbox.write_xdg_config(
+        "[rules]\nsentence.genitive-chain = true\nsentence.repetition.particles = { strict = true }\n",
+    );
+    for (text, column) in [
+        ("会社の部署の\n担当者の名前を調べます。\n", 4),
+        (
+            "会社の部署の[担当者](/guide\n \"名簿\")の名前を記録します。\n",
+            7,
+        ),
+    ] {
+        let path = sandbox.write("t.md", text);
+        let input = edit_changing_lines(&path, &[2]);
+        let output = sandbox.hook_with_args("claude", &["--all-languages"], &input);
+        assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+        assert!(
+            stderr(&output).contains(&format!(
+                "t.md:2:{column}: [sentence.repetition] 同じ助詞「の」が続いている"
+            )),
+            "{}",
+            stderr(&output)
+        );
+        assert!(!stderr(&output).contains("sentence.genitive-chain"));
+    }
+}
+
+#[test]
 fn by_default_drops_reports_on_the_english_paragraph() {
     let run = |args: &[&str]| {
         let sandbox = Sandbox::new();

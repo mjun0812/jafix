@@ -9,7 +9,7 @@ const defaults = {
 }
 
 test('combines writing and AI checks without disabling other presets', () => {
-  for (const presets of [[], ['technical', 'standard'], ['standard', 'technical'], ['technical', 'anti-ai-slop']]) {
+  for (const presets of [[], ['technical', 'standard'], ['standard', 'technical'], ['technical', 'anti-ai-slop'], ['technical', 'readability']]) {
     const config = fromToml('presets = ' + JSON.stringify(presets))
     assert.deepEqual(parse(toToml(config)).presets, presets)
   }
@@ -22,6 +22,11 @@ test('combines writing and AI checks without disabling other presets', () => {
   assert.equal(states['sentence.length'], true)
   assert.equal(states['wording.redundancy'], true)
   assert.equal(states['expression.ai-vocabulary'], true)
+  const readability = selectedPresetStates(['readability'])
+  assert.equal(Object.keys(readability).length, 7)
+  assert.equal(readability['characters.script-ratio'], true)
+  assert.equal(readability['paragraph.repeated-opening'], true)
+  assert.deepEqual(selectedPresetStates(['technical', 'readability']), { ...technical, ...readability })
 })
 
 test('individual overrides and file exclusions survive a preset change', () => {
