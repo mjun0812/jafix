@@ -6,6 +6,8 @@ use crate::sentence::Sentence;
 /// 入力から取り出した、ルールを当てる単位
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Document {
+    /// front matterの直後のバイト位置。front matterがなければ0
+    pub(crate) frontmatter_end: usize,
     /// 本文の範囲。出現順に並ぶ
     pub texts: Vec<Prose>,
     /// 表示上の本文。必要な場合だけ作る
@@ -237,6 +239,7 @@ pub fn parse(src: &str) -> Document {
 pub fn parse_with_rendered(src: &str, render: bool) -> Document {
     let blocks = blocks::parse(src);
     let mut document = Document {
+        frontmatter_end: blocks.frontmatter_end,
         texts: Vec::new(),
         rendered: Vec::new(),
         paragraphs: Vec::new(),

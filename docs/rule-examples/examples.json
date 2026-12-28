@@ -24,8 +24,7 @@
         },
         {
           "rule": "typography.alphabet-width",
-          "text": "ビルドはＲｕｓｔ製のCLIで行います。",
-          "value": "{ preferWidth = true }"
+          "text": "ビルドはＲｕｓｔ製のCLIで行います。"
         },
         {
           "rule": "typography.katakana",

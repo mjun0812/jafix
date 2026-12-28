@@ -12,6 +12,7 @@ mod english;
 pub mod general;
 mod jtf_style;
 mod morph;
+mod noslop;
 mod paragraph;
 mod prh;
 mod spacing;
@@ -150,6 +151,8 @@ pub enum RuleId {
     YomiyasuThinEvaluation,
     YomiyasuNegativeParallelism,
     YomiyasuSentenceEndRepetition,
+    NoslopVagueAttribution,
+    NoslopWrappedDocument,
 }
 
 impl RuleId {
@@ -220,7 +223,6 @@ impl RuleId {
         RuleId::NoKangxiRadicals,
         RuleId::KatakanaLookalikes,
         RuleId::Okurigana,
-        RuleId::JtfStyle(JtfRule::R1_1_1),
         RuleId::JtfStyle(JtfRule::R1_1_2),
         RuleId::JtfStyle(JtfRule::R1_1_3),
         RuleId::JtfStyle(JtfRule::R1_1_5),
@@ -230,7 +232,6 @@ impl RuleId {
         RuleId::JtfStyle(JtfRule::R2_1_5),
         RuleId::JtfStyle(JtfRule::R2_1_6),
         RuleId::JtfStyle(JtfRule::R2_1_8),
-        RuleId::JtfStyle(JtfRule::R2_1_9),
         RuleId::JtfStyle(JtfRule::R2_1_10),
         RuleId::JtfStyle(JtfRule::R2_2_1),
         RuleId::JtfStyle(JtfRule::R2_2_3),
@@ -298,6 +299,8 @@ impl RuleId {
         RuleId::YomiyasuThinEvaluation,
         RuleId::YomiyasuNegativeParallelism,
         RuleId::YomiyasuSentenceEndRepetition,
+        RuleId::NoslopVagueAttribution,
+        RuleId::NoslopWrappedDocument,
     ];
 
     /// `check` の出力の `[<rule-id>]` に使う名前
@@ -382,7 +385,7 @@ impl RuleId {
             RuleId::JaSpaceAroundEmphasis => "typography.inline-spacing.emphasis",
             RuleId::JaSpaceAroundLink => "typography.inline-spacing.link",
             RuleId::JaSpaceAroundStrong => "typography.inline-spacing.strong",
-            RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width.preferWidth",
+            RuleId::NoMixedZenkakuAndHankakuAlphabet => "typography.alphabet-width",
             RuleId::NoKangxiRadicals => "characters.kangxi-radicals",
             RuleId::KatakanaLookalikes => "characters.katakana-lookalikes",
             RuleId::Okurigana => "wording.okurigana",
@@ -433,6 +436,8 @@ impl RuleId {
             RuleId::YomiyasuThinEvaluation => "expression.ai-vocabulary.evaluation",
             RuleId::YomiyasuNegativeParallelism => "expression.ai-vocabulary.contrast",
             RuleId::YomiyasuSentenceEndRepetition => "sentence.repetition.endings",
+            RuleId::NoslopVagueAttribution => "expression.ai-vocabulary.attribution",
+            RuleId::NoslopWrappedDocument => "expression.draft-residue.wrapped",
         }
     }
 }
@@ -530,6 +535,7 @@ pub fn report(
         }));
         reports.extend(ai_writing::report(src, document, builtin));
         reports.extend(yomiyasu::report(src, document, builtin));
+        reports.extend(noslop::report(src, document, builtin));
         if let Some(rule) = &builtin.textlint_rule_pattern {
             reports.extend(textlint_rule_pattern::report(src, &texts, rule));
         }
@@ -851,6 +857,7 @@ pub fn fix_rules_hitting(parts: &[FixedPart], builtin: &Builtin) -> Vec<RuleId> 
 fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
     let text = &part.text;
     let document = Document {
+        frontmatter_end: 0,
         texts: vec![Prose {
             range: 0..text.len(),
             context: Context {
@@ -883,9 +890,7 @@ fn fix_rules_hitting_part(part: &FixedPart, builtin: &Builtin) -> Vec<RuleId> {
                     | RuleId::NoHankakuKana
                     | RuleId::NoMixedZenkakuAndHankakuAlphabet
                     | RuleId::NoKangxiRadicals
-                    | RuleId::JtfStyle(
-                        JtfRule::R2_1_5 | JtfRule::R2_1_8 | JtfRule::R2_1_9 | JtfRule::R4_2_4
-                    )
+                    | RuleId::JtfStyle(JtfRule::R2_1_5 | JtfRule::R2_1_8 | JtfRule::R4_2_4)
             ) || part.contains(&fix.finding.range)
         })
         .map(|fix| fix.finding.rule)
@@ -1268,6 +1273,7 @@ mod tests {
     /// 見出しの外にある本文の範囲を1つだけ持つ文書
     fn body(range: Range<usize>) -> Document {
         Document {
+            frontmatter_end: 0,
             texts: vec![Prose {
                 range,
                 context: Context::default(),

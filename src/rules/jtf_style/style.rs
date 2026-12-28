@@ -15,30 +15,13 @@ use super::super::Report;
 use super::super::builtin::JtfStyle;
 use super::{JtfRule, texts_in};
 
-/// 4ルールの指摘
+/// 3ルールの指摘
 pub fn report(src: &str, document: &Document, rules: &JtfStyle) -> Vec<Report> {
-    let rules_here = [
-        JtfRule::R1_1_1,
-        JtfRule::R1_1_2,
-        JtfRule::R1_1_3,
-        JtfRule::R1_1_5,
-    ];
+    let rules_here = [JtfRule::R1_1_2, JtfRule::R1_1_3, JtfRule::R1_1_5];
     if !rules_here.into_iter().any(|rule| rules.enabled(rule)) {
         return Vec::new();
     }
     let mut reports = Vec::new();
-    if rules.enabled(JtfRule::R1_1_1) {
-        let matches: Vec<StyleMatch> = document
-            .texts
-            .iter()
-            .filter(|prose| {
-                let context = prose.context;
-                !(context.link || context.blockquote || context.emphasis || context.list_item)
-            })
-            .flat_map(|prose| style_matches(src, prose.range.clone()))
-            .collect();
-        reports.extend(style_reports(src, &matches, JtfRule::R1_1_1, "本文"));
-    }
     if rules.enabled(JtfRule::R1_1_2) {
         for heading in document
             .headings

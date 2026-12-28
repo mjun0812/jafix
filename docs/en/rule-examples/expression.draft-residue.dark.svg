@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="228" viewBox="0 0 720 228" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="248" viewBox="0 0 720 248" role="img" aria-labelledby="title desc">
 <title id="title">Example of expression.draft-residue</title>
 <desc id="desc">Example: この記事ではAPIは扱いません。
 
 この記事ではUIは扱いません。[UI編](ui.md)を参照。</desc>
 <style>text{fill:#e6edf3}.w{font:22px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-anchor:middle}.n{font:22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.c{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}.l{font:13px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;fill:#a1a9b3}.r{fill:#ffaba8}.g{fill:#7ee787}.q{fill:#9198a1}</style>
-<rect x="0.5" y="0.5" width="719" height="227" rx="8" fill="#0d1117" stroke="#30363d"/>
+<rect x="0.5" y="0.5" width="719" height="247" rx="8" fill="#0d1117" stroke="#30363d"/>
 <path d="M1 46V9a8 8 0 0 1 8-8h702a8 8 0 0 1 8 8v37z" fill="#161b22"/>
 <path d="M1 46.5h718M1 184.5h718" stroke="#30363d"/>
 <text x="24" y="29" style='font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'>expression.draft-residue</text>
@@ -76,6 +76,7 @@
 <text class="w" x="616.6" y="156">参</text>
 <text class="w" x="638.6" y="156">照</text>
 <text class="w" x="660.6" y="156">。</text>
-<text class="l" x="24" y="210">Draft instructions, placeholders, chat replies and unfinished tasks</text>
+<text class="l" x="24" y="210">Draft instructions, placeholders, chat replies, citation markers, wrapped fences </text>
+<text class="l" x="24" y="230">and unfinished tasks</text>
 <text class="l" x="696" y="210" style="text-anchor:end">1 finding</text>
 </svg>

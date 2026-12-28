@@ -25,6 +25,7 @@ pub(super) enum Kind {
 
 #[derive(Default, Debug)]
 pub(super) struct Blocks {
+    pub frontmatter_end: usize,
     pub blocks: Vec<Block>,
     pub tables: Vec<Table>,
     pub list_items: Vec<ListItem>,
@@ -108,8 +109,14 @@ pub(super) fn parse(src: &str) -> Blocks {
             literal_containers: false,
         });
     }
-    let mut blocks = Blocks::default();
-    let from = frontmatter(src, &lines).unwrap_or(0);
+    let from = frontmatter(src, &lines);
+    let mut blocks = Blocks {
+        frontmatter_end: from.map_or(0, |from| {
+            lines.get(from).map_or(src.len(), |line| line.start)
+        }),
+        ..Blocks::default()
+    };
+    let from = from.unwrap_or(0);
     if from == 0
         && lines
             .first()
