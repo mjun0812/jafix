@@ -1819,6 +1819,10 @@ pub struct Prh {
 }
 
 impl Prh {
+    pub fn matches_nouns(&self) -> bool {
+        self.dictionary.matches_nouns()
+    }
+
     /// `config_dir` は、`rulePaths` の相対パスと `ruleContents` の中の `imports` を解決するディレクトリである。
     /// `rulePaths` と `ruleContents` に辞書が1つも無ければ理由を返す
     fn from_options(options: &Table, config_dir: &Path) -> Result<Self, String> {

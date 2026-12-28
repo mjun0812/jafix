@@ -43,8 +43,28 @@ impl<'a> LineIndex<'a> {
         Self { src, line_starts }
     }
 
+    /// LF、CRLF、単独CRを改行として数える。
+    pub fn universal(src: &'a str) -> Self {
+        let line_starts = std::iter::once(0)
+            .chain(src.match_indices(['\r', '\n']).filter_map(|(i, eol)| {
+                (eol == "\n" || src.as_bytes().get(i + 1) != Some(&b'\n')).then_some(i + 1)
+            }))
+            .collect();
+        Self { src, line_starts }
+    }
+
     pub fn line(&self, offset: usize) -> usize {
         self.line_starts.partition_point(|&start| start <= offset)
+    }
+
+    pub fn text(&self, line: usize) -> &'a str {
+        let start = self.line_starts[line - 1];
+        let end = self
+            .line_starts
+            .get(line)
+            .copied()
+            .unwrap_or(self.src.len());
+        self.src[start..end].trim_end_matches(['\r', '\n'])
     }
 
     pub fn line_col(&self, offset: usize) -> (usize, usize) {
