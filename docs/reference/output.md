@@ -49,7 +49,7 @@
 - `checked_files`: 読み込んで確認したファイル数(`exclude`や非日本語スキップの入力は数えません)。
 - `errors`: 読み込み失敗などの一覧(`path`と`message`。ファイルに紐付かない場合は`path`が`null`)。失敗があっても残りのファイルの結果を返し、終了コードは2になります。
 - `--diff` / `--staged`で対象ファイルが0件だった場合は`checked_files`が0、終了コードは0です。
-- `--baseline`を指定すると、`findings`には新規の指摘だけが入ります。比較に成功したときだけ`baseline`に件数を出力します。キーは`new`(新規)、`resolved`(解消)、`continuing`(継続)です。
+- `--baseline`を指定すると、`findings`には新規の指摘だけが入ります。比較に成功したときだけ`baseline`に件数を出力します。キーは`new`(新規)、`resolved`(解消)、`continuing`(継続)です。件数はルールごとに数えるため、同じ範囲の新規の指摘をまとめた場合は`new`が`findings`の要素数を上回ります。
 
 ## `fix`の結果表示オプション {#fix-output}
 

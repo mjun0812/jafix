@@ -57,6 +57,16 @@ impl<'a> LineIndex<'a> {
         self.line_starts.partition_point(|&start| start <= offset)
     }
 
+    pub fn text(&self, line: usize) -> &'a str {
+        let start = self.line_starts[line - 1];
+        let end = self
+            .line_starts
+            .get(line)
+            .copied()
+            .unwrap_or(self.src.len());
+        self.src[start..end].trim_end_matches(['\r', '\n'])
+    }
+
     pub fn line_col(&self, offset: usize) -> (usize, usize) {
         let line = self.line(offset);
         let column = self.src[self.line_starts[line - 1]..offset].chars().count() + 1;

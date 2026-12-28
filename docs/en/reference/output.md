@@ -18,7 +18,7 @@ With `check --baseline`, only new findings count toward exit code 1. `check --wr
 
 `jafix check --output-format json` writes one JSON object with `schema_version`, `checked_files`, `findings`, and `errors`. Each finding has `rule_ids`, an array of rule IDs. It returns results for the readable files even if another file fails to load. See the [example and field definitions](../../reference/output.md#json).
 
-With `--baseline`, `findings` contains only new findings. A successful comparison also includes a `baseline` object with the `new`, `resolved`, and `continuing` counts.
+With `--baseline`, `findings` contains only new findings. A successful comparison also includes a `baseline` object with the `new`, `resolved`, and `continuing` counts. The counts use individual rule findings, so `new` can exceed the number of entries in `findings` when several new findings share a range.
 
 ## Fix output {#fix-output}
 

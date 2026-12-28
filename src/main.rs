@@ -741,7 +741,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
     }
     let mut baseline = match (&args.baseline, &args.write_baseline) {
         (Some(path), _) => Some(Baseline::read(path)?),
-        (None, Some(path)) => Some(Baseline::record(path)),
+        (None, Some(path)) => Some(Baseline::record(path, &args.files.files)?),
         (None, None) => None,
     };
     let selection = select_files(&args.files, args.staged)?;
@@ -772,6 +772,21 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         if excluded {
             continue;
         }
+        let baseline_path = if let Some(baseline) = &mut baseline {
+            match baseline.select(&path) {
+                Ok(Some(name)) => Some(name),
+                Ok(None) => continue,
+                Err(message) => {
+                    output.errors.push(CheckError {
+                        path: Some(display_path),
+                        message,
+                    });
+                    continue;
+                }
+            }
+        } else {
+            None
+        };
         let file = match &target.staged_blob {
             Some(blob) => git_diff::read_blob(blob).and_then(|bytes| {
                 TextFile::decode(bytes, args.files.encoding).map_err(|error| error.to_string())
@@ -806,11 +821,18 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 config.url_checker()
             },
         };
-        let mut findings =
-            diagnostics::check(&file.content, config, &lines, Some(&links), report_excluded);
-        if let Some(baseline) = &mut baseline {
-            baseline.filter(&target.path, &file.content, &mut findings)?;
-        }
+        let file_baseline = baseline
+            .as_mut()
+            .zip(baseline_path)
+            .map(|(baseline, name)| baseline.file(name, &file.content));
+        let findings = diagnostics::check(
+            &file.content,
+            config,
+            &lines,
+            Some(&links),
+            report_excluded,
+            file_baseline,
+        );
         output.checked_files += 1;
         output
             .findings
@@ -822,7 +844,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
     if output.errors.is_empty()
         && let Some(baseline) = baseline
     {
-        output.baseline = baseline.finish(output.findings.len())?;
+        output.baseline = baseline.finish()?;
     }
     Ok(())
 }
@@ -845,7 +867,7 @@ fn check_stdin(args: &Files, output: &mut CheckOutput) -> Result<(), String> {
     let Some(lines) = lines_to_proofread(&file.content, &all, args.all_languages) else {
         return Ok(());
     };
-    let findings = diagnostics::check(&file.content, config, &lines, None, false);
+    let findings = diagnostics::check(&file.content, config, &lines, None, false, None);
     output.checked_files = 1;
     output
         .findings
@@ -1124,7 +1146,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
         }
         // 修正ルールは改行を足し引きしないので、対象行は直した後の内容でも同じ行番号である
         let index = LineIndex::new(&fixed.content);
-        let mut reports_in_file = rules::report(
+        let reports_in_file = rules::report(
             &fixed.content,
             &fixed.document,
             config.builtin(),
@@ -1136,6 +1158,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
                 urls: None,
             }),
         );
+        let mut reports_in_file = rules::merge_reports(reports_in_file, &fixed.document);
         reports_in_file.sort_by_key(|report| report.range.start);
         for report in reports_in_file {
             let (line, column) = index.line_col(report.range.start);
