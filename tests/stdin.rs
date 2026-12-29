@@ -174,6 +174,7 @@ fn stdin_rejects_git_selection() {
     git(&sandbox, &["add", "--all"]);
     for args in [
         ["check", "--diff", "-"],
+        ["check", "--diff=HEAD...HEAD", "-"],
         ["check", "--staged", "-"],
         ["fix", "--diff", "-"],
     ] {

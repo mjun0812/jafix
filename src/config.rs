@@ -77,8 +77,8 @@ impl Configs {
         )
     }
 
-    /// インデックスのファイルは、作業ツリーで削除されたりsymlinkに置き換わったりしていてもGit上のパスで探す。
-    pub fn for_staged_path(&mut self, path: &Path) -> Result<&Config, String> {
+    /// Gitのblobを読むファイルは、作業ツリーに実体がなくてもGit上のパスで設定を探す。
+    pub fn for_git_path(&mut self, path: &Path) -> Result<&Config, String> {
         self.for_project(path.parent().and_then(project_config_path))
     }
 
@@ -119,7 +119,11 @@ fn project_config_path(directory: &Path) -> Option<PathBuf> {
     for dir in directory.ancestors() {
         let config = dir.join(".jafix.toml");
         match config.symlink_metadata() {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                ) => {}
             _ => return Some(config),
         }
         // 通常のリポジトリではディレクトリ、worktreeではファイルになる。
@@ -256,11 +260,11 @@ impl Config {
         matches_canonical(&self.report_exclude, path)
     }
 
-    pub fn is_staged_path_excluded(&self, path: &Path) -> bool {
+    pub fn is_git_path_excluded(&self, path: &Path) -> bool {
         self.exclude.is_match(path)
     }
 
-    pub fn is_staged_report_excluded(&self, path: &Path) -> bool {
+    pub fn is_git_report_excluded(&self, path: &Path) -> bool {
         self.report_exclude.is_match(path)
     }
 

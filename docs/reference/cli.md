@@ -37,7 +37,7 @@ t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わって
 
 | オプション | 対象 | 内容 |
 | --- | --- | --- |
-| `--diff` | `check` / `fix` | `HEAD`から追加・変更した行だけを対象にする([詳細](../guides/usage.md#git-diff)) |
+| `--diff[=<RANGE>]` / `--diff[=<BASE>]` | `check` / `fix` | 値なしなら`HEAD`と作業ツリーを比較する。`check`はコミット範囲、`fix`は比較元コミットも指定できる([詳細](#git-diff-options)) |
 | `--staged` | `check` | ステージ済みで追加・変更した行だけを対象にする([詳細](../guides/usage.md#git-diff)) |
 | `--write-baseline <FILE>` | `check` | 現在の指摘をベースラインJSONに保存する([詳細](#baseline)) |
 | `--baseline <FILE>` | `check` | 保存したベースラインと比較し、新規の指摘だけを表示する([詳細](#baseline)) |
@@ -49,6 +49,25 @@ t.md:4:8: [punctuation.period, markdown.colon] 文末が「。」で終わって
 | `--list` / `--show-diff` / `--summary` / `--timing` | `fix` | 修正結果の表示オプション([詳細](./output.md#fix-output)) |
 
 形態素解析を使う日本語向けルールは、段落や見出しの本文にある文字をもとに適用します。日本語の可能性がある箇所には、利用者が有効にしたルールを適用します。漢字だけの短文や日英の混在も対象です。英語向けルールと`expression.ai-vocabulary`に追加した利用者の辞書は設定に従って適用します。
+
+### Git差分の比較元を指定する {#git-diff-options}
+
+`--diff`に値を渡すときは`=`を付けます。`jafix check --diff README.md`は値なしの`--diff`とファイルパス`README.md`の組み合わせです。
+
+```sh
+# PRブランチの変更を共通祖先から校正する
+jafix check --diff=origin/main...HEAD
+
+# 2つのコミット先端を直接比べる
+jafix check --diff=main..HEAD
+
+# origin/mainから作業ツリーへの変更を直す
+jafix fix --diff=origin/main
+```
+
+`check --diff=BASE..HEAD`は2つのコミットを直接比較し、`BASE`と`HEAD`にはブランチ名かコミットを指定できます。`check --diff=BASE...HEAD`は両コミットの共通祖先から比較先のコミットまでを比べます。PRの校正には`origin/main...HEAD`を使えます。作業ツリーがきれいでも、コミット済みの変更を確認できます。`BASE..HEAD`では両方の参照先、`BASE...HEAD`では両方の参照先と共通祖先をローカルで解決できる必要があります。
+
+コミット範囲の`check`は比較先コミットのファイル全体を読み、Markdownなら文書全体の構造を使います。追加・変更した行から始まる指摘を比較先コミットの行番号で出します。`fix --diff=BASE`は`BASE`のコミットと作業ツリーを比べ、作業ツリーのファイル全体を読みます。追加・変更した行だけを直して作業ツリーに書き戻します。修正結果をコミットに含めるには`git add`を実行します。値なしの`--diff`は`HEAD`と作業ツリーを比べ、`check --staged`は`HEAD`とインデックスを比べます。設定ファイルとローカルリンクの解決には、どの方式でも作業ツリーを使います。
 
 ### ソースファイルの対応言語 {#source-files}
 

@@ -26,7 +26,7 @@ Findings from report rules that cover exactly the same range become one line, wi
 
 | Option | Commands | Description |
 | --- | --- | --- |
-| `--diff` | `check` / `fix` | Proofread lines added or changed since `HEAD` ([details](../guides/usage.md#git-diff)) |
+| `--diff[=<RANGE>]` / `--diff[=<BASE>]` | `check` / `fix` | Without a value, compare `HEAD` with the working tree. `check` also accepts a commit range; `fix` also accepts a base commit ([details](#git-diff-options)) |
 | `--staged` | `check` | Proofread staged changes in the Git index ([details](../guides/usage.md#git-diff)) |
 | `--write-baseline <FILE>` | `check` | Save current findings to a JSON baseline ([details](#baseline)) |
 | `--baseline <FILE>` | `check` | Compare against a saved baseline and report only new findings ([details](#baseline)) |
@@ -36,6 +36,25 @@ Findings from report rules that cover exactly the same range become one line, wi
 | `--schema` | `check` | Output JSON Schema for JSON output ([details](./output.md#schemas)) |
 | `--dry-run` | `fix` | Run without modifying files |
 | `--list` / `--show-diff` / `--summary` / `--timing` | `fix` | Control fix output ([details](./output.md#fix-output)) |
+
+### Choose the Git diff comparison {#git-diff-options}
+
+Use `=` when passing a value to `--diff`. `jafix check --diff README.md` means `--diff` with no value followed by the `README.md` path.
+
+```sh
+# Check PR branch changes since their common ancestor
+jafix check --diff=origin/main...HEAD
+
+# Compare two commit tips directly
+jafix check --diff=main..HEAD
+
+# Fix working tree changes since origin/main
+jafix fix --diff=origin/main
+```
+
+`check --diff=BASE..HEAD` compares two commits directly; `BASE` and `HEAD` can each name a branch or a commit. `check --diff=BASE...HEAD` compares their common ancestor with the destination commit. Use `origin/main...HEAD` to check committed changes on a PR branch even when the working tree is clean. Git must be able to resolve both refs for either form; the three-dot form also needs the common ancestor locally.
+
+A commit-range check reads the full file from the destination commit, then reports findings that start on added or changed lines using line numbers from that commit. For Markdown files, it uses the full document structure. `fix --diff=BASE` compares the `BASE` commit with the working tree and reads the full working tree file. It fixes only added or changed lines and writes to the working tree. Run `git add` to include the fixes in a commit. `--diff` with no value compares `HEAD` with the working tree; `check --staged` compares `HEAD` with the index. Settings and local link resolution always use the working tree.
 
 ### Supported source files {#source-files}
 
