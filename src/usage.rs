@@ -81,6 +81,10 @@ pub const GUIDES: &[Guide] = &[
                 description: "作業ツリーのGitの差分で追加・変更した行だけを確認する",
             },
             Example {
+                command: "jafix check --diff=origin/main...HEAD",
+                description: "共通祖先からHEADまでのコミット差分で追加・変更した行だけを確認する",
+            },
+            Example {
                 command: "jafix check --staged",
                 description: "ステージ済みの差分で追加・変更した行だけを確認する",
             },
@@ -134,6 +138,10 @@ pub const GUIDES: &[Guide] = &[
             Example {
                 command: "jafix fix --diff",
                 description: "作業ツリーのGitの差分で追加・変更した行だけを直す",
+            },
+            Example {
+                command: "jafix fix --diff=origin/main",
+                description: "origin/mainから作業ツリーへの差分で追加・変更した行だけを直す",
             },
             Example {
                 command: "jafix fix --diff --dry-run --show-diff",

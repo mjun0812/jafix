@@ -9,7 +9,7 @@ use crate::apply::TargetLines;
 pub struct FileTarget {
     pub path: PathBuf,
     pub lines: TargetLines,
-    pub staged_blob: Option<String>,
+    pub blob: Option<String>,
 }
 
 pub struct Selection {
@@ -17,9 +17,22 @@ pub struct Selection {
     pub files: Vec<FileTarget>,
 }
 
-pub fn select(paths: &[PathBuf], staged: bool) -> Result<Selection, String> {
-    let (root, patch) = diff(paths, staged, "--diff-filter=AMR")?;
+#[derive(Clone, Copy)]
+pub enum Comparison<'a> {
+    Worktree,
+    FromCommit(&'a str),
+    Staged,
+    Commits(&'a str),
+}
+
+pub fn select(paths: &[PathBuf], comparison: Comparison<'_>) -> Result<Selection, String> {
+    let filter = match comparison {
+        Comparison::FromCommit(_) | Comparison::Commits(_) => "--diff-filter=AMRT",
+        Comparison::Worktree | Comparison::Staged => "--diff-filter=AMR",
+    };
+    let (root, patch) = diff(paths, comparison, filter)?;
     let changes = parse(&patch).ok_or("Git差分の対象行を読み取れない")?;
+    let reads_blob = matches!(comparison, Comparison::Staged | Comparison::Commits(_));
     let files = changes
         .into_iter()
         .filter_map(|change| {
@@ -28,7 +41,7 @@ pub fn select(paths: &[PathBuf], staged: bool) -> Result<Selection, String> {
             (!lines.is_empty()).then(|| FileTarget {
                 path,
                 lines: TargetLines::Lines(lines),
-                staged_blob: staged.then(|| blob.to_owned()),
+                blob: reads_blob.then(|| blob.to_owned()),
             })
         })
         .collect();
@@ -42,7 +55,7 @@ pub struct DocumentTarget {
 
 pub fn select_documents(paths: &[PathBuf]) -> Result<(PathBuf, Vec<DocumentTarget>), String> {
     // パス指定で片側が消える前に、リポジトリ全体で改名を検出する。
-    let (root, patch) = diff(&[], false, "--diff-filter=AMDR")?;
+    let (root, patch) = diff(&[], Comparison::Worktree, "--diff-filter=AMDR")?;
     let selected = if paths.is_empty() {
         None
     } else {
@@ -89,7 +102,11 @@ pub fn select_documents(paths: &[PathBuf]) -> Result<(PathBuf, Vec<DocumentTarge
     Ok((root, files))
 }
 
-fn diff(paths: &[PathBuf], staged: bool, filter: &str) -> Result<(PathBuf, Vec<u8>), String> {
+fn diff(
+    paths: &[PathBuf],
+    comparison: Comparison<'_>,
+    filter: &str,
+) -> Result<(PathBuf, Vec<u8>), String> {
     let root = git_output(Command::new("git").args(["rev-parse", "--show-toplevel"]))?;
     let root = git_path(
         root.strip_suffix(b"\n")
@@ -97,9 +114,20 @@ fn diff(paths: &[PathBuf], staged: bool, filter: &str) -> Result<(PathBuf, Vec<u
     )?
     .canonicalize()
     .map_err(|error| format!("Gitのルートを開けない: {error}"))?;
+    let revision = match comparison {
+        Comparison::Worktree => "HEAD".into(),
+        Comparison::FromCommit(base) => resolve_commit(base)?,
+        Comparison::Staged => "--cached".into(),
+        Comparison::Commits(range) => resolve_range(range)?,
+    };
+    let mut command = Command::new("git");
+    if matches!(comparison, Comparison::FromCommit(_)) {
+        // 更新時刻だけが変わったファイルをrawだけに出さないようにする。
+        command.args(["-c", "diff.autoRefreshIndex=true"]);
+    }
     // rawはパスとblob IDをNUL区切りで返し、patchは同じ順に変更後の行番号を返す。
     let patch = git_output(
-        Command::new("git")
+        command
             .args([
                 "--literal-pathspecs",
                 "diff",
@@ -115,12 +143,38 @@ fn diff(paths: &[PathBuf], staged: bool, filter: &str) -> Result<(PathBuf, Vec<u
                 "--find-renames",
                 "--ignore-submodules=all",
                 filter,
-                if staged { "--cached" } else { "HEAD" },
-                "--",
             ])
+            .arg(revision)
+            .arg("--")
             .args(paths),
     )?;
     Ok((root, patch))
+}
+
+fn resolve_range(range: &str) -> Result<String, String> {
+    let invalid = "`--diff=BASE..HEAD`または`--diff=BASE...HEAD`を指定してください";
+    let (before, after) = range.split_once("..").ok_or(invalid)?;
+    let (separator, after) = match after.strip_prefix('.') {
+        Some(after) => ("...", after),
+        None => ("..", after),
+    };
+    if before.is_empty() || after.is_empty() {
+        return Err(invalid.into());
+    }
+    let before = resolve_commit(before)?;
+    let after = resolve_commit(after)?;
+    Ok(format!("{before}{separator}{after}"))
+}
+
+fn resolve_commit(revision: &str) -> Result<String, String> {
+    let output = git_output(Command::new("git").args([
+        "rev-parse",
+        "--verify",
+        "--end-of-options",
+        &format!("{revision}^{{commit}}"),
+    ]))
+    .map_err(|error| format!("リビジョン `{revision}` をコミットとして解決できない: {error}"))?;
+    Ok(String::from_utf8_lossy(&output).trim_end().to_owned())
 }
 
 struct Change<'a> {
@@ -156,6 +210,10 @@ fn parse(patch: &[u8]) -> Option<Vec<Change<'_>>> {
             old_path
         };
 
+        if status == "T" {
+            // ファイル種別の変更はrawでは1件、patchでは削除と追加に分かれる。
+            patch_lines.find(|line| line.starts_with(b"diff --git "))?;
+        }
         let mut lines = Vec::new();
         while let Some(line) = patch_lines.next_if(|line| !line.starts_with(b"diff --git ")) {
             if let Some(header) = line.strip_prefix(b"@@ -") {

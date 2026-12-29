@@ -37,7 +37,7 @@ use crate::baseline::Baseline;
 use crate::config::{Config, Configs};
 use crate::diagnostics::Diagnostic;
 use crate::filter::Ignored;
-use crate::git_diff::{FileTarget, Selection};
+use crate::git_diff::{Comparison, FileTarget, Selection};
 use crate::rules::RuleId;
 use crate::rules::builtin::Preset;
 use crate::rules::general::Links;
@@ -110,6 +110,9 @@ enum Command {
 struct CheckArgs {
     #[command(flatten)]
     files: Files,
+    /// 差分で追加・変更した行を確認する。値なしならHEADと作業ツリー、`=BASE..HEAD` なら2つのコミット、`=BASE...HEAD` なら共通祖先と後ろのコミットを比べる
+    #[arg(long, require_equals = true, value_name = "RANGE")]
+    diff: Option<Option<String>>,
     /// ステージ済みの内容を読み、HEADとの差分にある行だけを確認する
     #[arg(long, conflicts_with = "diff")]
     staged: bool,
@@ -165,6 +168,9 @@ enum OutputFormat {
 struct FixArgs {
     #[command(flatten)]
     files: Files,
+    /// 作業ツリーを読み、差分で追加・変更した行だけを直す。値なしならHEAD、`=BASE` なら指定したコミットと比べる
+    #[arg(long, require_equals = true, value_name = "BASE")]
+    diff: Option<Option<String>>,
     /// 修正したファイルのパスを標準出力に1行ずつ表示する
     #[arg(long, conflicts_with = "show_diff")]
     list: bool,
@@ -187,9 +193,6 @@ struct Files {
     /// 入力の文字コード。既定ではUTF-8、Shift_JISの順に判定する
     #[arg(long, value_enum, default_value = "auto")]
     encoding: InputEncoding,
-    /// 作業ツリーを読み、HEADとの差分にある行だけを対象にする
-    #[arg(long)]
-    diff: bool,
     #[arg(long, help = ALL_LANGUAGES_HELP)]
     all_languages: bool,
     files: Vec<PathBuf>,
@@ -536,15 +539,19 @@ fn file_language(path: String, file: &TextFile, detection: lang::Detection) -> F
 const STDIN_NAME: &str = "<stdin>";
 
 /// ファイルの引数が `-` だけなら、標準入力を校正する。`-` をほかのファイルやGitの差分の選択と並べたら理由を返す
-fn reads_stdin(args: &Files, staged: bool) -> Result<bool, String> {
+fn reads_stdin(args: &Files, comparison: Option<Comparison<'_>>) -> Result<bool, String> {
     if !args.files.iter().any(|path| path.as_os_str() == "-") {
         return Ok(false);
     }
     if args.files.len() > 1 {
         return Err("標準入力を表す `-` は、ほかのファイルと一緒に指定できない".into());
     }
-    if args.diff || staged {
-        let option = if args.diff { "--diff" } else { "--staged" };
+    if let Some(comparison) = comparison {
+        let option = if matches!(comparison, Comparison::Staged) {
+            "--staged"
+        } else {
+            "--diff"
+        };
         return Err(format!("標準入力を表す `-` に {option} は指定できない"));
     }
     Ok(true)
@@ -623,9 +630,9 @@ fn current_dir_config(configs: &mut Configs) -> Result<&Config, String> {
     configs.for_directory(&dir)
 }
 
-fn select_files(args: &Files, staged: bool) -> Result<Selection, String> {
-    if args.diff || staged {
-        return git_diff::select(&args.files, staged);
+fn select_files(args: &Files, comparison: Option<Comparison<'_>>) -> Result<Selection, String> {
+    if let Some(comparison) = comparison {
+        return git_diff::select(&args.files, comparison);
     }
     Ok(Selection {
         root: PathBuf::new(),
@@ -635,7 +642,7 @@ fn select_files(args: &Files, staged: bool) -> Result<Selection, String> {
             .map(|path| FileTarget {
                 path: path.clone(),
                 lines: TargetLines::All,
-                staged_blob: None,
+                blob: None,
             })
             .collect(),
     })
@@ -740,10 +747,15 @@ fn run_check(args: &CheckArgs) -> ExitCode {
 }
 
 fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String> {
-    if args.files.files.is_empty() && !args.files.diff && !args.staged {
+    let comparison = match &args.diff {
+        Some(Some(range)) => Some(Comparison::Commits(range)),
+        Some(None) => Some(Comparison::Worktree),
+        None => args.staged.then_some(Comparison::Staged),
+    };
+    if args.files.files.is_empty() && comparison.is_none() {
         return Err("チェックするファイル、--diff、または --staged を指定してください".into());
     }
-    if reads_stdin(&args.files, args.staged)? {
+    if reads_stdin(&args.files, comparison)? {
         if args.baseline.is_some() || args.write_baseline.is_some() {
             return Err(
                 "ベースラインには標準入力を使えない。校正するファイルを指定してください".into(),
@@ -756,13 +768,14 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         (None, Some(path)) => Some(Baseline::record(path, &args.files.files)?),
         (None, None) => None,
     };
-    let selection = select_files(&args.files, args.staged)?;
+    let selection = select_files(&args.files, comparison)?;
     let mut configs = Configs::load()?;
     for target in &selection.files {
         let path = selection.root.join(&target.path);
         let display_path = target.path.display().to_string();
-        let config = if args.staged {
-            configs.for_staged_path(&path)
+        let reads_blob = target.blob.is_some();
+        let config = if reads_blob {
+            configs.for_git_path(&path)
         } else {
             configs.for_path(&path)
         };
@@ -776,8 +789,8 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
-        let excluded = if args.staged {
-            config.is_staged_path_excluded(&path)
+        let excluded = if reads_blob {
+            config.is_git_path_excluded(&path)
         } else {
             config.is_excluded(&path)
         };
@@ -799,7 +812,7 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         } else {
             None
         };
-        let file = match &target.staged_blob {
+        let file = match &target.blob {
             Some(blob) => git_diff::read_blob(blob).and_then(|bytes| {
                 TextFile::decode(bytes, args.files.encoding).map_err(|error| error.to_string())
             }),
@@ -815,8 +828,8 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
                 continue;
             }
         };
-        let report_excluded = if args.staged {
-            config.is_staged_report_excluded(&path)
+        let report_excluded = if reads_blob {
+            config.is_git_report_excluded(&path)
         } else {
             config.is_report_excluded(&path)
         };
@@ -929,7 +942,12 @@ fn write_location_line(
 
 /// 読み書きや設定の失敗があればexit 2
 fn run_fix(args: &FixArgs) -> ExitCode {
-    match reads_stdin(&args.files, false) {
+    let comparison = match &args.diff {
+        Some(Some(base)) => Some(Comparison::FromCommit(base)),
+        Some(None) => Some(Comparison::Worktree),
+        None => None,
+    };
+    match reads_stdin(&args.files, comparison) {
         Ok(false) => {}
         Ok(true) => {
             return match fix_stdin(args) {
@@ -945,7 +963,7 @@ fn run_fix(args: &FixArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    let selection = match select_files(&args.files, false) {
+    let selection = match select_files(&args.files, comparison) {
         Ok(selection) => selection,
         Err(error) => {
             eprintln!("jafix: {error}");

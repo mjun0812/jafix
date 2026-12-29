@@ -145,7 +145,7 @@ fn usage_describes_arguments() {
     );
 
     let diff = by_long("--diff");
-    assert_eq!(diff["takes_value"], false);
+    assert_eq!(diff["takes_value"], true);
     assert_eq!(diff["possible_values"], serde_json::json!([]));
 
     let files = args.iter().find(|arg| arg["positional"] == true).unwrap();
