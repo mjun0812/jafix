@@ -21,21 +21,21 @@ benchmark:
   linkText: Full benchmark
 features:
   - title: Check and autofix
-    details: check reports findings and fix saves automatic fixes. check --diff lints only lines added or changed in the working tree.
+    details: check reports findings and fix saves automatic fixes. Use check --diff to lint only lines added or changed in a Git diff.
     link: /en/getting-started/quick-start
   - title: Agent hooks
     details: Automatically fixes lines Claude Code or Codex just added or changed in Markdown, then reports remaining findings to the agent.
     link: /en/integrations/hooks
-  - title: Spelling variants and dictionaries (unreleased)
+  - title: Spelling variants and dictionaries
     details: Use jafix variants to see counts and locations for each spelling. Choose a preferred spelling to generate a prh dictionary.
     link: /en/guides/custom-rules#variants
-  - title: Baselines (unreleased)
+  - title: Baselines
     details: Save existing findings with check --write-baseline. Use check --baseline to report only new findings.
     link: /en/guides/usage#baseline
-  - title: Review changes in meaning (unreleased)
+  - title: Review changes in meaning
     details: Use jafix diff to compare drafts and review changes to numbers, conditions, and other details.
     link: /en/guides/usage#meaning-diff
-  - title: Check Japanese in source files (unreleased)
+  - title: Check Japanese in source files
     details: Use check to locate findings in comments and static strings by line and column. Edit the source files by hand.
     link: /en/guides/usage#source-prose
 ---
