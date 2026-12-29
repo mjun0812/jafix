@@ -1,6 +1,6 @@
 import { useFrontmatter } from '@rspress/core/runtime'
 import { HomeLayout as BasicHomeLayout, Link } from '@rspress/core/theme-original'
-import { ArrowRight, ArrowUpRight, ListChecks, SpellCheck, Webhook } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, ClipboardCheck, FileCode, FileDiff, ListChecks, SpellCheck, Webhook } from 'lucide-react'
 import HomeBenchmark from './HomeBenchmark.jsx'
 import HomeBenchmarkChart from './HomeBenchmarkChart.jsx'
 import HomeTerminal from './HomeTerminal.jsx'
@@ -10,7 +10,7 @@ import './rule-examples.css'
 
 export * from '@rspress/core/theme-original'
 
-const featureIcons = [SpellCheck, Webhook]
+const featureIcons = [SpellCheck, Webhook, BookOpen, ClipboardCheck, FileDiff, FileCode]
 
 export function HomeLayout() {
   const { hero, features } = useFrontmatter().frontmatter

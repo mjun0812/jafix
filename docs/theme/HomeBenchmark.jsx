@@ -14,8 +14,9 @@ export default function HomeBenchmark() {
           <ArrowRight />
         </Link>
       </div>
+      <p id="benchmark-conditions" className="home-benchmark-conditions">{benchmark.conditions}</p>
       <div className="home-benchmark-table">
-        <table aria-labelledby="benchmark-title">
+        <table aria-labelledby="benchmark-title" aria-describedby="benchmark-conditions">
           <thead>
             <tr>
               <th scope="col">{benchmark.sizeLabel}</th>
