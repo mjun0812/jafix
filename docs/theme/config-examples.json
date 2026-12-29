@@ -1,0 +1,1025 @@
+{
+  "typography.brackets": {
+    "kind": "fix",
+    "before": [
+      "共通設定",
+      [
+        "（",
+        "hit"
+      ],
+      "すべてのプロジェクトで使う",
+      [
+        "）",
+        "hit"
+      ],
+      "に書きます。"
+    ],
+    "after": [
+      "共通設定",
+      [
+        "(",
+        "hit"
+      ],
+      "すべてのプロジェクトで使う",
+      [
+        ")",
+        "hit"
+      ],
+      "に書きます。"
+    ],
+    "option": "{ prefer = \"半角\" }"
+  },
+  "typography.spacing": {
+    "kind": "fix",
+    "before": [
+      "jafix",
+      [
+        " ",
+        "space-hit"
+      ],
+      "は",
+      [
+        " ",
+        "space-hit"
+      ],
+      "Claude Code",
+      [
+        " ",
+        "space-hit"
+      ],
+      "の",
+      [
+        " ",
+        "space-hit"
+      ],
+      "hook",
+      [
+        " ",
+        "space-hit"
+      ],
+      "から動かせます。"
+    ],
+    "after": [
+      "jafixはClaude Codeのhookから動かせます。"
+    ],
+    "option": "{ outer = true }"
+  },
+  "typography.inline-spacing": {
+    "kind": "fix",
+    "before": [
+      "設定は",
+      [
+        " ",
+        "space-hit"
+      ],
+      "`config.toml`",
+      [
+        " ",
+        "space-hit"
+      ],
+      "に書きます。"
+    ],
+    "after": [
+      "設定は`config.toml`に書きます。"
+    ],
+    "option": "{ code = true }"
+  },
+  "typography.alphabet-width": {
+    "kind": "fix",
+    "before": [
+      "ビルドは",
+      [
+        "Ｒｕｓｔ",
+        "hit"
+      ],
+      "製のCLIで行います。"
+    ],
+    "after": [
+      "ビルドは",
+      [
+        "Rust",
+        "hit"
+      ],
+      "製のCLIで行います。"
+    ]
+  },
+  "typography.katakana": {
+    "kind": "fix",
+    "before": [
+      [
+        "ｻｰﾊﾞｰ",
+        "hit"
+      ],
+      "の設定",
+      [
+        "ﾌｧｲﾙ",
+        "hit"
+      ],
+      "を更新します。"
+    ],
+    "after": [
+      [
+        "サーバー",
+        "hit"
+      ],
+      "の設定",
+      [
+        "ファイル",
+        "hit"
+      ],
+      "を更新します。"
+    ],
+    "option": "{ width = true }"
+  },
+  "characters.number": {
+    "kind": "report",
+    "segments": [
+      "テストを",
+      [
+        "二回",
+        "hit"
+      ],
+      "実行し、結果を3件記録します。"
+    ],
+    "option": "{ notation = true }"
+  },
+  "characters.number-conversion": {
+    "kind": "report",
+    "segments": [
+      "参加者は",
+      [
+        "3万人(3,000人)",
+        "hit"
+      ],
+      "です。"
+    ]
+  },
+  "characters.number-range-consistency": {
+    "kind": "report",
+    "segments": [
+      [
+        "100件以上50件以下",
+        "hit"
+      ],
+      "を対象にします。"
+    ]
+  },
+  "characters.common-kanji": {
+    "kind": "report",
+    "segments": [
+      "処理の",
+      [
+        "顛",
+        "hit"
+      ],
+      "末をログに残します。"
+    ]
+  },
+  "characters.hiragana": {
+    "kind": "report",
+    "segments": [
+      "レビューを頂きました。設定を確認して",
+      [
+        "頂き",
+        "hit"
+      ],
+      "たいです。"
+    ],
+    "option": "{ auxiliary = true }"
+  },
+  "characters.kangxi-radicals": {
+    "kind": "fix",
+    "before": [
+      [
+        "⽂",
+        "hit"
+      ],
+      "字コードはUTF-8にそろえます。"
+    ],
+    "after": [
+      [
+        "文",
+        "hit"
+      ],
+      "字コードはUTF-8にそろえます。"
+    ]
+  },
+  "characters.katakana-lookalikes": {
+    "kind": "report",
+    "segments": [
+      "ファイルをダウン",
+      [
+        "口",
+        "hit"
+      ],
+      "ードします。"
+    ]
+  },
+  "characters.normalization": {
+    "kind": "fix",
+    "before": [
+      [
+        "パ",
+        "hit"
+      ],
+      "ッケー",
+      [
+        "ジ",
+        "hit"
+      ],
+      "を更新します。"
+    ],
+    "after": [
+      [
+        "パ",
+        "hit"
+      ],
+      "ッケー",
+      [
+        "ジ",
+        "hit"
+      ],
+      "を更新します。"
+    ]
+  },
+  "characters.invisible": {
+    "kind": "fix",
+    "before": [
+      "貼り付けたコマンド",
+      [
+        "U+007F",
+        "code-hit"
+      ],
+      "を実行します。"
+    ],
+    "after": [
+      "貼り付けたコマンドを実行します。"
+    ],
+    "option": "{ control = true }"
+  },
+  "characters.unnatural-alphabet": {
+    "kind": "report",
+    "segments": [
+      "C言語のプロジェクトを",
+      [
+        "g",
+        "hit"
+      ],
+      "ビルドします。"
+    ]
+  },
+  "characters.script-ratio": {
+    "kind": "report",
+    "segments": [
+      [
+        "手順を読み、テストを実行します。",
+        "hit"
+      ]
+    ],
+    "option": "{ minCharacters = 10 }"
+  },
+  "punctuation.period": {
+    "kind": "report",
+    "segments": [
+      "- 設定ファイルを保存します",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      "次にテストを実行しま",
+      [
+        "す",
+        "hit"
+      ]
+    ],
+    "option": "{ paragraph = true }"
+  },
+  "punctuation.marks": {
+    "kind": "report",
+    "segments": [
+      "config.toml を読み込み",
+      [
+        ",",
+        "hit"
+      ],
+      "ビルドします。"
+    ],
+    "option": "{ japanese = true }"
+  },
+  "punctuation.comma-count": {
+    "kind": "report",
+    "segments": [
+      "対応する拡張子は md,txt,rst,adoc",
+      [
+        ",",
+        "hit"
+      ],
+      "org です。"
+    ],
+    "option": "{ ascii = true }"
+  },
+  "punctuation.short-topic-comma": {
+    "kind": "report",
+    "segments": [
+      "この設定は",
+      [
+        "、",
+        "hit"
+      ],
+      "既定で有効です。",
+      [
+        "↵",
+        "guide"
+      ],
+      "ビルド設定の変更は、再起動後に反映されます。"
+    ]
+  },
+  "punctuation.sentence-marks": {
+    "kind": "report",
+    "segments": [
+      "詳細は https://example.com/?id=1 にあります。ビルドが通りました",
+      [
+        "！",
+        "hit"
+      ]
+    ],
+    "option": "{ prohibit = true }"
+  },
+  "punctuation.dash": {
+    "kind": "report",
+    "segments": [
+      "原因は設定ミスだった",
+      [
+        "——",
+        "hit"
+      ],
+      "単純な話だ。"
+    ],
+    "option": "{ decoration = true }"
+  },
+  "sentence.length": {
+    "kind": "report",
+    "segments": [
+      "設定を変更します。",
+      [
+        "この値は次回のビルドから、すべてのテストとキャッシュに反映されます。",
+        "hit"
+      ]
+    ],
+    "option": "{ max = 30 }"
+  },
+  "sentence.kanji-run": {
+    "kind": "report",
+    "segments": [
+      [
+        "形態素解析辞書",
+        "hit"
+      ],
+      "を読み込み、文字列変換を行います。"
+    ]
+  },
+  "sentence.style": {
+    "kind": "report",
+    "segments": [
+      "設定ファイルは不要です。キャッシュは任意",
+      [
+        "である",
+        "hit"
+      ],
+      "。"
+    ],
+    "option": "{ consistency = true }"
+  },
+  "sentence.repetition": {
+    "kind": "report",
+    "segments": [
+      "この関数は引数",
+      [
+        "は",
+        "hit"
+      ],
+      "受け取りません。この関数は、戻り値は返しません。"
+    ],
+    "option": "{ particles = true }"
+  },
+  "sentence.successive-word": {
+    "kind": "report",
+    "segments": [
+      "設定ファイルを",
+      [
+        "を",
+        "hit"
+      ],
+      "読み込みます。"
+    ]
+  },
+  "sentence.double-negative": {
+    "kind": "report",
+    "segments": [
+      "この関数は非推奨だが、使えないことも",
+      [
+        "ない",
+        "hit"
+      ],
+      "。"
+    ]
+  },
+  "sentence.inflection": {
+    "kind": "report",
+    "segments": [
+      "処理",
+      [
+        "してます",
+        "hit"
+      ],
+      "。本を",
+      [
+        "読んでました",
+        "hit"
+      ],
+      "。履歴もここから見",
+      [
+        "れ",
+        "hit"
+      ],
+      "ます。"
+    ],
+    "option": "{ i = true, ra = true }"
+  },
+  "sentence.enumeration": {
+    "kind": "report",
+    "segments": [
+      "テストが通りました。",
+      [
+        "速い。軽い。安い。",
+        "hit"
+      ]
+    ],
+    "option": "{ fragments = true }"
+  },
+  "sentence.particles": {
+    "kind": "report",
+    "segments": [
+      "ファイル",
+      [
+        "をに",
+        "hit"
+      ],
+      "保存する。",
+      [
+        "↵",
+        "guide"
+      ],
+      "この機能",
+      [
+        "を",
+        "hit"
+      ],
+      "依存しています。"
+    ],
+    "option": "{ sequence = true, case = true }"
+  },
+  "sentence.negative-agreement": {
+    "kind": "report",
+    "segments": [
+      "管理者",
+      [
+        "しか",
+        "hit"
+      ],
+      "実行できます。",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "決して",
+        "hit"
+      ],
+      "削除します。",
+      [
+        "めったに",
+        "hit"
+      ],
+      "発生します。"
+    ]
+  },
+  "sentence.parallelism": {
+    "kind": "report",
+    "segments": [
+      "データの",
+      [
+        "取得と保存する",
+        "hit"
+      ],
+      "ことができます。",
+      [
+        "↵",
+        "guide"
+      ],
+      "ファイルを開いたり、",
+      [
+        "編集します",
+        "hit"
+      ],
+      "。"
+    ],
+    "option": "{ forms = true, tari = true }"
+  },
+  "sentence.subject-predicate": {
+    "kind": "report",
+    "segments": [
+      "この機能の",
+      [
+        "目的は、処理時間を短縮します",
+        "hit"
+      ],
+      "。"
+    ]
+  },
+  "sentence.genitive-chain": {
+    "kind": "report",
+    "segments": [
+      [
+        "利用者のアカウントの設定の変更の履歴",
+        "hit"
+      ],
+      "を確認します。"
+    ]
+  },
+  "sentence.relative-clause": {
+    "kind": "report",
+    "segments": [
+      [
+        "担当者が昨年の会議で各部署からの要望を整理していた資料",
+        "hit"
+      ],
+      "を配ります。"
+    ],
+    "option": "{ max = 20 }"
+  },
+  "sentence.subject-distance": {
+    "kind": "report",
+    "segments": [
+      [
+        "担当者が昨日の会議で各部署の月別の集計結果を確認し",
+        "hit"
+      ],
+      "ました。"
+    ],
+    "option": "{ max = 15 }"
+  },
+  "sentence.predicate-count": {
+    "kind": "report",
+    "segments": [
+      [
+        "資料を読み、内容を書き、誤字を直し、提出し",
+        "hit"
+      ],
+      "ます。"
+    ]
+  },
+  "wording.misuse": {
+    "kind": "report",
+    "segments": [
+      "接続を",
+      [
+        "確率",
+        "hit"
+      ],
+      "した後、障害の発生",
+      [
+        "確立",
+        "hit"
+      ],
+      "を求めます。",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "歯に絹を着せず",
+        "hit"
+      ],
+      "に話す。"
+    ]
+  },
+  "wording.double-honorific": {
+    "kind": "report",
+    "segments": [
+      "資料を",
+      [
+        "ご覧になられました",
+        "hit"
+      ],
+      "。手紙をお読みになりました。"
+    ]
+  },
+  "wording.okurigana": {
+    "kind": "report",
+    "segments": [
+      "式を行な",
+      [
+        "な",
+        "hit"
+      ],
+      "う。荷物を受け取",
+      [
+        "た",
+        "hit"
+      ],
+      "。"
+    ]
+  },
+  "wording.redundancy": {
+    "kind": "report",
+    "segments": [
+      "設定は変更",
+      [
+        "することができます",
+        "hit"
+      ],
+      "。",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "あらかじめ事前に",
+        "hit"
+      ],
+      "登録する。"
+    ]
+  },
+  "wording.hedging": {
+    "kind": "report",
+    "segments": [
+      "この修正で直ると",
+      [
+        "思います",
+        "hit"
+      ],
+      "。別の原因",
+      [
+        "かも",
+        "hit"
+      ],
+      "しれません。"
+    ],
+    "option": "{ weak = true }"
+  },
+  "wording.verbal-noun": {
+    "kind": "report",
+    "segments": [
+      "ビルド結果",
+      [
+        "の確かめ",
+        "hit"
+      ],
+      "を行います。"
+    ]
+  },
+  "wording.synonyms": {
+    "kind": "report",
+    "segments": [
+      [
+        "サーバ",
+        "hit"
+      ],
+      "を起動します。次に",
+      [
+        "サーバー",
+        "hit"
+      ],
+      "を停止します。"
+    ]
+  },
+  "wording.technical-style": {
+    "kind": "report",
+    "segments": [
+      [
+        "まず最初に",
+        "hit"
+      ],
+      "設定を変更",
+      [
+        "することができます",
+        "hit"
+      ],
+      "。"
+    ]
+  },
+  "wording.demonstratives": {
+    "kind": "report",
+    "segments": [
+      "これを読みます。それは",
+      [
+        "当該",
+        "hit"
+      ],
+      "の資料です。"
+    ]
+  },
+  "paragraph.repeated-opening": {
+    "kind": "report",
+    "segments": [
+      "まず、資料を読みます。",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "まず",
+        "hit"
+      ],
+      "、時間を決めます。"
+    ]
+  },
+  "expression.ai-vocabulary": {
+    "kind": "report",
+    "segments": [
+      [
+        "死活",
+        "hit"
+      ],
+      "監視で通信",
+      [
+        "経路",
+        "hit"
+      ],
+      "を確認します。"
+    ],
+    "option": "{ words = true }"
+  },
+  "expression.boilerplate": {
+    "kind": "report",
+    "segments": [
+      [
+        "重要なのは",
+        "hit"
+      ],
+      "、設定を保存することです。",
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "いかがでしたでしょうか",
+        "hit"
+      ],
+      "。"
+    ],
+    "option": "{ filler = true }"
+  },
+  "expression.draft-residue": {
+    "kind": "report",
+    "segments": [
+      [
+        "この記事ではAPIは扱いません。",
+        "hit"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      "この記事ではUIは扱いません。[UI編](ui.md)を参照。"
+    ],
+    "option": "{ instruction = true }"
+  },
+  "markdown.emphasis": {
+    "kind": "fix",
+    "before": [
+      "この値は**",
+      [
+        "「",
+        "hit"
+      ],
+      "必須",
+      [
+        "」",
+        "hit"
+      ],
+      "**です。"
+    ],
+    "after": [
+      "この値は",
+      [
+        "「",
+        "hit"
+      ],
+      "**必須**",
+      [
+        "」",
+        "hit"
+      ],
+      "です。"
+    ],
+    "option": "{ bold = true }"
+  },
+  "markdown.colon": {
+    "kind": "report",
+    "segments": [
+      "次のコマンドを実行します",
+      [
+        ":",
+        "hit"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      "```sh",
+      [
+        "↵",
+        "guide"
+      ],
+      "cargo test",
+      [
+        "↵",
+        "guide"
+      ],
+      "```"
+    ]
+  },
+  "markdown.date-weekday-mismatch": {
+    "kind": "report",
+    "segments": [
+      "候補は2026年12月1日(火)と2026年12月4日(",
+      [
+        "木",
+        "hit"
+      ],
+      ")です。"
+    ]
+  },
+  "markdown.date-consistency": {
+    "kind": "report",
+    "segments": [
+      "締め切りは",
+      [
+        "2026年2月29日",
+        "hit"
+      ],
+      "です。"
+    ]
+  },
+  "markdown.list-count-mismatch": {
+    "kind": "report",
+    "segments": [
+      "次の",
+      [
+        "3つを確認します。",
+        "hit"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      [
+        "↵",
+        "guide"
+      ],
+      "- 設定",
+      [
+        "↵",
+        "guide"
+      ],
+      "- 入力",
+      [
+        "↵",
+        "guide"
+      ],
+      "- 出力",
+      [
+        "↵",
+        "guide"
+      ],
+      "- ログ"
+    ]
+  },
+  "english.terminology": {
+    "kind": "fix",
+    "before": [
+      "Build the front",
+      [
+        "-",
+        "hit"
+      ],
+      "end on github."
+    ],
+    "after": [
+      "Build the frontend on github."
+    ],
+    "option": "{ terms = [['front[- ]end(\\w*)', 'frontend$1']] }"
+  },
+  "english.spelling": {
+    "kind": "report",
+    "segments": [
+      "Install the ",
+      [
+        "pacakge",
+        "hit"
+      ],
+      " before the build."
+    ],
+    "option": "{ dictionary = true }"
+  },
+  "english.write-good": {
+    "kind": "report",
+    "segments": [
+      "The ",
+      [
+        "very",
+        "hit"
+      ],
+      " simple file ",
+      [
+        "was",
+        "hit"
+      ],
+      [
+        " ",
+        "space-hit"
+      ],
+      [
+        "read",
+        "hit"
+      ],
+      " by the CLI."
+    ]
+  },
+  "custom.prh": {
+    "kind": "fix",
+    "before": [
+      [
+        "ユーザ",
+        "hit"
+      ],
+      "の設定を、",
+      [
+        "ユーザー",
+        "hit"
+      ],
+      "ごとに保存します。"
+    ],
+    "after": [
+      [
+        "利用者",
+        "hit"
+      ],
+      "の設定を、",
+      [
+        "利用者",
+        "hit"
+      ],
+      "ごとに保存します。"
+    ],
+    "option": "{ ruleContents = ['''\nrules:\n  - expected: 利用者\n    pattern: /ユーザー?/\n'''] }"
+  },
+  "custom.pattern": {
+    "kind": "fix",
+    "before": [
+      "開始は2026",
+      [
+        "/",
+        "hit"
+      ],
+      "12",
+      [
+        "/",
+        "hit"
+      ],
+      "01、終了は12/04です。"
+    ],
+    "after": [
+      "開始は2026",
+      [
+        "-",
+        "hit"
+      ],
+      "12",
+      [
+        "-",
+        "hit"
+      ],
+      "01、終了は12/04です。"
+    ],
+    "option": "{ patterns = [{ message = \"日付はYYYY-MM-DDで書く\", pattern = '/(\\d{4})/(\\d{2})/(\\d{2})/', replace = \"$1-$2-$3\" }] }"
+  }
+}

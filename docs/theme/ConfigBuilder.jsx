@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useLang } from '@rspress/core/runtime'
 import { Badge, Link } from '@rspress/core/theme'
 import { catalog } from './config-catalog.mjs'
+import ruleExamples from './config-examples.json'
 import { setRule as updateRule, hasRelativeGlob, inputLines, fromToml, selectedPresetStates, toToml } from './config-toml.mjs'
 import './ConfigBuilder.css'
 
@@ -41,6 +42,9 @@ const labels = {
     disabled: '無効',
     fix: '修正',
     report: '指摘',
+    exampleBefore: '修正前',
+    exampleAfter: '修正後',
+    exampleOption: (option) => `設定例: ${option}`,
     needsOptions: '有効にするには辞書やパターンを設定ファイルに書いてください。',
     sentenceMax: '文の長さの上限',
     exclusions: '除外とfilter',
@@ -94,6 +98,9 @@ const labels = {
     disabled: 'Disabled',
     fix: 'Fix',
     report: 'Report',
+    exampleBefore: 'Before',
+    exampleAfter: 'After',
+    exampleOption: (option) => `With ${option}`,
     needsOptions: 'To enable this rule, add its dictionary or patterns to the configuration file.',
     sentenceMax: 'Maximum sentence length',
     exclusions: 'Exclusions and filters',
@@ -257,6 +264,7 @@ export default function ConfigBuilder() {
         {group.rules.map((rule) => {
           const requiresOptions = rulesWithRequiredOptions.has(rule.id) && typeof original.rules?.custom?.[rule.id.split('.')[1]] !== 'object'
           const toggleLabel = requiresOptions ? text.disable : text.enable
+          const example = ruleExamples[rule.id]
           return (
             <div key={rule.id} className="config-rule">
               <div>
@@ -269,6 +277,28 @@ export default function ConfigBuilder() {
                   <span>{isRuleEnabled(rule) ? text.enabled : text.disabled}</span>
                 </p>
                 <p>{rule.description}</p>
+                {example && (
+                  <div className="config-rule-example">
+                    {example.kind === 'fix' ? (
+                      <div className="config-example-fix">
+                        <span className="config-example-text" aria-label={text.exampleBefore}>
+                          {renderExampleSegments(example.before, 'del')}
+                        </span>
+                        <span className="config-example-arrow" aria-hidden="true">→</span>
+                        <span className="config-example-text" aria-label={text.exampleAfter}>
+                          {renderExampleSegments(example.after, 'add')}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="config-example-text">
+                        {renderExampleSegments(example.segments, 'del')}
+                      </div>
+                    )}
+                    {example.option && (
+                      <span className="config-example-option">{text.exampleOption(example.option)}</span>
+                    )}
+                  </div>
+                )}
                 {requiresOptions && <p>{text.needsOptions}</p>}
               </div>
               <div className="config-rule-controls">
@@ -454,4 +484,17 @@ export default function ConfigBuilder() {
       </section>
     </div>
   )
+}
+
+function renderExampleSegments(segments, tone) {
+  return segments.map((part, index) => {
+    if (typeof part === 'string') return part
+    const [chunk, tag] = part
+    if (tag === 'hit') return <mark key={index} className={`config-example-${tone}`}>{chunk}</mark>
+    if (tag === 'space-hit') return <mark key={index} className={`config-example-${tone} config-example-space`}>{chunk}</mark>
+    if (tag === 'code-hit') return <mark key={index} className={`config-example-${tone} config-example-code`}>{chunk}</mark>
+    if (tag === 'code') return <span key={index} className="config-example-code">{chunk}</span>
+    if (tag === 'guide') return <span key={index} className="config-example-guide">{chunk}</span>
+    return chunk
+  })
 }

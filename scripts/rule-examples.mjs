@@ -154,6 +154,7 @@ try {
   } else {
     checkCoverage(rules)
     files.set('docs/theme/config-presets.json', `${JSON.stringify(presetStates(rules), null, 2)}\n`)
+    files.set('docs/theme/config-examples.json', `${JSON.stringify(compactExamples(), null, 2)}\n`)
     for (const lang of Object.keys(LANGS)) {
       const descriptions = descriptionsIn(lang)
       const heights = new Map()
@@ -205,6 +206,49 @@ function presetStates(rules) {
   const { rules: configured } = JSON.parse(run(['rules', '--output-format', 'json']))
   const grouped = configured.filter(({ id, enabled }) => selectable.includes(id) && !enabled).map(({ id }) => id)
   return { rules: ids, grouped, presets }
+}
+
+function compactExamples() {
+  const result = {}
+  for (const example of examples) {
+    const entry = { kind: example.kind }
+    if (example.kind === 'fix') {
+      const [removed, added] = diff(graphemes(example.text), graphemes(example.fixed))
+      entry.before = compactSegments(example.text, removed)
+      entry.after = compactSegments(example.fixed, added)
+    } else {
+      entry.segments = compactSegments(example.text, example.marked)
+    }
+    if (example.value) entry.option = example.value
+    result[example.rule] = entry
+  }
+  return result
+}
+
+function compactSegments(text, hitSet) {
+  const parts = []
+  const push = (chunk, tag) => {
+    const prev = parts.at(-1)
+    if (!tag) {
+      if (typeof prev === 'string') parts[parts.length - 1] = prev + chunk
+      else parts.push(chunk)
+      return
+    }
+    if (Array.isArray(prev) && prev[1] === tag && (tag === 'hit' || tag === 'space-hit')) {
+      prev[0] += chunk
+      return
+    }
+    parts.push([chunk, tag])
+  }
+  graphemes(text).forEach((grapheme, position) => {
+    const hit = hitSet.has(position)
+    const cell = cellOf(grapheme)
+    if (cell.type === 'code') push(cell.label, hit ? 'code-hit' : 'code')
+    else if (cell.type === 'newline') push('↵', hit ? 'hit' : 'guide')
+    else if (cell.type === 'space') push(grapheme, hit ? 'space-hit' : null)
+    else push(grapheme, hit ? 'hit' : null)
+  })
+  return parts
 }
 
 // 例文を、そのルールだけを有効にした設定で確かめる。ほかのルールの指摘が混ざると、画像がそのルールの効果を表さなくなる
