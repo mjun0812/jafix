@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parse } from 'smol-toml'
 import { fromToml, setRule, selectedPresetStates, toToml } from '../docs/theme/config-toml.mjs'
@@ -131,4 +132,20 @@ typography.brackets = { prefer = "全角", outer = false }`
   const config = fromToml(source)
   assert.deepEqual(Object.values(config.rules), [true, true, true, true])
   assert.deepEqual(parse(toToml(config)), parse(source))
+})
+
+test('config-examples covers rule examples with valid highlight segments', () => {
+  const source = JSON.parse(readFileSync(new URL('../docs/rule-examples/examples.json', import.meta.url), 'utf8'))
+  const examples = JSON.parse(readFileSync(new URL('../docs/theme/config-examples.json', import.meta.url), 'utf8'))
+  const expectedIds = source.sections.flatMap((section) => section.rules.map(({ rule }) => rule))
+  assert.deepEqual(Object.keys(examples).sort(), expectedIds.sort())
+  for (const [id, entry] of Object.entries(examples)) {
+    if (entry.kind === 'fix') {
+      assert(Array.isArray(entry.before) && entry.before.length > 0, `${id}: before`)
+      assert(Array.isArray(entry.after) && entry.after.length > 0, `${id}: after`)
+    } else {
+      assert.equal(entry.kind, 'report', id)
+      assert(Array.isArray(entry.segments) && entry.segments.length > 0, `${id}: segments`)
+    }
+  }
 })
