@@ -1,35 +1,27 @@
 # ルールのオプション
 
-設定ファイルの`[rules]`に指定できるオプションと既定値を、ルール一覧と同じ分野順で示します。実際に使われる値はプリセットやルールの指定によって変わります。 [設定とプリセット](../guides/configuration.md#rules) · [ルール一覧](../rules/index.md) · [ルールの例](../rules/examples.mdx)
+`[rules]`のオプションと既定値を分野順に示します。パス指定は相対パスなら設定ファイル基準、`~/`はホームディレクトリに展開します。[設定とプリセット](../guides/configuration.md#rules) · [ルール一覧](../rules/index.md) · [ルールの例](../rules/examples.mdx)
 
 ## 目的別の設定項目 {#groups}
 
-ルールに`true`を指定すると全項目が有効になり、`false`で全項目が無効になります。表を指定すると、presetや共通設定で有効だった項目も含めて、書いた項目だけを選び直します。たとえば次の設定では、コードとリンクの前後だけを調べます。
+ルールに`true`で全項目有効、`false`で全項目無効になります。表(ドット区切りキー含む)を指定すると書いた項目のみ有効になり、省略項目は既定やプリセットで有効でも無効になります。
 
 ```toml
 [rules]
 typography.inline-spacing = { code = true, link = true }
 ```
 
-`jafix rules`は1項目でも有効ならルールを「有効」と表示します。指摘と無効化コメントには、「分野.ルール」の2階層のIDを使います。たとえば`typography.inline-spacing`を無効にするとコードとリンクの両方が対象外になります。
-
-同じ箇所に複数の判定が当たる場合、閉じ忘れは文単位の判定を、ひらがな表記は品詞を示す指摘を優先します。禁止した感嘆符や疑問符には、字幅や直後の空白を指摘しません。
+`jafix rules`は1項目でも有効なら「有効」と表示します。指摘・無効化コメントは2階層の「分野.ルール」IDを使います。同箇所に複数判定が当たる場合、閉じ忘れは文単位判定、ひらがな表記は品詞判定を優先し、禁止した感嘆符・疑問符には字幅や直後の空白を指摘しません。
 
 ### 丸括弧の字幅とAI語の選び方
 
-`typography.brackets = true`は丸括弧を半角に直し、ほかの括弧の判定も有効にします。和文の半角丸括弧を指摘するには`prefer = "全角"`を選びます。字幅を調べない場合は表から`prefer`を省きます。次の例では和文の丸括弧と括弧の外側の空白、閉じ忘れを調べ、AI語は語彙と言い回しだけを指摘します。
+`typography.brackets = true`は丸括弧を半角化し、ほかの括弧判定も有効にします。和文の半角丸括弧を指摘するには`prefer = "全角"`、字幅不問なら`prefer`を省略します。
 
 ```toml
 [rules]
 typography.brackets = { prefer = "全角", outer = true, sentence = true }
 expression.ai-vocabulary = { words = true, phrases = true }
 ```
-
-### 判定ごとの設定キー
-
-ドットで区切ったキーも、`[rules.characters.invisible.control]`のような見出しも表を作ります。以下の例で1項目だけを書くと、同じルールのほかの判定は既定やプリセット、共通設定で有効でも無効になります。たとえば`typography.brackets.outer = false`だけを書くと、括弧の判定はすべて止まります。残したい判定も同じ表に書いてください。
-
-各分野の節に、その分野の設定キー一覧とオプション詳細をまとめています。
 
 ## 括弧・空白・字幅 {#spacing}
 
@@ -48,10 +40,10 @@ expression.ai-vocabulary = { words = true, phrases = true }
 | `typography.brackets.sentence` | 対になる括弧や引用符の片方が欠けている箇所を指摘する | `technical` |
 | `typography.brackets.spacing` | 対象の括弧の内側と外側の空白を削除する | - |
 | `typography.brackets.square` | 和文の半角角括弧を指摘する | - |
-| [`typography.inline-spacing.code`](#ja-inline-spacing-code) | 日本語の文字とインラインコードの間の空白を、前後それぞれの設定に従って扱う | - |
-| [`typography.inline-spacing.emphasis`](#ja-inline-spacing-emphasis) | 日本語の文字と強調の間の空白を、前後それぞれの設定に従って扱う | - |
-| [`typography.inline-spacing.link`](#ja-inline-spacing-link) | 日本語の文字とリンクの間の空白を、前後それぞれの設定に従って扱う | - |
-| [`typography.inline-spacing.strong`](#ja-inline-spacing-strong) | 日本語の文字と太字の間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.code`](#ja-inline-spacing) | 日本語の文字とインラインコードの間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.emphasis`](#ja-inline-spacing) | 日本語の文字と強調の間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.link`](#ja-inline-spacing) | 日本語の文字とリンクの間の空白を、前後それぞれの設定に従って扱う | - |
+| [`typography.inline-spacing.strong`](#ja-inline-spacing) | 日本語の文字と太字の間の空白を、前後それぞれの設定に従って扱う | - |
 | `typography.katakana.longVowel` | カタカナ語の末尾の長音表記を辞書に従って指摘する | - |
 | `typography.katakana.middleDot` | 半角の中黒を全角にする | - |
 | `typography.katakana.spacing` | カタカナ語を全角空白で区切ると指摘する | - |
@@ -77,21 +69,9 @@ expression.ai-vocabulary = { words = true, phrases = true }
 
 `lintStyledNode`を`true`にすると、見出しや強調などの本文も判定します。`allows`は、判定する並びの先頭が[パターン記法](./config.md#patterns)の一致範囲にあれば、その箇所を外す設定です。
 
-### `typography.inline-spacing.code` {#ja-inline-spacing-code}
+### `typography.inline-spacing.{code,emphasis,link,strong}` {#ja-inline-spacing}
 
-インラインコードの手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
-
-### `typography.inline-spacing.emphasis` {#ja-inline-spacing-emphasis}
-
-強調の手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
-
-### `typography.inline-spacing.link` {#ja-inline-spacing-link}
-
-リンクの手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
-
-### `typography.inline-spacing.strong` {#ja-inline-spacing-strong}
-
-太字の手前は`before`、直後は`after`で指定します。既定値はどちらも`false`です。
+4項目とも手前を`before`、直後を`after`で指定します(既定はいずれも`false`=空白削除、`true`=空白を要求)。
 
 ### `typography.alphabet-width` {#alphabet-width}
 
@@ -122,15 +102,11 @@ expression.ai-vocabulary = { words = true, phrases = true }
 
 ### `characters.katakana-lookalikes` {#katakana-lookalikes}
 
-`characters.katakana-lookalikes = true`で有効にします。既定値は`false`です。
-
-カタカナ語の辞書に基づき、漢字の「口・力・工・夕・二・一」に対して「ロ・カ・エ・タ・ニ・ー」を候補に出します。たとえば「ダウン口ード」の「口」や「エラ一処理」の「一」を指摘します。「窓口サービス」の「口」や、「サーバ一台」「サーバ一か所」のように「サーバ」に続く登録済みの数量表現の「一」は対象外です。
+カタカナ語辞書に基づき、漢字「口・力・工・夕・二・一」に対して「ロ・カ・エ・タ・ニ・ー」を候補に出します(例: 「ダウン口ード」「エラ一処理」)。「窓口サービス」の「口」や、「サーバ一台」「サーバ一か所」など登録済み数量表現の「一」は対象外です。
 
 ### `characters.hiragana.auxiliary` {#ja-hiragana-auxiliary}
 
-`rulePath`にYAMLファイルのパスを書くと、組み込みの辞書を置き換えます。省くと組み込みの辞書を使います。相対パスは設定ファイルのあるディレクトリを基準にし、`~/`はホームディレクトリに展開します。
-
-`rulePath`の辞書はtextlintと同じ形のYAMLです。
+`rulePath`にYAMLパスを指定すると組み込み辞書を置き換えます(省略時は組み込み辞書)。textlint互換のYAML形式です。
 
 ```yaml
 message: ひらがなで書く補助動詞
@@ -150,7 +126,7 @@ dict:
 
 ### `characters.hiragana.adverb` {#ja-hiragana-adverb}
 
-`rulePath`にYAMLファイルのパスを書くと、組み込みの副詞の辞書を置き換えます。省くと組み込みの辞書を使います。 [パスとYAMLの書き方](#ja-hiragana-auxiliary)
+`rulePath`にYAMLパスを指定すると組み込みの副詞辞書を置き換えます([YAML形式](#ja-hiragana-auxiliary))。
 
 ### `characters.invisible.control` {#invisible-characters-control}
 
@@ -176,15 +152,13 @@ allowCommonCase = true
 
 ### `characters.number-conversion` {#number-conversion}
 
-`[rules]`に`characters.number-conversion = true`と書くと有効になります。`3割(3%)`や`3万人(3,000人)`のように、括弧で併記した換算を比べます。割合は割・分・厘とパーセント、大きな数は万・億・兆を含む表記と算用数字を比べます。パーセントと併記した歩合では、「1分5厘」のように割を省いた表記も扱います。大きな数は「2千500万円」のような算用数字と位の字を組み合わせた表記も読み、単位が一致する場合に比べます。
+`3割(3%)`や`3万人(3,000人)`など括弧で併記した換算を比較します。割合は割・分・厘(割省略の「1分5厘」含む)とパーセント、大きな数は万・億・兆(「2千500万円」含む)と算用数字を単位一致時に比較します。
 
-「約」「ほぼ」などを添えた概数や、「うち学生」のように内訳を示す括弧書きは対象から外します。「約」などを太字にしても概数として扱います。小数点以下12桁までを扱い、換算結果を丸めずに比べます。指摘には換算結果を示し、数値は自動で変更しません。
+「約」「ほぼ」等の概数(太字含む)や「うち学生」等の内訳は対象外です。小数点以下12桁まで丸めずに比較し、換算結果を指摘に示します(自動修正なし)。
 
 ### `characters.number-range-consistency` {#number-range-consistency}
 
-`[rules]`に`characters.number-range-consistency = true`と書くと有効になります。`10件未満(10件を含む)`のように、括弧の注記と境界値を含むかどうかが食い違う条件を指摘します。`100件以上50件以下`のように、同時に満たせる値がない条件も指摘します。
-
-同じ単位の境界を続けて書くか、「かつ」などでつなぐと、括弧の境界注記を挟んでも最も厳しい上下限を比べます。単位が「件」か「人」のときは、範囲に含まれる整数があるかを確かめます。「または」で結んだ条件、「いずれか」と明示した条件、境界の間に別の対象を示す語がある条件は比べません。
+`10件未満(10件を含む)`のような注記との食い違いや、`100件以上50件以下`のような成立しない範囲を指摘します。同単位の連続条件や「かつ」結合は括弧注記を挟んでも最も厳しい上下限を比較し、単位が「件」「人」なら範囲内の整数存在も確認します。「または」「いずれか」や別対象を挟む条件は比較しません。
 
 ## 句読点と記号 {#punctuation}
 
@@ -406,17 +380,11 @@ allow = []
 
 ### `wording.double-honorific` {#double-honorific}
 
-`[rules]`に`wording.double-honorific = true`と書いて有効にします。「ご覧になる」と「お読みになる」に尊敬の「れる」を重ねた形を指摘し、「ご覧になられました」には「ご覧になりました」のように時制と丁寧さを保った候補を出します。
-
-語句の一部を太字や強調にした場合も指摘します。たとえば、`ご覧に**なられました**`には「ご覧になりました」を候補に出します。
-
-対象の語尾は「られる」「られた」「られます」「られました」です。「お読みになっていらっしゃる」のような敬語連結や、「お召し上がりになる」のように定着した形は指摘しません。
+「ご覧になる」「お読みになる」に尊敬の「られる」「られた」「られます」「られました」を重ねた形を指摘し、時制・丁寧さを保った候補を出します(太字・強調を挟む場合も対象)。「お読みになっていらっしゃる」や「お召し上がりになる」は対象外です。
 
 ### `wording.okurigana` {#okurigana}
 
-`wording.okurigana = true`で有効にします。既定値は`false`です。
-
-「行ななう」のように仮名を重ねた形と、「受け取た」のように動詞の活用に必要な「っ」が抜けた形を指摘します。「受け取たいずれか」でも「受け取った」を候補に出します。「受け取たかった」のように活用の異なる形は「っ」の脱落の対象外です。「行う」と「行なう」はどちらも使えます。
+「行ななう」等の仮名重複と、「受け取た」(「受け取たいずれか」含む)等の促音「っ」脱落を指摘します。「受け取たかった」等の別活用は対象外、「行う」「行なう」は両方許容します。
 
 ### `wording.redundancy` {#ja-no-redundant-expression}
 
@@ -542,7 +510,7 @@ allows = []
 dictionaryMode = "append"
 ```
 
-`allows`は辞書に一致した箇所を除外する[パターン記法](./config.md#patterns)です。`dictionaryPath`にはJSONファイルのパスを書きます。相対パスは設定ファイルのあるディレクトリを基準にし、`~/`はホームディレクトリに展開します。`dictionaryMode`は組み込みの辞書に足す`"append"`か、利用者の辞書だけを使う`"override"`です。
+`allows`は辞書一致を除外する[パターン記法](./config.md#patterns)です。`dictionaryPath`はJSONパス、`dictionaryMode`は組み込み辞書に追加する`"append"`か利用者辞書のみの`"override"`です。
 
 #### 辞書の書き方 {#ai-word-dictionary}
 
@@ -616,29 +584,27 @@ disableTable = false
 
 ### `markdown.date-consistency` {#date-consistency}
 
-`[rules]`に`markdown.date-consistency = true`と書くと有効になります。`2026年2月29日`や`2026-02-29`のように存在しない日付と、`2026年(令和7年)`のように括弧で併記した和暦と西暦の食い違いを指摘します。ISO形式の西暦も和暦と併記できます。同じ本文の範囲では、年・月・日の間にソフト改行があっても日付として読みます。年が分からない`2月29日`は成立しうるので指摘しません。
+存在しない日付(`2026年2月29日`、`2026-02-29`等)と、括弧併記の和暦・西暦の食い違い(`2026年(令和7年)`、ISO形式含む)を指摘します。年・月・日間のソフト改行も許容し、年不明の`2月29日`は指摘しません。
 
-和暦は昭和・平成・令和を確認します。改元年の表記に月日がなければ、その年に使われた元号を認めます。月日があれば改元日で区別します。日付が成立しないときは、その理由を示します。日付の指摘が対象行に出る場合は、その日付に対する`markdown.date-weekday-mismatch`の指摘を省きます。
+昭和・平成・令和に対応し、改元年は月日があれば改元日で区別、なければ当年使用元号を許容します。対象行にこの指摘が出る日付は`markdown.date-weekday-mismatch`の指摘を省きます。
 
 ### `markdown.list-count-mismatch` {#list-count-mismatch}
 
-`[rules]`に`markdown.list-count-mismatch = true`と書くと有効になります。文書直下の段落末で「次の3つです」「以下の二点を確認します」のように予告した数と、直後のMarkdownリストの項目数を比べます。段落に複数の予告候補があれば、段落末に最も近い候補を使います。件数や述語に太字や強調を使った予告も読みます。番号付きリストと箇条書きのどちらも、同じ階層の項目を数えます。
-
-見出しや別のブロックを挟んだリストは対象から外します。通常は予告の数を指摘します。差分でリスト項目の先頭だけが対象行にあるときは、対象行にあり、filterで除かれない最初のリスト記号を指摘します。
+文書直下の段落末にある数の予告(「次の3つです」「以下の二点を確認します」等、複数候補時は段落末に最も近いもの、太字・強調含む)と直後のMarkdownリスト(番号付き・箇条書きの同階層)の項目数を比較します。見出しや別ブロックを挟むリストは対象外です。通常は予告数を指摘し、差分でリスト項目先頭のみが対象行にある場合はfilter除外外の最初のリスト記号を指摘します。
 
 ### `markdown.links` {#no-dead-link}
 
-外部URLへの接続は `jafix check` で行います。`jafix fix` とhookではローカルのファイルだけを確認します。
+外部URL接続は`jafix check`のみ行います(`fix`・hookはローカルファイルのみ)。
 
-- `checkRelative`の既定値は`true`です。`false`にすると相対のリンクを確かめません。`/`で始まる絶対パスは確かめます
-- `baseURI`は相対のリンクを解決する基準で、空でない文字列です。`http://`・`https://`・`file://`で始まればURL、それ以外はパスです。パスは設定ファイルのあるディレクトリから解決し、`~/`で始まればホームディレクトリに展開します。末尾の`/`の有無によらずディレクトリとして扱います
-- `ignore`は確かめない宛先のglobの配列です。既定値は空の配列です。解決する前の宛先の文字列に当てます。`exclude`と同じく`*`と`?`は`/`をまたがず、`**`はまたぎます
-- `ignoreRedirects`を`true`にするとリダイレクトする宛先を指摘しません
-- `preferGET`は最初から`GET`で要求するoriginのURLの配列です(`["https://example.com"]`)。既定値は空の配列です
-- `retry` は再試行の上限(0以上の整数、既定値は3)です。`concurrency` は同時に確かめる数(1以上の整数、既定値は8)です
-- `userAgent` は要求の `User-Agent` で、空でない文字列です。書かなければ `jafix-no-dead-link/<jafixのversion>` です
-- `maxRetryTime`と`maxRetryAfterTime`は再試行の前に待つ時間の上限です。秒数を0以上の整数で指定します。既定値はどちらも10秒です。応答に`Retry-After`があればその秒数を`maxRetryAfterTime`まで待ちます。無ければ`回数 ** 2 * 100`ミリ秒を`maxRetryTime`まで待ちます。上限を超えれば待たずに再試行します
-- `httpOnly`を`true`にするとすべての宛先を`baseURI`を基準にURLとして解決します。`baseURI`が無ければ相対のリンクと`/`で始まる絶対パスを確かめません
+- `checkRelative`: 既定`true`。`false`で相対リンクをスキップ(`/`始まり絶対パスは確認)
+- `baseURI`: 相対リンク解決基準(空でない文字列)。`http://`・`https://`・`file://`以外はパス扱い(末尾`/`有無不問でディレクトリ扱い)
+- `ignore`: 除外する宛先glob配列(解決前の文字列に適用、`*`・`?`は`/`非横断、`**`は横断)。既定`[]`
+- `ignoreRedirects`: `true`でリダイレクト指摘を抑制
+- `preferGET`: 最初から`GET`要求するorigin URL配列(例: `["https://example.com"]`)。既定`[]`
+- `retry` / `concurrency`: 再試行上限(0以上、既定3) / 同時接続数(1以上、既定8)
+- `userAgent`: `User-Agent`(既定`jafix-no-dead-link/<version>`)
+- `maxRetryTime` / `maxRetryAfterTime`: 再試行前の待機上限秒数(0以上、既定10)。`Retry-After`があれば`maxRetryAfterTime`まで、なければ`回数 ** 2 * 100`msを`maxRetryTime`まで待機(上限超過時は待機せず再試行)
+- `httpOnly`: `true`で全宛先を`baseURI`基準のURL解決(`baseURI`未指定なら相対・`/`始まり絶対パスをスキップ)
 
 ## 英語の綴りと表現 {#english}
 
@@ -651,10 +617,10 @@ disableTable = false
 
 `terms` に英語の用語と置き換え先を指定すると、`jafix fix` とhookで該当箇所を直せます。組み込みの辞書に当たった箇所は指摘になります。
 
-- `terms`は項目の配列か、項目の配列を書いたファイルのパスです。既定値は空の配列です。ファイルはJSONか、`//`と`/* */`のコメントを持つJSONで、末尾のカンマは書けません。相対パスは設定ファイルのあるディレクトリから解決し、`~/`で始まればホームディレクトリに展開します。項目の正規表現は`i`・`m`・`u`を付けたJavaScriptの正規表現として読みます
-- `skip`は対象から外す型の名前の配列です。型の名前は`custom.pattern`の`allowNodeTypes`と同じで、書くと既定の`["BlockQuote"]`を置き換えます
-- `defaultTerms`の既定値は`true`です。`false`にすると組み込みの辞書を使いません
-- `exclude`は使わない項目を書いた文字列の配列です。既定値は空の配列です。文字列の項目は項目の全体と、配列の項目は1つ目の要素と比べます
+- `terms`: 項目配列またはJSON/JSONCファイルパス(末尾カンマ不可)。既定`[]`。正規表現は`i`・`m`・`u`付きJavaScript正規表現として解釈
+- `skip`: 対象外ノード型名の配列(`custom.pattern`の`allowNodeTypes`と同じ)。指定すると既定の`["BlockQuote"]`を上書き
+- `defaultTerms`: 既定`true`。`false`で組み込み辞書を無効化
+- `exclude`: 除外項目の文字列配列(既定`[]`)。文字列項目は全体、配列項目は1要素目と一致比較
 
 `terms`のファイルは次のように書きます。
 

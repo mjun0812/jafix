@@ -1,28 +1,28 @@
 # 独自ルールを作る
 
-プロジェクト固有の表記統一や禁止表現を追加したいときは、次の2つのルールを使います。
+プロジェクト固有の表記統一や禁止表現には次の2ルールを使います。
 
-| ルールID | 使いどころ |
+| ルールID | 用途 |
 | --- | --- |
-| `custom.prh` | 用語辞書(YAML)で表記をまとめて統一・置き換えしたいとき |
-| `custom.pattern` | 正規表現や文字列パターンで個別の指摘や置き換えを書きたいとき |
+| `custom.prh` | prh YAML辞書による用語の表記統一・置き換え |
+| `custom.pattern` | 正規表現・文字列パターンによる個別の指摘・置き換え |
 
-英語の用語を辞書でそろえる場合は、[english.terminology](../reference/rule-options.md#terminology)も使えます。置き換えの適用順や組み込みルールとの競合の扱いは[判定と修正の仕組み](../concepts/behavior.md#application)を参照してください。
+英語用語の辞書統一には[`english.terminology`](../reference/rule-options.md#terminology)も使えます。置き換えの適用順と競合は[判定と修正の仕組み](../concepts/behavior.md#application)にあります。
 
 ## 辞書で表記を統一する(`custom.prh`) {#prh}
 
 ### 辞書ファイルと対象の設定 {#prh-options}
 
-辞書ファイルのパスは`rulePaths`、辞書を直接書く場合は`ruleContents`に指定します。どちらかに辞書を1つ以上指定してください。`custom.prh = true`だけの設定は不正です。
+`rulePaths`または`ruleContents`に辞書を1つ以上指定します(`custom.prh = true`のみは不正)。
 
-| オプション | 指定する値と動作 |
+| オプション | 指定値と動作 |
 | --- | --- |
-| `rulePaths` | 空でないパス文字列の配列。相対パスは設定ファイルのあるディレクトリを基準にし、`~/`はホームディレクトリに展開します。 |
-| `ruleContents` | 辞書を書いた文字列の配列。 |
-| `checkLink`、`checkBlockQuote`、`checkEmphasis` | `true`にすると、それぞれリンクの文字列、引用、強調(`*x*`)を対象にします。既定値は3つとも`false`です。 |
-| `checkHeader`、`checkParagraph` | `false`にすると、それぞれ見出し、段落を対象から外します。既定値は2つとも`true`です。 |
+| `rulePaths` | 空でないパス文字列の配列(相対パスは設定ファイル基準、`~/`展開対応) |
+| `ruleContents` | YAML辞書文字列の配列 |
+| `checkLink`、`checkBlockQuote`、`checkEmphasis` | `true`でリンク文字列、引用、強調(`*x*`)を対象に含める(既定`false`) |
+| `checkHeader`、`checkParagraph` | `false`で見出し、段落を対象外にする(既定`true`) |
 
-裸のURLと自動リンクの文字列は対象外です。textlint-rule-prhの`checkCodeComment`と`debug`は指定できません。
+裸URLと自動リンク文字列は対象外です。textlint-rule-prhの`checkCodeComment`と`debug`は非対応です。
 
 ```toml filename=".jafix.toml"
 [rules.custom.prh]
@@ -33,7 +33,7 @@ checkBlockQuote = true
 
 ### 辞書のYAMLと指定できるキー {#prh-dictionary-format}
 
-辞書はprh 6.1.0のYAMLで書きます。`expected`に置き換え後の文字列を、`pattern`に置き換え前の正規表現か文字列を書きます。
+辞書はprh 6.1.0互換のYAMLです。
 
 ```yaml filename="dict/prh.yml"
 imports:
@@ -50,46 +50,44 @@ rules:
   - expected: JavaScript
 ```
 
-`rules`の各要素には、文字列か次のキーを持つ表を書けます。文字列だけを書いた場合は、その文字列を`expected`として使います。`expected`だけのルールは、英数字の大文字・小文字と全角・半角を区別せずに当て、英数字以外の正規表現の記号は文字そのものとして扱います。
+`rules`の各要素には文字列または以下のキーを持つ表を書きます。文字列のみの場合は`expected`として扱い、英数字の大文字・小文字と全角・半角を区別せず当て、英数字以外の正規表現記号は文字リテラルとして扱います。
 
 | キー | 内容 |
 | --- | --- |
-| `expected` | 置き換え後の文字列(必須)。`$1`から`$99`で捕捉グループを参照できます。 |
-| `pattern` | 置き換え前の正規表現または文字列。文字列の配列も指定できます。 |
-| `patterns` | `pattern`と同じ形式。`pattern`を省いた場合に使います。 |
-| `regexpMustEmpty` | `$1`の形で番号を指定します。指定したグループが空でない一致は対象から外します。 |
-| `options` | 真偽値の`wordBoundary`を指定できます。`true`の場合は、正規表現全体を`\b`で挟みます。 |
-| `specs` | `from`と`to`の組の配列。辞書を読み込むときに、そのルールを`from`に当てた結果が`to`と等しいかを確かめます。 |
-| `prh` | 指摘の文面に添える補足。 |
+| `expected` | 置き換え後の文字列(必須)。`$1`〜`$99`で捕捉グループを参照可 |
+| `pattern` | 置き換え前の正規表現または文字列(配列可) |
+| `patterns` | `pattern`省略時に使う同形式の指定 |
+| `regexpMustEmpty` | `$1`形式で番号を指定。そのグループが空でない一致を除外 |
+| `options` | `wordBoundary = true`で正規表現全体を`\b`で挟む |
+| `specs` | `from`/`to`の組の配列。辞書読み込み時に変換結果を検証 |
+| `prh` | 指摘文面に添える補足 |
 
-`expected`で捕捉グループを参照するときは、`$`の後ろの2桁までを1つの番号として読みます。`$01`は1番目のグループです。`$0`と捕捉グループの数を超える番号は、書いたまま残します。
+捕捉グループは`$`直後の2桁までを番号として解釈します(`$01`は1番目)。`$0`とグループ数を超える番号はそのまま残ります。
 
-`jafix variants`が生成するルールには、jafix独自の`options.jafixMatchNouns`が付きます。値が`true`のときは一覧と同じ方法で本文から名詞を取り出し、パターンを名詞全体に当てます。生成した辞書はjafixの`custom.prh`で使います。
-
-`version`、`meta`、`targets`と未知のキーは読み飛ばします。
+`jafix variants`が生成するルールにはjafix独自の`options.jafixMatchNouns = true`が付き、一覧と同じ名詞抽出でパターンを名詞全体に当てます。`version`、`meta`、`targets`と未知キーは無視します。
 
 ### 辞書の読み込み順と取り込み {#prh-imports}
 
-jafixは`rulePaths`、`ruleContents`の順に辞書を読みます。それぞれ、配列に書いた順です。辞書に`imports`があれば、その辞書のルールを読んだ後、参照先を`imports`の順に取り込みます。
+`rulePaths`、`ruleContents`の順に配列の並びで読み込み、各辞書の`imports`はその辞書のルールを読み込んだ後、順に取り込みます。
 
-複数の辞書で`expected`が同じなら、先に読んだ辞書のルールを残します。`imports`で取り込む辞書との重複も同じです。同じ辞書の中の重複は、prh 6.1.0と同じくすべて残します。
-
-`imports`の相対パスは、取り込む側の辞書ファイルがあるディレクトリを基準にします。`ruleContents`に書いた辞書の中では、設定ファイルのあるディレクトリを基準にします。`imports`の要素に`disableImports = true`を書くと、取り込む辞書の`imports`は読み飛ばします。`ignoreRules`は、取り込む辞書から`expected`または`pattern`の文字列が等しいルールを外します。
+- 複数辞書間(および`imports`間)で`expected`が重複した場合、先に読んだルールを残します。同一辞書内の重複はprh 6.1.0と同様にすべて残します。
+- `imports`の相対パスは取り込む側の辞書ファイル基準(`ruleContents`内は設定ファイル基準)で解決します。
+- `imports`要素に`disableImports = true`を付けると取り込み先の`imports`を無視します。`ignoreRules`は`expected`または`pattern`が一致するルールを取り込み対象から外します。
 
 ## 表記揺れの候補から辞書を作る {#variants}
 
-用語をそろえるときは、まず`jafix variants docs/`でファイルをまたいで表記を集計します。たとえば「申し込み」「申込み」「申込」が併用されていれば、表記ごとの件数と出現箇所が表示されます。太字などの装飾を外し、文字参照を解いた本文で語を数えます。出現箇所は元のファイルで確認できます。コードやURLにある語は集計から外れます。
+`jafix variants docs/`で複数ファイルにまたがる表記揺れ(例: 「申し込み」「申込み」「申込」)の件数と出現箇所を集計します。装飾を外し文字参照を解いた本文で数え、コードとURLは除外します。
 
-組み込みの同義語辞書で同じ語彙番号を持つ名詞を候補にまとめます。形態素解析で複数の語に分かれた表記も、辞書にあり、名詞として使われる箇所は数えます。辞書にない名詞にも、漢字の並びと読みが同じ表記や、長音符だけが異なるカタカナ表記を探します。たとえば「ユーザーID」と「ユーザID」は候補にまとまります。末尾の英数字は全角も含め、そのまま比較します。「確率」と「確立」のような同音異義語や、「ユーザー識別子」のように文脈で意味を確認する必要がある語は、この推定の対象外です。
+- 組み込み同義語辞書で同じ語彙番号の名詞(形態素解析で分割される表記を含む)をグループ化します。
+- 未登録名詞も漢字列・読みが同じ表記や長音符のみ異なるカタカナ表記(例: 「ユーザーID」と「ユーザID」)をまとめます(末尾英数字は全角を含めそのまま比較)。同音異義語(「確率」「確立」等)や文脈依存の語は対象外です。
 
-一覧で出現箇所を確認してから、採用する表記を`--prefer`で、置き換える表記を`--replace`で指定します。たとえば「申込」だけを「申し込み」にそろえる辞書は、次のように作れます。
+確認後、採用表記を`--prefer`、置換対象を`--replace`で指定してprh辞書を出力します。
 
 ```sh
-mkdir -p dict
 jafix variants docs/ --prefer 申し込み --replace 申込 > dict/prh.yml
 ```
 
-辞書を`rulePaths`に登録します。選んだ表記と名詞全体が一致する箇所を置き換えます。語の途中に装飾などの記号がある箇所は、記号を保つため置き換えの対象から外れます。引用や強調などへの適用は[`custom.prh`の設定](#prh-options)に従います。`jafix fix --dry-run --show-diff docs/guide.md`で置き換えを確認できます。
+生成した辞書を`rulePaths`へ登録します。名詞全体が一致する箇所を置き換え、途中に装飾記号を含む箇所は記号保護のためスキップします。適用範囲は[`custom.prh`の設定](#prh-options)に従います。`jafix fix --dry-run --show-diff docs/guide.md`で差分を確認できます。
 
 ```toml filename=".jafix.toml"
 [rules.custom.prh]
@@ -100,19 +98,17 @@ rulePaths = ["dict/prh.yml"]
 
 ### パターンのキーと対象範囲 {#pattern-options}
 
-`patterns`に、パターンと指摘の文面を持つ表を1つ以上書きます。
+`patterns`に1つ以上の表を指定します。`replace`があれば修正、省略すれば指摘になります(`$1`〜`$9`で捕捉グループ参照可。未参加・範囲外の番号はそのまま残る)。
 
 | キー | 内容 |
 | --- | --- |
-| `message` | 指摘の文面に使う空でない文字列(必須)。 |
-| `pattern` | 本文と比べる空でない文字列(必須)。 |
-| `replace` | 置き換え後の文字列。`""`を指定すると一致を削除します。 |
-| `allows` | 一致した文字列を指摘から外すパターンの配列。 |
-| `allowNodeTypes` | この要素の対象から外す型の名前の配列。 |
+| `message` | 指摘文面(空でない文字列、必須) |
+| `pattern` | 比較するパターン(空でない文字列、必須) |
+| `replace` | 置き換え後の文字列(`""`で一致を削除) |
+| `allows` | 除外パターンの配列 |
+| `allowNodeTypes` | 対象外のノード型名の配列 |
 
-`replace`を持つ要素は修正になります。`$1`から`$9`で捕捉グループを参照でき、参加しなかったグループと存在しない番号は書いたまま残します。`replace`を省いた要素は指摘になります。
-
-`allowNodeTypes`には、`Paragraph`、`Header`、`BlockQuote`、`List`、`ListItem`、`Table`、`TableRow`、`TableCell`、`Emphasis`、`Strong`、`Delete`、`Link`、`LinkReference`を書けます。配列の要素ごとに、指定した型を除く本文を調べます。
+`allowNodeTypes`の指定可能値: `Paragraph`、`Header`、`BlockQuote`、`List`、`ListItem`、`Table`、`TableRow`、`TableCell`、`Emphasis`、`Strong`、`Delete`、`Link`、`LinkReference`。
 
 ### 日付の置き換えとTODOの指摘の例 {#pattern-examples}
 
@@ -129,4 +125,4 @@ message = "TODOを残さない"
 pattern = "/TODO:/i"
 ```
 
-正規表現のフラグや記法の詳細は[設定仕様とエラー条件](../reference/config.md#regex)を参照してください。
+正規表現のフラグ仕様は[設定仕様とエラー条件](../reference/config.md#regex)にあります。

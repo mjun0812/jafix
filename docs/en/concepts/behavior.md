@@ -1,6 +1,6 @@
 # Rule behavior
 
-This page explains how jafix extracts Markdown prose, applies fixes and custom replacements, and merges findings. For detailed differences from textlint and yomiyasu, see [Differences from textlint](../reference/differences.md).
+For differences from textlint and yomiyasu, see [Differences from textlint](../reference/differences.md).
 
 ## Target prose {#fixes}
 

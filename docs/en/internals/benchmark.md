@@ -86,12 +86,7 @@ Speedup is textlint's mean time divided by jafix's, before rounding.
 
 ## Speedup trends {#interpretation}
 
-On the 344 KiB file, textlint took about 38 times as long as jafix for `check`, 29 times as long for `fix`, and 48 times as long for the hook.
-
-For the hook workflow, textlint runs in two processes and parses the whole file in each one.
-The jafix hook runs in one process and limits fixes and findings to the edited lines.
-
-Across all four files and three workflows, mean peak resident memory ranged from 10 to 17 MiB for jafix and from 77 to 201 MiB for textlint.
+For the hook workflow, textlint runs in two processes and parses the whole file in each one, whereas the jafix hook parses the file once and limits fixes and findings to the edited lines. Mean peak resident memory across all runs was 10–17 MiB for jafix vs. 77–201 MiB for textlint.
 
 ## jafix runtimes by file size {#jafix-by-file-size}
 

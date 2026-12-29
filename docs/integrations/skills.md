@@ -1,9 +1,8 @@
 # Agent Skill
 
-Agent Skillを導入すると、Claude CodeやCodexが日本語の文書を編集した後に、今回追加・変更した行と新規ファイルをjafixで校正します。
-PostToolUse hookを登録していない環境でも、agentが自動修正と手修正を使い分け、指摘が無くなるまで確かめます。
+Claude Code・Codexが日本語文書を編集した後に、追加・変更した行と新規ファイルを`jafix`で校正します。PostToolUse hook未設定の環境でも、自動修正と手修正で指摘がなくなるまで確認します。
 
-skillは`jafix`コマンドを使うため、先に[インストール](../getting-started/installation.mdx)を済ませておきます。
+前提: [`jafix`のインストール](../getting-started/installation.mdx)
 
 ## インストール {#install}
 
@@ -11,9 +10,9 @@ skillは`jafix`コマンドを使うため、先に[インストール](../getti
 npx skills add mjun0812/jafix
 ```
 
-## 手動で配置する {#manual}
+## 手動配置 {#manual}
 
-手で導入する場合は、リポジトリの[`skills/jafix`](https://github.com/mjun0812/jafix/tree/main/skills/jafix)ディレクトリを次の場所にコピーします。
+リポジトリの[`skills/jafix`](https://github.com/mjun0812/jafix/tree/main/skills/jafix)を次のパスへコピーします。
 
 | 対象 | 置き場所 |
 | --- | --- |
