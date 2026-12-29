@@ -48,10 +48,10 @@ Each category section below lists its individual setting keys and option details
 | `typography.brackets.sentence` | Flags unmatched brackets and quotation marks | `technical` |
 | `typography.brackets.spacing` | Removes spaces inside and outside the brackets covered by the rule | - |
 | `typography.brackets.square` | Flags half-width square brackets in Japanese prose | - |
-| [`typography.inline-spacing.code`](#ja-inline-spacing-code) | Checks spaces before and after inline code next to Japanese characters, using separate settings for each side | - |
-| [`typography.inline-spacing.emphasis`](#ja-inline-spacing-emphasis) | Checks spaces before and after emphasis next to Japanese characters, using separate settings for each side | - |
-| [`typography.inline-spacing.link`](#ja-inline-spacing-link) | Checks spaces before and after links next to Japanese characters, using separate settings for each side | - |
-| [`typography.inline-spacing.strong`](#ja-inline-spacing-strong) | Checks spaces before and after bold text next to Japanese characters, using separate settings for each side | - |
+| [`typography.inline-spacing.code`](#ja-inline-spacing) | Checks spaces before and after inline code next to Japanese characters, using separate settings for each side | - |
+| [`typography.inline-spacing.emphasis`](#ja-inline-spacing) | Checks spaces before and after emphasis next to Japanese characters, using separate settings for each side | - |
+| [`typography.inline-spacing.link`](#ja-inline-spacing) | Checks spaces before and after links next to Japanese characters, using separate settings for each side | - |
+| [`typography.inline-spacing.strong`](#ja-inline-spacing) | Checks spaces before and after bold text next to Japanese characters, using separate settings for each side | - |
 | `typography.katakana.longVowel` | Checks the use of a final long vowel mark in listed katakana words | - |
 | `typography.katakana.middleDot` | Converts half-width middle dots to full-width | - |
 | `typography.katakana.spacing` | Flags full-width spaces between katakana words | - |
@@ -71,21 +71,9 @@ Each category section below lists its individual setting keys and option details
 
 [Options and defaults](../../reference/rule-options.md#ja-spacing-boundary)
 
-### `typography.inline-spacing.code` {#ja-inline-spacing-code}
+### `typography.inline-spacing.{code,emphasis,link,strong}` {#ja-inline-spacing}
 
-[Options and defaults](../../reference/rule-options.md#ja-inline-spacing-code)
-
-### `typography.inline-spacing.emphasis` {#ja-inline-spacing-emphasis}
-
-[Options and defaults](../../reference/rule-options.md#ja-inline-spacing-emphasis)
-
-### `typography.inline-spacing.link` {#ja-inline-spacing-link}
-
-[Options and defaults](../../reference/rule-options.md#ja-inline-spacing-link)
-
-### `typography.inline-spacing.strong` {#ja-inline-spacing-strong}
-
-[Options and defaults](../../reference/rule-options.md#ja-inline-spacing-strong)
+[Options and defaults](../../reference/rule-options.md#ja-inline-spacing)
 
 ### `typography.alphabet-width` {#alphabet-width}
 

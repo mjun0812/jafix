@@ -1,79 +1,71 @@
 # Checking and fixing
 
-This page covers how to use `jafix check` and `jafix fix`, proofread Git changes, review a rewrite, compare against a baseline, and process standard input.
-
 ## `check` and `fix` {#check-and-fix}
 
-`jafix check` prints findings without modifying files. `jafix fix` applies automatic fixes and saves the updated files.
+`jafix check` prints findings without modifying files; `jafix fix` applies automatic fixes in place. Both accept multiple files (Markdown and supported source files).
 
 ```sh
 jafix check example.md
 jafix fix example.md
 ```
 
-Both commands accept multiple files. You can check Markdown prose and text in supported source files together.
-
 ### Preview changes before writing {#dry-run}
 
-When given file paths, `jafix fix` is silent on success. Use display options to inspect changes:
+With file paths, `jafix fix` is silent on success. Add display options to inspect changes ([all display options](../reference/output.md#fix-output)):
 
 ```sh
-# Preview unified diff without modifying files
+# Preview unified diff without writing
 jafix fix --dry-run --show-diff example.md
 
-# Save fixes and print changed file paths and counts
+# Save fixes and print changed paths and counts
 jafix fix --list --summary example.md
 ```
 
-See [Output formats and exit codes](../reference/output.md#fix-output) for all display options.
-
 ## Check text in source code {#source-prose}
 
-Pass source files to `jafix check` before reviewing or committing code. It checks comments, doc comments, and static strings containing Japanese, including display text in JSX and HTML.
+`jafix check` extracts comments, doc comments, static strings containing Japanese, and JSX/HTML display text from supported source files ([supported languages and extraction rules](../reference/cli.md#source-files)).
 
 ```sh
 jafix check src/main.rs src/App.tsx
 jafix check --staged -- src/main.rs src/App.tsx
 ```
 
-Use the line and column in each finding to locate and edit the source in your editor. `fix` skips supported source files. [Supported languages and extraction rules](../reference/cli.md#source-files)
+Reported lines and columns match the original source file. `fix` skips supported source files.
 
 ## Lint and fix Git changes {#git-diff}
 
-In a Git repository, `--diff` with no value compares `HEAD` with the working tree and checks or fixes lines added or changed there. Use `=` when passing a value. For example, `jafix check --diff README.md` uses `--diff` with no value and limits the command to `README.md`.
+`--diff` without a value compares `HEAD` with the working tree and targets only added or changed lines. Use `=` to pass a ref or range (`--diff README.md` is a valueless `--diff` plus a file path).
 
 ```sh
-# Compare HEAD with the working tree
+# HEAD vs. working tree
 jafix check --diff
 jafix fix --diff
 
-# Check commits on a PR branch since their common ancestor
+# PR branch commits since common ancestor
 jafix check --diff=origin/main...HEAD
 
-# Compare two commit tips directly
+# Two commit tips directly
 jafix check --diff=main..HEAD
 
-# Fix working tree changes since origin/main
+# Working tree changes since origin/main
 jafix fix --diff=origin/main
 
-# Check only changes staged in the index
+# Staged changes only
 jafix check --staged
 ```
 
-`check --diff=BASE..HEAD` compares two commits directly. `BASE` and `HEAD` can each name a branch or a commit. `check --diff=BASE...HEAD` compares the common ancestor of the two commits with `HEAD`. For a pull request, `origin/main...HEAD` checks committed changes on the PR branch even when the working tree is clean. Git must be able to resolve both refs for either form; the three-dot form also needs the common ancestor locally.
-
-Pass file paths to limit the scope. `--diff=...` supplies a commit or range value, while `--diff README.md` means `--diff` with no value followed by the `README.md` path. Run `git add` to include untracked files in a comparison with the working tree.
+Pass file paths to limit scope. Run `git add` to include untracked files when comparing against the working tree. `BASE..HEAD` requires both refs locally; `BASE...HEAD` also requires their common ancestor.
 
 ### Details {#git-diff-details}
 
 | Command | Comparison | Full file read | Fix destination |
 | --- | --- | --- | --- |
-| `check --diff` / `fix --diff` | `HEAD` and the working tree, including staged and unstaged changes | Full working tree file | Working tree (`fix`) |
-| `check --diff=BASE..HEAD` / `check --diff=BASE...HEAD` | Two commits, or their common ancestor and the destination commit | Full file from the destination commit | - |
-| `fix --diff=BASE` | The `BASE` commit and the working tree, including staged and unstaged changes | Full working tree file | Working tree |
-| `check --staged` | `HEAD` and the index (all staged content before the first commit) | Full index file | - |
+| `check --diff` / `fix --diff` | `HEAD` vs. working tree (staged and unstaged) | Working tree | Working tree (`fix`) |
+| `check --diff=BASE..HEAD` / `check --diff=BASE...HEAD` | Two commits, or common ancestor vs. destination commit | Destination commit | - |
+| `fix --diff=BASE` | `BASE` vs. working tree (staged and unstaged) | Working tree | Working tree |
+| `check --staged` | `HEAD` vs. index (all staged content before first commit) | Index | - |
 
-Each command reads the full file and checks only findings that start on added or changed lines. For Markdown, it uses the full document structure. Commit-range checks use the destination commit's line numbers. Checks and fixes against the working tree use working tree line numbers. Run `git add` to include fixes from `fix --diff=BASE` in a commit. Settings and local link resolution always use the working tree. Commit-range checks compare committed trees, so they exclude index and uncommitted working tree changes. See the [target-line and scope rules](../../guides/usage.md#git-diff) in Japanese.
+Each command reads the full file (using full Markdown structure) and reports only findings starting on added or changed lines. Commit-range checks use destination commit line numbers and exclude index/uncommitted changes; working-tree checks and fixes use working-tree line numbers. Settings and local links always resolve against the working tree. Run `git add` to stage fixes from `fix --diff=BASE`. See [target-line and scope rules](../../guides/usage.md#git-diff) (Japanese).
 
 ## Review changes in meaning {#meaning-diff}
 

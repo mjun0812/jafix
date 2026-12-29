@@ -1,13 +1,10 @@
 # textlintとの速度の比較 {#benchmark}
 
-textlintの実行時間は、`check`でjafixの約25〜44倍、`fix`で約29〜52倍、hookで約48〜88倍でした。
-2026年12月27日に、3.44KiBから344KiBまでの4ファイルを使って計測しました。
+textlintの実行時間は`check`でjafixの約25〜44倍、`fix`で約29〜52倍、hookで約48〜88倍でした(2026年12月27日計測、3.44KiB〜344KiBの4ファイル)。最大常駐メモリ平均はjafixが10〜17MiB、textlintが77〜201MiBでした。
 
-## 比べ方 {#method}
+## 計測条件 {#method}
 
-jafixとtextlintで、次の5項目を調べる設定にしました。
-トップページのグラフと表は、この設定での`check`の結果です。
-同義語の表記の揺れを調べる`wording.synonyms`は無効です。
+両ツールで同じ5項目を有効にしました(`wording.synonyms`は無効)。トップページのグラフと表はこの設定での`check`の結果です。
 
 | 働き                               | jafix                        | textlint                                                |
 | ---------------------------------- | ---------------------------- | ------------------------------------------------------- |
@@ -17,42 +14,32 @@ jafixとtextlintで、次の5項目を調べる設定にしました。
 | リストにある30語を指摘する         | `custom.pattern`     | `@textlint-rule/pattern`                                |
 | 漢字が6文字以上続く箇所を指摘する  | `custom.pattern`     | `@textlint-rule/pattern`                                |
 
-各場面で実行したコマンドを次の表に示します。
+| 場面 | jafix | textlint |
+| --- | --- | --- |
+| check | `jafix check` | `textlint` |
+| fix | `jafix fix` | `textlint --fix` |
+| hook | `jafix hook claude` | `textlint --fix`の後に`textlint` |
 
-| 場面  | jafix               | textlint                           |
-| ----- | ------------------- | ---------------------------------- |
-| check | `jafix check`       | `textlint`                         |
-| fix   | `jafix fix`         | `textlint --fix`                   |
-| hook  | `jafix hook claude` | `textlint --fix` の後に `textlint` |
+hookではClaude CodeのEditで50行目から20行を書き換えた入力を使いました。textlintはファイル全体に対する`--fix`とチェックの2回分を1回としました。
 
-jafixのhookには、Claude CodeのEditで50行目から20行を書き換えた場合の入力を渡しました。
-textlintでは同じファイル全体に `--fix` と指摘を出すコマンドを順に実行し、2回の合計時間をhookの1回分としました。
+| ファイル | 大きさ | 内容 |
+| --- | --- | --- |
+| `blocks-10.md` | 3.44 KiB | 352バイトの断片 × 10 |
+| `README.md` | 6.13 KiB | コミット`0d414e1`のREADME |
+| `blocks-100.md` | 34.4 KiB | 同断片 × 100 |
+| `blocks-1000.md` | 344 KiB | 同断片 × 1000 |
 
-入力は次の4つのファイルです。
-
-| ファイル         | 大きさ | 内容                            |
-| ---------------- | ------ | ------------------------------- |
-| `blocks-10.md`   | 3.44 KiB | 352バイトの断片を10回並べたもの |
-| `README.md`      | 6.13 KiB | コミット`0d414e1`のREADME |
-| `blocks-100.md`  | 34.4 KiB | 同じ塊を100回並べたもの         |
-| `blocks-1000.md` | 344 KiB | 同じ塊を1000回並べたもの        |
-
-繰り返し使った352バイトの断片には、見出し、段落、リスト、強調、コードブロックがあります。5つのルールすべてが当たる内容です。
-hyperfineで3回予備実行した後、20回の実行を1セットとして計測しました。344KiBのファイルは1セット10回です。
-各条件でjafixは5セット、textlintは1セットを実行し、それぞれ全計測の平均を求めました。
+352バイトの断片は見出し・段落・リスト・強調・コードブロックを含み、全5ルールに一致します。hyperfineで3回予備実行後、20回(344KiBのみ10回)を1セットとし、jafixは5セット、textlintを1セット実行して平均を取りました。
 
 ## 件数の一致 {#work-performed}
 
-3.44KiBのファイルで件数に差が出たのは、日本語と英数字の間の空白です。
+3.44KiBファイルでの検出件数差は、日本語と英数字間の空白のみです(各断片で見出しの`Rust`前後と段落の`サーバー API`長音符後の3箇所 × 10 = 30件)。
 
-| 働き                                      | jafix | textlint |
-| ----------------------------------------- | ----: | -------: |
-| 全角括弧                                  |    20 |       20 |
-| 日本語と英数字の間の空白                  |   120 |       90 |
-| 日本語と括弧の間の空白と、2つの指摘ルール |    70 |       70 |
-
-各断片でjafixだけが指摘したのは、見出しの `Rust` の前後と、段落の `サーバー API` の長音符の後にある空白です。
-3箇所ずつ10回現れるため、jafixの指摘が30件多くなりました。
+| 対象 | jafix | textlint |
+| --- | ----: | -------: |
+| 全角括弧 | 20 | 20 |
+| 日本語と英数字間の空白 | 120 | 90 |
+| 日本語と括弧間の空白 + 指摘2ルール | 70 | 70 |
 
 ## 結果 {#results}
 
@@ -83,18 +70,11 @@ hyperfineで3回予備実行した後、20回の実行を1セットとして計�
 
 ## 倍率の傾向 {#interpretation}
 
-344KiBのファイルでtextlintにかかった時間は、`check`でjafixの約38倍、`fix`で約29倍、hookで約48倍でした。
-
-hookの比較では、textlintを修正と指摘で2回起動し、そのたびにファイル全体を解析します。
-jafixのhookは1回の起動でファイル全体を解析し、編集した行を修正して、その行に残った指摘を返します。
-
-最大常駐メモリの平均は、4ファイルの全計測条件を通じてjafixが10〜17MiB、textlintが77〜201MiBでした。
+hookではtextlintが修正と指摘で2回起動して毎回ファイル全体を解析するのに対し、jafixは1回の起動で全体解析・対象行修正・残存指摘の返却を完了します。
 
 ## ファイルサイズ別のjafixの実行時間 {#jafix-by-file-size}
 
-Markdownの解析器を置き換える前後のjafixをApple M5で比べました。計測したコミットは `d815c47` と `0d414e1` です。上と同じ352バイトの断片を1回、10回、1,000回、8,000回、16,000回並べたファイルを使いました。
-
-旧版と新版を1組とし、実行順を交互に入れ替えて計測しました。表には実行時間の中央値を旧版 → 新版の順で示します。hookの対象行は、352バイトのファイルでは全行、ほかのファイルでは50行目から20行です。
+Markdown解析器の置き換え前後(`d815c47` → `0d414e1`)をApple M5で計測しました。入力は同じ352バイト断片を1・10・1,000・8,000・16,000回並べたファイルです。実行順を交互に入れ替えて計測した中央値を示します(hook対象は352Bのみ全行、他は50行目から20行)。全入力で出力・終了コード・修正後バイト列は一致しました。
 
 | 大きさ | 計測の組数 | `check` | `fix` | hook |
 | --- | ---: | ---: | ---: | ---: |
@@ -104,22 +84,16 @@ Markdownの解析器を置き換える前後のjafixをApple M5で比べまし�
 | 2.69 MiB | 5 | 2.80秒 → 251.5ms | 5.19秒 → 71.1ms | 5.27秒 → 58.3ms |
 | 5.37 MiB | 3 | 11.15秒 → 535.6ms | 24.17秒 → 157.5ms | 23.28秒 → 108.0ms |
 
-すべての入力で、指摘の出力、終了コード、修正後のバイト列が両版で一致しました。
+## 再計測 {#reproduce}
 
-## 測り直す {#reproduce}
-
-`scripts/bench-vs-textlint.sh`を実行すると、jafixとtextlintを各1セット計測し、結果を標準出力に表示します。
-入力に使うREADMEを取り出すため、Gitの履歴にコミット`0d414e1`が必要です。
-ディレクトリを引数に渡すと、hyperfineの結果をその場所にJSON形式で保存します。
+`scripts/bench-vs-textlint.sh`は各1セットを計測して標準出力に表示します(コミット`0d414e1`がGit履歴に必要)。引数にディレクトリを渡すとhyperfineのJSONを保存します。
 
 ```sh
 scripts/bench-vs-textlint.sh /tmp/bench-results
 ```
 
-| 必要なもの | 渡し方                                                                                                                              |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| textlint   | 環境変数 `TEXTLINT_PREFIX` にprefixを指定する。未設定なら `mise where npm:textlint` の場所を使う                                    |
-| ルール     | prefixに `textlint-rule-prh`、`textlint-rule-ja-space-between-half-and-full-width`、`@textlint-rule/textlint-rule-pattern` を入れる |
-| コマンド   | `hyperfine` と `jq`                                                                                                                 |
-
-prefixは `<prefix>/bin/textlint` と `<prefix>/node_modules` を持つディレクトリです。
+| 必要なもの | 条件 |
+| --- | --- |
+| textlint | `TEXTLINT_PREFIX`で指定(未設定なら`mise where npm:textlint`)。`<prefix>/bin/textlint`と`<prefix>/node_modules`を持つディレクトリ |
+| ルール | prefixに`textlint-rule-prh`、`textlint-rule-ja-space-between-half-and-full-width`、`@textlint-rule/textlint-rule-pattern`を導入 |
+| コマンド | `hyperfine`、`jq` |

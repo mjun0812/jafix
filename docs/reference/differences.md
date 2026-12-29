@@ -1,20 +1,19 @@
 # textlint・yomiyasuとの違い
 
-jafixはtextlintやyomiyasuのルールをRustで再実装しています。移植元のルールと挙動が異なる点をまとめます。jafix自体の基本的な動作モデルは[判定と修正の仕組み](../concepts/behavior.md)を参照してください。
+移植元ルールとの挙動差です。jafixの基本動作は[判定と修正の仕組み](../concepts/behavior.md)にあります。
 
 ## yomiyasuとの違い {#yomiyasu}
 
-jafixは文書の種類にかかわらず、yomiyasuで文書の種類を指定しない場合の条件を使います。`.yomiyasu-words/`に相当する例外は[`allowlist` filter](../guides/filters.md#filters)で指定します。
-
-yomiyasuは該当する行に1件ずつ指摘を出します。jafixはルールに応じて文ごと、または語や記号ごとに指摘します。ダッシュの指摘も該当する箇所をすべて出します。 [ルール一覧](../rules/index.md#ai-writing)
+- 文書種別によらず、yomiyasuで文書種別未指定時の条件を使います。`.yomiyasu-words/`相当の例外は[`allowlist` filter](../guides/filters.md#filters)で指定します。
+- yomiyasuは行あたり1件ですが、jafixはルールに応じて文・語・記号ごとに全該当箇所(ダッシュ含む)を指摘します([ルール一覧](../rules/index.md#ai-writing))。
 
 ### 太字にならない記号の修正
 
-`markdown.emphasis.bold`はたとえば`**「重要」**`を`「**重要**」`に直します。太字だけが増え、既存の強調やリンクなどが保たれる場合に修正します。見出しや改行を含む組、解析結果が変わって修正の安全性を確認できない組は指摘します。
+`markdown.emphasis.bold`は`**「重要」**`→`「**重要**」`のように、太字のみが増え既存の強調・リンク等が保たれる場合に修正します。見出し・改行を含む組や解析結果が変わる組は指摘にとどめます。
 
 ## textlintとの違い {#textlint}
 
-指摘の列はjafixでは文字単位、textlintではUTF-16のコードユニット単位です。jafixは元のMarkdown上の位置に指摘を出します。 [パターン記法](./config.md#patterns)
+列番号はjafixが文字単位、textlintがUTF-16コードユニット単位です。jafixは元のMarkdown上の位置を報告します([パターン記法](./config.md#patterns))。
 
 ### 形態素解析を使わない技術文書向けルール {#textlint-technical-non-morph}
 

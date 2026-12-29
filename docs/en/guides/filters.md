@@ -1,8 +1,6 @@
 # Exclusions and filters
 
-
-
-This page covers file exclusions (`exclude`, `report-exclude`) and in-document range filters (`[filters]`). For general configuration and rule selection, see [Configuration and presets](./configuration.md).
+See [Configuration and presets](./configuration.md) for general configuration.
 
 ## Exclude files {#exclude}
 

@@ -3,7 +3,7 @@ pageType: home
 hero:
   name: jafix
   text: 日本語に特化した高速なtextlint
-  tagline: Rust製のバイナリ1つで、文章をチェックして自動修正できます。
+  tagline: 単一バイナリで日本語の文章をチェック・自動修正するRust製CLI。
   actions:
     - text: クイックスタート
       link: /getting-started/quick-start
