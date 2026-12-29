@@ -40,10 +40,10 @@ jafix fix example.txt
 ```
 
 `check` はファイルを書き換えず、ルールに当たった箇所を表示します。`fix` は修正ルールを適用してファイルに保存します。
-Markdownでは本文を校正します。`check`は[対応するソースファイル](https://mjunya.com/jafix/reference/cli.html#source-files)のコメントや静的文字列も校正します。
+Markdownでは本文を校正します。
 
 入力はUTF-8とShift_JIS (CP932を含む)に対応します。文字コードはファイルごとに自動で判定します。[文字コードを指定する方法](https://mjunya.com/jafix/reference/output.html#encoding)
-Gitで追加・変更した行だけを校正するには `--diff` を指定します。ステージ済みの変更を確認するには `check --staged` を使います。
+作業ツリーで追加・変更した行だけを校正するには`jafix check --diff`を使います。ステージ済みの変更を確認するには`jafix check --staged`を使います。
 
 パイプで渡したテキストを校正するには、ファイルの代わりに`-`を指定します。`check`は指摘のパスを`<stdin>`として表示し、`fix`はファイルを書き換えずに修正後の本文を標準出力に書きます。[詳細](https://mjunya.com/jafix/guides/usage.html#stdin)
 
@@ -74,6 +74,15 @@ jafix lang example.md
 
 各コマンドの実行例と終了コードは`jafix <コマンド> --help`で表示できます。agentやスクリプトから使う場合は、`jafix --usage`でコマンド体系を、`jafix check --schema`でJSON出力の形をJSONで取得できます。[詳細](https://mjunya.com/jafix/reference/cli.html#rules)
 
+### 開発版で使える機能
+
+以下の機能は未リリースです。
+
+- [表記揺れの集計と辞書出力](https://mjunya.com/jafix/guides/custom-rules.html#variants)。`jafix variants docs/`で表記ごとの件数と出現箇所を調べます。同じ候補から採用する表記と置き換える表記を`--prefer`と`--replace`で選ぶと、prh辞書を出力できます。
+- [ベースライン](https://mjunya.com/jafix/guides/usage.html#baseline)。`jafix check --write-baseline baseline.json notes.md`で今ある指摘を保存し、`jafix check --baseline baseline.json notes.md`で新規の指摘だけを報告します。
+- [改稿前後の意味の確認](https://mjunya.com/jafix/guides/usage.html#meaning-diff)。`jafix diff before.md after.md`で文書を比べ、数値や条件などが変わった箇所を見直します。
+- [ソース内の日本語の校正](https://mjunya.com/jafix/guides/usage.html#source-prose)。`jafix check src/main.rs`のようにソースファイルを渡すと、コメントや静的文字列の指摘を元の行と列で確認できます。修正は手で行います。
+
 ## 設定ファイル
 
 [設定ファイルを作るページ](https://mjunya.com/jafix/guides/config-builder)でプリセットと個別のルールを選び、TOMLをコピーまたはダウンロードできます。
@@ -84,7 +93,7 @@ jafix lang example.md
 プロジェクト設定は `.jafix.toml` に書きます。
 同じルールを両方で指定した場合は、対象ファイル(標準入力ではカレントディレクトリ)に最も近い `.jafix.toml` の設定が優先されます。
 
-一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。修飾の長さや段落の書き出しなどを調べるには[`readability`を指定します](https://mjunya.com/jafix/reference/rule-options#readability)。
+一般的な日本語の文章には`standard`、技術文書には`technical`を選びます。`technical`には`standard`の判定も含まれます。下書きの残りや定型句、誇張表現なども調べるには`anti-ai-slop`を追加します。開発版の[`readability`](https://mjunya.com/jafix/reference/rule-options#readability)は修飾の長さや段落の書き出しなどを調べます。
 
 ```toml
 presets = ["technical", "anti-ai-slop"]

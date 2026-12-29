@@ -25,7 +25,7 @@ jafix --version
 書いたファイルを校正するときは、`jafix check` と `jafix fix` に必ずそのファイルのパスを渡します。
 パスを付けない `--diff` は、今回編集していないファイルの変更まで対象にするので使いません。
 
-ソースコードや設定ファイル内の日本語も確認する場合は、[対応する拡張子](https://github.com/mjun0812/jafix/blob/main/docs/reference/cli.md#source-files)のファイルを`jafix check`に渡します。コメントや静的な文言への指摘を元ファイルの行と列で確認し、必要な箇所を手で直します。`jafix fix`は対応ソースを飛ばします。対応外の拡張子と標準入力はMarkdownとして読みます。
+開発版でソースコードや設定ファイル内の日本語も確認する場合は、[対応する拡張子](https://mjunya.com/jafix/reference/cli.html#source-files)のファイルを`jafix check`に渡します。コメントや静的な文言への指摘を元ファイルの行と列で確認し、必要な箇所を手で直します。`jafix fix`は対応ソースを飛ばします。対応外の拡張子と標準入力はMarkdownとして読みます。
 
 バイナリと、導入したskillのファイルなど今回編集していないファイルは対象から外します。
 
@@ -117,5 +117,5 @@ jafixは、プロジェクト設定 `.jafix.toml` と共通設定を自動で読
 hookを登録している環境では、編集の直後にhookが対象行を自動修正し、残った指摘をagentへ返します。作業の最後には、この手順で確かめます。
 hookとMCPの登録は、次のドキュメントにあります。
 
-- [hookへの登録](https://github.com/mjun0812/jafix/blob/main/docs/hooks.md)
-- [MCPの登録](https://github.com/mjun0812/jafix/blob/main/docs/quick-start.md#下書きをmcpで校正する-mcp)
+- [hookへの登録](https://mjunya.com/jafix/integrations/hooks.html)
+- [MCPの登録](https://mjunya.com/jafix/integrations/mcp.html#setup)
