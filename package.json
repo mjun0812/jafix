@@ -11,8 +11,8 @@
     "docs:examples": "node scripts/rule-examples.mjs"
   },
   "devDependencies": {
-    "@rspress/core": "^2.2.0",
-    "lucide-react": "1.94.0",
+    "@rspress/core": "^2.2.1",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "smol-toml": "1.9.1"
