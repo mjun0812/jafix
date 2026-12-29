@@ -23,7 +23,7 @@ const labels = {
     },
     destination: '設定ファイルの種類',
     project: 'プロジェクト設定',
-    global: '共通設定',
+    global: 'グローバル設定',
     root: 'プロジェクトのルートに置いてください。',
     configHome: 'XDG_CONFIG_HOMEを設定している場合は、そのディレクトリ内のjafix/config.tomlに置いてください。',
     ruleSettings: 'ルールの設定',
@@ -57,7 +57,7 @@ const labels = {
     copyFailed: '自動でコピーできませんでした。プレビュー内のTOMLを選択してコピーしてください。',
     download: 'ダウンロード',
     invalidMax: '文の長さの上限は0以上の整数で指定してください。',
-    invalidGlobalPath: '共通設定の除外パターンは、絶対パス、~/、**/のいずれかで始めてください。',
+    invalidGlobalPath: 'グローバル設定の除外パターンは、絶対パス、~/、**/のいずれかで始めてください。',
   },
   en: {
     importTitle: 'Load an existing configuration',
@@ -125,7 +125,7 @@ export default function ConfigBuilder() {
   const fileInput = useRef(null)
   const [importStatus, setImportStatus] = useState('')
   const [original, setOriginal] = useState({})
-  const [target, setTarget] = useState('project')
+  const [target, setTarget] = useState('global')
   const [presets, setPresets] = useState([])
   const [rules, setRules] = useState({})
   const [sentenceMax, setSentenceMax] = useState('')
@@ -331,7 +331,7 @@ export default function ConfigBuilder() {
         <fieldset className="config-section">
           <legend>{text.destination}</legend>
           <div className="config-destinations">
-            {[['project', text.project, '.jafix.toml'], ['global', text.global, 'config.toml']].map(([value, label, file]) => (
+            {[['global', text.global, 'config.toml'], ['project', text.project, '.jafix.toml']].map(([value, label, file]) => (
               <label key={value}>
                 <input name="config-target" type="radio" value={value} checked={target === value}
                   onChange={() => setTarget(value)} />
