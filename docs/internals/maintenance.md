@@ -42,7 +42,9 @@ GitHub Releasesのリリースノートにはタグ本文の後にGitHub自動�
 
 ### Homebrew tapの更新 {#homebrew-tap}
 
-安定版公開後、[Homebrew tap](https://github.com/mjun0812/homebrew-tap)の`Formula/jafix.rb`で3つの配布URLと対応するSHA-256(`checksums.txt`から転記)を更新し、tapのGitHub Actionsで3環境の動作を確認します。
+安定版タグ(プレリリースを除く)の公開後、**release**ワークフローの`homebrew`ジョブが[Homebrew tap](https://github.com/mjun0812/homebrew-tap)の`Formula/jafix.rb`にある3つの配布URLとSHA-256(`checksums.txt`から取得)を更新して`main`へpushします。push後、tapのGitHub Actionsが3環境でインストールと動作を検証します。
+
+自動更新には、このリポジトリのActionsシークレット`HOMEBREW_TAP_TOKEN`へ`mjun0812/homebrew-tap`の`Contents: Read and write`権限を持つFine-grained PATを登録しておく必要があります。
 
 ## ライセンス {#licenses}
 
