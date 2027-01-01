@@ -23,7 +23,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write};
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -769,10 +769,11 @@ fn check_files(args: &CheckArgs, output: &mut CheckOutput) -> Result<(), String>
         (None, None) => None,
     };
     let selection = select_files(&args.files, comparison)?;
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     let mut configs = Configs::load()?;
     for target in &selection.files {
         let path = selection.root.join(&target.path);
-        let display_path = target.path.display().to_string();
+        let display_path = display_path(&target.path, &cwd);
         let reads_blob = target.blob.is_some();
         let config = if reads_blob {
             configs.for_git_path(&path)
@@ -923,6 +924,24 @@ fn check_stdin(args: &Files, output: &mut CheckOutput) -> Result<(), String> {
             diagnostic,
         }));
     Ok(())
+}
+
+fn display_path(path: &Path, cwd: &Path) -> String {
+    if !path.is_absolute() || cwd.as_os_str().is_empty() {
+        return path.display().to_string();
+    }
+    if let Ok(relative) = path.strip_prefix(cwd)
+        && !relative.components().any(|c| c == Component::ParentDir)
+    {
+        return relative.display().to_string();
+    }
+    // macOSでは引数の /var と作業ディレクトリの /private/var が同じ場所を指すことがある。
+    if let (Ok(file), Ok(dir)) = (path.canonicalize(), cwd.canonicalize())
+        && let Ok(relative) = file.strip_prefix(dir)
+    {
+        return relative.display().to_string();
+    }
+    path.display().to_string()
 }
 
 /// `check` とhookが箇所と指摘を出す `<path>:<line>:<column>: [<rule-id>, <rule-id>] <message>` の行
@@ -1215,17 +1234,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
         );
         let mut reports_in_file = rules::merge_reports(reports_in_file, &fixed.document);
         reports_in_file.sort_by_key(|report| report.range.start);
-        let display_path = target
-            .path
-            .strip_prefix(&targets.cwd)
-            .ok()
-            .filter(|path| {
-                !path
-                    .components()
-                    .any(|part| part == std::path::Component::ParentDir)
-            })
-            .unwrap_or(&target.path)
-            .to_string_lossy();
+        let display_path = display_path(&target.path, &targets.cwd);
         for report in reports_in_file {
             let (line, column) = index.line_col(report.range.start);
             if !lines.contains(line) {
