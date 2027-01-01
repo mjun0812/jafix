@@ -12,7 +12,7 @@
 | `jafix rules` | 現在の設定で有効なルール一覧を表示 | [`rules`](#rules) |
 | `jafix lang` | 本文の言語判定結果を表示 | [`lang`](#lang) |
 | `jafix variants` | 表記揺れを集計しprh辞書を出力 | [`variants`](#variants) |
-| `jafix hook` | Claude Code / CodexのPostToolUse hook | [`hook`](#hook) |
+| `jafix hook` | Claude Code、Codex、OpenCode、Antigravityの編集を校正 | [`hook`](#hook) |
 | `jafix mcp` | stdio MCPサーバーを起動 | [`mcp`](#mcp) |
 | `jafix --usage` | コマンド体系をJSONで出力 | [`--usage`](#usage) |
 
@@ -159,7 +159,7 @@ Markdown本文の言語判定結果と範囲を表示します(`--output-format 
 
 ## `hook` {#hook}
 
-`jafix hook claude` / `jafix hook codex`はPostToolUse入力JSONを標準入力から読み、追加・変更した行を自動修正して残存指摘を標準エラーへ返します(`--all-languages`で非日本語も対象)。詳細は[PostToolUse hook](../integrations/hooks.md)にあります。
+`jafix hook <agent>`に`claude`、`codex`、`opencode`、`antigravity`のいずれかを指定します。`--all-languages`で非日本語も対象にし、`--exclude-dir 名前`で指定した名前のフォルダーを対象から外せます。入力と出力は[agentのhook](../integrations/hooks.md)を参照してください。
 
 ## `mcp` {#mcp}
 

@@ -12,7 +12,7 @@ This page summarizes all jafix subcommands and main options. For exit codes, enc
 | `jafix rules` | List built-in rules and enabled status | [`rules`](#rules) |
 | `jafix lang` | Show detected language ranges for Markdown prose | [`lang`](#lang) |
 | `jafix variants` | Count spelling variants and export selected replacements as a prh dictionary | [`variants`](#variants) |
-| `jafix hook` | Run as a PostToolUse hook for Claude Code / Codex | [`hook`](#hook) |
+| `jafix hook` | Proofread edits in Claude Code, Codex, OpenCode or Antigravity | [`hook`](#hook) |
 | `jafix mcp` | Start the stdio MCP server | [`mcp`](#mcp) |
 | `jafix --usage` | Output CLI command metadata as JSON | [`--usage`](#usage) |
 
@@ -136,7 +136,7 @@ To export a dictionary, use `--prefer` and `--replace` together and choose spell
 
 ## `hook` {#hook}
 
-`jafix hook claude` and `jafix hook codex` read PostToolUse JSON from standard input, fix edited lines, and report remaining findings to standard error. Pass `--all-languages` to include non-Japanese prose. See [PostToolUse hooks](../integrations/hooks.md).
+Use `jafix hook <agent>` with `claude`, `codex`, `opencode` or `antigravity`. Pass `--all-languages` to include non-Japanese prose or `--exclude-dir NAME` to skip a directory by name. See [agent hooks](../integrations/hooks.md).
 
 ## `mcp` {#mcp}
 

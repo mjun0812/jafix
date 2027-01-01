@@ -246,7 +246,7 @@ fn parse(patch: &[u8]) -> Option<Vec<Change<'_>>> {
     Some(changes)
 }
 
-fn new_lines(header: &[u8]) -> Option<Range<usize>> {
+pub(crate) fn new_lines(header: &[u8]) -> Option<Range<usize>> {
     let range = std::str::from_utf8(header.split(|&byte| byte == b' ').nth(1)?)
         .ok()?
         .strip_prefix('+')?;

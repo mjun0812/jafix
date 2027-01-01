@@ -211,7 +211,12 @@ fn hook_commands_in_the_docs_are_accepted() {
         );
         for command in commands {
             let args: Vec<&str> = command.split(' ').skip(1).collect();
-            let output = sandbox.run_with_stdin(&args, br#"{"cwd": "/", "tool_name": "Bash"}"#);
+            let input: &[u8] = if args[1] == "antigravity" {
+                br#"{"cwd":"/","conversationId":"s","hookEventName":"PreToolUse","toolCall":{"id":"1","name":"edit_file","args":{"Path":"t.txt"}}}"#
+            } else {
+                br#"{"cwd": "/", "tool_name": "Bash"}"#
+            };
+            let output = sandbox.run_with_stdin(&args, input);
             assert_eq!(output.status.code(), Some(0), "{pages:?}: {command}");
         }
     }
