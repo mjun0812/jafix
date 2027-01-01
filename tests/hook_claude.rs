@@ -23,7 +23,7 @@ fn edit_input(path: &Path, tool_response: Value) -> String {
     json!({
         "session_id": "s",
         "transcript_path": "/tmp/transcript.jsonl",
-        "cwd": "/tmp",
+        "cwd": path.with_file_name("other"),
         "permission_mode": "default",
         "hook_event_name": "PostToolUse",
         "tool_name": "Edit",
@@ -229,8 +229,9 @@ fn edit_reports_only_on_the_changed_line_to_stderr_and_exits_2() {
 #[test]
 fn write_of_a_new_heading_reports_the_space_and_leaves_the_file() {
     let sandbox = Sandbox::new();
-    let path = sandbox.write("t.md", "# API の設計\n");
+    let path = sandbox.write("work/t.md", "# API の設計\n");
     let input = json!({
+        "cwd": sandbox.path("work"),
         "hook_event_name": "PostToolUse",
         "tool_name": "Write",
         "tool_input": {"file_path": path, "content": "# API の設計\n"},
@@ -249,7 +250,7 @@ fn write_of_a_new_heading_reports_the_space_and_leaves_the_file() {
     assert!(
         stderr(&output)
             .lines()
-            .any(|line| line.contains(":1:6: [typography.spacing] ")),
+            .any(|line| line.starts_with("t.md:1:6: [typography.spacing] ")),
         "{}",
         stderr(&output)
     );

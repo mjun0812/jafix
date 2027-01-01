@@ -79,12 +79,13 @@ pub fn targets(input: &str, mut is_excluded: impl FnMut(&Path) -> Result<bool, S
     else {
         return targets;
     };
+    targets.cwd = input.cwd;
     for change in parse_patch(body) {
         let (path, chunks) = match change {
             FileChange::Add(path) => (path, None),
             FileChange::Update { path, chunks } => (path, Some(chunks)),
         };
-        let path = input.cwd.join(path);
+        let path = targets.cwd.join(path);
         if !targets.includes(&path, &mut is_excluded) {
             continue;
         }

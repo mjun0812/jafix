@@ -340,11 +340,40 @@ fn check_prints_each_rule_with_line_and_character_column() {
 }
 
 #[test]
-fn check_prints_paths_as_given() {
+fn check_keeps_relative_paths_as_given() {
     let sandbox = Sandbox::new();
     sandbox.write("sub/t.md", "日本語 Rust\n");
     let output = sandbox.run(&["check", "./sub/t.md"]);
     assert!(stdout(&output).starts_with("./sub/t.md:1:4: "));
+}
+
+#[test]
+fn check_shortens_absolute_paths_under_the_working_directory_in_text_and_json() {
+    let sandbox = Sandbox::new();
+    let inside = sandbox.write("work/t.md", "日本語 Rustです。\n");
+    let outside = sandbox.write("work2/t.md", "日本語 Rustです。\n");
+    let mut command = sandbox.command();
+    command
+        .current_dir(sandbox.path("work"))
+        .arg("check")
+        .arg(&inside)
+        .arg(&outside);
+    let output = command.output().unwrap();
+    let text = stdout(&output);
+    let mut lines = text.lines();
+    assert!(lines.next().unwrap().starts_with("t.md:1:4: "), "{text}");
+    assert!(
+        lines
+            .next()
+            .unwrap()
+            .starts_with(&format!("{}:1:4: ", outside.display())),
+        "{text}"
+    );
+
+    let output = command.args(["--output-format", "json"]).output().unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["findings"][0]["path"], "t.md");
+    assert_eq!(json["findings"][1]["path"], outside.to_str().unwrap());
 }
 
 #[test]

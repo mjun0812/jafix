@@ -20,6 +20,8 @@
 
 `jafix check`は修正・指摘の両ルールの一致を位置順に`パス:行:列: [ルールID] 文面`で出力します(列は1始まりの文字単位)。開始・終了位置が同じ指摘ルールの指摘は1行にまとめます([まとめ方](../concepts/behavior.md#report-merge))。`custom.pattern`は一致文字列を`「」`で囲んで`message`を続けます。
 
+絶対パスで指定したファイルが実行場所の配下にある場合、`check`はテキストとJSONの両方で相対パスを表示します。相対パスでの指定はそのまま表示し、`--diff`と`--staged`ではGitのルートを基準にします。
+
 ```console
 $ jafix check t.md
 t.md:1:1: [custom.pattern] 「照合」: AIが多用する語

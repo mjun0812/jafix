@@ -20,6 +20,8 @@ This page summarizes all jafix subcommands and main options. For exit codes, enc
 
 `jafix check` reports findings in file order as `path:line:column: [rule-id] message`. Columns count characters and start at 1. `jafix fix` applies automatic fixes and saves the files. Both commands accept multiple files. Use `check` for [supported source files](#source-files). `fix` skips those files. Both commands parse standard input and files with other extensions as Markdown.
 
+For absolute paths under the working directory, `check` reports paths relative to that directory in both text and JSON. It preserves relative arguments. With `--diff` or `--staged`, paths are relative to the Git root.
+
 Findings from report rules that cover exactly the same range become one line, with the rule IDs joined by `, ` and the messages by ` / `. See [how findings are merged](../concepts/behavior.md#findings).
 
 ### Main options {#check-fix-options}
