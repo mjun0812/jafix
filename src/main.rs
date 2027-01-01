@@ -1215,6 +1215,17 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
         );
         let mut reports_in_file = rules::merge_reports(reports_in_file, &fixed.document);
         reports_in_file.sort_by_key(|report| report.range.start);
+        let display_path = target
+            .path
+            .strip_prefix(&targets.cwd)
+            .ok()
+            .filter(|path| {
+                !path
+                    .components()
+                    .any(|part| part == std::path::Component::ParentDir)
+            })
+            .unwrap_or(&target.path)
+            .to_string_lossy();
         for report in reports_in_file {
             let (line, column) = index.line_col(report.range.start);
             if !lines.contains(line) {
@@ -1223,7 +1234,7 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
             let mut message = String::new();
             write_location_line(
                 &mut message,
-                &target.path.to_string_lossy(),
+                &display_path,
                 (line, column),
                 &report.message,
                 &report.rules,

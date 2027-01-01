@@ -9,6 +9,8 @@ use crate::apply::TargetLines;
 
 #[derive(Deserialize)]
 struct Input {
+    #[serde(default)]
+    cwd: PathBuf,
     tool_name: String,
     #[serde(default)]
     tool_input: Value,
@@ -52,6 +54,7 @@ pub fn targets(input: &str, mut is_excluded: impl FnMut(&Path) -> Result<bool, S
     if input.tool_name != "Edit" && input.tool_name != "Write" {
         return targets;
     }
+    targets.cwd = input.cwd;
     let path = match EditInput::deserialize(input.tool_input) {
         Ok(edit) => edit.file_path,
         Err(e) => {

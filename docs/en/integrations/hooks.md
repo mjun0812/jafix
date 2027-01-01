@@ -52,10 +52,11 @@ By default, `jafix hook` skips non-Japanese prose. Add `--all-languages` to incl
 
 When there are findings, jafix writes them to standard error in this form and exits with code 2.
 From the second line on, the format matches `jafix check`, including one merged line for report rules that cover the same range.
+Findings show paths relative to the `cwd` in the hook input for files under that directory and absolute paths for other files.
 
 ```text
 jafix: 今回変えた行に指摘がある。編集は適用済み。指摘を直すか、誤検知なら直さずに進めてよい
-/path/to/notes.md:4:4: [sentence.successive-word] 「を」が2回続いている
+docs/notes.md:4:4: [sentence.successive-word] 「を」が2回続いている
 ```
 
 The first line tells the agent that the edit has been applied, and that it should fix the findings or move on if they are false positives.

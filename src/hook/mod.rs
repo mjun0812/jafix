@@ -15,6 +15,7 @@ pub struct Target {
 /// hookの入力から決めた、直すファイルの一覧と、決められなかった理由の一覧
 #[derive(Debug, Default)]
 pub struct Targets {
+    pub cwd: PathBuf,
     pub files: Vec<Target>,
     pub errors: Vec<String>,
 }
