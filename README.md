@@ -114,13 +114,15 @@ english.spelling.common = true
 
 ## hookへの登録
 
-Claude CodeやCodexのPostToolUse hookに登録すると、jafixは `.md` ファイルの編集後に動きます。
+agentにhookを登録すると、jafixは`.md`ファイルの編集後に動きます。
 編集で追加・変更した行を自動修正し、その行に残った指摘をagentに返します。
 
 | 対象        | 設定ファイル    | matcher       | コマンド            |
 | ----------- | --------------- | ------------- | ------------------- |
 | Claude Code | `settings.json` | `Edit\|Write` | `jafix hook claude` |
 | Codex       | `hooks.json`    | `apply_patch` | `jafix hook codex`  |
+| OpenCode v2 | サーバー側のplugin | `execute.after` | `jafix hook opencode` |
+| Antigravity | `hooks.json` | `edit_file\|write_file` | `jafix hook antigravity` |
 
 [登録用のJSONとhookの挙動](https://mjunya.com/jafix/integrations/hooks.html)
 

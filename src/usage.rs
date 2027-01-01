@@ -299,6 +299,14 @@ pub const GUIDES: &[Guide] = &[
                 description: "CodexのPostToolUse hookの入力を標準入力から読む",
             },
             Example {
+                command: "jafix hook opencode",
+                description: "OpenCodeのexecute.afterイベントと作業場所を標準入力から読む",
+            },
+            Example {
+                command: "jafix hook antigravity",
+                description: "AntigravityのPreToolUseとPostToolUseで編集前後の行を比較する",
+            },
+            Example {
                 command: "jafix hook claude --all-languages",
                 description: "日本語以外と判定した本文も直して指摘する",
             },
@@ -306,7 +314,7 @@ pub const GUIDES: &[Guide] = &[
         exit_codes: &[
             ExitCodeMeaning {
                 code: 0,
-                meaning: "指摘が無く、直したか、直すものが無かった",
+                meaning: "指摘が無い、またはAntigravityにJSONで結果を返した",
             },
             ExitCodeMeaning {
                 code: 1,
@@ -314,7 +322,7 @@ pub const GUIDES: &[Guide] = &[
             },
             ExitCodeMeaning {
                 code: 2,
-                meaning: "引数が誤っている、対象行に指摘が1件以上ある",
+                meaning: "引数が誤っている、またはAntigravity以外で対象行に指摘がある",
             },
         ],
     },

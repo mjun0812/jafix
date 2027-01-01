@@ -54,8 +54,8 @@ impl Chunk {
 }
 
 /// CodexのPostToolUseの入力JSONのうち、`tool_name` が `apply_patch` のものの `tool_input.command` にあるpatch本文から、
-/// 直すMarkdownファイルと対象行を決める。Codexはshellから呼んだapply_patchを自分で当ててPostToolUseを出さないので、
-/// `Bash` などの入力にあるpatchは当てられていない。Update Fileの対象行は、編集後のファイルを読んでchunkを位置づけて決める。
+/// 直すMarkdownファイルと対象行を決める。Codexがshellからのpatchを引き受けたときも `apply_patch` として届く。
+/// `Bash` のコマンドには、ファイルへ書く例文など、適用していないpatchも含まれる。Update Fileの対象行は、編集後のファイルを読んでchunkを位置づけて決める。
 /// `exclude` に当たるファイルは読まずに外す
 pub fn targets(input: &str, mut is_excluded: impl FnMut(&Path) -> Result<bool, String>) -> Targets {
     let mut targets = Targets::default();

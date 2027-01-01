@@ -90,10 +90,13 @@ enum Command {
     /// 複数のファイルから表記揺れの候補を集め、件数と出現箇所を表示する
     #[command(after_help = usage::after_help(Some("variants")))]
     Variants(variants::Options),
-    /// agentのPostToolUse hookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘を標準エラーで返す
+    /// agentのhookの入力を標準入力から読み、今回の編集の行を直して、その行の指摘をagentへ返す
     #[command(after_help = usage::after_help(Some("hook")))]
     Hook {
         agent: Agent,
+        /// 指定した名前のディレクトリ配下を校正しない
+        #[arg(long)]
+        exclude_dir: Option<std::ffi::OsString>,
         #[arg(long, help = ALL_LANGUAGES_HELP)]
         all_languages: bool,
     },
@@ -202,6 +205,8 @@ struct Files {
 enum Agent {
     Claude,
     Codex,
+    Opencode,
+    Antigravity,
 }
 
 fn main() -> ExitCode {
@@ -237,8 +242,9 @@ fn main() -> ExitCode {
         },
         Command::Hook {
             agent,
+            exclude_dir,
             all_languages,
-        } => run_hook(agent, all_languages),
+        } => run_hook(agent, all_languages, exclude_dir.as_deref()),
         Command::Mcp { project_dir } => match mcp::serve(&project_dir) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
@@ -1160,9 +1166,7 @@ fn fix_stdin(args: &FixArgs) -> Result<(), String> {
     Ok(())
 }
 
-/// 標準出力には何も書かない。今回変えた行に指摘があれば、指摘と、決められなかった理由や失敗を標準エラーに書いてexit 2。
-/// 指摘が無く、決められなかった理由や失敗があれば標準エラーに書いてexit 1
-fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
+fn run_hook(agent: Agent, all_languages: bool, exclude_dir: Option<&std::ffi::OsStr>) -> ExitCode {
     let mut input = String::new();
     if let Err(e) = std::io::stdin().read_to_string(&mut input) {
         eprintln!("jafix: 標準入力を読めない: {e}");
@@ -1176,13 +1180,35 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
         }
     };
     let is_excluded = |path: &Path| {
+        if let Some(name) = exclude_dir {
+            let under_dir = |path: &Path| {
+                path.ancestors()
+                    .skip(1)
+                    .any(|dir| dir.file_name() == Some(name))
+            };
+            if under_dir(path) || path.canonicalize().is_ok_and(|real| under_dir(&real)) {
+                return Ok(true);
+            }
+        }
         configs
             .for_path(path)
             .map(|config| config.is_excluded(path))
     };
+    let mut antigravity_result = None;
     let targets = match agent {
         Agent::Claude => hook::claude::targets(&input, is_excluded),
         Agent::Codex => hook::codex::targets(&input, is_excluded),
+        Agent::Opencode => hook::opencode::targets(&input, is_excluded),
+        Agent::Antigravity => match hook::antigravity::targets(&input, is_excluded) {
+            Ok((targets, result)) => {
+                antigravity_result = result;
+                targets
+            }
+            Err(e) => {
+                eprintln!("jafix: {e}");
+                return ExitCode::FAILURE;
+            }
+        },
     };
     let mut errors: Vec<String> = targets
         .errors
@@ -1250,6 +1276,15 @@ fn run_hook(agent: Agent, all_languages: bool) -> ExitCode {
             );
             reports.push(message);
         }
+    }
+    if matches!(agent, Agent::Antigravity) && errors.is_empty() {
+        return match antigravity_result {
+            None => print_json(&serde_json::json!({"decision": "allow"})),
+            Some(_) if reports.is_empty() => print_json(&serde_json::json!({})),
+            Some(result) => print_json(&serde_json::json!({
+                "overwriteResult": format!("{result}\n{}", reports.join("\n"))
+            })),
+        };
     }
     if reports.is_empty() {
         for error in &errors {
